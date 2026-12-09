@@ -1,0 +1,153 @@
+/**
+ * Telegram -> GitHub Actions bridge (Google Apps Script Web App)
+ *
+ * Script Properties to set (Project Settings > Script Properties). Nothing is stored in the code:
+ *   TELEGRAM_BOT_TOKEN  bot token from @BotFather
+ *   GITHUB_TOKEN        GitHub fine-grained token with "Contents: Read and write" on the repo
+ *   GITHUB_REPO         owner/repo, for example  myname/reels-system
+ *   MAKE_WEBHOOK_URL    Make.com custom webhook URL that publishes the video
+ *   ALLOWED_CHAT_ID     (recommended) your own Telegram chat id; other chats are ignored
+ *
+ * Deploy: Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone.
+ * Then run setWebhook() once from the editor.
+ */
+
+function prop_(name) {
+  return PropertiesService.getScriptProperties().getProperty(name) || '';
+}
+
+function tg_(method, payload) {
+  var url = 'https://api.telegram.org/bot' + prop_('TELEGRAM_BOT_TOKEN') + '/' + method;
+  var res = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+  return JSON.parse(res.getContentText() || '{}');
+}
+
+function isAllowed_(chatId) {
+  var allowed = prop_('ALLOWED_CHAT_ID');
+  return !allowed || String(chatId) === String(allowed);
+}
+
+// Telegram retries a webhook that answers slowly, so remember update ids for a few minutes.
+function alreadySeen_(updateId) {
+  var cache = CacheService.getScriptCache();
+  var key = 'upd_' + updateId;
+  if (cache.get(key)) return true;
+  cache.put(key, '1', 600);
+  return false;
+}
+
+function doPost(e) {
+  try {
+    var update = JSON.parse(e.postData.contents);
+    if (update.update_id !== undefined && alreadySeen_(update.update_id)) {
+      return ContentService.createTextOutput('ok');
+    }
+    if (update.callback_query) {
+      handleCallback_(update.callback_query);
+    } else if (update.message && update.message.text) {
+      handleMessage_(update.message);
+    }
+  } catch (err) {
+    console.error(err);
+  }
+  return ContentService.createTextOutput('ok');
+}
+
+function handleMessage_(msg) {
+  var chatId = msg.chat.id;
+  if (!isAllowed_(chatId)) return;
+  var text = String(msg.text || '').trim();
+
+  if (text === '/start' || text === '/help') {
+    tg_('sendMessage', {
+      chat_id: chatId,
+      text: 'أهلاً! أرسل لي عنوان الريلز (مثال: غرائب الصحراء) وسأنتج لك الفيديو.'
+    });
+    return;
+  }
+  if (!text || text.charAt(0) === '/') return;
+
+  tg_('sendMessage', { chat_id: chatId, text: '⏳ جاري إنتاج الفيديو...' });
+
+  var res = UrlFetchApp.fetch('https://api.github.com/repos/' + prop_('GITHUB_REPO') + '/dispatches', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      'Authorization': 'Bearer ' + prop_('GITHUB_TOKEN'),
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    },
+    payload: JSON.stringify({
+      event_type: 'produce_reel',
+      client_payload: { topic: text, chat_id: String(chatId) }
+    }),
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  if (code !== 204) {
+    tg_('sendMessage', {
+      chat_id: chatId,
+      text: '⚠️ تعذّر تشغيل الإنتاج (GitHub رد برمز ' + code + '). راجع GITHUB_TOKEN و GITHUB_REPO.'
+    });
+  }
+}
+
+function handleCallback_(cb) {
+  var chatId = cb.message.chat.id;
+  if (!isAllowed_(chatId)) return;
+  var data = cb.data;
+  var messageId = cb.message.message_id;
+
+  if (data === 'publish_video') {
+    var video = cb.message.video || {};
+    var payload = {
+      action: 'publish',
+      chat_id: String(chatId),
+      message_id: messageId,
+      caption: cb.message.caption || '',
+      file_id: video.file_id || '',
+      file_unique_id: video.file_unique_id || '',
+      duration: video.duration || 0
+    };
+    // Direct download link (valid for about an hour). It contains the bot token, so keep the Make scenario private.
+    if (video.file_id) {
+      var f = tg_('getFile', { file_id: video.file_id });
+      if (f.ok && f.result && f.result.file_path) {
+        payload.video_url = 'https://api.telegram.org/file/bot' + prop_('TELEGRAM_BOT_TOKEN') + '/' + f.result.file_path;
+      }
+    }
+    var makeUrl = prop_('MAKE_WEBHOOK_URL');
+    var status = 0;
+    if (makeUrl) {
+      status = UrlFetchApp.fetch(makeUrl, {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify(payload),
+        muteHttpExceptions: true
+      }).getResponseCode();
+    }
+    var ok = makeUrl && status >= 200 && status < 300;
+    tg_('answerCallbackQuery', { callback_query_id: cb.id, text: ok ? '✅ تم الإرسال للنشر' : '⚠️ فشل الإرسال' });
+    tg_('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } });
+    tg_('sendMessage', {
+      chat_id: chatId,
+      text: ok ? '✅ أُرسل الفيديو إلى النشر.' : '⚠️ لم يصل الطلب إلى Make. تأكد من MAKE_WEBHOOK_URL (الرمز ' + status + ').'
+    });
+  } else if (data === 'cancel_video') {
+    tg_('answerCallbackQuery', { callback_query_id: cb.id, text: 'تم الإلغاء' });
+    tg_('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } });
+    tg_('sendMessage', { chat_id: chatId, text: '❌ تم إلغاء النشر.' });
+  }
+}
+
+// Run this once after deploying: it points the bot to this Web App.
+function setWebhook() {
+  var url = ScriptApp.getService().getUrl();
+  var out = tg_('setWebhook', { url: url, allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
+  console.log(JSON.stringify(out));
+}
