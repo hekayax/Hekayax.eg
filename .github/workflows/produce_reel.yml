@@ -1,1 +1,50 @@
+name: Produce HekayaX Reel
 
+on:
+  repository_dispatch:
+    types: [produce_reel]
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "عنوان الحلقة أو السلسلة"
+        required: true
+        default: "حكاية ملهمة"
+      total_episodes:
+        description: "عدد الحلقات"
+        required: false
+        default: "1"
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system fonts & dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+          pip install --upgrade requests edge-tts gTTS Pillow arabic-reshaper python-bidi
+
+      - name: Run HekayaX Animation Engine
+        env:
+          TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id }}
+          STATUS_MESSAGE_ID: ${{ github.event.client_payload.status_message_id }}
+          TOTAL_EPISODES: ${{ github.event.client_payload.total_episodes || github.event.inputs.total_episodes || '1' }}
+          EPISODE_NUM: ${{ github.event.client_payload.episode_num || '1' }}
+          SERIES_CONTEXT: ${{ github.event.client_payload.series_context || '' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          TTS_VOICE: ${{ vars.TTS_VOICE || 'ar-EG-ShakirNeural' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: python generate_reel.py
