@@ -1,242 +1,465 @@
-#!/usr/bin/env python3
-"""Produce one 9:16 Reel from a topic and send it to Telegram.
-
-Environment variables
-  TOPIC               reel topic (required)
-  CHAT_ID             Telegram chat that receives the video (required unless DRY_RUN=1)
-  GEMINI_API_KEY      Google AI Studio key (required unless DRY_RUN=1)
-  TELEGRAM_BOT_TOKEN  bot token from @BotFather (required unless DRY_RUN=1)
-
-Optional
-  STATUS_MESSAGE_ID   Telegram message ID to edit with live progress updates
-  DRY_RUN=1           skip Gemini and Telegram, use sample_script.json, keep video in out/
-  OUT_DIR             output folder (default: out)
-  VOICE               edge-tts voice (default: ar-EG-ShakirNeural, or ar-SA-HamedNeural)
-  FONT_PATH           path to NotoSansArabic-Black.ttf if it is not found automatically
-"""
 import asyncio
-import glob
 import json
-import math
 import os
 import re
 import shutil
 import subprocess
 import sys
 import time
-
+import urllib.parse
 import requests
-import arabic_reshaper
-from bidi.algorithm import get_display
+import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
 TOPIC = os.environ.get("TOPIC", "").strip()
 CHAT_ID = os.environ.get("CHAT_ID", "").strip()
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 STATUS_MESSAGE_ID = os.environ.get("STATUS_MESSAGE_ID", "").strip()
-DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
-OUT = os.environ.get("OUT_DIR", "out")
-VOICE = os.environ.get("VOICE", "ar-EG-ShakirNeural")
-RATE = "+15%"
-GEMINI_MODEL = "gemini-3.5-flash"
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+POLLINATIONS_API_KEY = os.environ.get("POLLINATIONS_API_KEY", "").strip()
+DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
+
+OUT = os.environ.get("OUT_DIR", "output")
 W, H, FPS = 1080, 1920, 30
-STYLE = ("3D Pixar style cinematic animation, consistent characters and colors, "
-         "dramatic lighting, vibrant colors, vertical 9:16, no text, no letters, no watermark. ")
-TASHKEEL = re.compile("[\u064B-\u0652\u0670]")
-
-_status_msg_id = STATUS_MESSAGE_ID
+VOICE = os.environ.get("TTS_VOICE", "ar-EG-ShakirNeural")
+BRAND_NAME = os.environ.get("BRAND_NAME", "HekayaX")
 
 
-def log(*a):
-    print(*a, flush=True)
+def log(msg):
+    print(f"[HekayaX] {msg}", flush=True)
 
 
-def run(*cmd):
-    subprocess.run([str(c) for c in cmd], check=True)
-
-
-def duration(path):
-    out = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                   "-of", "csv=p=0", path])
-    return float(out.decode().strip())
-
-
-def update_progress(percent, stage):
-    global _status_msg_id
-    if DRY_RUN or not TELEGRAM_BOT_TOKEN or not CHAT_ID:
-        return
+def make_bar(percent):
     p = max(0, min(100, int(round(percent))))
     filled = round(p / 10)
-    bar = "▓" * filled + "░" * (10 - filled)
-    icon = "✅" if p >= 100 else "⏳"
-    title_line = "«%s»\n" % TOPIC if TOPIC else ""
-    text = "%s جاري إنتاج الفيديو: %s%s %d%%\n📍 %s" % (icon, title_line, bar, p, stage)
-    api = "https://api.telegram.org/bot%s" % TELEGRAM_BOT_TOKEN
-    try:
-        if _status_msg_id:
-            r = requests.post(
-                api + "/editMessageText",
-                json={"chat_id": CHAT_ID, "message_id": int(_status_msg_id), "text": text},
-                timeout=15,
-            )
-            if r.status_code == 200:
-                return
-        r = requests.post(
-            api + "/sendMessage",
-            json={"chat_id": CHAT_ID, "text": text},
-            timeout=15,
-        )
-        data = r.json()
-        if data.get("ok") and data.get("result"):
-            _status_msg_id = str(data["result"]["message_id"])
-    except Exception as exc:
-        log("progress update skipped:", exc)
+    return ("▓" * filled) + ("░" * (10 - filled)) + f" {p}%"
 
 
-# ---------------------------------------------------------------- 1. script
-def gemini_script(topic):
-    prompt = (
-        "أنت كاتب سيناريو ريلز عربي. الموضوع: «%s».\n"
-        "أعد JSON فقط بالحقول التالية:\n"
-        "voiceover_text: نص تعليق صوتي بالعربية الفصحى المبسطة ومشكّل بالكامل، من 55 إلى 70 كلمة "
-        "(مدة 22 إلى 28 ثانية)، يبدأ بخطاف قوي في أول جملة، ويحتوي معلومات حقيقية فقط، وينتهي بسؤال أو نهاية معلقة.\n"
-        "subtitle_sentences: نفس النص بدون أي تشكيل ومقسم إلى جمل قصيرة (كل جملة من 3 إلى 8 كلمات)، "
-        "بنفس الترتيب والكلمات تماما.\n"
-        "image_prompts: 14 وصفا بصريا بالإنجليزية بأسلوب 3D Pixar سينمائي متناسق، بدون أي نصوص داخل الصور، "
-        "كل وصف يناسب جزءا متتابعا من النص.\n"
-        "caption: كابشن قصير للنشر بالعربية.\n"
-        "hashtags: 5 هاشتاجات." % topic
+def update_progress(percent, stage_text):
+    log(f"Progress {percent}%: {stage_text}")
+    if DRY_RUN or not TELEGRAM_BOT_TOKEN or not CHAT_ID or not STATUS_MESSAGE_ID:
+        return
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText"
+    text = (
+        f"⏳ جاري إنتاج الفيديو: «{TOPIC}»\n"
+        f"{make_bar(percent)}\n"
+        f"📍 {stage_text}"
     )
-    body = {
+    try:
+        requests.post(
+            url,
+            json={
+                "chat_id": CHAT_ID,
+                "message_id": int(STATUS_MESSAGE_ID),
+                "text": text,
+            },
+            timeout=10,
+        )
+    except Exception as exc:
+        log(f"Progress update skipped: {exc}")
+
+
+def notify_failure(error_text):
+    log(f"ERROR: {error_text}")
+    if DRY_RUN or not TELEGRAM_BOT_TOKEN or not CHAT_ID:
+        return
+    short_err = str(error_text)[:350]
+    msg = f"⚠️ تعذّر إكمال إنتاج «{TOPIC}»:\n{short_err}"
+    try:
+        if STATUS_MESSAGE_ID:
+            requests.post(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText",
+                json={
+                    "chat_id": CHAT_ID,
+                    "message_id": int(STATUS_MESSAGE_ID),
+                    "text": msg,
+                },
+                timeout=10,
+            )
+        else:
+            requests.post(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                json={"chat_id": CHAT_ID, "text": msg},
+                timeout=10,
+            )
+    except Exception:
+        pass
+
+
+def run_cmd(cmd):
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"Command failed: {' '.join(cmd[:4])}\n{res.stderr[-500:]}")
+    return res.stdout
+
+
+def get_duration(path):
+    out = run_cmd([
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        path,
+    ])
+    return float(out.strip())
+
+
+def find_arabic_font():
+    candidates = [
+        "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansArabic-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+        "/usr/share/fonts/truetype/arabeyes/ae_AlArabiya.ttf",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    for root, _, files in os.walk("/usr/share/fonts"):
+        for f in files:
+            if f.lower().endswith(".ttf") and ("arabic" in f.lower() or "noto" in f.lower()):
+                return os.path.join(root, f)
+    return "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def build_brand_watermark(tmp_dir):
+    out_wm = os.path.join(tmp_dir, "watermark.png")
+    for custom in ("logo.png", "watermark.png", "assets/logo.png"):
+        if os.path.exists(custom):
+            im = Image.open(custom).convert("RGBA")
+            target_w = 210
+            ratio = target_w / float(im.width)
+            target_h = max(40, int(im.height * ratio))
+            im = im.resize((target_w, target_h), Image.Resampling.LANCZOS)
+            alpha = im.split()[3].point(lambda p: int(p * 0.85))
+            im.putalpha(alpha)
+            im.save(out_wm)
+            return out_wm
+
+    # إنشاء شارة العلامة التجارية تلقائياً إذا لم يُرفع ملف logo.png
+    bw, bh = 270, 68
+    img = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle(
+        [(0, 0), (bw - 1, bh - 1)],
+        radius=20,
+        fill=(12, 16, 26, 155),
+        outline=(255, 204, 77, 210),
+        width=2,
+    )
+    # أيقونة تشغيل صغيرة بجانب الاسم
+    draw.polygon([(24, 21), (24, 47), (46, 34)], fill=(255, 204, 77, 240))
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)
+    except Exception:
+        font = ImageFont.load_default()
+    draw.text((60, 17), BRAND_NAME, font=font, fill=(255, 255, 255, 240))
+    img.save(out_wm)
+    return out_wm
+
+
+def generate_script_with_gemini(topic):
+    prompt = f"""
+أنت كاتب محتوى ومخرج أفلام أنيميشن قصيرة (YouTube Shorts / Reels) لقناة "{BRAND_NAME}".
+اكتب حلقة مشوّقة باللغة العربية الفصحى البسيطة والواضحة حول الموضوع التالي: "{topic}".
+
+الشروط الصارمة للإخراج (أعد JSON صالح فقط بدون أي نص خارجي):
+1. قسّم الحلقة إلى 6 مشاهد متسلسلة بالضبط داخل مصفوفة "scenes".
+2. كل مشهد يحتوي على:
+   - "narration": جملة تعليق صوتي واحدة واضحة ومشوّقة (من 9 إلى 14 كلمة)، مع كتابة أي اسم أجنبي نطقاً بالعربية (مثل: سورسترومينج، كاسو مارزو) وتجنب التنوين المتطرف حتى ينطقها المعلّق الصوتي بدقة.
+   - "subtitle_lines": مصفوفة من سطر واحد أو سطرين بحد أقصى، كل سطر يحتوي على 4 إلى 7 كلمات واضحة وسهلة القراءة (لا تكتب سطوراً من كلمتين أبداً).
+   - "image_prompt": وصف إنجليزي دقيق ومباشر لمشهد واحد يطابق "narration" لهذا المشهد حرفياً، وبأسلوب موحّد:
+     "3D Pixar and Disney animation movie style, expressive animated characters, vibrant cinematic lighting, rich textures, vertical 9:16 composition, no text, no watermark"
+     مع تحديد العناصر البصرية الملموسة بدقة (تجنب الرموز التجريدية).
+3. أضف "caption": وصف عربي جذاب للنشر مع دعوة للتعليق.
+4. أضف "hashtags": مصفوفة من 6 وسوم عربية وإنجليزية مناسبة.
+
+الصيغة المطلوبة:
+{{
+  "scenes": [
+    {{
+      "narration": "...",
+      "subtitle_lines": ["...", "..."],
+      "image_prompt": "..."
+    }}
+  ],
+  "caption": "...",
+  "hashtags": ["#HekayaX", "#حكايات"]
+}}
+"""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
+    payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
+            "temperature": 0.7,
             "responseMimeType": "application/json",
-            "responseSchema": {
-                "type": "OBJECT",
-                "properties": {
-                    "voiceover_text": {"type": "STRING"},
-                    "subtitle_sentences": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "image_prompts": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "caption": {"type": "STRING"},
-                    "hashtags": {"type": "ARRAY", "items": {"type": "STRING"}},
-                },
-                "required": ["voiceover_text", "subtitle_sentences", "image_prompts", "caption", "hashtags"],
-            },
         },
     }
-    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % GEMINI_MODEL
-    last = None
-    for attempt in range(1, 5):
+    res = requests.post(url, json=payload, timeout=60)
+    if res.status_code != 200:
+        raise RuntimeError(f"Gemini API error ({res.status_code}): {res.text[:250]}")
+
+    data = res.json()
+    raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text, flags=re.MULTILINE).strip()
+    parsed = json.loads(raw_text)
+
+    scenes = parsed.get("scenes") or []
+    if len(scenes) < 3:
+        raise RuntimeError("Gemini returned too few scenes.")
+    return parsed
+
+
+async def _tts_async(text, out_mp3):
+    communicate = edge_tts.Communicate(text, VOICE, rate="+2%")
+    await communicate.save(out_mp3)
+
+
+def synthesize_scene_audio(text, out_mp3):
+    clean_text = re.sub(r"\s+", " ", text).strip()
+    asyncio.run(_tts_async(clean_text, out_mp3))
+    return get_duration(out_mp3)
+
+
+def fetch_animation_image(prompt, idx, out_png):
+    style_prefix = (
+        "3D Pixar and Disney animated film still, high-detail stylized 3D character and environment, "
+        "cinematic warm lighting, depth of field, vibrant colors, clean frame with no text or logos: "
+    )
+    full_prompt = style_prefix + prompt.strip()
+    encoded = urllib.parse.quote(full_prompt)
+    seed = 4200 + idx * 17
+    url = (
+        f"https://image.pollinations.ai/prompt/{encoded}"
+        f"?width=1080&height=1920&model=flux&seed={seed}&nologo=true&enhance=true"
+    )
+    headers = {"User-Agent": "HekayaX-Studio/2.0"}
+    if POLLINATIONS_API_KEY:
+        headers["Authorization"] = f"Bearer {POLLINATIONS_API_KEY}"
+
+    last_err = None
+    for attempt in range(3):
         try:
-            r = requests.post(url, json=body, headers={"x-goog-api-key": GEMINI_API_KEY}, timeout=90)
-            if r.status_code != 200:
-                raise RuntimeError("Gemini HTTP %s: %s" % (r.status_code, r.text[:300]))
-            text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-            return validate_script(json.loads(text))
-        except Exception as exc:  # retry on any failure, incl. bad JSON
-            last = exc
-            log("Gemini attempt %d failed: %s" % (attempt, exc))
-            time.sleep(3 * attempt)
-    raise RuntimeError("Gemini failed after retries: %s" % last)
-
-
-def validate_script(d):
-    for k in ("voiceover_text", "subtitle_sentences", "image_prompts"):
-        if not d.get(k):
-            raise ValueError("missing field: " + k)
-    prompts = [str(p) for p in d["image_prompts"]]
-    while len(prompts) < 14:  # pad by repeating if the model returned fewer
-        prompts.append(prompts[len(prompts) % max(1, len(prompts))])
-    d["image_prompts"] = prompts[:14]
-    d["subtitle_sentences"] = [TASHKEEL.sub("", str(s)).strip() for s in d["subtitle_sentences"] if str(s).strip()]
-    d.setdefault("caption", "")
-    d.setdefault("hashtags", [])
-    return d
-
-
-# ---------------------------------------------------------------- 2. voice
-def split_sentences(text):
-    parts = re.split(r"(?<=[.!؟?…])\s+", text.strip())
-    return [p for p in parts if p.strip()]
-
-
-async def _tts(text, path):
-    import edge_tts
-    await edge_tts.Communicate(text, VOICE, rate=RATE).save(path)
-
-
-def tts_sentence(text, path):
-    """Synthesize one sentence. edge-tts sometimes returns a cut-off file, so check the length."""
-    letters = len(TASHKEEL.sub("", re.sub(r"[^\w]", "", text)))
-    min_dur = letters * 0.04  # a spoken Arabic letter takes about 0.06 s, so this is a safe floor
-    for attempt in range(1, 7):
-        try:
-            asyncio.run(_tts(text, path))
-            if duration(path) >= min_dur:
-                return
-            log("short audio, retrying:", text[:30])
-        except Exception as exc:
-            log("tts attempt %d failed: %s" % (attempt, exc))
-        time.sleep(2 * attempt)
-    raise RuntimeError("edge-tts failed for: " + text[:40])
-
-
-def build_voice(text, tmp):
-    sentences = split_sentences(text)
-    files = []
-    for i, s in enumerate(sentences):
-        raw = os.path.join(tmp, "raw%02d.mp3" % i)
-        clean = os.path.join(tmp, "clean%02d.wav" % i)
-        if not (os.environ.get("KEEP_TMP") == "1" and os.path.exists(raw) and os.path.getsize(raw) > 2000):
-            tts_sentence(s, raw)
-        # remove silence at both ends of every sentence
-        run("ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
-            "silenceremove=start_periods=1:start_threshold=-45dB:detection=peak,"
-            "areverse,silenceremove=start_periods=1:start_threshold=-45dB:detection=peak,areverse,"
-            "aresample=44100", "-ac", "1", clean)
-        files.append(clean)
-    lst = os.path.join(tmp, "voice.txt")
-    with open(lst, "w") as f:
-        for c in files:
-            f.write("file '%s'\n" % os.path.abspath(c))
-    joined = os.path.join(tmp, "voice_joined.wav")
-    run("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", joined)
-    final = os.path.join(tmp, "voice.wav")
-    # 0.7 s of silence at the end
-    run("ffmpeg", "-y", "-v", "error", "-i", joined, "-af", "apad=pad_dur=0.7", final)
-    return final, duration(final)
-
-
-# ---------------------------------------------------------------- 3. images
-def fetch_image(prompt, idx, path):
-    """Pollinations' free tier allows 1 image every ~45 s per IP and answers HTTP 402/429 with
-    Retry-After when the limit is hit, so we wait and retry (up to ~12 minutes per image)."""
-    from urllib.parse import quote
-    full = quote(STYLE + prompt)
-    headers = {}
-    if os.environ.get("POLLINATIONS_API_KEY"):  # optional, removes the rate limit
-        headers["Authorization"] = "Bearer " + os.environ["POLLINATIONS_API_KEY"]
-    deadline = time.time() + int(os.environ.get("IMAGE_DEADLINE", "720"))
-    attempt = 0
-    while time.time() < deadline:
-        attempt += 1
-        url = ("https://image.pollinations.ai/prompt/%s?width=%d&height=%d&nologo=true&model=flux&seed=%d"
-               % (full, W, H, 1000 * idx + attempt))
-        wait = 6
-        try:
-            r = requests.get(url, headers=headers, timeout=150)
-            ok = r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 5000
-            if ok:
-                with open(path, "wb") as f:
+            r = requests.get(url, headers=headers, timeout=90)
+            if r.status_code == 200 and len(r.content) > 8000:
+                raw_path = out_png + ".raw"
+                with open(raw_path, "wb") as f:
                     f.write(r.content)
-                Image.open(path).verify()
-                return True
-            log("image %d attempt %d: HTTP %s" % (idx, attempt, r.status_code))
-            if r.status_code in (402, 429):
-                try:
-                    wait = int(r.headers.get("retry-after", "45")) + 2
-                except ValueError:
+                # قص 6% من الحواف لإزالة أي علامة مائية سفلية وضبط المقاس 1080x1920
+                im = Image.open(raw_path).convert("RGB")
+                cw, ch = int(im.width * 0.93), int(im.height * 0.93)
+                left = (im.width - cw) // 2
+                top = (im.height - ch) // 2
+                im = im.crop((left, top, left + cw, top + ch)).resize((W, H), Image.Resampling.LANCZOS)
+                im.save(out_png, "PNG")
+                return
+            last_err = f"HTTP {r.status_code}"
+        except Exception as exc:
+            last_err = str(exc)
+        time.sleep(2 * (attempt + 1))
+
+    raise RuntimeError(f"Failed generating scene {idx + 1} image: {last_err}")
+
+
+def make_scene_clip(img_path, dur, idx, out_mp4):
+    frames = max(int(round(dur * FPS)), FPS)
+    # حركة كاميرا ناعمة متناوبة (تقريب ثم إبعاد) لإحياء مشهد الأنيميشن
+    if idx % 2 == 0:
+        zoom_expr = f"min(zoom+0.0006,1.10)"
+    else:
+        zoom_expr = f"if(lte(zoom,1.0),1.10,max(1.001,zoom-0.0006))"
+
+    vf = (
+        f"scale=2160:3840,"
+        f"zoompan=z='{zoom_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+        f":d={frames}:s={W}x{H}:fps={FPS},"
+        f"format=yuv420p"
+    )
+    run_cmd([
+        "ffmpeg", "-y",
+        "-loop", "1", "-i", img_path,
+        "-vf", vf,
+        "-t", f"{dur:.3f}",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+        out_mp4,
+    ])
+
+
+def normalize_subtitle_lines(lines):
+    cleaned = [re.sub(r"\s+", " ", str(x)).strip() for x in (lines or []) if str(x).strip()]
+    if not cleaned:
+        return []
+    # دمج السطور القصيرة جداً (أقل من 3 كلمات) مع السطر المجاور لإعطاء وقت قراءة مريح
+    merged = []
+    for line in cleaned:
+        if merged and len(merged[-1].split()) <= 3:
+            merged[-1] = merged[-1] + " " + line
+        else:
+            merged.append(line)
+    if len(merged) > 1 and len(merged[-1].split()) <= 2:
+        merged[-2] = merged[-2] + " " + merged[-1]
+        merged.pop()
+    return merged[:2]
+
+
+def assemble_final_video(scene_clips, scene_audios, subtitle_events, watermark_png, tmp_dir, final_mp4):
+    # دمج مقاطع الفيديو
+    vid_list = os.path.join(tmp_dir, "videos.txt")
+    with open(vid_list, "w", encoding="utf-8") as f:
+        for vp in scene_clips:
+            f.write(f"file '{os.path.abspath(vp)}'\n")
+    merged_video = os.path.join(tmp_dir, "merged_video.mp4")
+    run_cmd(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", vid_list, "-c", "copy", merged_video])
+
+    # دمج مقاطع الصوت
+    aud_list = os.path.join(tmp_dir, "audios.txt")
+    with open(aud_list, "w", encoding="utf-8") as f:
+        for ap in scene_audios:
+            f.write(f"file '{os.path.abspath(ap)}'\n")
+    merged_audio = os.path.join(tmp_dir, "merged_audio.mp3")
+    run_cmd(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", aud_list, "-c:a", "libmp3lame", "-q:a", "2", merged_audio])
+
+    font_path = find_arabic_font()
+    filters = ["[0:v][2:v]overlay=x=42:y=95[v0]"]
+    prev_label = "v0"
+
+    for i, ev in enumerate(subtitle_events):
+        txt_file = os.path.join(tmp_dir, f"sub_{i}.txt")
+        with open(txt_file, "w", encoding="utf-8") as tf:
+            tf.write(ev["text"])
+        next_label = f"v{i + 1}"
+        start_t = ev["start"]
+        end_t = max(start_t + 0.4, ev["end"] - 0.06)
+        dt = (
+            f"[{prev_label}]drawtext=fontfile='{font_path}':textfile='{txt_file}':"
+            f"fontcolor=white:fontsize=54:borderw=3:bordercolor=black@0.85:"
+            f"box=1:boxcolor=black@0.48:boxborderw=22:"
+            f"x=(w-text_w)/2:y=h*0.73:"
+            f"enable='between(t,{start_t:.3f},{end_t:.3f})'[{next_label}]"
+        )
+        filters.append(dt)
+        prev_label = next_label
+
+    filter_complex = ";".join(filters)
+    run_cmd([
+        "ffmpeg", "-y",
+        "-i", merged_video,
+        "-i", merged_audio,
+        "-i", watermark_png,
+        "-filter_complex", filter_complex,
+        "-map", f"[{prev_label}]",
+        "-map", "1:a",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+        "-c:a", "aac", "-b:a", "192k",
+        "-shortest",
+        "-movflags", "+faststart",
+        final_mp4,
+    ])
+
+
+def send_telegram(video_path, caption):
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendVideo"
+    reply_markup = json.dumps({
+        "inline_keyboard": [[
+            {"text": "🚀 نشر الآن على المنصات", "callback_data": "publish_video"},
+            {"text": "❌ إلغاء", "callback_data": "cancel_video"},
+        ]]
+    })
+    with open(video_path, "rb") as vf:
+        res = requests.post(
+            url,
+            data={
+                "chat_id": CHAT_ID,
+                "caption": caption[:1020],
+                "supports_streaming": "true",
+                "reply_markup": reply_markup,
+            },
+            files={"video": ("hekayax_reel.mp4", vf, "video/mp4")},
+            timeout=120,
+        )
+    if res.status_code != 200 or not res.json().get("ok"):
+        raise RuntimeError(f"Telegram sendVideo failed: {res.text[:300]}")
+
+
+def main():
+    try:
+        if not TOPIC:
+            raise RuntimeError("TOPIC is required")
+        if not DRY_RUN:
+            missing = [k for k in ("CHAT_ID", "GEMINI_API_KEY", "TELEGRAM_BOT_TOKEN") if not os.environ.get(k)]
+            if missing:
+                raise RuntimeError("Missing environment variables: " + ", ".join(missing))
+
+        os.makedirs(OUT, exist_ok=True)
+        tmp = os.path.join(OUT, "tmp")
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp, exist_ok=True)
+
+        update_progress(15, "كتابة السكربت وتصميم مشاهد الأنيميشن...")
+        script = generate_script_with_gemini(TOPIC)
+        with open(os.path.join(OUT, "script.json"), "w", encoding="utf-8") as f:
+            json.dump(script, f, ensure_ascii=False, indent=2)
+
+        scenes = script["scenes"]
+        total = len(scenes)
+        scene_audios = []
+        scene_durations = []
+
+        update_progress(25, f"توليد التعليق الصوتي ومزامنة توقيت {total} مشاهد...")
+        for i, sc in enumerate(scenes):
+            aud_path = os.path.join(tmp, f"voice_{i}.mp3")
+            dur = synthesize_scene_audio(sc["narration"], aud_path)
+            scene_audios.append(aud_path)
+            scene_durations.append(dur)
+
+        scene_images = []
+        for i, sc in enumerate(scenes):
+            pct = 35 + int((i / total) * 45)
+            update_progress(pct, f"رسم مشهد الأنيميشن ({i + 1} من {total})...")
+            img_path = os.path.join(tmp, f"scene_{i}.png")
+            fetch_animation_image(sc["image_prompt"], i, img_path)
+            scene_images.append(img_path)
+
+        update_progress(83, "تحريك مشاهد الأنيميشن ومطابقتها مع الصوت...")
+        scene_clips = []
+        subtitle_events = []
+        cursor_t = 0.0
+
+        for i, sc in enumerate(scenes):
+            dur = scene_durations[i]
+            clip_path = os.path.join(tmp, f"clip_{i}.mp4")
+            make_scene_clip(scene_images[i], dur, i, clip_path)
+            scene_clips.append(clip_path)
+
+            lines = normalize_subtitle_lines(sc.get("subtitle_lines"))
+            if lines:
+                step = dur / len(lines)
+                for j, line in enumerate(lines):
+                    subtitle_events.append({
+                        "text": line,
+                        "start": cursor_t + (j * step),
+                        "end": cursor_t + ((j + 1) * step),
+                    })
+            cursor_t += dur
+
+        update_progress(91, "إضافة شعار المنصة والترجمة والمونتاج النهائي...")
+        watermark_png = build_brand_watermark(tmp)
+        final_mp4 = os.path.join(OUT, "reel.mp4")
+        assemble_final_video(scene_clips, scene_audios, subtitle_events, watermark_png, tmp, final_mp4)
+        log(f"Video ready: {final_mp4} ({get_duration(final_mp4):.1f}s)")
+
+        caption = (script.get("caption", TOPIC) + "\n\n" + " ".join(script.get("hashtags", []))).strip()
+        if not DRY_RUN:
+            update_progress(97, "رفع الفيديو النهائي وإرساله إلى تليجرام...")
+            send_telegram(final_mp4, caption)
+            update_progress(100, "تم إنتاج الفيديو وإرساله بنجاح!")
+    except Exception as exc:
+        notify_failure(str(exc))
+        raise
+
+
+if __name__ == "__main__":
+    main()
+     except ValueError:
                     wait = 47
         except Exception as exc:
             log("image %d attempt %d failed: %s" % (idx, attempt, exc))
