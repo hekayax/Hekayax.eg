@@ -1,23 +1,49 @@
-name: Produce HekayaX Reel
+name: Produce HekayaX 3D Drama Batch
 
 on:
   repository_dispatch:
     types: [produce_reel]
   workflow_dispatch:
     inputs:
-      topic:
-        description: "عنوان الحلقة أو السلسلة"
+      batch_count:
+        description: "عدد الفيديوهات (1 إلى 10)"
         required: true
-        default: "حكاية ملهمة"
-      total_episodes:
-        description: "عدد الحلقات"
+        default: "10"
+      topic:
+        description: "موضوع محدد (اختياري)"
         required: false
-        default: "1"
+        default: ""
+      auto_publish:
+        description: "نشر مباشر تلقائي عبر Make"
+        required: false
+        default: "true"
 
 jobs:
+  plan_batch:
+    runs-on: ubuntu-latest
+    outputs:
+      slots: ${{ steps.set_slots.outputs.slots }}
+      total: ${{ steps.set_slots.outputs.total }}
+    steps:
+      - name: Build batch matrix
+        id: set_slots
+        run: |
+          COUNT="${{ github.event.client_payload.batch_count || github.event.inputs.batch_count || '10' }}"
+          if [ "$COUNT" -gt 10 ] 2>/dev/null; then COUNT=10; fi
+          if [ "$COUNT" -lt 1 ] 2>/dev/null; then COUNT=1; fi
+          SLOTS=$(python3 -c "import json; print(json.dumps(list(range(1, int('$COUNT') + 1))))")
+          echo "slots=$SLOTS" >> $GITHUB_OUTPUT
+          echo "total=$COUNT" >> $GITHUB_OUTPUT
+
   produce:
+    needs: plan_batch
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        slot: ${{ fromJson(needs.plan_batch.outputs.slots) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,23 +60,20 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra fonts-dejavu-core libfribidi0 libharfbuzz0b
           pip install --upgrade -r requirements.txt
 
-      - name: Run HekayaX Studio Engine
+      - name: Run HekayaX Multi-AI 3D Drama Engine
         env:
-          TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic }}
+          TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}
           CHAT_ID: ${{ github.event.client_payload.chat_id }}
-          STATUS_MESSAGE_ID: ${{ github.event.client_payload.status_message_id }}
-          TOTAL_EPISODES: ${{ github.event.client_payload.total_episodes || github.event.inputs.total_episodes || '1' }}
-          EPISODE_NUM: ${{ github.event.client_payload.episode_num || '1' }}
-          SERIES_CONTEXT: ${{ github.event.client_payload.series_context || '' }}
-          CUSTOM_SCRIPT: ${{ github.event.client_payload.custom_script || '' }}
-          TRIGGER_SOURCE: ${{ github.event.client_payload.trigger_source || 'manual' }}
+          BATCH_SLOT: ${{ matrix.slot }}
+          BATCH_TOTAL: ${{ needs.plan_batch.outputs.total }}
+          AUTO_PUBLISH: ${{ github.event.client_payload.auto_publish || github.event.inputs.auto_publish || 'true' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
-          TTS_VOICE: ${{ vars.TTS_VOICE || 'ar-EG-ShakirNeural' }}
-          VISUAL_STYLE: ${{ vars.VISUAL_STYLE || 'cinematic' }}
-          CHANNEL_MOOD: ${{ vars.CHANNEL_MOOD || 'التاريخ والجغرافيا والحضارات' }}
-          STORY_TONE: ${{ vars.STORY_TONE || 'suspense' }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
         run: python generate_reel.py
