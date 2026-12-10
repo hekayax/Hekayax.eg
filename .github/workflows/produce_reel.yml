@@ -1,0 +1,56 @@
+name: Produce HekayaX Reel
+
+on:
+  repository_dispatch:
+    types: [produce_reel]
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'عنوان الحلقة'
+        required: true
+      chat_id:
+        description: 'Telegram Chat ID'
+        required: true
+      status_message_id:
+        description: 'Status Message ID'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-arabeyes
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate Reel
+        env:
+          TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id || github.event.inputs.chat_id }}
+          STATUS_MESSAGE_ID: ${{ github.event.client_payload.status_message_id || github.event.inputs.status_message_id }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+        run: |
+          python generate_reel.py
+          
