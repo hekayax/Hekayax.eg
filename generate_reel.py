@@ -156,7 +156,7 @@ def generate_script_with_gemini(topic):
      "3D Pixar and Disney animation movie style, expressive animated characters, vibrant cinematic lighting, vertical 9:16 composition, no text, no watermark"
 3. أضف "caption" (وصف عربي جذاب للنشر) و"hashtags" (مصفوفة من 6 وسوم).
 """
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     res = requests.post(
         url,
         json={
