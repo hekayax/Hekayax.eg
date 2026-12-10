@@ -42,11 +42,14 @@ jobs:
           TOTAL_EPISODES: ${{ github.event.client_payload.total_episodes || github.event.inputs.total_episodes || '1' }}
           EPISODE_NUM: ${{ github.event.client_payload.episode_num || '1' }}
           SERIES_CONTEXT: ${{ github.event.client_payload.series_context || '' }}
+          CUSTOM_SCRIPT: ${{ github.event.client_payload.custom_script || '' }}
           TRIGGER_SOURCE: ${{ github.event.client_payload.trigger_source || 'manual' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'ar-EG-ShakirNeural' }}
           VISUAL_STYLE: ${{ vars.VISUAL_STYLE || 'cinematic' }}
+          CHANNEL_MOOD: ${{ vars.CHANNEL_MOOD || 'التاريخ والجغرافيا والحضارات' }}
+          STORY_TONE: ${{ vars.STORY_TONE || 'suspense' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
