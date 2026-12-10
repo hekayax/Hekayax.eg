@@ -3,6 +3,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -25,103 +26,137 @@ except ImportError:
 
 HAS_RAQM = features.check("raqm")
 
-TOPIC = os.environ.get("TOPIC", "حكاية ملهمة").strip()
+TOPIC = os.environ.get("TOPIC", "").strip()
 CHAT_ID = os.environ.get("CHAT_ID", "").strip()
-STATUS_MESSAGE_ID = os.environ.get("STATUS_MESSAGE_ID", "").strip()
-TOTAL_EPISODES = max(1, min(10, int(os.environ.get("TOTAL_EPISODES", "1") or "1")))
-EPISODE_NUM = max(1, int(os.environ.get("EPISODE_NUM", "1") or "1"))
-SERIES_CONTEXT_RAW = os.environ.get("SERIES_CONTEXT", "").strip()
-CUSTOM_SCRIPT = os.environ.get("CUSTOM_SCRIPT", "").strip()
-TRIGGER_SOURCE = os.environ.get("TRIGGER_SOURCE", "manual").strip()
+BATCH_SLOT = int(os.environ.get("BATCH_SLOT", "1") or "1")
+BATCH_TOTAL = int(os.environ.get("BATCH_TOTAL", "1") or "1")
+AUTO_PUBLISH = os.environ.get("AUTO_PUBLISH", "true").strip().lower() == "true"
 
+# مفاتيح المنصات المجانية المتعددة (النظام يعمل حتى لو كان بعضها فارغاً)
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-PREFERRED_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
-TTS_VOICE = os.environ.get("TTS_VOICE", "ar-EG-ShakirNeural").strip()
-VISUAL_STYLE_KEY = os.environ.get("VISUAL_STYLE", "cinematic").strip().lower()
-CHANNEL_MOOD = os.environ.get("CHANNEL_MOOD", "التاريخ والجغرافيا والحضارات").strip()
-STORY_TONE_KEY = os.environ.get("STORY_TONE", "suspense").strip().lower()
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
+HF_TOKEN = os.environ.get("HF_TOKEN", "").strip()
 POLLINATIONS_API_KEY = os.environ.get("POLLINATIONS_API_KEY", "").strip()
-GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
-GITHUB_REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "").strip()
+ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()  # جاهز للاشتراكات المستقبلية تلقائياً
 
-WORK_DIR = Path("build_reel")
+PREFERRED_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+MAKE_WEBHOOK_URL = os.environ.get("MAKE_WEBHOOK_URL", "").strip()
+
+WORK_DIR = Path(f"build_reel_{BATCH_SLOT}")
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 
 HTTP_SESSION = requests.Session()
-_adapter = HTTPAdapter(pool_connections=12, pool_maxsize=12)
+_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
 HTTP_SESSION.mount("https://", _adapter)
 HTTP_SESSION.mount("http://", _adapter)
 
-
 GEMINI_IMAGE_UNAVAILABLE = False
+HF_IMAGE_UNAVAILABLE = False
 
-STYLE_PRESETS = {
-    "cinematic": {
-        "label_ar": "سينمائي دافئ",
-        "prompt_style": "warm golden hour cinematic storybook realism, rich shadows, volumetric sunbeams, filmic color grading",
-        "accent_rgb": (255, 210, 80),
-        "accent_hex": "#FFD250",
-        "badge_bg": (180, 48, 34, 190),
-        "contrast": 1.06,
-        "saturation": 1.12,
+# مولّد أفكار درامية فيرال لا نهائي (16 بيئة × 14 صراع عاطفي = أكثر من 220 قصة مختلفة)
+DRAMA_SETTINGS = [
+    "شركة كبرى فخمة",
+    "سوق شعبي عريق مزدحم",
+    "قصر ملكي تاريخي فخم",
+    "مطعم 5 نجوم راقي",
+    "مستشفى خاص شهير",
+    "محل مجوهرات وذهب فاخر",
+    "قطار درجة أولى مزدحم",
+    "فيلا عائلية فخمة ليلة العيد",
+    "مدرسة دولية خاصة",
+    "مطار دولي في صالة كبار الزوار",
+    "حفل زفاف فاخر أمام المعازيم",
+    "محكمة مزدحمة في جلسة مصيرية",
+    "معرض سيارات فارهة",
+    "مقهى شعبي قديم في حارة دافئة",
+    "بنك كبير أمام العملاء",
+    "فندق 7 نجوم على البحر",
+]
+
+DRAMA_CONFLICTS = [
+    "سيدة عجوز بملابس بسيطة تتعرض للإهانة والضحك الساخر والطرد من موظفة متكبرة، فتبكي من القهر وتدافع عنها فتاة طيبة، والنهاية صدمة تهز المكان عن هوية العجوز",
+    "شاب فقير المظهر يُتهم بالسرقة ظلماً وسط ضحكات وسخرية الحاضرين، فينهار من القهر حتى يقف عامل بسيط بجانبه وتكشف الكاميرات الحقيقة الصادمة",
+    "أب مسن يختبر أولاده بعد أن يدّعي أنه خسر كل ثروته، فيضحك الابن المتكبر بسخرية ويطرده ويبكي الأب من القهر، فينكشف معدن الابن الطيب في لحظة تبكي القلوب",
+    "فتاة يتيمة بريئة تتعرض لمؤامرة خبيثة وضحك شامت من زميلة حسودة لقطع رزقها، فتغرق في دموع القهر قبل أن يظهر شاهد غير متوقع يقلب الموازين",
+    "رجل بسيط يُمنع من الدخول بسبب ملابسه القديمة ويسخر منه الحارس بضحكة مستفزة، فيساعده شاب طيب، ليكتشف الجميع في النهاية أنه المالك الحقيقي للمكان",
+    "تاجر أمين يرفض الغش فيتعرض لمكيدة قاسية من منافسه الجشع الذي يضحك بشماتة، وينكشف السر أمام الجميع في نهاية تقشعر لها الأبدان",
+    "أم فقيرة تدخل لشراء هدية بسيطة لابنها المريض فيسخر البائع من قلة نقودها وتبكي بحرقة، فيتدخل غريب بموقف إنساني يقلب المكان بكاءً وفرحاً",
+    "عريس متكبر يسخر من والد زوجته البسيط أمام المعازيم ويكسر خاطره، فتقف العروس موقفاً صادماً يخرس القاعة كلها",
+    "طفل صغير يبيع مناديل في المطر ويُطرد بقسوة ودموعه تختلط بالمطر، فيتبناه رجل ثري كان يراقب الموقف وتتحول حياته لمعجزة",
+    "موظف نظافة مسن يُهان ويُسكب عليه العصير عمداً وسط ضحكات شاب مغرور، ثم يُصدم الشاب عندما يكتشف أنه والد خطيبته",
+    "أخ كبير ضحّى بشبابه ليعلم أخاه الصغير، وعندما أصبح الصغير غنياً تنكّر له وأحرجه أمام أصدقائه، فتأتي صفعة القدر في النهاية",
+    "جارة طيبة تُتهم ظلماً في شرفها وأمانتها وسط همز وضحك الجارات، وتبكي قهراً حتى ينطق طفل صغير بالحقيقة التي تفضح المدبّرة",
+    "سائق تاكسي أمين يعيد حقيبة ملايين لصاحبها رغم حاجته الشديدة لعلاج ابنته، فيُكافأ بمفاجأة تغيّر مصير عائلته للأبد",
+    "مريض فقير يُرفض علاجه ويُطرد بضحكة باردة من المدير، فتتحداه طبيبة شابة وتنقذه، ليتضح أنه المتبرع السري الذي يموّل المستشفى كله",
+]
+
+# تعدد اللهجات العربية (مصرية، سعودية/خليجية، شامية، إماراتية) لتوسيع الوصول والانتشار في كل الدول العربية
+DIALECT_PROFILES = [
+    {
+        "key": "egyptian",
+        "name_ar": "العامية المصرية",
+        "female": "ar-EG-SalmaNeural",
+        "male": "ar-EG-ShakirNeural",
+        "setting_hint": "بيئة مصرية شعبية أو حديثة في القاهرة",
+        "hashtag": "#مصر",
     },
-    "mystery": {
-        "label_ar": "غموض وتشويق",
-        "prompt_style": "moody cinematic mystery thriller atmosphere, deep teal and warm amber rim lighting, dramatic fog, high detail",
-        "accent_rgb": (56, 189, 248),
-        "accent_hex": "#38BDF8",
-        "badge_bg": (14, 95, 135, 195),
-        "contrast": 1.10,
-        "saturation": 1.08,
+    {
+        "key": "saudi",
+        "name_ar": "اللهجة السعودية الخليجية",
+        "female": "ar-SA-ZariyahNeural",
+        "male": "ar-SA-HamedNeural",
+        "setting_hint": "بيئة خليجية أو سعودية فخمة وحديثة",
+        "hashtag": "#السعودية",
     },
-    "history": {
-        "label_ar": "تاريخ وحضارة",
-        "prompt_style": "epic historical museum-grade illustration, royal bronze and desert gold lighting, intricate ancient textures",
-        "accent_rgb": (245, 178, 65),
-        "accent_hex": "#F5B241",
-        "badge_bg": (145, 82, 24, 195),
-        "contrast": 1.07,
-        "saturation": 1.14,
+    {
+        "key": "levantine",
+        "name_ar": "اللهجة الشامية (سوري/أردني)",
+        "female": "ar-SY-AmanyNeural",
+        "male": "ar-SY-LaithNeural",
+        "setting_hint": "بيئة شامية دافئة أو سوق دمشقي/عربي",
+        "hashtag": "#الشام",
     },
-    "modern": {
-        "label_ar": "عصري سريع",
-        "prompt_style": "vibrant modern 3D editorial illustration, crisp studio lighting, vivid colors, clean depth of field",
-        "accent_rgb": (52, 211, 153),
-        "accent_hex": "#34D399",
-        "badge_bg": (16, 115, 82, 195),
-        "contrast": 1.08,
-        "saturation": 1.16,
+    {
+        "key": "gulf_uae",
+        "name_ar": "اللهجة الخليجية الإماراتية",
+        "female": "ar-AE-FatimaNeural",
+        "male": "ar-AE-HamdanNeural",
+        "setting_hint": "بيئة خليجية راقية في دبي أو أبوظبي",
+        "hashtag": "#الخليج",
     },
+]
+
+ACTIVE_DIALECT = DIALECT_PROFILES[(BATCH_SLOT - 1 + int(time.time() // 3600)) % len(DIALECT_PROFILES)]
+
+# أصوات الشخصيات حسب اللهجة النشطة + لون شريط الترجمة المميز لكل شخصية
+
+# محرك الانفعالات العاطفية: يضبط نبرة الصوت وتعبيرات الوجه في كل مشهد (قهر، بكاء، ضحك ساخر، غضب، صدمة، فرح)
+EMOTION_MODIFIERS = {
+    "crying": {"rate_delta": -8, "pitch_delta": -8, "visual_cue": "tears streaming down face, trembling lips, heartbreaking sorrowful eyes"},
+    "heartbroken": {"rate_delta": -6, "pitch_delta": -6, "visual_cue": "deeply hurt expression, bowed head, misty eyes full of oppression and pain"},
+    "laughing": {"rate_delta": 6, "pitch_delta": 8, "visual_cue": "arrogant mocking smirk and loud sarcastic laughter, raised eyebrows"},
+    "angry": {"rate_delta": 8, "pitch_delta": 6, "visual_cue": "furious shouting expression, furrowed brows, intense dramatic confrontation"},
+    "shocked": {"rate_delta": 2, "pitch_delta": 10, "visual_cue": "wide-eyed stunned disbelief, jaw dropped in sudden plot twist shock"},
+    "warm": {"rate_delta": -2, "pitch_delta": 2, "visual_cue": "warm tearful smile, emotional relief, compassionate comforting expression"},
 }
 
-ACTIVE_STYLE = STYLE_PRESETS.get(VISUAL_STYLE_KEY, STYLE_PRESETS["cinematic"])
-
-TONE_PRESETS = {
-    "suspense": {
-        "label_ar": "تشويق وأسرار",
-        "instruction": "اكتب بأسلوب تشويقي غامض يبني الفضول تدريجياً من مشهد لآخر مع كشف مفاجئ في المشهد الخامس وخاتمة تثير التساؤل.",
-    },
-    "shocking": {
-        "label_ar": "حقائق صادمة",
-        "instruction": "اكتب بأسلوب سريع الإيقاع مليء بالمعلومات المدهشة والأرقام والحقائق غير المتوقعة التي تجعل المشاهد يعيد المقطع.",
-    },
-    "storytelling": {
-        "label_ar": "حكاية درامية",
-        "instruction": "اكتب بأسلوب قصصي درامي مؤثر يركّز على المشاعر والتفاصيل الإنسانية والتحول الكبير في الأحداث.",
-    },
-    "deep": {
-        "label_ar": "تحليل عميق",
-        "instruction": "اكتب بأسلوب تحليلي ذكي يربط الأسباب الخفية والنتائج بأسلوب مبسّط وعميق يبهر المتابع.",
-    },
+VOICE_PROFILES = {
+    "female_kind": {"voice": ACTIVE_DIALECT["female"], "rate": "+3%", "pitch": "+4Hz", "color": (218, 92, 34, 235)},
+    "female_arrogant": {"voice": ACTIVE_DIALECT["female"], "rate": "+9%", "pitch": "+12Hz", "color": (185, 28, 45, 235)},
+    "female_old": {"voice": ACTIVE_DIALECT["female"], "rate": "-6%", "pitch": "-12Hz", "color": (16, 118, 128, 235)},
+    "male_hero": {"voice": ACTIVE_DIALECT["male"], "rate": "+4%", "pitch": "+2Hz", "color": (218, 92, 34, 235)},
+    "male_villain": {"voice": ACTIVE_DIALECT["male"], "rate": "+8%", "pitch": "-8Hz", "color": (165, 24, 38, 235)},
+    "male_old": {"voice": ACTIVE_DIALECT["male"], "rate": "-5%", "pitch": "-14Hz", "color": (16, 118, 128, 235)},
+    "narrator": {"voice": ACTIVE_DIALECT["male"], "rate": "+6%", "pitch": "+0Hz", "color": (18, 24, 38, 225)},
 }
 
-ACTIVE_TONE = TONE_PRESETS.get(STORY_TONE_KEY, TONE_PRESETS["suspense"])
-
+_FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
+_BASE_VIGNETTE_CACHE: Image.Image | None = None
 
 
 def prepare_arabic_text(text: str) -> str:
-    """يجهز النص العربي للرسم دون عكس مزدوج للحروف"""
     if not text:
         return ""
     if HAS_RAQM:
@@ -131,20 +166,15 @@ def prepare_arabic_text(text: str) -> str:
     return text
 
 
-_FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
-
-
 def load_arabic_font(size: int) -> ImageFont.FreeTypeFont:
     key = ("ar", size)
     if key in _FONT_CACHE:
         return _FONT_CACHE[key]
-    font_candidates = [
+    for path in [
         "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
         "/usr/share/fonts/truetype/noto/NotoKufiArabic-Bold.ttf",
-        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ]
-    for path in font_candidates:
+    ]:
         if os.path.exists(path):
             font = ImageFont.truetype(path, size=size)
             _FONT_CACHE[key] = font
@@ -156,12 +186,10 @@ def load_latin_font(size: int) -> ImageFont.FreeTypeFont:
     key = ("latin", size)
     if key in _FONT_CACHE:
         return _FONT_CACHE[key]
-    font_candidates = [
+    for path in [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
-    ]
-    for path in font_candidates:
+    ]:
         if os.path.exists(path):
             font = ImageFont.truetype(path, size=size)
             _FONT_CACHE[key] = font
@@ -169,68 +197,17 @@ def load_latin_font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
-def build_progress_bar(percent: int) -> str:
-    filled = max(0, min(10, round(percent / 10)))
-    return "▓" * filled + "░" * (10 - filled)
-
-
-def ep_label() -> str:
-    if TOTAL_EPISODES > 1:
-        return f" (الحلقة {EPISODE_NUM}/{TOTAL_EPISODES})"
-    return ""
-
-
-def update_progress(percent: int, stage_text: str):
-    if not TELEGRAM_BOT_TOKEN or not CHAT_ID or not STATUS_MESSAGE_ID:
+def notify_telegram(text: str, silent: bool = True):
+    if not TELEGRAM_BOT_TOKEN or not CHAT_ID:
         return
-    bar = build_progress_bar(percent)
-    prefix = "🤖 [مجدوَل تلقائياً] " if TRIGGER_SOURCE == "autopilot" else "⏳ "
-    text = (
-        f"{prefix}جاري إنتاج: «{TOPIC}»{ep_label()}\n"
-        f"{bar} {percent}%\n"
-        f"📍 {stage_text}"
-    )
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText"
     try:
         HTTP_SESSION.post(
-            url,
-            json={
-                "chat_id": CHAT_ID,
-                "message_id": int(STATUS_MESSAGE_ID),
-                "text": text,
-            },
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+            json={"chat_id": CHAT_ID, "text": text[:3900], "disable_notification": silent},
             timeout=15,
         )
     except Exception as e:
-        print(f"Progress update warning: {e}")
-
-
-def report_error_to_telegram(error_message: str):
-    if not TELEGRAM_BOT_TOKEN or not CHAT_ID:
-        return
-    text = f"⚠️ تعذّر إكمال إنتاج «{TOPIC}»{ep_label()}:\n{error_message}"
-    if STATUS_MESSAGE_ID:
-        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText"
-        try:
-            resp = HTTP_SESSION.post(
-                url,
-                json={
-                    "chat_id": CHAT_ID,
-                    "message_id": int(STATUS_MESSAGE_ID),
-                    "text": text[:4000],
-                },
-                timeout=15,
-            )
-            if resp.status_code == 200:
-                return
-        except Exception:
-            pass
-
-    HTTP_SESSION.post(
-        f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-        json={"chat_id": CHAT_ID, "text": text[:4000]},
-        timeout=15,
-    )
+        print(f"Telegram notify warning: {e}")
 
 
 def extract_json_object(raw_text: str) -> dict:
@@ -244,360 +221,434 @@ def extract_json_object(raw_text: str) -> dict:
         raise
 
 
-def get_available_free_models(api_key: str) -> list[str]:
-    models = []
-    if PREFERRED_MODEL and PREFERRED_MODEL != "auto" and "2.5" not in PREFERRED_MODEL:
-        models.append(PREFERRED_MODEL)
+# ==================== محرك النصوص متعدد المنصات المجانية ====================
 
-    priority_defaults = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash",
-        "gemini-3-flash-preview",
-        "gemini-flash-latest",
-        "gemini-2.0-flash",
-        "gemma-3-27b-it",
-        "gemma-3-12b-it",
-    ]
-    for m in priority_defaults:
-        if m not in models:
-            models.append(m)
-
-    excluded_tags = [
-        "image",
-        "audio",
-        "tts",
-        "embedding",
-        "vision",
-        "transcribe",
-        "live",
-        "robotics",
-        "computer-use",
-        "deep-research",
-        "pro",
-    ]
-
-    try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
-        resp = HTTP_SESSION.get(url, timeout=15)
-        if resp.status_code == 200:
-            for item in resp.json().get("models", []):
-                name = item.get("name", "").replace("models/", "")
-                methods = item.get("supportedGenerationMethods", [])
-                if (
-                    "generateContent" in methods
-                    and ("gemini-3" in name or "gemma-3" in name or "gemini-2.0" in name)
-                    and "2.5" not in name
-                    and not any(tag in name for tag in excluded_tags)
-                    and name not in models
-                ):
-                    models.append(name)
-    except Exception as e:
-        print(f"Model discovery warning: {e}")
-    return models
-
-
-def call_pollinations_text_fallback(prompt: str) -> dict | None:
-    """خطة طوارئ تلقائية لتوليد السيناريو إذا واجهت جميع خوادم Gemini ضغط 503 مؤقتاً"""
-    endpoints = []
-    if POLLINATIONS_API_KEY:
-        endpoints.append(
-            (
-                "https://gen.pollinations.ai/v1/chat/completions",
-                {"Authorization": f"Bearer {POLLINATIONS_API_KEY}", "Content-Type": "application/json"},
-                {"model": "openai", "messages": [{"role": "user", "content": prompt}], "temperature": 0.8},
-            )
-        )
-    endpoints.append(
-        (
-            "https://text.pollinations.ai/openai",
-            {"Content-Type": "application/json"},
-            {"model": "openai", "messages": [{"role": "user", "content": prompt}], "temperature": 0.8},
-        )
-    )
-
-    for url, headers, body in endpoints:
+def call_groq_json(prompt: str) -> dict | None:
+    """1. Groq API (مجاني وفائق السرعة - Llama 3.3 70B)"""
+    if not GROQ_API_KEY:
+        return None
+    for model in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
         try:
-            resp = HTTP_SESSION.post(url, headers=headers, json=body, timeout=60)
+            resp = HTTP_SESSION.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.9,
+                    "response_format": {"type": "json_object"},
+                },
+                timeout=45,
+            )
             if resp.status_code == 200:
-                data = resp.json()
-                content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-                if content:
-                    parsed = extract_json_object(content)
-                    if isinstance(parsed, dict) and parsed:
-                        print("Successfully generated JSON via Pollinations emergency fallback.")
-                        return parsed
+                content = resp.json()["choices"][0]["message"]["content"]
+                print(f"Script generated via Groq ({model})")
+                return extract_json_object(content)
+            print(f"Groq ({model}) status={resp.status_code}")
         except Exception as e:
-            print(f"Pollinations text fallback warning: {e}")
+            print(f"Groq warning ({model}): {e}")
     return None
 
 
-def call_gemini_json(api_key: str, prompt: str) -> dict:
-    if not api_key:
-        raise RuntimeError("متغير GEMINI_API_KEY غير مضبوط.")
-
-    models = get_available_free_models(api_key)
-    last_error = ""
+def call_gemini_text_json(prompt: str) -> dict | None:
+    """2. Google Gemini API"""
+    if not GEMINI_API_KEY:
+        return None
+    models = []
+    if PREFERRED_MODEL and PREFERRED_MODEL != "auto" and "2.5" not in PREFERRED_MODEL:
+        models.append(PREFERRED_MODEL)
+    for m in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.0-flash", "gemma-3-27b-it"]:
+        if m not in models:
+            models.append(m)
 
     for model_name in models:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model_name}:generateContent?key={api_key}"
-        )
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
         use_json_mode = not model_name.startswith("gemma")
-
         for attempt in range(2):
-            gen_config = {"temperature": 0.85}
+            gen_config = {"temperature": 0.92}
             if use_json_mode:
                 gen_config["responseMimeType"] = "application/json"
-
-            payload = {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": gen_config,
-            }
-
             try:
-                resp = HTTP_SESSION.post(url, json=payload, timeout=45)
+                resp = HTTP_SESSION.post(
+                    url,
+                    json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": gen_config},
+                    timeout=40,
+                )
                 if resp.status_code == 200:
-                    data = resp.json()
-                    candidates = data.get("candidates", [])
+                    candidates = resp.json().get("candidates", [])
                     if candidates:
-                        raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
-                        return extract_json_object(raw_text)
-
-                last_error = f"Gemini API error ({resp.status_code}): {resp.text[:300]}"
-                print(f"[{model_name}] Attempt {attempt + 1} failed: {last_error}")
-
-                # إذا كان النموذج لا يدعم JSON mode مثل Gemma، أعد المحاولة فوراً بدونه
+                        print(f"Script generated via Gemini ({model_name})")
+                        return extract_json_object(candidates[0]["content"]["parts"][0]["text"])
                 if resp.status_code == 400 and "JSON mode" in resp.text and use_json_mode:
                     use_json_mode = False
                     continue
-
-                # تجاوز النماذج التي نفدت حصتها (429) أو غير الموجودة (404) فوراً دون إضاعة وقت
                 if resp.status_code in (400, 403, 404, 429):
                     break
-
                 if resp.status_code == 503:
-                    time.sleep(2 * (attempt + 1))
-                    continue
-                break
+                    time.sleep(2)
             except Exception as e:
-                last_error = str(e)
-                time.sleep(2)
-
-    # خطة طوارئ في حال تعرضت جميع خوادم جوجل لذروة ضغط 503 في نفس اللحظة
-    fallback_result = call_pollinations_text_fallback(prompt)
-    if fallback_result:
-        return fallback_result
-
-    raise RuntimeError(last_error or "تعذر الاتصال بنماذج الذكاء الاصطناعي.")
+                print(f"Gemini warning ({model_name}): {e}")
+                break
+    return None
 
 
-def build_viral_hashtags(topic: str, ai_tags: list[str] | None = None) -> str:
-    core_viral = [
+def call_openrouter_json(prompt: str) -> dict | None:
+    """3. OpenRouter Free Models"""
+    if not OPENROUTER_API_KEY:
+        return None
+    for model in ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"]:
+        try:
+            resp = HTTP_SESSION.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://hekayax.studio",
+                },
+                json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.9},
+                timeout=45,
+            )
+            if resp.status_code == 200:
+                content = resp.json()["choices"][0]["message"]["content"]
+                print(f"Script generated via OpenRouter ({model})")
+                return extract_json_object(content)
+        except Exception as e:
+            print(f"OpenRouter warning ({model}): {e}")
+    return None
+
+
+def call_pollinations_text_json(prompt: str) -> dict | None:
+    """4. Pollinations AI Text (بدون مفتاح API - احتياطي دائم)"""
+    endpoints = []
+    if POLLINATIONS_API_KEY:
+        endpoints.append((
+            "https://gen.pollinations.ai/v1/chat/completions",
+            {"Authorization": f"Bearer {POLLINATIONS_API_KEY}", "Content-Type": "application/json"},
+        ))
+    endpoints.append(("https://text.pollinations.ai/openai", {"Content-Type": "application/json"}))
+    for url, headers in endpoints:
+        try:
+            resp = HTTP_SESSION.post(
+                url,
+                headers=headers,
+                json={"model": "openai", "messages": [{"role": "user", "content": prompt}], "temperature": 0.9},
+                timeout=60,
+            )
+            if resp.status_code == 200:
+                content = resp.json().get("choices", [{}])[0].get("message", {}).get("content", "")
+                if content:
+                    print("Script generated via Pollinations Text")
+                    return extract_json_object(content)
+        except Exception as e:
+            print(f"Pollinations text warning: {e}")
+    return None
+
+
+def generate_json_multi_provider(prompt: str) -> dict:
+    """يجرب كل المنصات المجانية بالترتيب حتى ينجح توليد السيناريو دون توقف أبداً"""
+    for provider in (call_groq_json, call_gemini_text_json, call_openrouter_json, call_pollinations_text_json):
+        result = provider(prompt)
+        if isinstance(result, dict) and result.get("scenes"):
+            return result
+    raise RuntimeError("تعذر توليد السيناريو من جميع المنصات المتاحة.")
+
+
+def build_viral_hashtags(title: str, ai_tags: list[str] | None = None) -> str:
+    core = [
         "#HekayaX",
         "#fyp",
         "#اكسبلور",
-        "#ترند",
-        "#قصص",
+        "#قصص_واقعية",
         "#حكايات",
-        "#معلومات",
-        "#هل_تعلم",
-        "#foryou",
+        "#دراما",
+        "#قصص_انيميشن",
+        "#ترند",
         "#viral",
         "#shorts",
         "#reels",
     ]
-    cleaned: list[str] = []
-    seen_lower: set[str] = set()
+    cleaned, seen = [], set()
 
-    def add_tag(raw: str):
+    def add(raw: str):
         tag = raw.strip().replace(" ", "_")
         if not tag:
             return
         if not tag.startswith("#"):
             tag = f"#{tag}"
         tag = re.sub(r"[^#\w\u0600-\u06FF]", "", tag)
-        if len(tag) < 2:
-            return
-        key = tag.lower()
-        if key not in seen_lower:
-            seen_lower.add(key)
+        if len(tag) >= 2 and tag.lower() not in seen:
+            seen.add(tag.lower())
             cleaned.append(tag)
 
-    add_tag("#HekayaX")
-    add_tag("#fyp")
-
-    if ai_tags:
-        for t in ai_tags:
-            add_tag(str(t))
-
-    topic_words = [w for w in re.sub(r"[^\w\s\u0600-\u06FF]", "", topic).split() if len(w) >= 3]
-    if len(topic_words) >= 2:
-        add_tag("_".join(topic_words[:3]))
-    for w in topic_words[:2]:
-        add_tag(w)
-
-    for tag in core_viral:
-        add_tag(tag)
-
-    return " ".join(cleaned[:14])
+    add("#HekayaX")
+    add("#fyp")
+    add(ACTIVE_DIALECT["hashtag"])
+    for t in (ai_tags or []):
+        add(str(t))
+    for t in core:
+        add(t)
+    return " ".join(cleaned[:13])
 
 
-def build_series_plan(topic: str, total_episodes: int, api_key: str) -> dict:
-    style_desc = ACTIVE_STYLE["prompt_style"]
-    prompt = f"""
-أنت مخرج ومؤلف مسلسلات قصيرة عالية التشويق لقناة «HekayaX».
-الموضوع العام للسلسلة: "{topic}"
-عدد الحلقات المطلوبة: {total_episodes} حلقات مترابطة درامياً.
-
-ضع خطة متماسكة للسلسلة مع هوية بصرية موحدة بالإنجليزية لضمان تناسق الصور في جميع الحلقات.
-أعد JSON فقط بالصيغة التالية:
-{{
-  "visual_anchor": "Consistent English visual description of the recurring hero, setting, and era",
-  "visual_style": "{style_desc}",
-  "episodes": [
-    {{
-      "episode": 1,
-      "title": "عنوان الحلقة الأولى بالعربية",
-      "summary": "ملخص أحداث الحلقة ونقطة التشويق التي تربطها بالحلقة التالية"
-    }}
-  ]
-}}
-"""
-    plan = call_gemini_json(api_key, prompt)
-    episodes = plan.get("episodes", [])
-    if not isinstance(episodes, list) or len(episodes) < total_episodes:
-        raise RuntimeError("لم يتم توليد خطة الحلقات بالشكل المطلوب.")
-    plan["episodes"] = episodes[:total_episodes]
-    return plan
-
-
-def generate_episode_script(topic: str, ep_num: int, total_eps: int, series_plan: dict, api_key: str) -> dict:
-    base_style = ACTIVE_STYLE["prompt_style"]
-    if CUSTOM_SCRIPT:
-        prompt = f"""
-أنت مخرج بصري وخبير SEO لمنصات الفيديو القصير (YouTube Shorts, Reels, TikTok) في قناة «HekayaX».
-لدى صاحب القناة نص جاهز يريد تحويله إلى فيديو ريلز مكون من 6 مشاهد مع الحفاظ على كلماته العربية بدقة تامة دون تحريف أو اختصار مخل:
-
-النص الأصلي المطلوب تقسيمه على 6 مشاهد:
-\"\"\"{CUSTOM_SCRIPT}\"\"\"
-
-المطلوب:
-- قسّم النص الأصلي أعلاه بالترتيب على 6 مشاهد متتابعة في حقل narration (كل مشهد جملة أو عبارة متكاملة من النص الأصلي).
-- حدد في visual_anchor العنصر البصري المشترك بالإنجليزية تحت الهوية البصرية ({base_style}).
-- اكتب لكل مشهد image_prompt بالإنجليزية يطابق معنى ذلك الجزء بدقة، بدون أي نصوص داخل الصورة.
-- اكتب عنواناً قصيراً جذاباً، وتصنيفاً من كلمتين، و6 هاشتاجات بحثية مناسبة.
-
-أعد JSON فقط بالبنية التالية تماماً:
-{{
-  "episode_title": "عنوان قصير وجذاب بالعربية (3 إلى 5 كلمات)",
-  "youtube_title": "عنوان بحث جذاب لليوتيوب شورتس أقل من 55 حرفاً",
-  "pinned_comment": "سؤال تفاعلي ذكي لتثبيته كأول تعليق لزيادة التعليقات",
-  "category_tag": "حكاية خاصة",
-  "visual_anchor": "Recurring English visual subject and atmosphere connecting all 6 scenes",
-  "hook_description": "سطر وصف مشوّق يحفّز المشاهد على التعليق والمتابعة",
-  "search_hashtags": ["#هاشتاج1", "#هاشتاج2", "#هاشتاج3", "#هاشتاج4", "#هاشتاج5", "#هاشتاج6"],
-  "cta_text": "ما رأيك؟ اكتب في التعليقات",
-  "scenes": [
-    {{
-      "narration": "جزء النص العربي للمشهد",
-      "image_prompt": "Detailed English scene illustration directly depicting the narration, {base_style}, vertical 9:16 composition, ultra detailed, no text, no watermark"
-    }}
-  ]
-}}
-"""
-        parsed = call_gemini_json(api_key, prompt)
-        scenes = parsed.get("scenes", [])
-        if not isinstance(scenes, list) or len(scenes) < 2:
-            raise RuntimeError("تعذر تقسيم النص المخصص إلى مشاهد.")
-        parsed["scenes"] = scenes[:6]
-        return parsed
-    if total_eps > 1:
-        ep_info = series_plan["episodes"][ep_num - 1]
-        visual_anchor = series_plan.get("visual_anchor", "")
-        visual_style = series_plan.get("visual_style", base_style)
-        is_last = ep_num == total_eps
-        ending_rule = (
-            "اختم الحلقة بنهاية قوية ومؤثرة للسلسلة بالكامل."
-            if is_last
-            else f"اختم الحلقة بجملة تشويقية قصيرة تمهّد للحلقة {ep_num + 1}."
-        )
-        context_block = f"""
-هذه الحلقة رقم {ep_num} من أصل {total_eps} حلقات في سلسلة: "{topic}".
-عنوان هذه الحلقة: "{ep_info.get('title', topic)}"
-ملخص أحداث هذه الحلقة: "{ep_info.get('summary', '')}"
-العنصر البصري الثابت للشخصيات والمكان: "{visual_anchor}"
-قاعدة النهاية: {ending_rule}
-"""
+def generate_drama_script() -> dict:
+    if TOPIC:
+        seed_theme = TOPIC
     else:
-        visual_style = base_style
-        context_block = f'الموضوع المطلوب لحلقة مستقلة كاملة: "{topic}"'
+        rng = random.Random(int(time.time() // 60) + BATCH_SLOT * 131)
+        setting = rng.choice(DRAMA_SETTINGS)
+        conflict = rng.choice(DRAMA_CONFLICTS)
+        seed_theme = f"قصة درامية مشوقة تدور في {setting}: {conflict}"
 
     prompt = f"""
-أنت كاتب سيناريو ومخرج بصري وخبير SEO لمنصات الفيديو القصير (YouTube Shorts, Reels, TikTok) في قناة «HekayaX».
-الهوية والمود العام للقناة: "{CHANNEL_MOOD}" (حافظ على روح هذا المجال في السرد والربط المعرفي).
-نبرة السرد المطلوبة ({ACTIVE_TONE["label_ar"]}): {ACTIVE_TONE["instruction"]}
-{context_block}
+أنت كاتب ومخرج مسلسلات أنيميشن 3D درامية عربية قصيرة (بأسلوب Pixar/Disney) لقناة «HekayaX» تحقق ملايين المشاهدات.
+اللهجة المطلوبة لهذه الحلقة: **{ACTIVE_DIALECT["name_ar"]}** ({ACTIVE_DIALECT["setting_hint"]}).
+الفكرة الأساسية للحلقة: "{seed_theme}"
 
-اكتب سيناريو جذاباً ومشوّقاً مكوناً من 6 مشاهد مترابطة باللغة العربية الفصحى السلسة:
-- المشهد الأول يجب أن يبدأ بـ «خطاف» قوي (سؤال مثير أو معلومة مدهشة تجذب المشاهد في أول 3 ثوانٍ).
-- كل مشهد عبارة عن جملة واحدة مركّزة وممتعة بين 9 إلى 14 كلمة.
-- حدد في حقل visual_anchor العنصر البصري المشترك (الشخصية أو الحقبة أو البيئة) الذي يربط المشاهد الستة معاً بالإنجليزية.
-- اجعل حقل image_prompt يصف المشهد البصري الدقيق للمشهد بالإنجليزية مدمجاً معه visual_anchor وتحت نفس الهوية البصرية ({visual_style})، ودون أي عناصر عشوائية أو نصوص داخل الصورة.
-- في حقل category_tag اكتب تصنيفاً قصيراً من كلمتين بالعربية مثل: أسرار التاريخ / علم النفس / غرائب العالم.
-- في حقل search_hashtags اكتب 6 هاشتاجات عربية وإنجليزية هي الأكثر بحثاً وانتشاراً في هذا الموضوع تحديداً.
+اكتب سيناريو درامي مشوّق جداً وعفوي بـ **{ACTIVE_DIALECT["name_ar"]}** مكوناً من **14 مشهداً متتابعاً** (مدة الفيديو بين 70 إلى 85 ثانية — أطول من دقيقة كاملة):
+- اجعل الحوار عفوياً تماماً كحديث الشارع الحقيقي بدون تكلف أو فصحى مصطنعة، ولا مانع من وجود لمسة عفوية بسيطة أو زلّة لسان طريفة أو كلمة محكية غير متقنة في مشهد واحد أو اثنين فقط (وليس في كل الفيديو) لتشجيع الناس على التعليق والتفاعل.
+- ابنِ القصة على منحنى درامي سينمائي من 3 فصول (14 مشهداً) يضمن بقاء المشاهد لأكثر من دقيقة كاملة:
+  * المشهد 1-2: صدمة وظلم فوري (قهر وإهانة) يوقف المشاهد عن التمرير في أول ثانيتين!
+  * المشهد 3-5: تصاعد الصراع وسخرية وضحك مستفز من الظالم (`laughing` / `angry`) يقهر المشاهد ويثير غضبه.
+  * المشهد 6-8: لحظة انكسار وبكاء المظلوم (`crying` / `heartbroken`) وحوار إنساني عميق يلمس القلب.
+  * المشهد 9-11: تدخل بطولي ومفاجأة كبرى تقلب الطاولة وتصدم الظالم والحاضرين (`shocked`).
+  * المشهد 12-14: كشف الحقيقة الكاملة وانتصار مؤثر (`warm` / `shocked`) مع خاتمة تشويقية قوية تدفع المشاهد لدخول الصفحة/القناة لمتابعة باقي الحكايات!
+- الحوار يكون بين شخصيات مختلفة بحيث يتنوع الصوت في كل مشهد.
+- حدد في `character_bible` وصفاً ثابتاً بالإنجليزية لشكل وملابس الشخصيات والمكان بأسلوب 3D Pixar Disney animation.
+- لكل مشهد حدد:
+  - `voice_role`: واحد فقط من: `female_kind`, `female_arrogant`, `female_old`, `male_hero`, `male_villain`, `male_old`, `narrator`
+  - `emotion`: واحد فقط من: `crying`, `heartbroken`, `laughing`, `angry`, `shocked`, `warm`
+  - `dialogue`: جملة الحوار بـ {ACTIVE_DIALECT["name_ar"]} (10 إلى 15 كلمة مليئة بالمشاعر والانفعال والتفاصيل الحية).
+  - `image_prompt`: وصف دقيق بالإنجليزية للمشهد بأسلوب 3D Pixar/Disney animation يظهر تعبيرات الوجه والانفعال بوضوح مع تنويع زوايا الكاميرا وتجنب اللقطات القريبة للأيدي.
 
-أعد النتيجة بصيغة JSON فقط بالبنية التالية تماماً:
+أعد JSON فقط بهذه البنية تماماً:
 {{
-  "episode_title": "عنوان قصير وجذاب للحلقة بالعربية (3 إلى 5 كلمات)",
-  "youtube_title": "عنوان بحث جذاب لليوتيوب شورتس أقل من 55 حرفاً",
-  "pinned_comment": "سؤال تفاعلي ذكي لتثبيته كأول تعليق لزيادة التعليقات",
-  "category_tag": "أسرار التاريخ",
-  "visual_anchor": "Recurring English visual subject, era, and color atmosphere connecting all 6 scenes",
-  "hook_description": "سطر وصف مشوّق يحفّز المشاهد على التعليق والمتابعة",
-  "search_hashtags": ["#هاشتاج1", "#هاشتاج2", "#هاشتاج3", "#هاشتاج4", "#هاشتاج5", "#هاشتاج6"],
-  "cta_text": "عبارة تفاعلية قصيرة للنهاية (3 إلى 5 كلمات مثل: ما رأيك؟ اكتب في التعليقات)",
+  "episode_title": "عنوان مثير للفضول بالعربية (3 إلى 5 كلمات)",
+  "viral_hook_banner": "جملة صدمة قصيرة تظهر أول ثانيتين (4 كلمات مثل: لن تصدق ما حدث في النهاية!)",
+  "hook_caption": "جملة وصف مشوّقة تحفّز المشاهد على التعليق",
+  "search_hashtags": ["#هاشتاج1", "#هاشتاج2", "#هاشتاج3", "#هاشتاج4"],
+  "character_bible": "Consistent 3D Pixar/Disney style description of characters, clothing, and setting",
+  "end_cta_banner": "عبارة قوية لجذب المتابعة في آخر مشهد (مثل: ادخل الصفحة وتابع باقي الحكايات 🔥)",
   "scenes": [
     {{
-      "narration": "نص التعليق الصوتي للمشهد بالعربية",
-      "image_prompt": "Detailed English scene illustration directly depicting the narration, {visual_style}, vertical 9:16 composition, ultra detailed, no text, no watermark"
+      "voice_role": "female_arrogant",
+      "emotion": "laughing",
+      "dialogue": "نص الحوار باللهجة المختارة",
+      "image_prompt": "3D Pixar Disney animated movie frame, expressive facial emotion, cinematic lighting, vertical 9:16, no text"
     }}
   ]
 }}
 """
-    parsed = call_gemini_json(api_key, prompt)
+    parsed = generate_json_multi_provider(prompt)
     scenes = parsed.get("scenes", [])
-    if not isinstance(scenes, list) or len(scenes) < 4:
-        raise RuntimeError("السيناريو المولّد غير مكتمل.")
-    parsed["scenes"] = scenes[:6]
+    if not isinstance(scenes, list) or len(scenes) < 10:
+        raise RuntimeError("السيناريو الدرامي المولّد غير مكتمل.")
+    parsed["scenes"] = scenes[:14]
     return parsed
 
 
-async def synthesize_scene_audio(text: str, output_path: Path, scene_index: int = 0, total_scenes: int = 6):
-    if scene_index == 0:
-        rate = "+8%"
-    elif scene_index == total_scenes - 1:
-        rate = "+3%"
-    else:
-        rate = "+5%"
+# ==================== محرك الصور الـ 3D متعدد المنصات المجانية ====================
 
-    candidate_voices = []
-    if TTS_VOICE:
-        candidate_voices.append(TTS_VOICE)
-    for fallback_voice in ["ar-EG-ShakirNeural", "ar-SA-HamedNeural"]:
-        if fallback_voice not in candidate_voices:
-            candidate_voices.append(fallback_voice)
+def apply_pixar_color_grade(image_path: Path):
+    try:
+        with Image.open(image_path) as img:
+            rgb = img.convert("RGB")
+            w, h = rgb.size
+            crop_h = int(h * 0.94)
+            if crop_h > 200:
+                rgb = rgb.crop((0, 0, w, crop_h))
+            rgb = ImageEnhance.Contrast(rgb).enhance(1.06)
+            rgb = ImageEnhance.Color(rgb).enhance(1.14)
+            rgb = ImageEnhance.Sharpness(rgb).enhance(1.10)
+            rgb.save(image_path, "JPEG", quality=92)
+    except Exception as e:
+        print(f"Color grade warning: {e}")
 
-    for voice in candidate_voices:
+
+def try_huggingface_image(prompt: str, output_path: Path) -> bool:
+    """1. Hugging Face Inference API (مجاني - FLUX.1-schnell جودة سينمائية عالية)"""
+    global HF_IMAGE_UNAVAILABLE
+    if not HF_TOKEN or HF_IMAGE_UNAVAILABLE:
+        return False
+    url = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+    try:
+        resp = HTTP_SESSION.post(
+            url,
+            headers={"Authorization": f"Bearer {HF_TOKEN}", "Content-Type": "application/json"},
+            json={"inputs": prompt, "parameters": {"width": 768, "height": 1344}},
+            timeout=75,
+        )
+        if resp.status_code == 200 and len(resp.content) > 15000:
+            output_path.write_bytes(resp.content)
+            apply_pixar_color_grade(output_path)
+            print("Image generated via Hugging Face FLUX.1-schnell")
+            return True
+        if resp.status_code in (401, 403):
+            HF_IMAGE_UNAVAILABLE = True
+        print(f"HF image status={resp.status_code}")
+    except Exception as e:
+        print(f"HF image warning: {e}")
+    return False
+
+
+def try_gemini_image(prompt: str, output_path: Path) -> bool:
+    """2. Google Gemini / Imagen API"""
+    global GEMINI_IMAGE_UNAVAILABLE
+    if not GEMINI_API_KEY or GEMINI_IMAGE_UNAVAILABLE:
+        return False
+    for model_name in ["gemini-2.0-flash-preview-image-generation", "imagen-3.0-generate-002"]:
+        if "imagen" in model_name:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:predict?key={GEMINI_API_KEY}"
+            payload = {
+                "instances": [{"prompt": f"Vertical 9:16 3D Pixar Disney movie still, no text: {prompt}"}],
+                "parameters": {"sampleCount": 1, "aspectRatio": "9:16"},
+            }
+        else:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
+            payload = {
+                "contents": [{"parts": [{"text": f"Create a vertical 9:16 3D Pixar Disney animated movie frame with zero text: {prompt}"}]}],
+                "generationConfig": {"responseModalities": ["IMAGE"]},
+            }
+        try:
+            resp = HTTP_SESSION.post(url, json=payload, timeout=60)
+            if resp.status_code == 200:
+                body = resp.json()
+                preds = body.get("predictions", [])
+                if preds and preds[0].get("bytesBase64Encoded"):
+                    raw = base64.b64decode(preds[0]["bytesBase64Encoded"])
+                    if len(raw) > 10000:
+                        output_path.write_bytes(raw)
+                        apply_pixar_color_grade(output_path)
+                        return True
+                for part in body.get("candidates", [{}])[0].get("content", {}).get("parts", []):
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if inline and inline.get("data"):
+                        raw = base64.b64decode(inline["data"])
+                        if len(raw) > 10000:
+                            output_path.write_bytes(raw)
+                            apply_pixar_color_grade(output_path)
+                            return True
+        except Exception as e:
+            print(f"Gemini image warning: {e}")
+
+    GEMINI_IMAGE_UNAVAILABLE = True
+    return False
+
+
+def fetch_3d_scene_image(prompt: str, char_bible: str, output_path: Path, seed: int, emotion: str = "warm") -> bool:
+    emo_cue = EMOTION_MODIFIERS.get(emotion, EMOTION_MODIFIERS["warm"])["visual_cue"]
+    combined = f"{prompt}, {emo_cue}, {char_bible}" if char_bible else f"{prompt}, {emo_cue}"
+    clean = re.sub(r"[^a-zA-Z0-9 ,.-]", " ", combined)
+    clean = re.sub(r"\s+", " ", clean).strip()[:320]
+    styled = (
+        f"{clean}, 3D Pixar and Disney animated movie frame, expressive character faces, "
+        f"warm cinematic lighting, natural anatomy, intact limbs, vertical 9:16, no text, no watermark"
+    )
+
+    # 1. Hugging Face FLUX (الأسرع والأعلى جودة)
+    if try_huggingface_image(styled, output_path):
+        return True
+
+    # 2. Gemini / Imagen
+    if try_gemini_image(styled, output_path):
+        return True
+
+    # 3. Pollinations (مجاني بدون مفتاح)
+    encoded = urllib.parse.quote(styled)
+    urls = []
+    if POLLINATIONS_API_KEY:
+        urls.append(
+            f"https://gen.pollinations.ai/image/{encoded}?width=1080&height=1920&seed={seed}&nologo=true&model=flux&key={POLLINATIONS_API_KEY}"
+        )
+    urls.extend([
+        f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&seed={seed}&nologo=true&private=true&model=flux",
+        f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&seed={seed + 19}&nologo=true&model=turbo",
+    ])
+
+    headers = {"User-Agent": "Mozilla/5.0 (HekayaX-Drama3D/2.0)"}
+    if POLLINATIONS_API_KEY:
+        headers["Authorization"] = f"Bearer {POLLINATIONS_API_KEY}"
+
+    for idx, url in enumerate(urls):
         for attempt in range(2):
             try:
-                communicate = edge_tts.Communicate(text, voice, rate=rate)
-                await communicate.save(str(output_path))
-                if output_path.exists() and output_path.stat().st_size > 500:
-                    return
+                resp = HTTP_SESSION.get(url, headers=headers, timeout=90)
+                ctype = resp.headers.get("Content-Type", "")
+                if resp.status_code == 200 and "image" in ctype and len(resp.content) > 15000:
+                    output_path.write_bytes(resp.content)
+                    apply_pixar_color_grade(output_path)
+                    return True
+                if resp.status_code in (429, 502, 503):
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                break
             except Exception as e:
-                print(f"Edge-TTS warning ({voice}, try {attempt + 1}): {e}")
-                await asyncio.sleep(2)
+                print(f"Pollinations image warning ({idx + 1}, try {attempt + 1}): {e}")
+                time.sleep(4)
+        time.sleep(2.5)
+    return False
+
+
+def ensure_all_images_ready(image_paths: list[Path], failed_indices: list[int]):
+    valid = [p for i, p in enumerate(image_paths) if i not in failed_indices and p.exists()]
+    if valid:
+        for idx in failed_indices:
+            shutil.copyfile(valid[idx % len(valid)], image_paths[idx])
+        return
+    for path in image_paths:
+        img = Image.new("RGB", (1080, 1920), (24, 30, 48))
+        img.save(path, "JPEG", quality=90)
+
+
+def _shift_param(base_str: str, delta: int, unit: str) -> str:
+    try:
+        val = int(base_str.replace(unit, "").replace("+", ""))
+    except ValueError:
+        val = 0
+    new_val = max(-25, min(25, val + delta))
+    sign = "+" if new_val >= 0 else ""
+    return f"{sign}{new_val}{unit}"
+
+
+async def synthesize_dialogue_audio(text: str, voice_role: str, output_path: Path, emotion: str = "warm"):
+    # تفعيل ElevenLabs تلقائياً عند إضافة مفتاح الاشتراك مستقبلاً لأعلى واقعية تمثيلية
+    if ELEVENLABS_API_KEY:
+        try:
+            el_voice = "EXAVITQu4vr4xnSDxMaL" if voice_role.startswith("female") else "pNInz6obpgDQGcFmaJgB"
+            el_resp = HTTP_SESSION.post(
+                f"https://api.elevenlabs.io/v1/text-to-speech/{el_voice}",
+                headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json"},
+                json={
+                    "text": text,
+                    "model_id": "eleven_multilingual_v2",
+                    "voice_settings": {"stability": 0.42, "similarity_boost": 0.78},
+                },
+                timeout=35,
+            )
+            if el_resp.status_code == 200 and len(el_resp.content) > 1000:
+                output_path.write_bytes(el_resp.content)
+                return
+        except Exception as e:
+            print(f"ElevenLabs fallback to Edge-TTS: {e}")
+
+    prof = VOICE_PROFILES.get(voice_role, VOICE_PROFILES["narrator"])
+    emo = EMOTION_MODIFIERS.get(emotion, EMOTION_MODIFIERS["warm"])
+    rate = _shift_param(prof["rate"], emo["rate_delta"], "%")
+    pitch = _shift_param(prof["pitch"], emo["pitch_delta"], "Hz")
+
+    fallback_voice = "ar-EG-SalmaNeural" if voice_role.startswith("female") else "ar-EG-ShakirNeural"
+    voices_to_try = [prof["voice"]]
+    if fallback_voice not in voices_to_try:
+        voices_to_try.append(fallback_voice)
+
+    for v in voices_to_try:
+        try:
+            comm = edge_tts.Communicate(text, v, rate=rate, pitch=pitch)
+            await comm.save(str(output_path))
+            if output_path.exists() and output_path.stat().st_size > 500:
+                return
+        except Exception as e:
+            print(f"Edge-TTS warning ({v}): {e}")
+            await asyncio.sleep(1.2)
 
     tts = gTTS(text=text, lang="ar")
     tts.save(str(output_path))
@@ -615,141 +666,7 @@ def get_media_duration(media_path: Path) -> float:
         str(media_path),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True, check=True)
-    return max(2.2, float(res.stdout.strip()))
-
-
-def apply_studio_color_grade(image_path: Path):
-    try:
-        with Image.open(image_path) as img:
-            rgb = img.convert("RGB")
-            rgb = ImageEnhance.Contrast(rgb).enhance(ACTIVE_STYLE["contrast"])
-            rgb = ImageEnhance.Color(rgb).enhance(ACTIVE_STYLE["saturation"])
-            rgb = ImageEnhance.Sharpness(rgb).enhance(1.12)
-            rgb.save(image_path, "JPEG", quality=93)
-    except Exception as e:
-        print(f"Color grade warning: {e}")
-
-
-def try_gemini_image(prompt: str, output_path: Path) -> bool:
-    global GEMINI_IMAGE_UNAVAILABLE
-    if not GEMINI_API_KEY or GEMINI_IMAGE_UNAVAILABLE:
-        return False
-
-    for model_name in ["gemini-2.0-flash-preview-image-generation", "imagen-3.0-generate-002"]:
-        if "imagen" in model_name:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:predict?key={GEMINI_API_KEY}"
-            payload = {
-                "instances": [{"prompt": f"Vertical 9:16 illustration, no text: {prompt}"}],
-                "parameters": {"sampleCount": 1, "aspectRatio": "9:16"},
-            }
-        else:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
-            payload = {
-                "contents": [
-                    {
-                        "parts": [
-                            {
-                                "text": (
-                                    "Create a high-resolution vertical 9:16 cinematic illustration "
-                                    f"with zero text and zero watermarks: {prompt}"
-                                )
-                            }
-                        ]
-                    }
-                ],
-                "generationConfig": {"responseModalities": ["IMAGE"]},
-            }
-
-        try:
-            resp = HTTP_SESSION.post(url, json=payload, timeout=60)
-            if resp.status_code == 200:
-                body = resp.json()
-                # Imagen response
-                preds = body.get("predictions", [])
-                if preds and preds[0].get("bytesBase64Encoded"):
-                    raw_bytes = base64.b64decode(preds[0]["bytesBase64Encoded"])
-                    if len(raw_bytes) > 10000:
-                        output_path.write_bytes(raw_bytes)
-                        apply_studio_color_grade(output_path)
-                        return True
-                # Gemini multimodal response
-                parts = body.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                for part in parts:
-                    inline = part.get("inlineData") or part.get("inline_data")
-                    if inline and inline.get("data"):
-                        raw_bytes = base64.b64decode(inline["data"])
-                        if len(raw_bytes) > 10000:
-                            output_path.write_bytes(raw_bytes)
-                            apply_studio_color_grade(output_path)
-                            return True
-            elif resp.status_code in (403, 404):
-                print(f"Gemini image model {model_name} unavailable ({resp.status_code}).")
-        except Exception as e:
-            print(f"Gemini image warning ({model_name}): {e}")
-
-    GEMINI_IMAGE_UNAVAILABLE = True
-    return False
-
-
-def fetch_scene_image(prompt: str, anchor: str, output_path: Path, seed: int) -> bool:
-    combined = f"{prompt}, {anchor}" if anchor else prompt
-    clean_prompt = re.sub(r"[^a-zA-Z0-9 ,.-]", " ", combined)
-    clean_prompt = re.sub(r"\s+", " ", clean_prompt).strip()[:360]
-    styled_prompt = (
-        f"{clean_prompt}, {ACTIVE_STYLE['prompt_style']}, "
-        f"vertical 9:16, no text, no watermark"
-    )
-
-    if try_gemini_image(styled_prompt, output_path):
-        return True
-
-    encoded = urllib.parse.quote(styled_prompt)
-    candidate_urls = []
-    if POLLINATIONS_API_KEY:
-        candidate_urls.append(
-            f"https://gen.pollinations.ai/image/{encoded}?width=1080&height=1920&seed={seed}&nologo=true&model=flux&key={POLLINATIONS_API_KEY}"
-        )
-    candidate_urls.extend([
-        f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&seed={seed}&nologo=true&private=true&model=flux",
-        f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&seed={seed + 11}&nologo=true&private=true&model=turbo",
-    ])
-
-    headers = {"User-Agent": "Mozilla/5.0 (HekayaX-Studio-Final/7.0)"}
-    if POLLINATIONS_API_KEY:
-        headers["Authorization"] = f"Bearer {POLLINATIONS_API_KEY}"
-
-    for idx, url in enumerate(candidate_urls):
-        try:
-            resp = HTTP_SESSION.get(url, headers=headers, timeout=90)
-            ctype = resp.headers.get("Content-Type", "")
-            if resp.status_code == 200 and "image" in ctype and len(resp.content) > 15000:
-                output_path.write_bytes(resp.content)
-                apply_studio_color_grade(output_path)
-                return True
-        except Exception as e:
-            print(f"Pollinations fallback warning (try {idx + 1}): {e}")
-        time.sleep(2.5)
-
-    return False
-
-
-def ensure_all_images_ready(image_paths: list[Path], failed_indices: list[int]):
-    valid_paths = [p for i, p in enumerate(image_paths) if i not in failed_indices and p.exists()]
-    if valid_paths:
-        for idx in failed_indices:
-            donor = valid_paths[idx % len(valid_paths)]
-            shutil.copyfile(donor, image_paths[idx])
-        return
-
-    for path in image_paths:
-        fallback = Image.new("RGB", (1080, 1920), (20, 28, 46))
-        draw = ImageDraw.Draw(fallback)
-        for y in range(1920):
-            r = int(20 + (y / 1920) * 40)
-            g = int(28 + (y / 1920) * 35)
-            b = int(46 + (y / 1920) * 60)
-            draw.line([(0, y), (1080, y)], fill=(r, g, b))
-        fallback.save(path, "JPEG", quality=92)
+    return max(2.0, float(res.stdout.strip()))
 
 
 def get_text_size(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, is_rtl: bool = True) -> tuple[int, int]:
@@ -759,27 +676,12 @@ def get_text_size(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeType
     return bbox[2] - bbox[0], bbox[3] - bbox[1]
 
 
-def split_narration_into_chunks(narration: str) -> list[str]:
-    words = narration.split()
-    if len(words) <= 5 and len(narration) <= 36:
-        return [narration]
-
-    total_chars = sum(len(w) for w in words)
-    best_split = max(1, len(words) // 2)
-    best_diff = total_chars
-
-    for i in range(1, len(words)):
-        left_len = sum(len(w) for w in words[:i])
-        right_len = total_chars - left_len
-        diff = abs(left_len - right_len)
-        if diff < best_diff:
-            best_diff = diff
-            best_split = i
-
-    return [" ".join(words[:best_split]), " ".join(words[best_split:])]
-
-
-_BASE_VIGNETTE_CACHE: Image.Image | None = None
+def split_dialogue_chunks(text: str) -> list[str]:
+    words = text.split()
+    if len(words) <= 5 and len(text) <= 34:
+        return [text]
+    mid = max(1, len(words) // 2)
+    return [" ".join(words[:mid]), " ".join(words[mid:])]
 
 
 def _get_base_vignette(width: int = 1080, height: int = 1920) -> Image.Image:
@@ -788,192 +690,97 @@ def _get_base_vignette(width: int = 1080, height: int = 1920) -> Image.Image:
         return _BASE_VIGNETTE_CACHE
     vig = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(vig)
-    for y in range(230):
-        alpha = int(125 * (1 - y / 230))
-        d.line([(0, y), (width, y)], fill=(6, 9, 16, alpha))
-    for y in range(height - 480, height):
-        progress = (y - (height - 480)) / 480
-        alpha = int(165 * progress)
+    for y in range(height - 420, height):
+        alpha = int(145 * ((y - (height - 420)) / 420))
         d.line([(0, y), (width, y)], fill=(6, 9, 16, alpha))
     _BASE_VIGNETTE_CACHE = vig
     return vig
 
 
-def create_chunk_overlay(
+def create_viral_subtitle_overlay(
     subtitle_line: str,
+    voice_role: str,
     overlay_path: Path,
-    scene_index: int = 0,
-    total_scenes: int = 6,
-    category_tag: str = "",
-    hook_title: str = "",
-    cta_badge: str = "",
+    hook_banner: str = "",
+    end_cta: str = "",
 ):
+    """ترجمة درامية ملونة حسب الشخصية المتحدثة + شريط خطاف في أول ثانيتين لوقف التمرير"""
     width, height = 1080, 1920
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    overlay.paste(_get_base_vignette(width, height), (0, 0))
     draw = ImageDraw.Draw(overlay)
     rtl_kwargs = {"direction": "rtl"} if HAS_RAQM else {}
-    accent = ACTIVE_STYLE["accent_rgb"]
 
-    base_vignette = _get_base_vignette(width, height)
-    overlay.paste(base_vignette, (0, 0))
-
-    brand_font = load_latin_font(28)
-    brand_text = "HekayaX"
-    bw, bh = get_text_size(draw, brand_text, brand_font, is_rtl=False)
-    dot_space = 18
-    bx = width - bw - 48
-    by = 64
-    pill_left = bx - 16 - dot_space
-    pill_right = bx + bw + 16
+    # شعار القناة HekayaX أعلى اليمين
+    brand_font = load_latin_font(26)
+    bw, bh = get_text_size(draw, "HekayaX", brand_font, is_rtl=False)
+    bx, by = width - bw - 44, 62
     draw.rounded_rectangle(
-        [pill_left, by - 8, pill_right, by + bh + 11],
-        radius=15,
-        fill=(10, 14, 24, 160),
-        outline=(accent[0], accent[1], accent[2], 195),
+        [bx - 16, by - 7, bx + bw + 16, by + bh + 10],
+        radius=13,
+        fill=(12, 16, 24, 135),
+        outline=(245, 130, 50, 195),
         width=2,
     )
-    dot_y = by + (bh // 2) + 2
-    draw.ellipse(
-        [pill_left + 12, dot_y - 5, pill_left + 22, dot_y + 5],
-        fill=(accent[0], accent[1], accent[2], 255),
-    )
-    draw.text((bx, by), brand_text, font=brand_font, fill=(255, 255, 255, 250))
+    draw.text((bx, by), "HekayaX", font=brand_font, fill=(255, 255, 255, 245))
 
-    # شارة عدّاد اللقطات الاحترافية (01/06) بجانب شعار القناة
-    counter_font = load_latin_font(22)
-    counter_text = f"{scene_index + 1:02d}/{total_scenes:02d}"
-    cw_num, ch_num = get_text_size(draw, counter_text, counter_font, is_rtl=False)
-    c_right = pill_left - 12
-    c_left = c_right - cw_num - 24
-    draw.rounded_rectangle(
-        [c_left, by - 6, c_right, by + bh + 9],
-        radius=13,
-        fill=(10, 14, 24, 140),
-        outline=(255, 255, 255, 70),
-        width=1,
-    )
-    draw.text((c_left + 12, by + 3), counter_text, font=counter_font, fill=(accent[0], accent[1], accent[2], 240))
-
-    left_label = (
-        f"الحلقة {EPISODE_NUM}/{TOTAL_EPISODES}"
-        if TOTAL_EPISODES > 1
-        else (category_tag or ACTIVE_STYLE["label_ar"])
-    )
-    if left_label:
-        ep_prepared = prepare_arabic_text(left_label)
-        ep_font = load_arabic_font(25)
-        ew, eh = get_text_size(draw, left_label, ep_font, is_rtl=True)
-        ex, ey = 46, 64
-        draw.rounded_rectangle(
-            [ex - 15, ey - 7, ex + ew + 15, ey + eh + 11],
-            radius=15,
-            fill=ACTIVE_STYLE["badge_bg"],
-            outline=(255, 255, 255, 130),
-            width=2,
-        )
-        draw.text((ex, ey), ep_prepared, font=ep_font, fill=(255, 255, 255, 250), **rtl_kwargs)
-
-    if hook_title:
-        hook_font = load_arabic_font(32)
-        hw, hh = get_text_size(draw, hook_title, hook_font, is_rtl=True)
-        if hw < width - 140:
+    # شريط الصدمة الافتتاحي في أول لقطة فقط (يوقف المشاهد عن السحب)
+    if hook_banner:
+        h_font = load_arabic_font(34)
+        hw, hh = get_text_size(draw, hook_banner, h_font, is_rtl=True)
+        if hw < width - 120:
             hx = (width - hw) // 2
-            hy = 160
+            hy = 155
             draw.rounded_rectangle(
                 [hx - 24, hy - 10, hx + hw + 24, hy + hh + 14],
                 radius=18,
-                fill=(10, 14, 24, 185),
-                outline=(accent[0], accent[1], accent[2], 205),
+                fill=(185, 28, 45, 225),
+                outline=(255, 215, 90, 230),
                 width=2,
             )
-            draw.text(
-                (hx, hy),
-                prepare_arabic_text(hook_title),
-                font=hook_font,
-                fill=(accent[0], accent[1], accent[2], 255),
-                **rtl_kwargs,
-            )
+            draw.text((hx, hy), prepare_arabic_text(hook_banner), font=h_font, fill=(255, 255, 255, 255), **rtl_kwargs)
 
-    sub_font = load_arabic_font(32)
-    prepared_sub = prepare_arabic_text(subtitle_line)
+    # شريط الترجمة الملون حسب دور الشخصية (برتقالي للبطل، قرمزي للمتكبر، تركوازي للحكيم)
+    pill_color = VOICE_PROFILES.get(voice_role, VOICE_PROFILES["narrator"])["color"]
+    sub_font = load_arabic_font(36)
+    prepared = prepare_arabic_text(subtitle_line)
     sw, sh = get_text_size(draw, subtitle_line, sub_font, is_rtl=True)
-
-    if sw > width - 140:
-        sub_font = load_arabic_font(28)
+    if sw > width - 130:
+        sub_font = load_arabic_font(30)
         sw, sh = get_text_size(draw, subtitle_line, sub_font, is_rtl=True)
 
-    pad_left = 24
-    pad_right = 32
-    pad_y = 11
-    box_w = sw + pad_left + pad_right
+    pad_x, pad_y = 26, 12
+    box_w = sw + pad_x * 2
     box_h = sh + pad_y * 2
     box_left = (width - box_w) // 2
-    box_top = height - box_h - 245
+    box_top = height - box_h - 260
 
     draw.rounded_rectangle(
         [box_left, box_top, box_left + box_w, box_top + box_h],
         radius=16,
-        fill=(6, 9, 16, 182),
-        outline=(255, 255, 255, 55),
-        width=1,
+        fill=pill_color,
     )
 
-    # شريط هوية لوني عمودي أنيق على يمين صندوق الترجمة (بأسلوب القنوات الإخبارية والوثائقية الكبرى)
-    bar_x2 = box_left + box_w - 10
-    bar_x1 = bar_x2 - 5
-    draw.rounded_rectangle(
-        [bar_x1, box_top + 9, bar_x2, box_top + box_h - 9],
-        radius=3,
-        fill=(accent[0], accent[1], accent[2], 245),
-    )
-
-    tx = box_left + pad_left
+    tx = box_left + pad_x
     ty = box_top + pad_y - 2
-    draw.text((tx + 1, ty + 1), prepared_sub, font=sub_font, fill=(0, 0, 0, 225), **rtl_kwargs)
-    draw.text((tx, ty), prepared_sub, font=sub_font, fill=(255, 255, 255, 255), **rtl_kwargs)
+    draw.text((tx + 2, ty + 2), prepared, font=sub_font, fill=(0, 0, 0, 185), **rtl_kwargs)
+    draw.text((tx, ty), prepared, font=sub_font, fill=(255, 255, 255, 255), **rtl_kwargs)
 
-    dots_count = max(1, total_scenes)
-    dot_spacing = 22
-    total_dots_w = (dots_count - 1) * dot_spacing
-    start_x = (width - total_dots_w) // 2
-    dots_y = box_top + box_h + 22
-    for d in range(dots_count):
-        cx = start_x + d * dot_spacing
-        if d == scene_index:
-            draw.rounded_rectangle(
-                [cx - 10, dots_y - 4, cx + 10, dots_y + 4],
-                radius=4,
-                fill=(accent[0], accent[1], accent[2], 245),
-            )
-        elif d < scene_index:
-            draw.ellipse(
-                [cx - 4, dots_y - 4, cx + 4, dots_y + 4],
-                fill=(accent[0], accent[1], accent[2], 145),
-            )
-        else:
-            draw.ellipse(
-                [cx - 4, dots_y - 4, cx + 4, dots_y + 4],
-                fill=(255, 255, 255, 85),
-            )
-
-    if cta_badge:
-        cta_font = load_arabic_font(26)
-        cw, ch = get_text_size(draw, cta_badge, cta_font, is_rtl=True)
-        if cw < width - 180:
+    # شارة دعوة للمتابعة ودخول الصفحة في آخر لقطة
+    if end_cta:
+        c_font = load_arabic_font(28)
+        cw, ch = get_text_size(draw, end_cta, c_font, is_rtl=True)
+        if cw < width - 130:
             cx = (width - cw) // 2
-            cy = box_top - ch - 26
+            cy = box_top - ch - 30
             draw.rounded_rectangle(
-                [cx - 18, cy - 7, cx + cw + 18, cy + ch + 10],
-                radius=14,
-                fill=(accent[0], accent[1], accent[2], 225),
+                [cx - 22, cy - 9, cx + cw + 22, cy + ch + 12],
+                radius=16,
+                fill=(255, 210, 80, 240),
+                outline=(185, 28, 45, 220),
+                width=2,
             )
-            draw.text(
-                (cx, cy),
-                prepare_arabic_text(cta_badge),
-                font=cta_font,
-                fill=(12, 16, 26, 255),
-                **rtl_kwargs,
-            )
+            draw.text((cx, cy), prepare_arabic_text(end_cta), font=c_font, fill=(14, 18, 28, 255), **rtl_kwargs)
 
     overlay.save(overlay_path, "PNG")
 
@@ -985,15 +792,15 @@ def make_scene_clip(
     clip_path: Path,
     scene_index: int,
 ):
-    duration = get_media_duration(audio_path) + 0.22
+    duration = get_media_duration(audio_path) + 0.28
     fps = 30
-    total_frames = max(60, int(duration * fps))
+    total_frames = max(45, int(duration * fps))
 
     motions = [
-        f"zoompan=z='min(zoom+0.0006,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
-        f"zoompan=z='1.05':x='(iw-iw/zoom)*(on/{total_frames})':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
-        f"zoompan=z='max(1.06-0.0006*on,1.00)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
-        f"zoompan=z='1.05':x='(iw-iw/zoom)*(1-on/{total_frames})':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
+        f"zoompan=z='min(zoom+0.0007,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
+        f"zoompan=z='1.06':x='(iw-iw/zoom)*(on/{total_frames})':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
+        f"zoompan=z='max(1.07-0.0007*on,1.00)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
+        f"zoompan=z='1.06':x='(iw-iw/zoom)*(1-on/{total_frames})':y='ih/2-(ih/zoom/2)':d={total_frames}:s=1080x1920:fps={fps}",
     ]
     cam = motions[scene_index % len(motions)]
 
@@ -1001,144 +808,108 @@ def make_scene_clip(
     for ovl_path, _ in chunk_overlays:
         inputs.extend(["-i", str(ovl_path)])
     inputs.extend(["-i", str(audio_path)])
-    audio_input_idx = len(chunk_overlays) + 1
+    audio_idx = len(chunk_overlays) + 1
 
     filter_parts = [f"[0:v]scale=1240:2204:force_original_aspect_ratio=increase,crop=1240:2204,{cam}[v0]"]
-    current_t = 0.0
-    for i, (_, chunk_dur) in enumerate(chunk_overlays):
-        end_t = duration if i == len(chunk_overlays) - 1 else min(duration, current_t + chunk_dur)
-        in_label = f"[v{i}]"
-        out_label = f"[v{i + 1}]" if i < len(chunk_overlays) - 1 else "[vout]"
-        filter_parts.append(
-            f"{in_label}[{i + 1}:v]overlay=0:0:enable='between(t,{current_t:.3f},{end_t:.3f})'{out_label}"
-        )
-        current_t = end_t
+    cur_t = 0.0
+    for i, (_, c_dur) in enumerate(chunk_overlays):
+        end_t = duration if i == len(chunk_overlays) - 1 else min(duration, cur_t + c_dur)
+        in_l = f"[v{i}]"
+        out_l = f"[v{i + 1}]" if i < len(chunk_overlays) - 1 else "[vout]"
+        filter_parts.append(f"{in_l}[{i + 1}:v]overlay=0:0:enable='between(t,{cur_t:.3f},{end_t:.3f})'{out_l}")
+        cur_t = end_t
 
-    cmd = [
-        "ffmpeg",
-        "-y",
-        *inputs,
-        "-filter_complex",
-        ";".join(filter_parts),
-        "-map",
-        "[vout]",
-        "-map",
-        f"{audio_input_idx}:a",
-        "-af",
-        f"afade=t=in:st=0:d=0.04,afade=t=out:st={max(0.1, duration - 0.05):.3f}:d=0.05",
-        "-t",
-        f"{duration:.3f}",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-ar",
-        "44100",
-        "-ac",
-        "2",
-        str(clip_path),
-    ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            *inputs,
+            "-filter_complex",
+            ";".join(filter_parts),
+            "-map",
+            "[vout]",
+            "-map",
+            f"{audio_idx}:a",
+            "-af",
+            f"afade=t=in:st=0:d=0.04,afade=t=out:st={max(0.1, duration - 0.05):.3f}:d=0.05",
+            "-t",
+            f"{duration:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-ar",
+            "44100",
+            "-ac",
+            "2",
+            str(clip_path),
+        ],
+        check=True,
+    )
 
 
 def assemble_final_video(clip_paths: list[Path], output_video: Path):
     raw_merged = WORK_DIR / "merged_raw.mp4"
-
     try:
         if len(clip_paths) == 1:
             raw_merged = clip_paths[0]
         else:
-            fade_dur = 0.30
+            fade_dur = 0.22
             durations = [get_media_duration(p) for p in clip_paths]
             inputs = []
             for p in clip_paths:
                 inputs.extend(["-i", str(p)])
-
-            v_filters = []
-            a_filters = []
+            v_filters, a_filters = [], []
             offset = durations[0] - fade_dur
-            prev_v = "[0:v]"
-            prev_a = "[0:a]"
-
+            prev_v, prev_a = "[0:v]", "[0:a]"
+            transitions = ["fade", "dissolve", "smoothleft", "fade", "smoothright"]
             for i in range(1, len(clip_paths)):
                 out_v = f"[v{i}]" if i < len(clip_paths) - 1 else "[vout]"
                 out_a = f"[a{i}]" if i < len(clip_paths) - 1 else "[aout]"
-                transitions = ["fade", "smoothleft", "dissolve", "smoothright", "fade"]
-                tr_name = transitions[(i - 1) % len(transitions)]
-                v_filters.append(
-                    f"{prev_v}[{i}:v]xfade=transition={tr_name}:duration={fade_dur}:offset={max(0.5, offset):.3f}{out_v}"
-                )
+                tr = transitions[(i - 1) % len(transitions)]
+                v_filters.append(f"{prev_v}[{i}:v]xfade=transition={tr}:duration={fade_dur}:offset={max(0.4, offset):.3f}{out_v}")
                 a_filters.append(f"{prev_a}[{i}:a]acrossfade=d={fade_dur}{out_a}")
-                prev_v = out_v
-                prev_a = out_a
+                prev_v, prev_a = out_v, out_a
                 offset += durations[i] - fade_dur
-
             subprocess.run(
                 [
-                    "ffmpeg",
-                    "-y",
-                    *inputs,
-                    "-filter_complex",
-                    ";".join(v_filters + a_filters),
-                    "-map",
-                    "[vout]",
-                    "-map",
-                    "[aout]",
-                    "-c:v",
-                    "libx264",
-                    "-preset",
-                    "veryfast",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "128k",
+                    "ffmpeg", "-y", *inputs,
+                    "-filter_complex", ";".join(v_filters + a_filters),
+                    "-map", "[vout]", "-map", "[aout]",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "128k",
                     str(raw_merged),
                 ],
                 check=True,
             )
     except Exception as e:
         print(f"xfade fallback to concat: {e}")
-        concat_file = WORK_DIR / "concat_list.txt"
+        concat_file = WORK_DIR / "concat.txt"
         concat_file.write_text(
             "\n".join(f"file '{p.resolve().as_posix()}'" for p in clip_paths),
             encoding="utf-8",
         )
         subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(concat_file),
-                "-c",
-                "copy",
-                str(raw_merged),
-            ],
+            ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file), "-c", "copy", str(raw_merged)],
             check=True,
         )
 
     total_dur = max(1.0, get_media_duration(raw_merged))
-    bar_hex = ACTIVE_STYLE["accent_hex"]
     progress_filter = (
-        f"[0:v]fade=t=in:st=0:d=0.25,drawbox=x=0:y=ih-7:w=iw:h=7:color=black@0.45:t=fill[bgbar];"
-        f"color=c={bar_hex}:s=1080x7:d={total_dur:.3f}[accentbar];"
-        f"[bgbar][accentbar]overlay=x='-W+(W*(t/{total_dur:.3f}))':y=H-7:shortest=1[vfinal]"
+        f"[0:v]drawbox=x=0:y=ih-7:w=iw:h=7:color=black@0.45:t=fill[bgbar];"
+        f"color=c=#F58232:s=1080x7:d={total_dur:.3f}[bar];"
+        f"[bgbar][bar]overlay=x='-W+(W*(t/{total_dur:.3f}))':y=H-7:shortest=1[vfinal]"
     )
-    fade_out_st = max(0.5, total_dur - 0.35)
-    voice_mastering = (
+    fade_out_st = max(0.5, total_dur - 0.30)
+    voice_master = (
         f"highpass=f=85,acompressor=threshold=-18dB:ratio=3:attack=10:release=120,"
-        f"loudnorm=I=-15:TP=-1.5:LRA=9,afade=t=out:st={fade_out_st:.2f}:d=0.35"
+        f"loudnorm=I=-15:TP=-1.5:LRA=9,afade=t=out:st={fade_out_st:.2f}:d=0.30"
     )
     subprocess.run(
         [
@@ -1159,7 +930,7 @@ def assemble_final_video(clip_paths: list[Path], output_video: Path):
             "-pix_fmt",
             "yuv420p",
             "-af",
-            voice_mastering,
+            voice_master,
             "-c:a",
             "aac",
             "-b:a",
@@ -1172,303 +943,153 @@ def assemble_final_video(clip_paths: list[Path], output_video: Path):
     )
 
 
-def build_cover_images(
-    first_scene_img: Path,
-    ep_title: str,
-    category_tag: str,
-    thumb_path: Path,
-    poster_path: Path,
-):
-    """ينشئ بوستر غلاف 1080x1920 عالي الدقة لليوتيوب والريلز + نسخة مصغرة لمعاينة تليجرام"""
-    with Image.open(first_scene_img) as base:
-        cover = base.convert("RGBA").resize((1080, 1920), Image.Resampling.LANCZOS)
-
-    overlay = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    rtl_kwargs = {"direction": "rtl"} if HAS_RAQM else {}
-    accent = ACTIVE_STYLE["accent_rgb"]
-
-    for y in range(1050, 1920):
-        alpha = int(230 * ((y - 1050) / 870))
-        draw.line([(0, y), (1080, y)], fill=(8, 11, 18, alpha))
-
-    # إطار سينمائي خفيف بلون الهوية
-    draw.rounded_rectangle(
-        [28, 28, 1052, 1892],
-        radius=32,
-        outline=(accent[0], accent[1], accent[2], 140),
-        width=3,
-    )
-
-    brand_font = load_latin_font(32)
-    bw, bh = get_text_size(draw, "HekayaX", brand_font, is_rtl=False)
-    bx, by = 1080 - bw - 60, 74
-    draw.rounded_rectangle(
-        [bx - 20, by - 10, bx + bw + 20, by + bh + 14],
-        radius=16,
-        fill=(10, 14, 24, 185),
-        outline=(accent[0], accent[1], accent[2], 220),
-        width=2,
-    )
-    draw.text((bx, by), "HekayaX", font=brand_font, fill=(255, 255, 255, 255))
-
-    cat_font = load_arabic_font(32)
-    cw, ch = get_text_size(draw, category_tag, cat_font, is_rtl=True)
-    cx = (1080 - cw) // 2
-    cy = 1390
-    draw.rounded_rectangle(
-        [cx - 24, cy - 9, cx + cw + 24, cy + ch + 13],
-        radius=16,
-        fill=(accent[0], accent[1], accent[2], 240),
-    )
-    draw.text((cx, cy), prepare_arabic_text(category_tag), font=cat_font, fill=(12, 16, 26, 255), **rtl_kwargs)
-
-    title_font = load_arabic_font(58)
-    tw, th = get_text_size(draw, ep_title, title_font, is_rtl=True)
-    if tw > 920:
-        title_font = load_arabic_font(44)
-        tw, th = get_text_size(draw, ep_title, title_font, is_rtl=True)
-    tx = (1080 - tw) // 2
-    ty = 1490
-    draw.text((tx + 4, ty + 4), prepare_arabic_text(ep_title), font=title_font, fill=(0, 0, 0, 245), **rtl_kwargs)
-    draw.text((tx, ty), prepare_arabic_text(ep_title), font=title_font, fill=(255, 255, 255, 255), **rtl_kwargs)
-
-    composed = Image.alpha_composite(cover, overlay).convert("RGB")
-    composed.save(poster_path, "JPEG", quality=94)
-
-    tg_thumb = composed.resize((180, 320), Image.Resampling.LANCZOS)
-    tg_thumb.save(thumb_path, "JPEG", quality=85, optimize=True)
-
-
-def send_telegram_episode(
-    video_path: Path,
-    thumb_path: Path,
-    poster_path: Path,
-    caption: str,
-    seo_pack_text: str,
-):
+def upload_and_auto_publish(video_path: Path, title: str, caption: str, hashtags: str):
     if not TELEGRAM_BOT_TOKEN or not CHAT_ID:
         raise RuntimeError("بيانات تليجرام غير مكتملة.")
 
-    btn_text = (
-        f"🚀 نشر الحلقة ({EPISODE_NUM}/{TOTAL_EPISODES}) على المنصات"
-        if TOTAL_EPISODES > 1
-        else "🚀 نشر الآن على المنصات"
-    )
-    keyboard_rows = [
-        [{"text": btn_text, "callback_data": "publish_video"}],
-        [{"text": "🔄 إعادة إنتاج نسخة أخرى", "callback_data": "regen_video"}],
-    ]
-    if TOTAL_EPISODES == 1:
-        keyboard_rows.append(
-            [{"text": "📚 حوّلها إلى سلسلة 3 حلقات", "callback_data": "expand_series"}]
+    if AUTO_PUBLISH and MAKE_WEBHOOK_URL:
+        with open(video_path, "rb") as vf:
+            tg_resp = HTTP_SESSION.post(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendVideo",
+                data={
+                    "chat_id": CHAT_ID,
+                    "caption": f"🚀 [{BATCH_SLOT}/{BATCH_TOTAL}] {title}",
+                    "supports_streaming": "true",
+                    "disable_notification": "true",
+                },
+                files={"video": (f"hekayax_drama_{BATCH_SLOT}.mp4", vf, "video/mp4")},
+                timeout=180,
+            )
+        if tg_resp.status_code != 200:
+            raise RuntimeError(f"فشل رفع الفيديو إلى تليجرام: {tg_resp.text}")
+
+        tg_json = tg_resp.json().get("result", {})
+        file_id = tg_json.get("video", {}).get("file_id")
+        msg_id = tg_json.get("message_id")
+
+        file_info = HTTP_SESSION.post(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getFile",
+            json={"file_id": file_id},
+            timeout=20,
+        ).json()
+        file_path = file_info.get("result", {}).get("file_path")
+        if not file_path:
+            raise RuntimeError("تعذر استخراج رابط الفيديو للنشر التلقائي.")
+
+        video_url = f"https://api.telegram.org/file/bot{TELEGRAM_BOT_TOKEN}/{file_path}"
+
+        make_resp = HTTP_SESSION.post(
+            MAKE_WEBHOOK_URL,
+            json={"video_url": video_url, "caption": caption, "title": title[:95], "hashtags": hashtags},
+            timeout=30,
         )
 
-    reply_markup = {"inline_keyboard": keyboard_rows}
-
-    with open(video_path, "rb") as video_file, open(thumb_path, "rb") as thumb_file:
-        resp = HTTP_SESSION.post(
-            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendVideo",
-            data={
-                "chat_id": CHAT_ID,
-                "caption": caption[:1000],
-                "supports_streaming": "true",
-                "reply_markup": json.dumps(reply_markup, ensure_ascii=False),
-            },
-            files={
-                "video": (f"hekayax_ep{EPISODE_NUM}.mp4", video_file, "video/mp4"),
-                "thumbnail": (f"hekayax_thumb{EPISODE_NUM}.jpg", thumb_file, "image/jpeg"),
-            },
-            timeout=180,
-        )
-
-    if resp.status_code != 200:
-        raise RuntimeError(f"فشل إرسال الفيديو إلى تليجرام ({resp.status_code}): {resp.text}")
-
-    # إرسال بوستر الغلاف بدقة 1080x1920 مع باقة الـ SEO والتعليق المثبّت الجاهز للنسخ
-    if poster_path.exists():
-        try:
-            with open(poster_path, "rb") as poster_file:
+        if msg_id:
+            try:
                 HTTP_SESSION.post(
-                    f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto",
-                    data={
-                        "chat_id": CHAT_ID,
-                        "caption": seo_pack_text[:1000],
-                    },
-                    files={
-                        "photo": (f"hekayax_poster_ep{EPISODE_NUM}.jpg", poster_file, "image/jpeg"),
-                    },
-                    timeout=60,
+                    f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/deleteMessage",
+                    json={"chat_id": CHAT_ID, "message_id": msg_id},
+                    timeout=10,
                 )
-        except Exception as e:
-            print(f"Poster send warning: {e}")
+            except Exception:
+                pass
 
-
-def trigger_next_episode(series_plan: dict):
-    next_ep = EPISODE_NUM + 1
-    if next_ep > TOTAL_EPISODES or not GITHUB_TOKEN or not GITHUB_REPOSITORY:
-        return
-
-    next_title = series_plan["episodes"][next_ep - 1].get("title", TOPIC)
-    msg_resp = HTTP_SESSION.post(
-        f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-        json={
-            "chat_id": CHAT_ID,
-            "text": f"⏳ بدء إنتاج الحلقة ({next_ep}/{TOTAL_EPISODES}): «{next_title}»...",
-        },
-        timeout=15,
-    )
-    next_status_id = ""
-    if msg_resp.status_code == 200:
-        next_status_id = str(msg_resp.json().get("result", {}).get("message_id", ""))
-
-    HTTP_SESSION.post(
-        f"https://api.github.com/repos/{GITHUB_REPOSITORY}/dispatches",
-        headers={
-            "Authorization": f"Bearer {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "HekayaX-Series-Runner",
-        },
-        json={
-            "event_type": "produce_reel",
-            "client_payload": {
-                "topic": TOPIC,
-                "chat_id": CHAT_ID,
-                "status_message_id": next_status_id,
-                "total_episodes": str(TOTAL_EPISODES),
-                "episode_num": str(next_ep),
-                "series_context": json.dumps(series_plan, ensure_ascii=False),
-                "trigger_source": TRIGGER_SOURCE,
-            },
-        },
-        timeout=20,
-    )
+        if make_resp.ok:
+            notify_telegram(f"✅ [{BATCH_SLOT}/{BATCH_TOTAL}] تم الإنتاج والنشر المباشر:\n🎬 {title}", silent=True)
+        else:
+            notify_telegram(f"⚠️ [{BATCH_SLOT}/{BATCH_TOTAL}] أُنتج «{title}» لكن Make أعاد ({make_resp.status_code}).", silent=False)
+    else:
+        reply_markup = {"inline_keyboard": [[{"text": "🚀 نشر الآن على المنصات", "callback_data": "publish_video"}]]}
+        with open(video_path, "rb") as vf:
+            HTTP_SESSION.post(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendVideo",
+                data={
+                    "chat_id": CHAT_ID,
+                    "caption": caption[:1000],
+                    "supports_streaming": "true",
+                    "reply_markup": json.dumps(reply_markup, ensure_ascii=False),
+                },
+                files={"video": (f"hekayax_drama_{BATCH_SLOT}.mp4", vf, "video/mp4")},
+                timeout=180,
+            )
 
 
 async def main():
     try:
-        series_plan = {}
-        if TOTAL_EPISODES > 1:
-            if SERIES_CONTEXT_RAW:
-                series_plan = json.loads(SERIES_CONTEXT_RAW)
-            else:
-                update_progress(5, f"تخطيط قصة السلسلة الكاملة ({TOTAL_EPISODES} حلقات)...")
-                series_plan = build_series_plan(TOPIC, TOTAL_EPISODES, GEMINI_API_KEY)
+        if BATCH_SLOT > 1:
+            time.sleep((BATCH_SLOT % 4) * 3)
 
-        update_progress(12, "كتابة السيناريو وتحديد الهوية البصرية والهاشتاجات...")
-        script = generate_episode_script(TOPIC, EPISODE_NUM, TOTAL_EPISODES, series_plan, GEMINI_API_KEY)
+        script = generate_drama_script()
         scenes = script["scenes"]
-        ep_title = script.get("episode_title") or TOPIC
-        category_tag = script.get("category_tag") or ACTIVE_STYLE["label_ar"]
-        visual_anchor = script.get("visual_anchor") or series_plan.get("visual_anchor", "")
-        hook_desc = script.get("hook_description") or f"✨ {ep_title}"
-        cta_text = script.get("cta_text") or "تابع HekayaX للمزيد ✨"
-        hashtags_line = build_viral_hashtags(TOPIC, script.get("search_hashtags"))
+        ep_title = script.get("episode_title") or f"حكاية درامية {BATCH_SLOT}"
+        hook_banner = (script.get("viral_hook_banner") or ep_title).strip()
+        end_cta_banner = (script.get("end_cta_banner") or "ادخل الصفحة وتابع باقي الحكايات 🔥").strip()
+        char_bible = script.get("character_bible") or "3D Pixar Disney expressive Egyptian characters"
+        hook_caption = script.get("hook_caption") or f"🎬 {ep_title}"
+        hashtags = build_viral_hashtags(ep_title, script.get("search_hashtags"))
+        caption = f"🎬 {ep_title}\n{hook_caption}\n\n{hashtags}"
 
-        prefix = f"🎬 {ep_title} (الحلقة {EPISODE_NUM}/{TOTAL_EPISODES})\n" if TOTAL_EPISODES > 1 else f"🎬 {ep_title}\n"
-        caption = f"{prefix}{hook_desc}\n\n{hashtags_line}"
-
-        update_progress(28, f"توليد التعليق الصوتي الديناميكي لـ {len(scenes)} مشاهد...")
-        audio_paths = [WORK_DIR / f"audio_{idx}.mp3" for idx in range(len(scenes))]
+        audio_paths = [WORK_DIR / f"audio_{i}.mp3" for i in range(len(scenes))]
         await asyncio.gather(
             *[
-                synthesize_scene_audio(scene["narration"], audio_paths[idx], scene_index=idx, total_scenes=len(scenes))
-                for idx, scene in enumerate(scenes)
+                synthesize_dialogue_audio(
+                    scene.get("dialogue", ""),
+                    scene.get("voice_role", "narrator"),
+                    audio_paths[i],
+                    emotion=scene.get("emotion", "warm"),
+                )
+                for i, scene in enumerate(scenes)
             ]
         )
 
-        update_progress(52, f"رسم وتوحيد ألوان {len(scenes)} مشاهد بستايل ({ACTIVE_STYLE['label_ar']})...")
-        image_paths = [WORK_DIR / f"scene_{idx}.jpg" for idx in range(len(scenes))]
-        base_seed = int(time.time()) % 100000
-
-        def _fetch_worker(idx: int) -> tuple[int, bool]:
-            time.sleep(idx * 0.9)
-            ok = fetch_scene_image(scenes[idx]["image_prompt"], visual_anchor, image_paths[idx], seed=base_seed + idx * 23)
-            return idx, ok
-
+        image_paths = [WORK_DIR / f"scene_{i}.jpg" for i in range(len(scenes))]
+        base_seed = (int(time.time()) + BATCH_SLOT * 997) % 100000
         failed_indices = []
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            for idx, ok in pool.map(_fetch_worker, range(len(scenes))):
-                if not ok:
-                    failed_indices.append(idx)
+        for idx, scene in enumerate(scenes):
+            ok = fetch_3d_scene_image(
+                scene.get("image_prompt", ""),
+                char_bible,
+                image_paths[idx],
+                seed=base_seed + idx * 37,
+                emotion=scene.get("emotion", "warm"),
+            )
+            if not ok:
+                failed_indices.append(idx)
+            if idx < len(scenes) - 1:
+                time.sleep(3.5)
 
         ensure_all_images_ready(image_paths, failed_indices)
 
-        update_progress(76, "تنسيق الهوية البصرية والترجمة وتحريك المشاهد بالتوازي...")
-        total_s = len(scenes)
         clip_tasks = []
         for idx, scene in enumerate(scenes):
-            total_scene_dur = get_media_duration(audio_paths[idx]) + 0.22
-            chunks = split_narration_into_chunks(scene["narration"])
-            total_words = max(1, sum(len(c.split()) for c in chunks))
+            dur = get_media_duration(audio_paths[idx]) + 0.28
+            chunks = split_dialogue_chunks(scene.get("dialogue", ""))
+            total_w = max(1, sum(len(c.split()) for c in chunks))
+            role = scene.get("voice_role", "narrator")
+            ovls = []
+            for c_idx, c_text in enumerate(chunks):
+                ovl_p = WORK_DIR / f"ovl_{idx}_{c_idx}.png"
+                banner = hook_banner if (idx == 0 and c_idx == 0) else ""
+                cta_b = end_cta_banner if (idx == len(scenes) - 1 and c_idx == len(chunks) - 1) else ""
+                create_viral_subtitle_overlay(c_text, role, ovl_p, hook_banner=banner, end_cta=cta_b)
+                ovls.append((ovl_p, dur * (len(c_text.split()) / total_w)))
+            clip_p = WORK_DIR / f"clip_{idx}.mp4"
+            clip_tasks.append((idx, image_paths[idx], ovls, audio_paths[idx], clip_p))
 
-            chunk_overlays = []
-            for c_idx, chunk_text in enumerate(chunks):
-                ovl_path = WORK_DIR / f"overlay_{idx}_{c_idx}.png"
-                hook = ep_title if (idx == 0 and c_idx == 0) else ""
-                cta = cta_text if (idx == total_s - 1 and c_idx == len(chunks) - 1) else ""
-                create_chunk_overlay(
-                    chunk_text,
-                    ovl_path,
-                    scene_index=idx,
-                    total_scenes=total_s,
-                    category_tag=category_tag,
-                    hook_title=hook,
-                    cta_badge=cta,
-                )
-                chunk_dur = total_scene_dur * (len(chunk_text.split()) / total_words)
-                chunk_overlays.append((ovl_path, chunk_dur))
-
-            clip_path = WORK_DIR / f"clip_{idx}.mp4"
-            clip_tasks.append((idx, image_paths[idx], chunk_overlays, audio_paths[idx], clip_path))
-
-        def _render_clip_worker(task):
+        def _render(task):
             idx, img_p, ovls, aud_p, out_p = task
             make_scene_clip(img_p, ovls, aud_p, out_p, scene_index=idx)
             return out_p
 
-        with ThreadPoolExecutor(max_workers=2) as render_pool:
-            clip_paths = list(render_pool.map(_render_clip_worker, clip_tasks))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            clip_paths = list(pool.map(_render, clip_tasks))
 
-        youtube_title = (script.get("youtube_title") or ep_title).strip()
-        pinned_comment = (script.get("pinned_comment") or cta_text).strip()
-        seo_pack_text = (
-            f"🖼️ غلاف الحلقة عالي الدقة (1080×1920)\n\n"
-            f"📺 عنوان YouTube Shorts:\n{youtube_title}\n\n"
-            f"📌 التعليق المثبّت المقترح:\n{pinned_comment}"
-        )
-
-        update_progress(92, "إخراج الفيديو وبوستر الغلاف وباقة النشر...")
-        final_video = WORK_DIR / f"final_reel_ep{EPISODE_NUM}.mp4"
-        thumb_image = WORK_DIR / f"thumb_ep{EPISODE_NUM}.jpg"
-        poster_image = WORK_DIR / f"poster_ep{EPISODE_NUM}.jpg"
+        final_video = WORK_DIR / f"hekayax_drama_{BATCH_SLOT}.mp4"
         assemble_final_video(clip_paths, final_video)
-        build_cover_images(image_paths[0], ep_title, category_tag, thumb_image, poster_image)
-        send_telegram_episode(final_video, thumb_image, poster_image, caption, seo_pack_text)
-
-        if STATUS_MESSAGE_ID:
-            auto_tag = "🤖 [المجدوِل التلقائي]\n" if TRIGGER_SOURCE == "autopilot" else ""
-            done_msg = (
-                f"{auto_tag}✅ اكتملت الحلقة ({EPISODE_NUM}/{TOTAL_EPISODES}): «{ep_title}»!\n"
-                f"اضغط زر النشر أسفل الفيديو لنشرها وقتما تشاء."
-                if TOTAL_EPISODES > 1
-                else f"{auto_tag}✅ اكتمل إنتاج حلقة «{ep_title}» بنجاح! اضغط زر النشر أسفل الفيديو."
-            )
-            HTTP_SESSION.post(
-                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText",
-                json={
-                    "chat_id": CHAT_ID,
-                    "message_id": int(STATUS_MESSAGE_ID),
-                    "text": done_msg,
-                },
-                timeout=15,
-            )
-
-        if EPISODE_NUM < TOTAL_EPISODES:
-            trigger_next_episode(series_plan)
+        upload_and_auto_publish(final_video, ep_title, caption, hashtags)
 
     except Exception as exc:
-        report_error_to_telegram(str(exc))
+        notify_telegram(f"⚠️ فشل إنتاج الفيديو [{BATCH_SLOT}/{BATCH_TOTAL}]:\n{exc}", silent=False)
         raise
     finally:
         shutil.rmtree(WORK_DIR, ignore_errors=True)
