@@ -1,0 +1,461 @@
+import datetime
+import os
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+# ==================== الهوية الدائمة المقفلة (HekayaX | حكاية وفكرة) ====================
+APP_VERSION = "4.49"
+BRAND_NAME_EN = "HekayaX"
+BRAND_NAME_AR = "حكاية وفكرة"
+BRAND_SIGNATURE = "HekayaX  |  حكاية وفكرة"
+PSYCHOLOGY_DISCLAIMER = "محتوى توعوي عام — وليس استشارة نفسية متخصصة."
+
+ALLOW_MUSIC = False
+ALLOW_SOLID_BG = False
+
+CAIRO_TZ = ZoneInfo("Africa/Cairo")
+RIYADH_TZ = ZoneInfo("Asia/Riyadh")
+UTC_TZ = datetime.timezone.utc
+
+
+def now_utc() -> datetime.datetime:
+    return datetime.datetime.now(UTC_TZ)
+
+
+def now_cairo() -> datetime.datetime:
+    return datetime.datetime.now(CAIRO_TZ)
+
+
+def today_cairo() -> datetime.date:
+    return now_cairo().date()
+
+
+COLORS = {
+    "navy": (15, 20, 30),
+    "navy_card": (22, 29, 43),
+    "ivory": (245, 240, 230),
+    "ivory_card": (236, 229, 215),
+    "gold": (212, 163, 89),
+    "gold_ivory": (138, 96, 30),
+    "white": (248, 249, 250),
+    "charcoal": (27, 31, 39),
+    "muted_dark": (178, 185, 198),
+    "muted_light": (82, 88, 100),
+}
+
+PILLARS = {
+    "wisdom": {
+        "badge_ar": "ميزان الحكمة",
+        "desc_ar": "حكم وأمثال عربية كلاسيكية وعالمية راقية بأصلها ومصدرها الموثّق وشرح عملي معاصر",
+    },
+    "facts": {
+        "badge_ar": "معلومة موثّقة",
+        "desc_ar": "حقائق ومعلومات علمية وثقافية واقتصادية مدهشة بمصدرها المرجعي وتطبيقها في الحياة اليومية",
+    },
+    "geography": {
+        "badge_ar": "أطلس وجغرافيا",
+        "desc_ar": "ظواهر جغرافية ومدن وممرات مائية وخرائط صنعت مصير الأمم بمعلومات جغرافية موثّقة",
+    },
+    "history": {
+        "badge_ar": "صفحة من التاريخ",
+        "desc_ar": "وقائع وأحداث وشخصيات تاريخية حقيقية بمرجعها التاريخي ودروسها المعاصرة",
+    },
+    "society": {
+        "badge_ar": "اجتماعيات ووعي",
+        "desc_ar": "علم الاجتماع وفهم النفس والذكاء الاجتماعي والعلاقات الأسرية بدليل علمي أو دراسة موثّقة",
+    },
+    "story_moral": {
+        "badge_ar": "حكاية وعبرة",
+        "desc_ar": "قصص واقعية وإنسانية وتراثية موثّقة تحمل موقفاً ذكياً وعبرة عملية واضحة",
+    },
+}
+
+LEGACY_PILLAR_MAP = {
+    "psychology": "society",
+    "hope": "wisdom",
+}
+
+HOOK_STYLES = ["paradox", "question", "hidden_rule", "real_scene"]
+
+SEASON_NAMES = [
+    "بوصلة الوعي",
+    "عمق التجربة",
+    "ميزان الفكر",
+    "بناء الأثر",
+    "هدوء القوة",
+    "أفق جديد",
+]
+
+STRATEGY_70_20_10_DEFINITION = {
+    "70_value": "70% محتوى قيمة عميقة متنوعة (حكم، معلومات، جغرافيا، تاريخ، اجتماعيات، قصص)",
+    "20_engagement": "20% محتوى تفاعل وحوار (أسئلة ذكية، حكاية في صورة، ومفارقات اجتماعية)",
+    "10_experiment": "10% تجارب وتطوير (زوايا تجريبية جديدة تُطبق فعلياً على الريلز والكاروسيل)",
+}
+
+DAILY_SLOTS_SCHEDULE = [
+    {"slot": "slot_01_morning_card",   "label_ar": "الفترة 1 (8 ص)",  "cairo_start": 8,  "cairo_end": 9,  "default_format": "card"},
+    {"slot": "slot_02_midmorning",     "label_ar": "الفترة 2 (10 ص)", "cairo_start": 10, "cairo_end": 11, "default_format": "carousel"},
+    {"slot": "slot_03_noon_reel",      "label_ar": "الفترة 3 (12 م)", "cairo_start": 12, "cairo_end": 13, "default_format": "reel"},
+    {"slot": "slot_04_afternoon_card", "label_ar": "الفترة 4 (2 م)",  "cairo_start": 14, "cairo_end": 15, "default_format": "story_photo"},
+    {"slot": "slot_05_pre_evening",    "label_ar": "الفترة 5 (4 م)",  "cairo_start": 16, "cairo_end": 17, "default_format": "card"},
+    {"slot": "slot_06_evening_car",    "label_ar": "الفترة 6 (6 م)",  "cairo_start": 18, "cairo_end": 19, "default_format": "carousel"},
+    {"slot": "slot_07_prime_reel",     "label_ar": "الفترة 7 (8 م)",  "cairo_start": 20, "cairo_end": 21, "default_format": "reel"},
+    {"slot": "slot_08_night_reel",     "label_ar": "الفترة 8 (10 م)", "cairo_start": 22, "cairo_end": 23, "default_format": "reel"},
+]
+DAILY_MIN_POSTS = 8
+FIRST_POSTS_APPROVAL_GATE = 5
+
+# ==================== ثوابت الصوت والفيديو (V4.2) ====================
+GRAPH_API_VERSION = "v27.0"
+FPS = 24
+VIDEO_GOP_FRAMES = FPS * 2         # نقطة بداية (IDR Keyframe) كل ثانيتين بالضبط عند 24fps = 48 فريم
+MASTER_VIDEO_PROFILE = "main"      # H.264 Main لتوافق كامل مع الموبايلات ومنصات ميتا وتليجرام
+MASTER_VIDEO_LEVEL = "4.0"
+MASTER_VIDEO_CRF = 20
+MASTER_VIDEO_MAXRATE_K = 6000
+PREVIEW_VIDEO_PROFILE = "main"
+PREVIEW_VIDEO_LEVEL = "4.0"
+PREVIEW_VIDEO_CRF = 23
+PREVIEW_VIDEO_MAXRATE_K = 2200
+REEL_W, REEL_H = 1080, 1920
+CARD_W, CARD_H = 1080, 1350
+AUDIO_SR = 48000
+SAMPLES_PER_FRAME = AUDIO_SR // FPS
+
+# دقة قص وفحص موحّدة (2ms) بعتبة نسبية لمستوى الكلام (28dB تحت مستوى الكلام الفعّال، بحد أدنى -60dBFS)
+# تضمن ثبات قياس الوقفات تماماً بغض النظر عن مستوى صوت الميكس (Gain-Invariant!)
+AUDIO_SILENCE_REL_DB = 28.0
+AUDIO_SILENCE_FLOOR_DB = -72.0
+AUDIO_ROOM_NOISE_MAX_DB = -30.0    # سقف اكتشاف ضجيج الغرفة المستقر (-60..-30.0 dBFS يشمل -35 و-40)
+AUDIO_NOISE_LIFT_DB = 3.5          # رفع العتبة +3.5 dB فوق أرضية الضجيج (يحفظ هامش وقفة أوسع تحت 130ms)
+AUDIO_MEASURE_WIN_MS = 2
+PAUSE_TARGET_MS = 120              # مصدر حقيقة واحد للوقفة الداخلية وحدود المشاهد (5760 عيّنة @ 48kHz)
+MAX_PAUSE_MS = PAUSE_TARGET_MS
+MAX_BOUNDARY_PAUSE_MS = PAUSE_TARGET_MS
+QA_MAX_INTERNAL_PAUSE_MS = 130.0   # الحد المتفق عليه بالضبط (130ms)
+QA_MAX_EDGE_SILENCE_MS = 10.0      # الحد المتفق عليه بالضبط (10ms) على الـ WAV (البداية والنهاية)
+QA_MAX_LEADING_SILENCE_MS = 10.0   # بداية الـ MP4 النهائي <= 10.0ms بالضبط
+QA_MAX_TRAILING_SILENCE_MS = 22.0  # نهاية الـ MP4 بعد AAC فقط: سقف إطار AAC-LC واحد (1024/48000 = 21.33ms)
+QA_MAX_TRUE_PEAK_LIN = 0.995       # منع clipping بعد ترميز AAC (< 0.0 dBFS)
+QA_MAX_END_DIFF_MS = 60.0          # سقف فارق النهاية بين الفيديو والصوت (إطار فيديو 41.7ms + إطار AAC 21.3ms)
+QA_MAX_KEYFRAME_INTERVAL_SEC = 2.05  # أقصى فاصل بين نقاط البداية (IDR Keyframes) <= ثانيتين
+LUFS_TARGET = -16.0
+LOUDNORM_TP_DB = -2.0              # مصدر حقيقة واحد لـ TP في الماستر والقياس معاً
+LUFS_TOLERANCE = 1.0
+MAX_AV_DRIFT_SEC = 0.001
+KARAOKE_DEV_EDGE_MS = 80
+KARAOKE_DEV_EST_MS = 150
+
+MIN_REEL_SCENES = 7
+MAX_REEL_SCENES = 12
+MIN_SCENE_SEC = 1.25
+XFADE_SEC = 0.167                  # 4 فريمات @ 24fps متناغمة مع وقفة 120ms
+REEL_TARGET_MIN_SEC = 45.0
+REEL_TARGET_MAX_SEC = 60.0
+# V4.49 (بند 4): هامش صغير جداً حول 45–60 فقط (نصف ثانية) — أي ريل خارجه يُرفض في بوابة الجودة.
+MIN_REEL_SEC = REEL_TARGET_MIN_SEC - 0.5
+MAX_REEL_SEC = REEL_TARGET_MAX_SEC + 0.5
+MIN_FRAME_BRIGHTNESS = 14.0
+
+MEDIA_CACHE_TTL_DAYS = 7
+MEDIA_MAX_REQS_PER_REEL = 24
+MEDIA_MAX_REQS_PER_HOUR = 120
+MEDIA_MAX_REQS_PER_DAY = 600
+MEDIA_PEXELS_RATIO = 0.70
+CLIP_COOLDOWN_REELS = 40
+
+MAX_HASHTAGS = 5
+MAX_IDEA_RETRIES = 5
+LLM_TOTAL_BUDGET_SEC = 180.0
+LLM_PER_CALL_TIMEOUT_SEC = 40.0
+
+SAFE_TOP_Y = 235
+SAFE_BOTTOM_LIMIT_Y = 1400
+MAX_MASTER_REEL_MB = 95.0
+MAX_TELEGRAM_PREVIEW_MB = 18.5
+MAX_DAILY_POSTS = 25
+MAX_CONSECUTIVE_TRANSIENT_FAILS = 3
+MAX_PUBLISH_RETRY_CYCLES = 3
+MAX_PUBLISH_DEFER_CYCLES = 8  # سقف التأجيلات المؤقتة (capped/deferred_same_voice) قبل حذف المدخل وإرسال إشعار أخير
+
+# ==================== V4.49: حدود القواعد الجديدة ====================
+# بند 1: إعادة نشر فكرة ريل ناجح مسموحة بعد 40 ريل على الأقل من الأصل، بعنوان وصياغة جديدين.
+MULTIPLIER_MIN_REEL_GAP = 40
+# بند 2: «حصاد الشهر» تقرير شهري على تليجرام (مش منشور) — كل 30 يوماً فعلياً.
+MONTHLY_HARVEST_DAYS = 30
+# بند 11: سماحية زمنية (دقائق) بعد نهاية نافذة السلوت المحلي قبل ما نعتبر إن الشغل خرج عن وقته.
+CAIRO_SLOT_GRACE_MIN = 60
+# بند 9: بعد كام يوم من استحقاق جزء سلسلة غير منشور ننبّه المالك.
+SERIES_PART_OVERDUE_DAYS = 2
+# بند 3: مقاسات ستوري إنستجرام/فيسبوك 1080×1920.
+STORY_W, STORY_H = 1080, 1920
+
+META_RATE_LIMIT_CODES = {4, 17, 32, 613, 80002}
+META_TRANSIENT_CODES = {1, 2, 4, 17, 32, 341, 613, 80002, 80004, 2207027}
+
+# ==================== المسارات ====================
+BASE_DIR = Path(__file__).resolve().parent.parent
+MEMORY_DIR = BASE_DIR / "memory"
+QUEUE_DIR = BASE_DIR / "queue"
+LOCAL_TEST_OUT_DIR = BASE_DIR / "local_test_out"
+ASSETS_FONTS_DIR = BASE_DIR / "assets" / "fonts"
+TEST_FIXTURES_DIR = BASE_DIR / "assets" / "test_fixtures"
+CUSTOM_SFX_DIR = BASE_DIR / "sfx"
+
+STRATEGY_FILE = MEMORY_DIR / "strategy.json"
+PUBLISHED_FILE = MEMORY_DIR / "published.json"
+PUBLISHED_ARCHIVE_FILE = MEMORY_DIR / "published_archive.json"  # أرشيف المنشورات الأقدم بعد سقف PUBLISHED_ACTIVE_CAP
+PUBLISHED_ACTIVE_CAP = 500
+PUBLISHED_CORRUPT_LOCK_FILE = MEMORY_DIR / "published_corrupt.lock"
+EMBEDDINGS_STORE_FILE = MEMORY_DIR / "embeddings_store.json"
+USED_CLIPS_FILE = MEMORY_DIR / "used_clips.json"
+MEDIA_CACHE_FILE = MEMORY_DIR / "media_cache.json"
+MEDIA_QUOTA_FILE = MEMORY_DIR / "media_quota.json"
+SERIES_STATE_FILE = MEMORY_DIR / "series_state.json"
+SCHEDULE_STATE_FILE = MEMORY_DIR / "schedule_state.json"
+HOOK_BANK_FILE = MEMORY_DIR / "hook_bank.json"
+IDEA_REGISTRY_FILE = MEMORY_DIR / "idea_registry.json"  # سجل خفيف للأفكار الحديثة (حتى 500 فكرة: مستنية مراجعة / مرفوضة / منشورة) منفصل عن الميديا
+IDEA_ARCHIVE_INDEX_FILE = MEMORY_DIR / "idea_archive_index.json"  # أرشيف فهرسي خفيف للأفكار الأقدم بعد سقف 500 (بلا ميديا) لمنع التكرار طويل المدى
+SAFETY_LOG_FILE = MEMORY_DIR / "safety_log.json"
+AUDIT_LOG_FILE = MEMORY_DIR / "audit_log.json"
+# V4.46 (بند 4): أرشيف مضغوط (JSONL + gzip) لمدخلات audit_log الأقدم المهمة بعد التدوير.
+AUDIT_LOG_ARCHIVE_FILE = MEMORY_DIR / "audit_log_archive.jsonl.gz"
+# V4.46 (بند 2+5): ملف حالة صغير لكاش فحص حصة إنستجرام + وقت آخر قيد فشل للفحص.
+IG_QUOTA_CACHE_FILE = MEMORY_DIR / "ig_quota_cache.json"
+ANALYTICS_HISTORY_FILE = MEMORY_DIR / "analytics_history.json"
+REVENUE_FILE = MEMORY_DIR / "revenue.json"
+PUBLISH_INFLIGHT_FILE = MEMORY_DIR / "publish_inflight.json"
+RETRY_QUEUE_FILE = MEMORY_DIR / "retry_queue.json"
+PENDING_VOICE_REELS_FILE = MEMORY_DIR / "pending_voice_reels.json"  # ريلز محفوظة بنفس معرّفها بانتظار توفّر صوت مؤهّل
+VOICE_ROTATION_STATE_FILE = MEMORY_DIR / "voice_rotation_state.json"  # حالة التدوير بين الأصوات الأربعة وسجل آخر راوٍ منشور فعلياً لكل منصة
+STATE_LOCK_FILE = MEMORY_DIR / ".state.lock"
+EVERGREEN_FILE = MEMORY_DIR / "evergreen_fallback.json"
+OCCASIONS_FILE = MEMORY_DIR / "occasions.json"
+PAUSED_FLAG_FILE = MEMORY_DIR / "paused.flag"
+LAST_BUILD_REPORT_FILE = MEMORY_DIR / "last_build_report.json"
+LAST_BATCH_MARKER = BASE_DIR / ".last_batch_pkg_ids.json"
+# V4.45 (بند 3): نسخة الذاكرة الأسبوعية اللي بتتعمل في evolve_job على فرع memory-backup (tar.gz في جذر الريبو).
+MEMORY_BACKUP_TAR_FILE = BASE_DIR / "memory_latest.tar.gz"
+# V4.45 (بند 3): ملف حالة صغير بيتكتب لحظة إنشاء النسخة الاحتياطية في evolve_job وبيتكوميت على main
+# (الملف نفسه موجود على فرع memory-backup بس)، فـcheck_tokens يقدر يقيس النسخة على main من غير ما يشوفها.
+MEMORY_BACKUP_STATE_FILE = MEMORY_DIR / "memory_backup_state.json"
+
+
+def env_str(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+def env_int(name: str, default: int, min_val: int, max_val: int) -> int:
+    raw = env_str(name, "")
+    if not raw:
+        return max(min_val, min(max_val, int(default)))
+    try:
+        val = int(raw)
+    except (ValueError, TypeError):
+        print(f"[config] Invalid integer for {name}={raw!r} — falling back to default {default}")
+        val = int(default)
+    return max(min_val, min(max_val, val))
+
+
+def env_float(name: str, default: float, min_val: float, max_val: float) -> float:
+    raw = env_str(name, "")
+    if not raw:
+        return max(min_val, min(max_val, float(default)))
+    try:
+        val = float(raw)
+    except (ValueError, TypeError):
+        print(f"[config] Invalid float for {name}={raw!r} — falling back to default {default}")
+        val = float(default)
+    return max(min_val, min(max_val, val))
+
+
+FFMPEG_RENDER_WORKERS = env_int("FFMPEG_RENDER_WORKERS", 1, 1, 4)
+
+GEMINI_EMBEDDING_MODEL = env_str("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
+EMBEDDING_DIM = env_int("EMBEDDING_DIM", 256, 128, 3072)
+SEMANTIC_DUP_HIGH = env_float("SEMANTIC_DUP_HIGH", 0.88, 0.50, 0.99)
+SEMANTIC_DUP_LOW = env_float("SEMANTIC_DUP_LOW", 0.75, 0.30, 0.95)
+
+LOGO_PATH = env_str("LOGO_PATH", "logo.png")
+LOGO_HEIGHT_CARD = env_int("LOGO_HEIGHT_CARD", 76, 60, 90)
+LOGO_HEIGHT_REEL = env_int("LOGO_HEIGHT_REEL", 90, 60, 90)
+
+
+def resolve_logo_path(configured: str | None = None) -> Path | None:
+    raw = (configured if configured is not None else LOGO_PATH).strip() or "logo.png"
+    p = Path(raw)
+    search_bases = [p] if p.is_absolute() else [BASE_DIR / p, BASE_DIR / "assets" / p.name]
+    for base_p in search_bases:
+        if base_p.exists() and base_p.is_file():
+            return base_p
+        stem_path = base_p.with_suffix("")
+        for ext in (".png", ".webp", ".jpg", ".jpeg", ".PNG", ".WEBP", ".JPG"):
+            cand = stem_path.with_suffix(ext)
+            if cand.exists() and cand.is_file():
+                return cand
+    return None
+
+
+CHAT_ID = env_str("CHAT_ID")
+MESSAGE_ID = env_str("MESSAGE_ID")
+TELEGRAM_BOT_TOKEN = env_str("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHANNEL_ID = env_str("TELEGRAM_CHANNEL_ID")
+AUTO_CROSSPOST_TG = env_str("AUTO_CROSSPOST_TG", "false").lower() == "true"
+WORKER_URL = env_str("WORKER_URL")
+
+GROQ_API_KEY = env_str("GROQ_API_KEY")
+GEMINI_API_KEY = env_str("GEMINI_API_KEY")
+OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
+POLLINATIONS_API_KEY = env_str("POLLINATIONS_API_KEY")
+PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+# V4.44 (بند 2): اتشال gemma-3-27b-it — صفحته 404 والموديل discontinued ومش موجود في قايمة موديلات Gemini الحالية.
+GEMINI_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+# V4.44 (بند 1): بدائل OpenRouter المجانية. الأسماء القديمة (meta-llama/llama-3.3-70b-instruct:free
+# و google/gemma-3-27b-it:free) اتلغت ومش موجودة في قايمة الموديلات المجانية.
+# الأسماء دي متحقق منها مباشرة من openrouter.ai/api/v1/models?max_price=0 وكلها بتدعم response_format.
+OPENROUTER_TEXT_MODELS = ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"]
+GEMINI_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
+
+# V4.49 (بند 4): مدة الريل ثابتة 45–60 ثانية — اتشال ab_test والمدد 25–35 و60–85 نهائياً.
+REEL_DURATION_MODE = "standard"
+REEL_COVER_MODE = env_str("REEL_COVER_MODE", "thumb_offset").lower()
+REEL_THUMB_OFFSET_MS = env_int("REEL_THUMB_OFFSET_MS", 500, 0, 5000)
+# V4.49 (بند 14): #fyp أول هاشتاج دايماً (اتشال التبادل ab_test).
+INCLUDE_FYP_HASHTAG = "true"
+SOURCE_VERIFICATION_ENABLED = env_str("SOURCE_VERIFICATION_ENABLED", "true").lower() == "true"
+
+# ==================== إعدادات الصوت المقفلة (V4.16: تدوير 4 أصوات عبر edge-tts فقط) ====================
+VOICE_ROTATION_POOL = [
+    {"id": "ar-SA-HamedNeural", "name_ar": "حامد"},
+    {"id": "ar-BH-AliNeural", "name_ar": "علي"},
+    {"id": "ar-QA-MoazNeural", "name_ar": "معاذ"},
+    {"id": "ar-EG-ShakirNeural", "name_ar": "شاكر"},
+]
+VOICE_ROTATION_IDS = [v["id"] for v in VOICE_ROTATION_POOL]
+VOICE_LABELS_AR = {v["id"]: v["name_ar"] for v in VOICE_ROTATION_POOL}
+NARRATOR_VOICE = VOICE_ROTATION_IDS[0]  # الافتراضي/الأول في التدوير: ar-SA-HamedNeural
+TTS_PROVIDER = "edge"  # edge-tts أولاً دايماً بين الأصوات الأربعة — البدائل بعديه في V4.45 (بند 1)
+# ==================== V4.45 (بند 1): سلسلة بدائل الصوت بعد edge-tts ====================
+# الترتيب مقصود: edge-tts (الأصوات الأربعة المعتمدة) -> Gemini TTS (مجاني بالمفتاح الموجود) -> Piper (محلي بلا إنترنت).
+# مفيش أي مزوّد صوت مدفوع في الكود خالص (ElevenLabs اتشال في V4.45).
+# V4.49 (بند 6): الأربعة أصوات المعتمدة فقط — أي صوت تاني (Gemini/Piper) ممنوع ينشر.
+VOICE_FALLBACK_ENABLED = False
+VOICE_FALLBACK_PROVIDERS = ("gemini", "piper")
+GEMINI_TTS_VOICE = env_str("GEMINI_TTS_VOICE", "Charon")
+VOICE_SPEED = env_float("VOICE_SPEED", 1.0, 0.75, 1.80)
+VOICE_RETRY_MAX_ATTEMPTS = env_int("VOICE_RETRY_MAX_ATTEMPTS", 3, 1, 10)
+VOICE_RETRY_BACKOFF_MIN = env_int("VOICE_RETRY_BACKOFF_MIN", 30, 5, 240)
+PIPER_MODEL_PATH = env_str("PIPER_MODEL_PATH")
+
+PEXELS_API_KEY = env_str("PEXELS_API_KEY")
+PIXABAY_API_KEY = env_str("PIXABAY_API_KEY")
+
+# V4.44 (بند 9): أقصى مدة انتظار inline لرد 429 من تليجرام قبل ما نسلّم الرد للمُجدوِل.
+# أي retry_after أطول من كده بيرجع للمتصل عشان يتحسم في retry_queue (منع تعليق تشغيل Actions لثواني طويلة).
+TG_429_MAX_INLINE_WAIT_SEC = env_int("TG_429_MAX_INLINE_WAIT_SEC", 30, 0, 300)
+
+# V4.45 (بند 2): حدود نشر إنستجرام. لو الاستخدام وصل العتبة دي من السقف (quota_usage/quota_total
+# أو هيدر X-Business-Use-Case-Usage) بنأجّل الحزمة للدورة اللي بعدها بدل ما النشر يفشل.
+IG_QUOTA_DEFER_PERCENT = env_int("IG_QUOTA_DEFER_PERCENT", 80, 1, 100)
+IG_QUOTA_DEFER_DELAY_SEC = env_int("IG_QUOTA_DEFER_DELAY_SEC", 1800, 300, 86400)
+# مفتاح إيقاف الحماية (افتراضي مفعّل). لما يتقفل: مفيش أي نداء graph للحدود والنشر بيكمل زي V4.44.
+IG_QUOTA_GUARD_ENABLED = env_str("IG_QUOTA_GUARD_ENABLED", "true").lower() in ("1", "true", "yes", "on")
+
+# V4.46 (بند 2): كاش قصير لنتيجة الفحص الناجحة (بدون تأجيل) عشان حزمتين ورا بعض في نفس الدورة
+# مايضربوش Graph مرتين. بينتهي بالتوقيت، وأي فشل في الفحص ممنوع يتخزّن.
+IG_QUOTA_CACHE_TTL_SEC = env_int("IG_QUOTA_CACHE_TTL_SEC", 90, 60, 120)
+# V4.46 (بند 3): تأخير إعادة المحاولة بعد تأجيل إنستجرام محسوب من `quota_duration` أو
+# `estimated_time_to_regain_access` الراجعين من نداء الحدود، بأرضية وسقف معقولين.
+IG_QUOTA_DEFER_DELAY_MIN_SEC = env_int("IG_QUOTA_DEFER_DELAY_MIN_SEC", 300, 60, 3600)
+IG_QUOTA_DEFER_DELAY_MAX_SEC = env_int("IG_QUOTA_DEFER_DELAY_MAX_SEC", 21600, 600, 86400)
+# V4.46 (بند 5): قيد audit واحد كل الفترة دي عند فشل نداء فحص الحصة نفسه (تتبع معدل الفشل بلا ضجيج).
+IG_QUOTA_FAIL_AUDIT_INTERVAL_SEC = env_int("IG_QUOTA_FAIL_AUDIT_INTERVAL_SEC", 3600, 300, 86400)
+
+# V4.46 (بند 4): تدوير audit_log — الملف الحالي بيفضل محدود في الحجم وعدد الصفوف،
+# والأقدم المهم (نشر/فشل/قرارات) بيتنقل لأرشيف gzip بدل ما يتشال خالص.
+AUDIT_LOG_MAX_ENTRIES = env_int("AUDIT_LOG_MAX_ENTRIES", 500, 100, 5000)
+AUDIT_LOG_KEEP_ENTRIES = env_int("AUDIT_LOG_KEEP_ENTRIES", 400, 50, 5000)
+AUDIT_LOG_MAX_BYTES = env_int("AUDIT_LOG_MAX_BYTES", 524288, 65536, 20971520)
+AUDIT_LOG_ARCHIVE_MAX_ENTRIES = env_int("AUDIT_LOG_ARCHIVE_MAX_ENTRIES", 20000, 500, 200000)
+
+# V4.47 (بند 4): لما الأرشيف يكبر عن العتبة دي، إضافة القيود الجديدة بتبقى append (عضو gzip جديد في آخر
+# الملف) بدل إعادة كتابة الأرشيف كله؛ صيغة gzip JSONL المقروءة زي ما هي لأن gzip.open بيقرا كل الأعضاء.
+AUDIT_LOG_ARCHIVE_APPEND_MIN_ENTRIES = env_int("AUDIT_LOG_ARCHIVE_APPEND_MIN_ENTRIES", 1000, 100, 200000)
+AUDIT_LOG_ARCHIVE_APPEND_MIN_BYTES = env_int("AUDIT_LOG_ARCHIVE_APPEND_MIN_BYTES", 262144, 4096, 20971520)
+
+# V4.45 (بند 3): حدود حجم الريبو. memory/ مجلد JSON فقط (الميديا في درايف/تليجرام) وبعد سقف
+# PUBLISHED_ACTIVE_CAP=500 منشور + 500 فكرة الحجم الطبيعي بيفضل في حدود ميجابايتات؛ 25MB معناها
+# إن حاجة غريبة (ميديا/لوج) اتنسخت جوه المجلد. النسخة الأسبوعية tar.gz بتتكرر كل جمعة في فرع
+# memory-backup، فـ50MB في الأسبوع = حوالي 2.6GB في تاريخ الريبو في السنة.
+MEMORY_DIR_WARN_MB = env_int("MEMORY_DIR_WARN_MB", 25, 1, 4096)
+MEMORY_BACKUP_TAR_WARN_MB = env_int("MEMORY_BACKUP_TAR_WARN_MB", 50, 1, 4096)
+
+GDRIVE_CLIENT_ID = env_str("GDRIVE_CLIENT_ID")
+GDRIVE_CLIENT_SECRET = env_str("GDRIVE_CLIENT_SECRET")
+GDRIVE_REFRESH_TOKEN = env_str("GDRIVE_REFRESH_TOKEN")
+GDRIVE_FOLDER_ID = env_str("GDRIVE_FOLDER_ID")
+# V4.44 (بند 4 + بند 7): سياسة الاحتفاظ بماستر الريل على درايف + عتبة تنبيه المساحة.
+MASTER_ARCHIVE_DAYS = env_int("MASTER_ARCHIVE_DAYS", 7, 1, 90)
+GDRIVE_QUOTA_ALERT_PERCENT = env_int("GDRIVE_QUOTA_ALERT_PERCENT", 80, 50, 100)
+
+IG_USER_ID = env_str("IG_USER_ID")
+IG_ACCESS_TOKEN = env_str("IG_ACCESS_TOKEN")
+FB_PAGE_ID = env_str("FB_PAGE_ID")
+FB_PAGE_TOKEN = env_str("FB_PAGE_TOKEN")
+META_APP_ID = env_str("META_APP_ID")
+META_APP_SECRET = env_str("META_APP_SECRET")
+
+IDEM_URL = env_str("IDEM_URL") or env_str("CLOUDFLARE_KV_URL")
+CLOUDFLARE_KV_URL = IDEM_URL  # اسم قديم مدعوم مؤقتاً للتوافق الخلفي (V4.32)
+IDEM_TOKEN = env_str("IDEM_TOKEN")
+IDEM_ALLOW_UNCONFIGURED = env_str("IDEM_ALLOW_UNCONFIGURED").lower() in ("1", "true", "yes", "on")
+
+HTTP_GET = requests.Session()
+_get_retry = Retry(
+    total=2,
+    backoff_factor=1.5,
+    status_forcelist=[500, 502, 503, 504],
+    allowed_methods=["GET"],
+    raise_on_status=False,
+)
+_get_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16, max_retries=_get_retry)
+HTTP_GET.mount("https://", _get_adapter)
+HTTP_GET.mount("http://", _get_adapter)
+
+HTTP_POST = requests.Session()
+_post_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16, max_retries=0)
+HTTP_POST.mount("https://", _post_adapter)
+HTTP_POST.mount("http://", _post_adapter)
+
+# V4.44 (بند 4): جلسة مستقلة للحذف من Google Drive (بلا أي retry تلقائي — الحذف بيتعامل مع 404 كنجاح).
+HTTP_DELETE = requests.Session()
+HTTP_DELETE.mount("https://", HTTPAdapter(pool_connections=4, pool_maxsize=4, max_retries=0))
+HTTP_DELETE.mount("http://", HTTPAdapter(pool_connections=4, pool_maxsize=4, max_retries=0))
+
+
+def redact_secrets(text: str) -> str:
+    out = str(text or "")
+    for s in (
+        TELEGRAM_BOT_TOKEN,
+        GROQ_API_KEY,
+        GEMINI_API_KEY,
+        OPENROUTER_API_KEY,
+        POLLINATIONS_API_KEY,
+        PEXELS_API_KEY,
+        PIXABAY_API_KEY,
+        GDRIVE_CLIENT_SECRET,
+        GDRIVE_REFRESH_TOKEN,
+        IG_ACCESS_TOKEN,
+        FB_PAGE_TOKEN,
+        META_APP_SECRET,
+        IDEM_TOKEN,
+    ):
+        if s and len(s) >= 8 and s in out:
+            out = out.replace(s, "[REDACTED]")
+    return out

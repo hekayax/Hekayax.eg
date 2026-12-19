@@ -1,0 +1,630 @@
+"""
+محرك الميديا الاحترافي (V4.1):
+- Pexels عبر /v1/videos/search و/v1/search، وPixabay بـ per_page=200.
+- كاش 7 أيام للنجاح فقط (لا يُخزّن أي فشل HTTP أو نتيجة فارغة — إصلاح Bug #6).
+- سقف 24 طلب/ريل، 120/ساعة، 600/يوم، وتوزيع 70/30، مع التقاط MediaRateLimitError بسلاسة بين المصادر (إصلاح Bug #10).
+- عند 429: توقف كامل فوري للمصدر (صفر retry عشوائي).
+- لا تُسجَّل اللقطات في used_clips.json إلا بعد نجاح بيلد الريل واجتياز بوابة الجودة (commit_clips=False — إصلاح Bug #12).
+- ممنوع الخلفية السادة نهائياً؛ المشهد 1 فيديو حقيقي إلزاماً.
+"""
+import shutil
+import time
+from pathlib import Path
+
+from core.config import (
+    ALLOW_SOLID_BG,
+    CLIP_COOLDOWN_REELS,
+    HTTP_GET,
+    MEDIA_CACHE_FILE,
+    MEDIA_CACHE_TTL_DAYS,
+    MEDIA_MAX_REQS_PER_DAY,
+    MEDIA_MAX_REQS_PER_HOUR,
+    MEDIA_MAX_REQS_PER_REEL,
+    MEDIA_PEXELS_RATIO,
+    MEDIA_QUOTA_FILE,
+    PEXELS_API_KEY,
+    PIXABAY_API_KEY,
+    USED_CLIPS_FILE,
+)
+from core.memory import _read_json, _write_json, log_warning
+
+assert ALLOW_SOLID_BG is False, "Solid fallback backgrounds are permanently banned in HekayaX V4.1."
+
+
+class MediaRateLimitError(RuntimeError):
+    """يُرفع فوراً عند 429 أو بلوغ سقف النداءات لإيقاف الاستنزاف تماماً."""
+
+
+class MediaUnavailableError(RuntimeError):
+    """يُرفع عند غياب مفاتيح الميديا أو استحالة جلب لقطة حقيقية (ممنوع الخلفية السادة)."""
+
+
+def _load_quota_state() -> dict:
+    st = _read_json(MEDIA_QUOTA_FILE, None, critical=False)
+    if not isinstance(st, dict):
+        st = {"request_timestamps": [], "pexels_count": 0, "pixabay_count": 0, "blocked_until": {}}
+    st.setdefault("request_timestamps", [])
+    st.setdefault("pexels_count", 0)
+    st.setdefault("pixabay_count", 0)
+    if not isinstance(st.get("blocked_until"), dict):
+        st["blocked_until"] = {}
+    return st
+
+
+def _save_quota_state(st: dict):
+    now = int(time.time())
+    st["request_timestamps"] = [int(t) for t in (st.get("request_timestamps") or []) if now - int(t) < 86400]
+    _write_json(MEDIA_QUOTA_FILE, st)
+
+
+def get_media_budget_status() -> dict:
+    now = int(time.time())
+    st = _load_quota_state()
+    ts_list = [int(t) for t in (st.get("request_timestamps") or []) if now - int(t) < 86400]
+    used_hour = sum(1 for t in ts_list if now - t < 3600)
+    used_day = len(ts_list)
+    blocked = {k: v - now for k, v in (st.get("blocked_until") or {}).items() if int(v or 0) > now}
+    return {
+        "has_pexels": bool(PEXELS_API_KEY),
+        "has_pixabay": bool(PIXABAY_API_KEY),
+        "used_hour": used_hour,
+        "remaining_hour": max(0, MEDIA_MAX_REQS_PER_HOUR - used_hour),
+        "used_day": used_day,
+        "remaining_day": max(0, MEDIA_MAX_REQS_PER_DAY - used_day),
+        "blocked_sources_sec": blocked,
+        "ok": bool(PEXELS_API_KEY or PIXABAY_API_KEY) and used_hour < MEDIA_MAX_REQS_PER_HOUR and used_day < MEDIA_MAX_REQS_PER_DAY,
+    }
+
+
+def _check_and_consume_quota(source: str, reel_req_counter: dict):
+    now = int(time.time())
+    st = _load_quota_state()
+
+    blocked_until = int((st.get("blocked_until") or {}).get(source) or 0)
+    if blocked_until > now:
+        mins_left = max(1, (blocked_until - now) // 60)
+        raise MediaRateLimitError(f"المصدر {source} موقوف مؤقتاً بعد 429 لمدة {mins_left} دقيقة إضافية (صفر retry عشوائي).")
+
+    if reel_req_counter["count"] >= MEDIA_MAX_REQS_PER_REEL:
+        raise MediaRateLimitError(f"بلغ الريل سقفه الأقصى ({MEDIA_MAX_REQS_PER_REEL} طلباً) — أُوقف الجلب لحماية الحصة.")
+
+    ts_list = [int(t) for t in (st.get("request_timestamps") or []) if now - int(t) < 86400]
+    last_hour = sum(1 for t in ts_list if now - t < 3600)
+    if last_hour >= MEDIA_MAX_REQS_PER_HOUR:
+        raise MediaRateLimitError(f"تم بلوغ سقف الميديا الساعي ({MEDIA_MAX_REQS_PER_HOUR}/ساعة) — توقف لحين عودة الحد.")
+    if len(ts_list) >= MEDIA_MAX_REQS_PER_DAY:
+        raise MediaRateLimitError(f"تم بلوغ سقف الميديا اليومي ({MEDIA_MAX_REQS_PER_DAY}/يوم) — توقف لحين عودة الحد.")
+
+    ts_list.append(now)
+    st["request_timestamps"] = ts_list
+    if source == "pexels":
+        st["pexels_count"] = int(st.get("pexels_count") or 0) + 1
+    elif source == "pixabay":
+        st["pixabay_count"] = int(st.get("pixabay_count") or 0) + 1
+    _save_quota_state(st)
+    reel_req_counter["count"] += 1
+
+
+def _trip_429_hard_stop(source: str, retry_after_header: str = ""):
+    now = int(time.time())
+    cooldown_s = 3600
+    try:
+        if retry_after_header and retry_after_header.strip().isdigit():
+            cooldown_s = max(60, min(86400, int(retry_after_header.strip())))
+    except Exception:
+        pass
+    st = _load_quota_state()
+    st["blocked_until"][source] = now + cooldown_s
+    _save_quota_state(st)
+    raise MediaRateLimitError(f"استجاب {source} بكود 429 — تم تفعيل توقف كامل لمدة {cooldown_s // 60} دقيقة بدون retry عشوائي.")
+
+
+def _load_media_cache() -> dict:
+    raw = _read_json(MEDIA_CACHE_FILE, {}, critical=False)
+    if not isinstance(raw, dict):
+        return {}
+    now = int(time.time())
+    ttl = MEDIA_CACHE_TTL_DAYS * 86400
+    return {
+        k: v
+        for k, v in raw.items()
+        if isinstance(v, dict)
+        and (now - int(v.get("cached_at") or 0)) < ttl
+        and isinstance(v.get("items"), list)
+        and len(v["items"]) > 0
+    }
+
+
+def _save_media_cache(cache: dict):
+    if len(cache) > 160:
+        keys = sorted(cache.keys(), key=lambda k: int(cache[k].get("cached_at") or 0))
+        for old_k in keys[: len(cache) - 160]:
+            cache.pop(old_k, None)
+    _write_json(MEDIA_CACHE_FILE, cache)
+
+
+def load_clip_history() -> list[dict]:
+    raw = _read_json(USED_CLIPS_FILE, {}, critical=False)
+    if isinstance(raw, dict) and isinstance(raw.get("clips"), list):
+        return raw["clips"]
+    out = []
+    if isinstance(raw, dict):
+        for cid in (raw.get("recent_ids") or []):
+            src = cid.split(":", 1)[0] if ":" in str(cid) else "pexels"
+            out.append({"clip_id": str(cid), "reel_number": 0, "source": src, "topic": "", "ts": 0})
+    elif isinstance(raw, list):
+        for cid in raw:
+            src = cid.split(":", 1)[0] if ":" in str(cid) else "pexels"
+            out.append({"clip_id": str(cid), "reel_number": 0, "source": src, "topic": "", "ts": 0})
+    return out
+
+
+def save_clip_history(records: list[dict]):
+    recent_ids = [r["clip_id"] for r in records[-400:] if r.get("clip_id")]
+    by_topic: dict[str, list[str]] = {}
+    for r in records[-400:]:
+        t = str(r.get("topic") or "").strip().lower()[:30]
+        if t:
+            lst = by_topic.setdefault(t, [])
+            if r["clip_id"] not in lst:
+                lst.append(r["clip_id"])
+                by_topic[t] = lst[-20:]
+    _write_json(USED_CLIPS_FILE, {"clips": records[-600:], "recent_ids": recent_ids, "by_topic": by_topic})
+
+
+def get_clip_last_reel_map(records: list[dict]) -> dict[str, int]:
+    last_map: dict[str, int] = {}
+    for r in records:
+        cid = str(r.get("clip_id") or "")
+        if cid:
+            last_map[cid] = max(last_map.get(cid, -1), int(r.get("reel_number") or 0))
+    return last_map
+
+
+def is_clip_in_cooldown(clip_id: str, current_reel_number: int, last_reel_map: dict[str, int]) -> bool:
+    if clip_id not in last_reel_map:
+        return False
+    return (int(current_reel_number) - int(last_reel_map[clip_id])) < CLIP_COOLDOWN_REELS
+
+
+def record_reel_clips(clip_entries: list[dict], reel_number: int):
+    if not clip_entries:
+        return
+    records = load_clip_history()
+    now = int(time.time())
+    for ent in clip_entries:
+        records.append({
+            "clip_id": ent["clip_id"],
+            "reel_number": int(reel_number),
+            "source": ent.get("source", "pexels"),
+            "media_kind": ent.get("media_kind", "video"),
+            "topic": ent.get("topic", ""),
+            "ts": now,
+        })
+    save_clip_history(records)
+
+
+def _api_search_pexels(query: str, media_kind: str, reel_req_counter: dict) -> tuple[list[dict], bool]:
+    if not PEXELS_API_KEY:
+        return [], False
+    _check_and_consume_quota("pexels", reel_req_counter)
+    if media_kind == "video":
+        url = "https://api.pexels.com/v1/videos/search"
+        params = {"query": query, "per_page": 40, "orientation": "portrait"}
+    else:
+        url = "https://api.pexels.com/v1/search"
+        params = {"query": query, "per_page": 40, "orientation": "portrait"}
+
+    try:
+        r = HTTP_GET.get(url, headers={"Authorization": PEXELS_API_KEY}, params=params, timeout=25)
+    except Exception as exc:
+        log_warning("media_studio", f"Pexels {media_kind} network error ({query})", exc)
+        return [], False
+
+    if r.status_code == 429:
+        _trip_429_hard_stop("pexels", r.headers.get("Retry-After", ""))
+    if r.status_code != 200:
+        log_warning("media_studio", f"Pexels {media_kind} HTTP {r.status_code} ({query})", r.text[:160])
+        return [], False
+
+    items: list[dict] = []
+    data = r.json() if r.text else {}
+    if media_kind == "video":
+        for vid in (data.get("videos") or []):
+            best = None
+            for f in (vid.get("video_files") or []):
+                if f.get("file_type") != "video/mp4" or not f.get("link"):
+                    continue
+                w, h = int(f.get("width") or 0), int(f.get("height") or 0)
+                if max(w, h) < 720 or max(w, h) > 2200:
+                    continue
+                if best is None or (h > w and best[1] <= best[0]) or (max(w, h) > max(best[0], best[1])):
+                    best = (w, h, f["link"])
+            if best:
+                items.append({
+                    "clip_id": f"pexels:v:{vid.get('id')}",
+                    "source": "pexels",
+                    "media_kind": "video",
+                    "width": best[0],
+                    "height": best[1],
+                    "duration": float(vid.get("duration") or 5.0),
+                    "url": best[2],
+                    "tags": str(vid.get("url") or "").lower(),
+                })
+    else:
+        for ph in (data.get("photos") or []):
+            src = ph.get("src") or {}
+            link = src.get("large2x") or src.get("portrait") or src.get("original")
+            if link:
+                items.append({
+                    "clip_id": f"pexels:p:{ph.get('id')}",
+                    "source": "pexels",
+                    "media_kind": "photo",
+                    "width": int(ph.get("width") or 1080),
+                    "height": int(ph.get("height") or 1920),
+                    "duration": 0.0,
+                    "url": link,
+                    "tags": str(ph.get("alt") or "").lower(),
+                })
+    return items, True
+
+
+def _api_search_pixabay(query: str, media_kind: str, reel_req_counter: dict) -> tuple[list[dict], bool]:
+    if not PIXABAY_API_KEY:
+        return [], False
+    _check_and_consume_quota("pixabay", reel_req_counter)
+    url = "https://pixabay.com/api/videos/" if media_kind == "video" else "https://pixabay.com/api/"
+    params = {"key": PIXABAY_API_KEY, "q": query, "per_page": 200, "safesearch": "true"}
+    if media_kind == "photo":
+        params["orientation"] = "vertical"
+
+    try:
+        r = HTTP_GET.get(url, params=params, timeout=25)
+    except Exception as exc:
+        log_warning("media_studio", f"Pixabay {media_kind} network error ({query})", exc)
+        return [], False
+
+    if r.status_code == 429:
+        _trip_429_hard_stop("pixabay", r.headers.get("Retry-After", ""))
+    if r.status_code != 200:
+        log_warning("media_studio", f"Pixabay {media_kind} HTTP {r.status_code} ({query})", r.text[:160])
+        return [], False
+
+    items: list[dict] = []
+    data = r.json() if r.text else {}
+    for hit in (data.get("hits") or []):
+        if media_kind == "video":
+            vids = hit.get("videos") or {}
+            cand = vids.get("medium") or vids.get("large") or vids.get("small")
+            if cand and cand.get("url"):
+                items.append({
+                    "clip_id": f"pixabay:v:{hit.get('id')}",
+                    "source": "pixabay",
+                    "media_kind": "video",
+                    "width": int(cand.get("width") or 1080),
+                    "height": int(cand.get("height") or 1920),
+                    "duration": float(hit.get("duration") or 5.0),
+                    "url": cand["url"],
+                    "tags": str(hit.get("tags") or "").lower(),
+                })
+        else:
+            link = hit.get("largeImageURL") or hit.get("webformatURL")
+            if link:
+                items.append({
+                    "clip_id": f"pixabay:p:{hit.get('id')}",
+                    "source": "pixabay",
+                    "media_kind": "photo",
+                    "width": int(hit.get("imageWidth") or 1080),
+                    "height": int(hit.get("imageHeight") or 1920),
+                    "duration": 0.0,
+                    "url": link,
+                    "tags": str(hit.get("tags") or "").lower(),
+                })
+    return items, True
+
+
+def _search_cached(source: str, media_kind: str, query: str, cache: dict, reel_req_counter: dict, *, cache_only: bool = False) -> list[dict]:
+    norm_q = " ".join((query or "").lower().split())[:60]
+    cache_key = f"{source}:{media_kind}:{norm_q}"
+    if cache_key in cache and cache[cache_key].get("items"):
+        return list(cache[cache_key]["items"])
+    if cache_only:
+        return []
+
+    items, ok = _api_search_pexels(norm_q, media_kind, reel_req_counter) if source == "pexels" else _api_search_pixabay(norm_q, media_kind, reel_req_counter)
+    if ok and items:
+        cache[cache_key] = {"cached_at": int(time.time()), "items": items[:60]}
+        _save_media_cache(cache)
+    return items
+
+
+def apply_local_cache_filters(
+    candidates: list[dict],
+    *,
+    query: str,
+    visual_family: str,
+    used_in_reel: set[str],
+    last_reel_map: dict[str, int],
+    current_reel_number: int,
+    allow_relaxed_cooldown: bool = False,
+) -> list[dict]:
+    q_words = {w.lower() for w in (query or "").split() if len(w) >= 3}
+    fam_words = {w.lower() for w in (visual_family or "").split() if len(w) >= 3}
+
+    filtered = []
+    for c in candidates:
+        cid = c.get("clip_id") or ""
+        if not cid or cid in used_in_reel:
+            continue
+        in_cd = is_clip_in_cooldown(cid, current_reel_number, last_reel_map)
+        if in_cd and not allow_relaxed_cooldown:
+            continue
+
+        w, h = int(c.get("width") or 0), int(c.get("height") or 0)
+        dur = float(c.get("duration") or 0.0)
+        tags = str(c.get("tags") or "").lower()
+
+        score = 0
+        if h > w:
+            score += 30
+        elif h == w:
+            score += 10
+        if max(w, h) >= 1080:
+            score += 20
+        if c.get("media_kind") == "video" and dur >= 3.0:
+            score += 15
+        if q_words and any(qw in tags for qw in q_words):
+            score += 15
+        if fam_words and any(fw in tags for fw in fam_words):
+            score += 10
+        if cid not in last_reel_map:
+            score += 25
+        elif allow_relaxed_cooldown:
+            score += min(20, max(0, int(current_reel_number) - int(last_reel_map[cid])))
+
+        filtered.append((score, last_reel_map.get(cid, -999999), c))
+
+    filtered.sort(key=lambda tup: (tup[0], -tup[1]), reverse=True)
+    return [tup[2] for tup in filtered]
+
+
+def choose_source_order(prev_source: str, scene_idx: int) -> list[str]:
+    has_px = bool(PEXELS_API_KEY)
+    has_pb = bool(PIXABAY_API_KEY)
+    if not has_px and not has_pb:
+        raise MediaUnavailableError(
+            "مفاتيح الميديا مفقودة (PEXELS_API_KEY وPIXABAY_API_KEY غير مضبوطين). "
+            "ممنوع إنتاج ريلز بخلفية سادة — أضف مفتاح Pexels أو Pixabay في GitHub Secrets."
+        )
+    if has_px and not has_pb:
+        return ["pexels"]
+    if has_pb and not has_px:
+        return ["pixabay"]
+
+    if prev_source == "pexels":
+        return ["pixabay", "pexels"]
+    if prev_source == "pixabay":
+        return ["pexels", "pixabay"]
+
+    st = _load_quota_state()
+    px_c = int(st.get("pexels_count") or 0)
+    pb_c = int(st.get("pixabay_count") or 0)
+    total = px_c + pb_c
+    if total > 0 and (px_c / float(total)) > MEDIA_PEXELS_RATIO:
+        return ["pixabay", "pexels"]
+    return ["pexels", "pixabay"]
+
+
+def estimate_reel_media_requests(scenes: list[dict], visual_family: str = "") -> dict:
+    cache = _load_media_cache()
+    budget = get_media_budget_status()
+    cached_hits = 0
+    fresh_needed = 0
+    seen_fresh_keys: set[str] = set()
+    scene_estimates = []
+    prev_src = ""
+
+    for idx, sc in enumerate(scenes):
+        raw_q = " ".join((sc.get("stock_query") or visual_family or "cinematic night city").lower().split())[:60]
+        try:
+            src = choose_source_order(prev_src, idx)[0]
+        except MediaUnavailableError:
+            src = "pexels"
+        ck = f"{src}:video:{raw_q}"
+        if ck in cache or ck in seen_fresh_keys:
+            cached_hits += 1
+            hit_type = "cache"
+        else:
+            seen_fresh_keys.add(ck)
+            fresh_needed += 1
+            hit_type = "api_request"
+        prev_src = src
+        scene_estimates.append({"scene": idx + 1, "source": src, "query": raw_q, "fetch_mode": hit_type})
+
+    return {
+        "total_scenes": len(scenes),
+        "estimated_fresh_requests": fresh_needed,
+        "estimated_cache_hits": cached_hits,
+        "within_reel_cap": fresh_needed <= MEDIA_MAX_REQS_PER_REEL,
+        "budget": budget,
+        "scenes": scene_estimates,
+    }
+
+
+def _download_media_file(url: str, out_path: Path) -> bool:
+    try:
+        resp = HTTP_GET.get(url, timeout=60, stream=True)
+        if resp.status_code == 200:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(out_path, "wb") as wf:
+                for chunk in resp.iter_content(chunk_size=131072):
+                    if chunk:
+                        wf.write(chunk)
+            return out_path.exists() and out_path.stat().st_size > 20000
+    except Exception as exc:
+        log_warning("media_studio", f"media download failed ({out_path.name})", exc)
+    return False
+
+
+def _collect_all_cached_candidates(cache: dict, preferred_sources: list[str], media_kind: str) -> list[dict]:
+    out: list[dict] = []
+    for src in preferred_sources:
+        prefix = f"{src}:{media_kind}:"
+        for k, v in cache.items():
+            if k.startswith(prefix) and isinstance(v.get("items"), list):
+                out.extend(v["items"])
+    return out
+
+
+def acquire_reel_media_assets(
+    scenes: list[dict],
+    work_dir: Path,
+    *,
+    current_reel_number: int,
+    visual_family: str = "",
+    topic_tag: str = "",
+    commit_clips: bool = False,
+) -> tuple[list[dict], dict]:
+    if not PEXELS_API_KEY and not PIXABAY_API_KEY:
+        raise MediaUnavailableError(
+            "لا يوجد PEXELS_API_KEY ولا PIXABAY_API_KEY — تم رفض بناء الريل لأن الخلفية السادة ممنوعة نهائياً."
+        )
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    cache = _load_media_cache()
+    clip_records = load_clip_history()
+    last_reel_map = get_clip_last_reel_map(clip_records)
+    used_in_reel: set[str] = set()
+    reel_req_counter = {"count": 0}
+    local_dl_cache: dict[str, Path] = {}
+
+    acquired: list[dict] = []
+    prev_source = ""
+    stock_videos_count = 0
+    stock_photos_count = 0
+    last_rate_limit_err: MediaRateLimitError | None = None
+
+    def _safe_search(src: str, kind: str, q: str, *, cache_only: bool = False) -> list[dict]:
+        nonlocal last_rate_limit_err
+        try:
+            return _search_cached(src, kind, q, cache, reel_req_counter, cache_only=cache_only)
+        except MediaRateLimitError as rl_err:
+            last_rate_limit_err = rl_err
+            log_warning("media_studio", f"rate-limit/cap reached on {src} ({kind})", rl_err)
+            return []
+
+    for idx, sc in enumerate(scenes):
+        is_first_scene = (idx == 0)
+        raw_q = (sc.get("stock_query") or visual_family or "cinematic night city").strip()
+        broad_q = (visual_family or " ".join(raw_q.split()[:2]) or "calm cinematic portrait").strip()
+        src_order = choose_source_order(prev_source, idx)
+        remaining_scenes_after = max(0, len(scenes) - 1 - idx)
+        can_spend_extra = (MEDIA_MAX_REQS_PER_REEL - reel_req_counter["count"]) > remaining_scenes_after
+
+        candidate_queue: list[dict] = []
+        seen_cids: set[str] = set()
+
+        def _enqueue(items: list[dict]):
+            for it in items:
+                c = it.get("clip_id")
+                if c and c not in seen_cids and c not in used_in_reel:
+                    seen_cids.add(c)
+                    candidate_queue.append(it)
+
+        def _try_download_from_queue() -> tuple[dict | None, Path | None]:
+            while candidate_queue:
+                cand = candidate_queue.pop(0)
+                c_ext = ".mp4" if cand["media_kind"] == "video" else ".jpg"
+                c_out = work_dir / f"media_{idx:02d}_{cand['source']}{c_ext}"
+                c_id = cand["clip_id"]
+                if c_id in local_dl_cache and local_dl_cache[c_id].exists():
+                    shutil.copyfile(local_dl_cache[c_id], c_out)
+                    return cand, c_out
+                if _download_media_file(cand["url"], c_out):
+                    local_dl_cache[c_id] = c_out
+                    return cand, c_out
+                c_out.unlink(missing_ok=True)
+                log_warning("media_studio", f"download failed for clip {c_id} (scene {idx + 1}) — trying fallback clip", cand.get("url", "")[:80])
+            return None, None
+
+        chosen, out_path = None, None
+
+        for s_pos, src in enumerate(src_order):
+            use_cache_only = (s_pos > 0 and not can_spend_extra)
+            pool = _safe_search(src, "video", raw_q, cache_only=use_cache_only)
+            ranked = apply_local_cache_filters(pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False)
+            _enqueue(ranked[:5])
+            chosen, out_path = _try_download_from_queue()
+            if chosen is not None:
+                break
+
+        if chosen is None and broad_q != raw_q:
+            for src in src_order:
+                pool = _safe_search(src, "video", broad_q, cache_only=(not can_spend_extra))
+                ranked = apply_local_cache_filters(pool, query=broad_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False)
+                _enqueue(ranked[:5])
+                chosen, out_path = _try_download_from_queue()
+                if chosen is not None:
+                    break
+
+        if chosen is None:
+            cached_vids = _collect_all_cached_candidates(cache, src_order, "video")
+            ranked = apply_local_cache_filters(cached_vids, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True)
+            _enqueue(ranked[:6])
+            chosen, out_path = _try_download_from_queue()
+
+        if chosen is None and not is_first_scene:
+            for src in src_order:
+                photo_pool = _safe_search(src, "photo", raw_q, cache_only=(not can_spend_extra))
+                ranked_p = apply_local_cache_filters(photo_pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True)
+                _enqueue(ranked_p[:5])
+                chosen, out_path = _try_download_from_queue()
+                if chosen is not None:
+                    break
+            if chosen is None:
+                cached_photos = _collect_all_cached_candidates(cache, src_order, "photo")
+                ranked_cp = apply_local_cache_filters(cached_photos, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True)
+                _enqueue(ranked_cp[:5])
+                chosen, out_path = _try_download_from_queue()
+
+        if chosen is None or out_path is None:
+            if last_rate_limit_err is not None:
+                raise last_rate_limit_err
+            raise MediaUnavailableError(
+                f"تعذر العثور على أو تنزيل {'فيديو حقيقي قوي للمشهد الأول' if is_first_scene else f'ميديا حقيقية للمشهد {idx + 1}'} "
+                f"(query={raw_q!r}) — الخلفية السادة ممنوعة نهائياً."
+            )
+
+        cid = chosen["clip_id"]
+
+        used_in_reel.add(cid)
+        prev_source = chosen["source"]
+        if chosen["media_kind"] == "video":
+            stock_videos_count += 1
+        else:
+            stock_photos_count += 1
+
+        acquired.append({
+            "path": out_path,
+            "clip_id": cid,
+            "source": chosen["source"],
+            "media_kind": chosen["media_kind"],
+            "is_video": chosen["media_kind"] == "video",
+            "topic": topic_tag,
+        })
+
+    if stock_videos_count == 0 or not acquired or not acquired[0]["is_video"]:
+        raise MediaUnavailableError("فشل شرط اللقطات الحقيقية: stock_clips_used == 0 أو المشهد الأول ليس فيديو حقيقياً.")
+
+    if commit_clips:
+        record_reel_clips(acquired, reel_number=current_reel_number)
+
+    stats = {
+        "stock_clips_used": stock_videos_count + stock_photos_count,
+        "stock_videos_used": stock_videos_count,
+        "stock_photos_used": stock_photos_count,
+        "api_requests_used": reel_req_counter["count"],
+        "clip_ids": [a["clip_id"] for a in acquired],
+        "sources_sequence": [a["source"] for a in acquired],
+    }
+    return acquired, stats

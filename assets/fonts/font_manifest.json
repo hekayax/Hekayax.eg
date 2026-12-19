@@ -1,0 +1,29 @@
+{
+  "policy": "immutable_release_tags_only_zero_silent_fallback",
+  "fonts": {
+    "IBMPlexSansArabic-Bold.ttf": {
+      "sha256": "56d9be8bcf185ab7b70d1bc290fb842fb65cf63028f206d736579003b574d9e1",
+      "bytes": 248420,
+      "upstream_repo": "IBM/plex",
+      "release_tag": "v6.3.0",
+      "actual_source_url": "https://raw.githubusercontent.com/IBM/plex/v6.3.0/IBM-Plex-Sans-Arabic/fonts/complete/ttf/IBMPlexSansArabic-Bold.ttf",
+      "archive_member": "",
+      "checksum_verified_against_pre_expected": true,
+      "checksum_source": "file:font_pins.json",
+      "license": "SIL Open Font License 1.1",
+      "license_file": "IBM_PLEX_OFL.txt"
+    },
+    "Amiri-Bold.ttf": {
+      "sha256": "c20c5fda0b648bfd7672fd3ded17488daa3a4810673b9b012fbb4a0af6a26aab",
+      "bytes": 429088,
+      "upstream_repo": "aliftype/amiri",
+      "release_tag": "1.000",
+      "actual_source_url": "https://github.com/aliftype/amiri/releases/download/1.000/Amiri-1.000.zip",
+      "archive_member": "Amiri-Bold.ttf",
+      "checksum_verified_against_pre_expected": true,
+      "checksum_source": "file:font_pins.json",
+      "license": "SIL Open Font License 1.1",
+      "license_file": "AMIRI_OFL.txt"
+    }
+  }
+}
