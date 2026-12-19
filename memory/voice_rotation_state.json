@@ -1,0 +1,25 @@
+{
+  "next_index": 1,
+  "last_prepared_voice": "ar-SA-HamedNeural",
+  "last_published_by_platform": {
+    "ig": {
+      "voice": "",
+      "pkg_id": "",
+      "media_id": "",
+      "ts": 0
+    },
+    "fb": {
+      "voice": "",
+      "pkg_id": "",
+      "media_id": "",
+      "ts": 0
+    },
+    "tg": {
+      "voice": "",
+      "pkg_id": "",
+      "media_id": "",
+      "ts": 0
+    }
+  },
+  "updated_at": 1797705695
+}

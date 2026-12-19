@@ -2,9 +2,11 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 0,
-  "reserved_episode_number": 0,
+  "reserved_episode_number": 1,
   "recycled_episodes": [],
-  "reserved_packages": {},
+  "reserved_packages": {
+    "5ffec5c2": 1
+  },
   "total_published_ever": 0,
   "last_archive_at_count": 0,
   "last_closing_question": "",
@@ -43,10 +45,10 @@
       "created_at": 1797691592,
       "parts": {
         "1": {
-          "pkg_id": "b82c3f9d",
-          "title": "كيف تسترد حقك ممن ظلمك دون أن ترفع صوتك؟",
+          "pkg_id": "5ffec5c2",
+          "title": "كيف ترد على من يتجاوز حدوده معك دون صراخ؟",
           "status": "reserved",
-          "reserved_at": 1797696039,
+          "reserved_at": 1797705241,
           "published_at": 0
         }
       },
