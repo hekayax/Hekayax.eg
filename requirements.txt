@@ -1,6 +1,0 @@
-requests
-edge-tts
-gTTS
-Pillow
-arabic-reshaper
-python-bidi
