@@ -64,5 +64,34 @@
     "reason": "",
     "created_at": 1797705698,
     "updated_at": 1797705698
+  },
+  {
+    "pkg_id": "d83bf986",
+    "title": "كيف تسترد حقك دون أن تنطق بكلمة جارحة؟",
+    "core_concept": "حفظ الهيبة والرد بحكمة عند الاعتداء",
+    "full_hash": "3d003a0a2a09ffc78fbc4e40",
+    "title_hash": "887abc7064ebd7384a977f31",
+    "concept_hash": "70b44ec925f91d9f87bddf81",
+    "toks": [
+      "الاعتداء",
+      "الهيبه",
+      "بحكمه",
+      "بكلمه",
+      "تسترد",
+      "تنطق",
+      "جارحه؟",
+      "حفظ",
+      "حقك",
+      "دون",
+      "عند",
+      "كيف",
+      "والرد"
+    ],
+    "pillar": "society",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797712503,
+    "updated_at": 1797712503
   }
 ]

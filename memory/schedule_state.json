@@ -4,7 +4,8 @@
   "daily_slots_done": {
     "2026-12-19": [
       "slot_06_evening_car",
-      "slot_07_prime_reel"
+      "slot_07_prime_reel",
+      "slot_08_night_reel"
     ]
   },
   "last_paused_alert_date": "",
@@ -12,5 +13,5 @@
   "last_skipped_reason": "",
   "last_skipped_at": "",
   "skipped_slots_log": [],
-  "last_slot_run_ts": 1797705698
+  "last_slot_run_ts": 1797712503
 }
