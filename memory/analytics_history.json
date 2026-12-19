@@ -1,0 +1,23 @@
+{
+  "snapshots": [
+    {
+      "ts": 1797713728,
+      "date_cairo": "2026-12-19 22:55",
+      "followers": 2,
+      "posts_measured": 0,
+      "api_calls": 1,
+      "rate_limited": false,
+      "permission_missing": false,
+      "network_errors": 0,
+      "totals": {
+        "views": 0,
+        "reach": 0,
+        "likes": 0,
+        "comments": 0,
+        "shares": 0,
+        "saved": 0
+      }
+    }
+  ],
+  "viral_alerted_ids": []
+}
