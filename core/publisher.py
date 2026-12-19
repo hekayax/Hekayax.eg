@@ -5353,7 +5353,17 @@ def check_system_health(chat_id: str = "", alert_only_if_warning: bool = False):
                 })
         else:
             lines.append("☁️ مساحة Google Drive: ⚠️ تعذّر قراءة حصة التخزين (تفصيل اختياري — مش عطل نشر)")
-    lines.append(f"🎥 Pexels: {'✅' if PEXELS_API_KEY else '⚠️ مفقود (إجباري للريلز)'} | Pixabay: {'✅' if PIXABAY_API_KEY else 'ℹ️'}")
+    # V4.50 (بند 5): Pexels مش إجباري طالما Pixabay موجود — الرسالة كانت مضللة وبتحوّل التقرير لإنذار.
+    if PEXELS_API_KEY and PIXABAY_API_KEY:
+        media_line = "🎥 Pexels: ✅ | Pixabay: ✅ (توزيع 70/30)"
+    elif PEXELS_API_KEY:
+        media_line = "🎥 Pexels: ✅ | Pixabay: ⚠️ مش مضبوط (اختياري — التوزيع 100% Pexels)"
+    elif PIXABAY_API_KEY:
+        media_line = "🎥 Pexels: ⚠️ مش مضبوط (اختياري — التوزيع 100% Pixabay) | Pixabay: ✅"
+    else:
+        # تحذير مش إنذار أحمر: البوابة الحقيقية لمفاتيح الميديا هي preflight (require_media).
+        media_line = "⚠️ Pexels وPixabay مش مضبوطين — الريلز مش هتتولد (مطلوب مفتاح واحد على الأقل)"
+    lines.append(media_line)
     lines.append(f"🎙️ الصوت: {TTS_PROVIDER} | 🔇 الموسيقى: 0%")
     # V4.45 (بند 3): حجم الذاكرة والنسخة الاحتياطية الأسبوعية — حماية الريبو من التضخم الصامت.
     footprint = check_memory_footprint()

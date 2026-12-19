@@ -21,7 +21,10 @@ gTTS = None
 
 from core.config import (
     ALLOW_MUSIC,
+    AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS,
     AUDIO_MEASURE_WIN_MS,
+    AUDIO_SHARED_REF_REL_DB_MIN,
+    QA_MAX_INTERNAL_PAUSE_MS,
     AUDIO_NOISE_LIFT_DB,
     AUDIO_ROOM_NOISE_MAX_DB,
     AUDIO_SILENCE_FLOOR_DB,
@@ -513,18 +516,197 @@ def build_voice_preprocess_af(voice_speed: float = 1.0) -> str:
     return chain
 
 
+def decode_scene_voice_pcm(raw_audio: Path, voice_speed: float | None = None) -> tuple[np.ndarray, int]:
+    """V4.50 (بند 1): يفك ترميز صوت المشهد ويطبّق سلسلة المعالجة فقط (بلا قص ولا تسقيف)."""
+    eff_speed = get_voice_speed(voice_speed)
+    probe_tmp = Path(raw_audio).with_name(Path(raw_audio).stem + ".probe.dec.wav")
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(raw_audio),
+                "-af", build_voice_preprocess_af(eff_speed),
+                "-ar", str(AUDIO_SR), "-ac", "2", "-c:a", "pcm_s16le", str(probe_tmp),
+            ],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        return _read_wav_float32_stereo(probe_tmp)
+    finally:
+        probe_tmp.unlink(missing_ok=True)
+
+
+def _frame_rms(stereo: np.ndarray, sr: int, win_ms: int = AUDIO_MEASURE_WIN_MS) -> tuple[np.ndarray, int]:
+    """V4.50 (بند 1): RMS لكل نافذة قياس (2ms) — نفس تجزيء inspect_wav_pauses_and_edges."""
+    win = max(1, int(round(sr * (win_ms / 1000.0))))
+    n_frames = len(stereo) // win
+    if n_frames == 0:
+        return np.zeros(0, dtype=np.float32), win
+    mono = np.mean(stereo[: n_frames * win], axis=1).reshape(n_frames, win)
+    return np.sqrt(np.mean(mono * mono, axis=1) + 1e-12), win
+
+
+def measure_scene_speech_ref_db(raw_audio: Path, voice_speed: float | None = None) -> float | None:
+    """V4.50 (بند 1): مرجع مستوى الكلام (p90 لإطارات RMS النشطة) لمقطع بعد المعالجة وقبل القص."""
+    try:
+        stereo, sr = decode_scene_voice_pcm(raw_audio, voice_speed)
+    except Exception as exc:
+        log_warning("audio_studio", f"scene speech ref measurement failed ({Path(raw_audio).name})", exc)
+        return None
+    rms, _win = _frame_rms(stereo, sr)
+    if len(rms) == 0:
+        return None
+    _thresh, speech_ref_db, is_pure_noise = compute_relative_silence_threshold_lin(rms, rel_db=AUDIO_SILENCE_REL_DB)
+    if is_pure_noise:
+        return None
+    return round(float(speech_ref_db), 2)
+
+
+def plan_shared_speech_reference(
+    raw_paths: list[Path],
+    voice_speed: float | None = None,
+) -> dict:
+    """
+    V4.50 (بند 1): مرجع كلام مشترك لكل مشاهد الريل.
+
+    السبب الحقيقي لعيب الـ148ms: كل مقطع كان يتقص على عتبة نسبية لمرجعه هو، بينما بوابة الجودة
+    تقيس على الملف المتصل بمرجع أعلى مشهد. فمقطع أهدى من غيره كان يسيب ذيل/بداية كلام هادي
+    فوق عتبته هو وتحت عتبة الملف كله، فتُحسب صمتاً إضافياً فوق الـ120ms.
+    الحل: العتبة المطلقة = مرجع أعلى مشهد - 28dB، لكل المشاهد.
+    """
+    refs = [measure_scene_speech_ref_db(p, voice_speed) for p in raw_paths]
+    valid = [r for r in refs if r is not None]
+    if not valid:
+        return {
+            "shared_ref_db": None,
+            "scene_refs_db": refs,
+            "rel_db_by_scene": [AUDIO_SILENCE_REL_DB for _ in raw_paths],
+        }
+    shared = max(valid)
+    rels: list[float] = []
+    for r in refs:
+        if r is None:
+            rels.append(AUDIO_SILENCE_REL_DB)
+            continue
+        rel = AUDIO_SILENCE_REL_DB - max(0.0, float(shared) - float(r))
+        rels.append(round(max(AUDIO_SHARED_REF_REL_DB_MIN, min(AUDIO_SILENCE_REL_DB, rel)), 2))
+    return {"shared_ref_db": round(float(shared), 2), "scene_refs_db": refs, "rel_db_by_scene": rels}
+
+
+def cap_internal_pauses_at_threshold_pcm(
+    stereo: np.ndarray,
+    sr: int,
+    thresh_lin: float,
+    max_pause_ms: int = PAUSE_TARGET_MS,
+    win_ms: int = AUDIO_MEASURE_WIN_MS,
+) -> tuple[np.ndarray, dict]:
+    """
+    V4.50 (بند 1): تسقيف الوقفات الداخلية بعتبة صمت **مطلقة** (عتبة الملف المتصل المشتركة).
+
+    السبب: القص لكل مشهد لوحده بيستخدم عتبة نسبية لمرجعه، فمشهد أهدى بكتير من أعلى مشهد بيسيب
+    وقفة داخلية مقاسة على الملف المتصل أطول من 120ms. الدالة دي بتشيل الزيادة من الصمت فقط
+    (نص الزيادة من كل ناحية) بنفس طريقة trim_and_cap_pauses_pcm، فالكلام نفسه مايتلمسش.
+    """
+    info = {"capped_pauses": 0, "max_pause_before_ms": 0.0, "max_pause_after_ms": 0.0, "removed_ms": 0.0}
+    if len(stereo) == 0 or thresh_lin <= 0:
+        return stereo, info
+    rms, win = _frame_rms(stereo, sr, win_ms)
+    if len(rms) == 0:
+        return stereo, info
+    is_speech = rms >= thresh_lin
+    speech_idx = np.where(is_speech)[0]
+    if len(speech_idx) == 0:
+        return stereo, info
+    first_f, last_f = int(speech_idx[0]), int(speech_idx[-1])
+    max_pause_frames = max(1, int(round(max_pause_ms / float(win_ms))))
+    keep_ranges: list[tuple[int, int]] = []
+    cur_start = first_f
+    f = first_f
+    removed_frames = 0
+    while f <= last_f:
+        if not is_speech[f]:
+            run_start = f
+            while f <= last_f and not is_speech[f]:
+                f += 1
+            run_len = f - run_start
+            info["max_pause_before_ms"] = max(info["max_pause_before_ms"], run_len * float(win_ms))
+            if run_len > max_pause_frames:
+                head_keep = max_pause_frames // 2
+                tail_keep = max_pause_frames - head_keep
+                seg_end = min(last_f + 1, run_start + head_keep)
+                if seg_end > cur_start:
+                    keep_ranges.append((cur_start, seg_end))
+                removed_frames += run_len - max_pause_frames
+                cur_start = max(run_start + head_keep, f - tail_keep)
+                info["capped_pauses"] += 1
+        else:
+            f += 1
+    if last_f + 1 > cur_start:
+        keep_ranges.append((cur_start, last_f + 1))
+    if not keep_ranges or info["capped_pauses"] == 0:
+        return stereo, info
+
+    chunks: list[np.ndarray] = []
+    fade_n = min(int(sr * 0.002), max(2, win // 2))
+    for idx_r, (rf0, rf1) in enumerate(keep_ranges):
+        s0, s1 = rf0 * win, min(len(stereo), rf1 * win)
+        seg = stereo[s0:s1].copy()
+        if idx_r > 0 and fade_n > 2 and len(seg) > fade_n * 2 and chunks and len(chunks[-1]) > fade_n * 2:
+            chunks[-1][-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)[:, None]
+            seg[:fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)[:, None]
+        chunks.append(seg)
+    out = np.vstack(chunks) if chunks else stereo
+    info["removed_ms"] = round((removed_frames * float(win_ms)), 1)
+    after_rms, _w = _frame_rms(out, sr, win_ms)
+    if len(after_rms) > 0:
+        sp_after = np.where(after_rms >= thresh_lin)[0]
+        if len(sp_after) > 0:
+            max_after = 0.0
+            g = int(sp_after[0])
+            end_g = int(sp_after[-1])
+            while g <= end_g:
+                if not (after_rms[g] >= thresh_lin):
+                    st_g = g
+                    while g <= end_g and not (after_rms[g] >= thresh_lin):
+                        g += 1
+                    max_after = max(max_after, (g - st_g) * float(win_ms))
+                else:
+                    g += 1
+            info["max_pause_after_ms"] = round(max_after, 1)
+    return out, info
+
+
+def measure_edge_silence_ms(
+    stereo: np.ndarray,
+    sr: int,
+    thresh_lin: float,
+    win_ms: int = AUDIO_MEASURE_WIN_MS,
+) -> tuple[float, float]:
+    """V4.50 (بند 1): صمت البداية وصمت النهاية لمقطع بعتبة معيّنة (ms)."""
+    rms, _win = _frame_rms(stereo, sr, win_ms)
+    if len(rms) == 0:
+        return 0.0, 0.0
+    speech_idx = np.where(rms >= thresh_lin)[0]
+    if len(speech_idx) == 0:
+        return float(len(rms)) * float(win_ms), float(len(rms)) * float(win_ms)
+    lead_ms = float(speech_idx[0]) * float(win_ms)
+    trail_ms = float(len(rms) - 1 - int(speech_idx[-1])) * float(win_ms)
+    return lead_ms, trail_ms
+
+
 def prepare_trimmed_scene_voice(
     raw_audio: Path,
     trimmed_wav: Path,
     max_pause_ms: int = PAUSE_TARGET_MS,
     *,
     voice_speed: float | None = None,
+    rel_silence_db: float = AUDIO_SILENCE_REL_DB,
 ) -> tuple[float, list[tuple[float, float, float]], dict]:
     """
     يفك ترميز صوت المشهد، يطبّق سرعة السرد (مرة واحدة فقط عبر atempo، ويتخطّى atempo تماماً عند 1.0×)،
     ثم يقص صمت الأطراف ويسقّف الوقفات عند `max_pause_ms`.
     ملاحظة (V4.20): عند تمرير `voice_speed=None` تُقرأ السرعة من المتغير البيئي `VOICE_SPEED` (الافتراضي 1.0×)؛
     للحزم القديمة التي لا تخزّن `voice_speed` يُمرَّر `voice_speed=1.0` صراحةً للحفاظ على سرعتها الأصلية.
+    ملاحظة (V4.50 بند 1): `rel_silence_db` بيسمح بتظبيط عتبة الصمت النسبية على مرجع الكلام المشترك
+    لكل مشاهد الريل (`plan_shared_speech_reference`) بدل مرجع المشهد وحده.
     """
     eff_speed = get_voice_speed(voice_speed)
     decoded_tmp = trimmed_wav.with_suffix(".dec.wav")
@@ -539,17 +721,22 @@ def prepare_trimmed_scene_voice(
     )
     stereo, sr = _read_wav_float32_stereo(decoded_tmp)
     decoded_tmp.unlink(missing_ok=True)
-    cleaned, time_map, stats = trim_and_cap_pauses_pcm(stereo, sr=sr, max_pause_ms=max_pause_ms)
+    cleaned, time_map, stats = trim_and_cap_pauses_pcm(
+        stereo, sr=sr, max_pause_ms=max_pause_ms, rel_silence_db=rel_silence_db,
+    )
+    stats = dict(stats)
+    stats["rel_silence_db_used"] = round(float(rel_silence_db), 2)
     _write_wav_float32_stereo(trimmed_wav, cleaned, sr=sr)
     return len(cleaned) / float(sr), time_map, stats
 
 
-def inspect_wav_pauses_and_edges(
-    wav_path: Path,
+def inspect_pcm_pauses_and_edges(
+    stereo: np.ndarray,
+    sr: int = AUDIO_SR,
     rel_silence_db: float = AUDIO_SILENCE_REL_DB,
     win_ms: int = AUDIO_MEASURE_WIN_MS,
 ) -> dict:
-    stereo, sr = _read_wav_float32_stereo(wav_path)
+    """V4.50 (بند 1): نفس قياس inspect_wav_pauses_and_edges بس على PCM في الذاكرة (بلا ملف)."""
     peak_lin = float(np.max(np.abs(stereo))) if len(stereo) else 0.0
     peak_dbfs = round(20.0 * math.log10(max(peak_lin, 1e-9)), 2)
 
@@ -623,6 +810,15 @@ def inspect_wav_pauses_and_edges(
         "peak_dbfs": peak_dbfs,
         "pure_noise_or_silent": False,
     }
+
+
+def inspect_wav_pauses_and_edges(
+    wav_path: Path,
+    rel_silence_db: float = AUDIO_SILENCE_REL_DB,
+    win_ms: int = AUDIO_MEASURE_WIN_MS,
+) -> dict:
+    stereo, sr = _read_wav_float32_stereo(wav_path)
+    return inspect_pcm_pauses_and_edges(stereo, sr=sr, rel_silence_db=rel_silence_db, win_ms=win_ms)
 
 
 def inspect_media_audio_pauses_and_peak(media_path: Path) -> dict:
@@ -814,47 +1010,165 @@ def assemble_continuous_reel_audio(
     boundary_pause_ms: int = PAUSE_TARGET_MS,
     tmp_dir: Path | None = None,
 ) -> tuple[list[tuple[float, float]], float, list[str], dict]:
-    """الخط الصوتي المرجعي المتصل: 0ms في الأطراف، 120.0ms بالضبط (5760 عيّنة) بين المشاهد، بدون تعديل سرعة."""
-    gap_samples = int(round((boundary_pause_ms / 1000.0) * AUDIO_SR))
-    gap_zeros = np.zeros((gap_samples, 2), dtype=np.float32)
+    """الخط الصوتي المرجعي المتصل: 0ms في الأطراف، 120.0ms بالضبط (5760 عيّنة) بين المشاهد، بدون تعديل سرعة.
 
-    chunks: list[np.ndarray] = []
-    scene_spans_s: list[tuple[float, float]] = []
-    used_sfx_labels: list[str] = []
-    cursor_samples = 0
+    V4.50 (بند 1): الصمت المتبقي على طرفي أي مقطع بعد القص بيتقاس بنفس عتبة بوابة الجودة **على الملف
+    المتصل نفسه** (بعد إضافة البراند/المؤثرات)، والفجوة المزروعة بتتقصّ بالفرق، وأي وقفة داخلية أطول
+    من الهدف بتتسقّف بعتبة الملف المتصل — فالفجوة الفعلية بين الجمل تفضل 120ms بدل ما تزيد لـ148ms.
+    """
+    target_gap_ms = float(boundary_pause_ms)
+    default_gap_samples = int(round((target_gap_ms / 1000.0) * AUDIO_SR))
 
+    scene_pcms: list[np.ndarray] = []
     for idx, wav_p in enumerate(trimmed_scene_wavs):
         validate_scene_audio_speech(wav_p, scene_number=idx + 1)
         voice_pcm, sr = _read_wav_float32_stereo(wav_p)
         assert sr == AUDIO_SR, f"Unexpected sample rate {sr}"
-        n_samp = len(voice_pcm)
-        mixed = voice_pcm.copy()
+        scene_pcms.append(voice_pcm)
 
-        if idx == 0:
-            mixed = np.clip(mixed + synthesize_brand_opener_pcm(n_samp), -0.99, 0.99)
-        else:
-            sfx_key = scene_sfx_keys[idx] if idx < len(scene_sfx_keys) else "none"
-            if sfx_key != "none":
-                sfx_pcm = synthesize_natural_sfx_pcm(sfx_key, n_samp, seed=500 + idx * 19, tmp_dir=tmp_dir)
-                if sfx_pcm is not None:
-                    mixed = np.clip(mixed + sfx_pcm, -0.99, 0.99)
-                    lbl = SFX_CATALOG[sfx_key]["label_ar"]
-                    if lbl not in used_sfx_labels:
-                        used_sfx_labels.append(lbl)
+    used_sfx_labels: list[str] = []
 
-        st_s = cursor_samples / float(AUDIO_SR)
-        en_s = (cursor_samples + n_samp) / float(AUDIO_SR)
-        scene_spans_s.append((st_s, en_s))
-        chunks.append(mixed)
-        cursor_samples += n_samp
+    def _mix_and_concat(pcms: list[np.ndarray], gaps: list[int]) -> tuple[np.ndarray, list[tuple[float, float]]]:
+        nonlocal used_sfx_labels
+        used_sfx_labels = []
+        chunks: list[np.ndarray] = []
+        spans: list[tuple[float, float]] = []
+        cursor = 0
+        for idx, voice_pcm in enumerate(pcms):
+            n_samp = len(voice_pcm)
+            mixed = voice_pcm.copy()
+            if idx == 0:
+                mixed = np.clip(mixed + synthesize_brand_opener_pcm(n_samp), -0.99, 0.99)
+            else:
+                sfx_key = scene_sfx_keys[idx] if idx < len(scene_sfx_keys) else "none"
+                if sfx_key != "none":
+                    sfx_pcm = synthesize_natural_sfx_pcm(sfx_key, n_samp, seed=500 + idx * 19, tmp_dir=tmp_dir)
+                    if sfx_pcm is not None:
+                        mixed = np.clip(mixed + sfx_pcm, -0.99, 0.99)
+                        lbl = SFX_CATALOG[sfx_key]["label_ar"]
+                        if lbl not in used_sfx_labels:
+                            used_sfx_labels.append(lbl)
+            spans.append((cursor / float(AUDIO_SR), (cursor + n_samp) / float(AUDIO_SR)))
+            chunks.append(mixed)
+            cursor += n_samp
+            if idx < len(pcms) - 1:
+                gap_n = gaps[idx] if idx < len(gaps) else default_gap_samples
+                if gap_n > 0:
+                    chunks.append(np.zeros((gap_n, 2), dtype=np.float32))
+                    cursor += gap_n
+        full = np.vstack(chunks) if chunks else np.zeros((1, 2), dtype=np.float32)
+        return full, spans
 
-        if idx < len(trimmed_scene_wavs) - 1:
-            chunks.append(gap_zeros)
-            cursor_samples += gap_samples
+    def _continuous_threshold(pcm: np.ndarray) -> float:
+        rms, _win = _frame_rms(pcm, AUDIO_SR)
+        if len(rms) == 0:
+            return 0.0
+        thresh_lin, _ref_db, pure = compute_relative_silence_threshold_lin(rms, rel_db=AUDIO_SILENCE_REL_DB)
+        return 0.0 if pure else thresh_lin
 
-    full_pcm = np.vstack(chunks) if chunks else np.zeros((1, 2), dtype=np.float32)
+    # pass 0: الملف المتصل الافتراضي -> عتبة القياس الحقيقية (زي بوابة الجودة بالحرف)
+    full_pcm, scene_spans_s = _mix_and_concat(scene_pcms, [default_gap_samples] * max(0, len(scene_pcms) - 1))
+    boundary_thresh_lin = _continuous_threshold(full_pcm)
+    if boundary_thresh_lin <= 0 and len(full_pcm) > 0:
+        # احتياطي: لو قياس العتبة النسبية رجّع "ضجيج خالص"، نستخدم عتبة مطلقة من الذروة (-28dB × 0.6).
+        peak_lin = float(np.max(np.abs(full_pcm)))
+        boundary_thresh_lin = max(1e-7, peak_lin * (10.0 ** (-28.0 / 20.0)))
+    shared_ref_db = None
+    if scene_pcms:
+        joined_rms, _w = _frame_rms(np.vstack(scene_pcms), AUDIO_SR)
+        if len(joined_rms) > 0:
+            _t, shared_ref_db, _pure = compute_relative_silence_threshold_lin(joined_rms, rel_db=AUDIO_SILENCE_REL_DB)
+
+    internal_pause_caps: list[dict] = []
+    boundary_adjustments: list[dict] = []
+    gap_samples_by_boundary: list[int] = []
+    max_boundary_pause_ms = 0.0
+
+    # V4.50 (بند 1): هامش أمان متزايد لو القياس النهائي على الملف المكتوب طلع فوق الهدف —
+    # تحويل 16-bit وتغيّر عتبة الضجيج ممكن يزوّدوا القياس 10-16ms، والقرار للقياس النهائي مش لقيمة التسقيف.
+    cap_margins_ms = (0.0, 6.0, 12.0)
+    for _attempt in range(len(cap_margins_ms)):
+        cap_target_ms = max(40, int(round(boundary_pause_ms - cap_margins_ms[_attempt])))
+        # عتبة أشد شوية (-4.4dB) لقياس/تسقيف الصمت: بتعدّد إطارات أكتر كصمت، فالنتيجة على الملف
+        # النهائي تفضل <= الهدف حتى لو عتبة القياس النهائية طلعت أعلى شوية.
+        # عتبة أعلى شوية (+2.9dB): بتعدّد إطارات أكتر كصمت، فتقدير الصمت المتبقي يبقى حداً أعلى
+        # والنتيجة على الملف النهائي تفضل <= الهدف حتى لو عتبة القياس النهائية اختلفت شوية.
+        safe_thresh = boundary_thresh_lin * 1.4 if boundary_thresh_lin > 0 else 0.0
+        # 1) تسقيف الوقفات الداخلية بعتبة الملف المتصل (الصمت فقط، الكلام مايتلمسش).
+        if safe_thresh > 0:
+            for idx in range(len(scene_pcms)):
+                capped_pcm, cap_info = cap_internal_pauses_at_threshold_pcm(
+                    scene_pcms[idx], AUDIO_SR, safe_thresh, max_pause_ms=cap_target_ms,
+                )
+                if cap_info["capped_pauses"] > 0:
+                    scene_pcms[idx] = capped_pcm
+                    cap_info["scene"] = idx + 1
+                    cap_info["attempt"] = _attempt + 1
+                    internal_pause_caps.append(cap_info)
+
+        # 2) تعديل الفجوات بالصمت المتبقي على أطراف المقاطع (بنفس العتبة).
+        boundary_adjustments = []
+        gap_samples_by_boundary = []
+        max_boundary_pause_ms = 0.0
+        for idx in range(max(0, len(scene_pcms) - 1)):
+            lead_next_ms = 0.0
+            trail_ms = 0.0
+            if safe_thresh > 0:
+                _lead_cur, trail_ms = measure_edge_silence_ms(scene_pcms[idx], AUDIO_SR, safe_thresh)
+                lead_next_ms, _trail_next = measure_edge_silence_ms(scene_pcms[idx + 1], AUDIO_SR, safe_thresh)
+            residual_ms = trail_ms + lead_next_ms
+            trimmed_tail_ms = 0.0
+            if residual_ms > target_gap_ms:
+                cut_ms = min(trail_ms, residual_ms - target_gap_ms)
+                cut_n = min(len(scene_pcms[idx]), int(round((cut_ms / 1000.0) * AUDIO_SR)))
+                if cut_n > 0:
+                    kept = scene_pcms[idx][: len(scene_pcms[idx]) - cut_n].copy()
+                    fade_n = min(int(AUDIO_SR * 0.002), max(0, len(kept) // 2))
+                    if fade_n > 2:
+                        kept[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)[:, None]
+                    scene_pcms[idx] = kept
+                    trimmed_tail_ms = (cut_n / float(AUDIO_SR)) * 1000.0
+                    trail_ms = max(0.0, trail_ms - trimmed_tail_ms)
+                    residual_ms = trail_ms + lead_next_ms
+            gap_ms = max(0.0, target_gap_ms - residual_ms)
+            gap_samples_by_boundary.append(int(round((gap_ms / 1000.0) * AUDIO_SR)))
+            max_boundary_pause_ms = max(max_boundary_pause_ms, residual_ms + gap_ms)
+            boundary_adjustments.append({
+                "boundary": idx + 1,
+                "trail_silence_ms": round(trail_ms, 1),
+                "lead_silence_ms": round(lead_next_ms, 1),
+                "inserted_gap_ms": round(gap_ms, 1),
+                "trimmed_tail_ms": round(trimmed_tail_ms, 1),
+                "measured_pause_ms": round(residual_ms + gap_ms, 1),
+                "attempt": _attempt + 1,
+            })
+
+        full_pcm, scene_spans_s = _mix_and_concat(scene_pcms, gap_samples_by_boundary)
+        # القياس على الملف المكتوب نفسه (16-bit) — نفس مصدر الحقيقة اللي بوابة الجودة بتقيس عليه.
+        _write_wav_float32_stereo(out_continuous_wav, full_pcm, sr=AUDIO_SR)
+        measured = inspect_wav_pauses_and_edges(out_continuous_wav)
+        max_internal_after_cap = float(measured.get("max_internal_pause_ms") or 0.0)
+        if max_internal_after_cap <= min(target_gap_ms + 2.0, float(QA_MAX_INTERNAL_PAUSE_MS) - 4.0):
+            break
+        readback_pcm, _rb_sr = _read_wav_float32_stereo(out_continuous_wav)
+        new_thresh = _continuous_threshold(readback_pcm)
+        if new_thresh <= 0 or abs(new_thresh - boundary_thresh_lin) < 1e-12:
+            break
+        boundary_thresh_lin = new_thresh
+
     _write_wav_float32_stereo(out_continuous_wav, full_pcm, sr=AUDIO_SR)
     pause_stats = inspect_wav_pauses_and_edges(out_continuous_wav)
+    pause_stats["shared_speech_ref_db"] = shared_ref_db
+    pause_stats["internal_pause_caps"] = internal_pause_caps
+    pause_stats["boundary_adjustments"] = boundary_adjustments
+    pause_stats["max_boundary_pause_ms"] = round(max_boundary_pause_ms, 1)
+    pause_stats["boundary_pause_tolerance_ms"] = float(AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS)
+    if boundary_adjustments and max_boundary_pause_ms > target_gap_ms + float(AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS):
+        log_warning(
+            "audio_studio",
+            f"boundary pause above target ({max_boundary_pause_ms:.1f}ms > {target_gap_ms:.1f}ms)",
+            boundary_adjustments,
+        )
     return scene_spans_s, len(full_pcm) / float(AUDIO_SR), used_sfx_labels, pause_stats
 
 

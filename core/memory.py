@@ -497,15 +497,13 @@ def _quarantine_corrupt_file(path: Path) -> Path | None:
 
 
 def _notify_corrupt_queue_package(pkg_name: str, q_name: str):
-    try:
-        from core.telegram_ui import notify
-        notify(
-            f"⚠️ تنبيه: تم رصد حزمة تالفة في الطابور ({pkg_name}) وعزلها في {q_name}. "
-            f"راجع الحزمة أو أعد توليد المنشور.",
-            silent=False,
-        )
-    except Exception:
-        pass
+    # V4.50 (بند 3): نفس مسار التنبيه الموحّد — سجل محلي في وضع الاختبار.
+    dispatch_owner_alert(
+        f"⚠️ تنبيه: تم رصد حزمة تالفة في الطابور ({pkg_name}) وعزلها في {q_name}. "
+        f"راجع الحزمة أو أعد توليد المنشور.",
+        silent=False,
+        source="corrupt_queue_package",
+    )
 
 
 # ==================== V4.46 (بند 4): تدوير audit_log بلا فقد السجل المهم ====================
@@ -1343,15 +1341,71 @@ def upsert_embedding_record(pkg_id: str, vector: list[float] | None, *, model: s
 _IN_ISOLATED_LOCAL_TEST = False
 
 
+# ==================== V4.50 (بند 3): وضع الاختبار — التنبيهات لسجل محلي بدل تليجرام حقيقي ====================
+# السبب: السويت بيضرب مسارات التلف عن قصد، فكان بيبعت 5-6 إنذارات حمرا حقيقية على تليجرام كل تشغيل.
+# في وضع الاختبار (HEKAYAX_ALERT_TEST_MODE=1) التنبيه بيتكتب في سجل JSONL محلي، والإرسال الحقيقي بيتوقف.
+ALERT_TEST_MODE_ENV = "HEKAYAX_ALERT_TEST_MODE"
+ALERT_TEST_LOG_ENV = "HEKAYAX_ALERT_TEST_LOG"
+
+
+def alerts_test_mode() -> bool:
+    """V4.50 (بند 3): هل إحنا في وضع اختبار (التنبيهات تتحوّل لسجل محلي)؟"""
+    return str(os.environ.get(ALERT_TEST_MODE_ENV, "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def alert_test_log_path() -> Path:
+    """مسار سجل التنبيهات المحلي في وضع الاختبار (قابل للتغيير بالبيئة، والافتراضي خارج الريبو)."""
+    raw = str(os.environ.get(ALERT_TEST_LOG_ENV, "") or "").strip()
+    if raw:
+        return Path(raw)
+    return Path(tempfile.gettempdir()) / "hekayax_alert_test_log.jsonl"
+
+
+def log_alert_locally(text: str, *, source: str = "", silent: bool = False) -> dict:
+    """V4.50 (بند 3): يسجّل التنبيه محلياً بدل إرساله — بنفس شكل رسالة تليجرام من غير أي نداء شبكة."""
+    path = alert_test_log_path()
+    entry = {
+        "ts": int(time.time()),
+        "source": str(source or ""),
+        "silent": bool(silent),
+        "text": redact_secrets(str(text))[:4000],
+    }
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception as exc:
+        log_warning("memory", "alert test log write failed", exc)
+        return {"ok": False, "test_mode": True, "logged_to": str(path), "error": str(exc)[:160]}
+    print(f"[ALERT-TEST-MODE] {entry['source'] or 'alert'}: {entry['text'][:160]}")
+    return {"ok": True, "test_mode": True, "logged_to": str(path)}
+
+
+def dispatch_owner_alert(text: str, *, silent: bool = False, source: str = "") -> dict:
+    """
+    V4.50 (بند 3): المسار الوحيد لتنبيهات المالك من core/memory.py.
+
+    في وضع الاختبار بيروح لسجل محلي (صفر إرسال حقيقي)، وفي الإنتاج بيروح لتليجرام زي ما هو.
+    """
+    if alerts_test_mode():
+        return log_alert_locally(text, source=source, silent=silent)
+    try:
+        from core.telegram_ui import notify
+        return notify(text, silent=silent)
+    except Exception as exc:
+        log_warning("memory", "owner alert dispatch failed", exc)
+        return {"ok": False, "error": str(exc)[:160]}
+
+
 def _alert_published_history_fault(msg: str):
     """تنبيه مستقل عن تقرير الحالة عند تلف أو اختفاء published.json."""
     if _IN_ISOLATED_LOCAL_TEST:
         return
-    try:
-        from core.telegram_ui import notify
-        notify(f"🚨 تنبيه حرج — إيقاف النشر لحماية سجل المنشورات:\n{msg}", silent=False)
-    except Exception:
-        pass
+    dispatch_owner_alert(
+        f"🚨 تنبيه حرج — إيقاف النشر لحماية سجل المنشورات:\n{msg}",
+        silent=False,
+        source="published_history_fault",
+    )
 
 
 def _detect_prior_publications_without_history_file() -> str:

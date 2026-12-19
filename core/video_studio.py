@@ -17,12 +17,14 @@ from core.audio_studio import (
     master_continuous_wav_2pass,
     validate_scene_audio_speech,
     prepare_trimmed_scene_voice,
+    plan_shared_speech_reference,
     remap_word_timings,
     synthesize_voice_with_timings,
     voice_provider_or_default,
 )
 from core.config import (
     ALLOW_SOLID_BG,
+    AUDIO_SILENCE_REL_DB,
     AUDIO_SR,
     FFMPEG_RENDER_WORKERS,
     FPS,
@@ -461,15 +463,24 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     else:
         eff_voice_speed = get_voice_speed()
 
+    # V4.50 (بند 1): عتبة قص الصمت بتتظبط على مرجع الكلام المشترك لكل المشاهد قبل القص،
+    # عشان الصمت المتبقي على أطراف أي مقطع مايتحسبش صمت زيادة في القياس النهائي على الريل المتصل.
+    ref_plan = plan_shared_speech_reference(raw_voice_paths, eff_voice_speed)
+    trim_rel_dbs = list(ref_plan.get("rel_db_by_scene") or [])
     trimmed_wavs: list[Path] = []
     trimmed_durs_s: list[float] = []
+    trimmed_rel_db_s: list[float] = []
     remapped_timings: list[list[dict]] = []
     for idx in range(len(scenes)):
         tr_wav = work_dir / f"voice_trimmed_{idx:02d}.wav"
-        trimmed_dur, time_map, _ = prepare_trimmed_scene_voice(raw_voice_paths[idx], tr_wav, voice_speed=eff_voice_speed)
+        rel_db_used = float(trim_rel_dbs[idx]) if idx < len(trim_rel_dbs) else AUDIO_SILENCE_REL_DB
+        trimmed_dur, time_map, trim_stats = prepare_trimmed_scene_voice(
+            raw_voice_paths[idx], tr_wav, voice_speed=eff_voice_speed, rel_silence_db=rel_db_used,
+        )
         validate_scene_audio_speech(tr_wav, scene_number=idx + 1)
         trimmed_wavs.append(tr_wav)
         trimmed_durs_s.append(float(trimmed_dur))
+        trimmed_rel_db_s.append(rel_db_used)
         remapped_timings.append(remap_word_timings(raw_timings_list[idx], time_map, trimmed_dur, voice_speed=eff_voice_speed))
 
     continuous_wav = work_dir / "continuous_master.wav"
@@ -651,6 +662,7 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
                 "audio_start_s": round(scene_spans_s[i][0], 3),
                 "audio_end_s": round(scene_spans_s[i][1], 3),
                 "trimmed_audio_dur_s": round(trimmed_durs_s[i] if i < len(trimmed_durs_s) else (scene_spans_s[i][1] - scene_spans_s[i][0]), 3),
+                "trim_rel_silence_db": round(trimmed_rel_db_s[i], 2) if i < len(trimmed_rel_db_s) else AUDIO_SILENCE_REL_DB,
                 "video_frames": scene_plan[i]["video_frames"],
                 "video_dur_s": round(scene_plan[i]["video_frames"] / float(FPS), 3),
                 "xfade_overlap_frames": scene_plan[i]["overlap_frames"],

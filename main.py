@@ -339,19 +339,31 @@ def resolve_part2_topic(part2_pkg_id: str) -> str:
     raise FileNotFoundError(f"تعذر العثور على الحزمة الأصلية #{clean_id} في queue/ أو published.json أو published_archive.json لإنتاج الجزء الثاني (ممنوع اختراع موضوع بديل بصمت).")
 
 
-def maybe_send_monthly_harvest(chat_id: str = "") -> dict:
-    """V4.49 (بند 2): لو «حصاد الشهر» مستحق — نبعت ملخص أرقام على تليجرام (مش منشور) ونعلّمه كمكتمل."""
+def maybe_send_monthly_harvest(chat_id: str = "", *, force: bool = False) -> dict:
+    """
+    V4.49 (بند 2): لو «حصاد الشهر» مستحق — نبعت ملخص أرقام على تليجرام (مش منشور) ونعلّمه كمكتمل.
+
+    V4.50 (بند 4): `force=True` للطلب اليدوي من زرار البانل — يبعت التقرير فوراً حتى لو مش مستحق،
+    ومن غير ما يعلّم دورة الشهر كمكتملة (التعليم بيحصل فقط لو كان مستحقاً فعلاً).
+    """
     try:
         strat = load_strategy()
-        if not strat.get("living_archive_due"):
+        due = bool(strat.get("living_archive_due"))
+        if not due and not force:
             return {"sent": False, "reason": "not_due"}
         summary = build_monthly_harvest_summary()
         text = "🗓️ حصاد الشهر — تقرير (مش منشور):\n" + str(summary.get("text") or "")
         res = notify(text, chat_id=chat_id or CHAT_ID, silent=False)
         if isinstance(res, dict) and res.get("ok") is True:
-            mark_living_archive_completed()
-            append_audit_log({"action": "monthly_harvest_report_sent", "totals": summary.get("totals"), "top_video_title": summary.get("top_video_title")})
-            return {"sent": True, "summary": summary}
+            if due:
+                mark_living_archive_completed()
+            append_audit_log({
+                "action": "monthly_harvest_report_sent",
+                "manual": bool(force and not due),
+                "totals": summary.get("totals"),
+                "top_video_title": summary.get("top_video_title"),
+            })
+            return {"sent": True, "manual": bool(force and not due), "summary": summary}
         return {"sent": False, "reason": "telegram_failed", "summary": summary}
     except Exception as exc:
         log_warning("main", "monthly_harvest_report", exc)
@@ -1311,7 +1323,7 @@ async def main():
             "preflight", "plan", "local_test", "generate", "activate_batch", "publish", "package_status", "resolve_uncertain", "resume_voice_reel", "process_voice_queue", "approve_package", "reject",
             "evolve", "archive_published", "sync_analytics", "check_tokens", "status_report", "smoke_test",
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
-            "purge_masters",
+            "purge_masters", "monthly_harvest",
         ],
         required=False,
         default="",
@@ -1652,6 +1664,15 @@ async def main():
             print("DAILY_SUMMARY_TEXT:", summ.get("message", ""))
             wd_res = check_publish_watchdog(chat_id=CHAT_ID)
             print("PUBLISH_WATCHDOG:", json.dumps(wd_res, ensure_ascii=False))
+
+        elif args.mode == "monthly_harvest":
+            # V4.50 (بند 4): زرار البانل — تقرير الحصاد الشهري فوراً (مش منشور، ومش بيعلّم الدورة لو مش مستحقة).
+            harvest_res = maybe_send_monthly_harvest(CHAT_ID, force=True)
+            print("MONTHLY_HARVEST:", json.dumps(
+                {k: v for k, v in harvest_res.items() if k != "summary"},
+                ensure_ascii=False,
+            ))
+            print("MONTHLY_HARVEST_TEXT:", str((harvest_res.get("summary") or {}).get("text") or ""))
 
         elif args.mode == "purge_masters":
             # V4.44 (بند 4 + بند 6): سياسة الاحتفاظ بماستر الريل على درايف (أرشيف MASTER_ARCHIVE_DAYS يوم).

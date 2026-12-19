@@ -8,7 +8,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية وفكرة) ====================
-APP_VERSION = "4.49"
+APP_VERSION = "4.50"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية وفكرة"
 BRAND_SIGNATURE = "HekayaX  |  حكاية وفكرة"
@@ -160,6 +160,20 @@ REEL_TARGET_MAX_SEC = 60.0
 MIN_REEL_SEC = REEL_TARGET_MIN_SEC - 0.5
 MAX_REEL_SEC = REEL_TARGET_MAX_SEC + 0.5
 MIN_FRAME_BRIGHTNESS = 14.0
+
+# V4.50 (بند 1): توحيد مرجع الكلام بين المشاهد قبل قص الصمت، وقص الصمت المتبقي من الأطراف.
+# العتبة النسبية لكل مقطع بتتظبط على مرجع أعلى مشهد (بدل مرجع المقطع نفسه)، عشان القياس النهائي
+# على الملف المتصل مايلاقيش صمت زيادة عند حدود المشاهد. الحد الأدنى يمنع الأكل في الكلام الهادي.
+AUDIO_SHARED_REF_REL_DB_MIN = 16.0
+# سماحية صغيرة لوقفة الحدود المقاسة على الملف المتصل (2ms دقة قياس + AAC).
+AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS = 6.0
+
+# V4.50 (بند 2): فحص سطوع كليب الميديا قبل الرندر — كليب مظلم بيترفض ويتبدل بمرشح تاني.
+MEDIA_BRIGHTNESS_PROBE_FPS = 8
+MEDIA_BRIGHTNESS_PROBE_W = 48
+MEDIA_BRIGHTNESS_PROBE_H = 86
+# هامش فوق حد بوابة الجودة لأن فلتر الرندر بينزّل السطوع شوية (eq brightness=-0.02).
+MEDIA_MIN_CLIP_BRIGHTNESS = MIN_FRAME_BRIGHTNESS + 2.0
 
 MEDIA_CACHE_TTL_DAYS = 7
 MEDIA_MAX_REQS_PER_REEL = 24

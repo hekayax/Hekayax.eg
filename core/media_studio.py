@@ -8,18 +8,25 @@
 - ممنوع الخلفية السادة نهائياً؛ المشهد 1 فيديو حقيقي إلزاماً.
 """
 import shutil
+import subprocess
 import time
 from pathlib import Path
+
+import numpy as np
 
 from core.config import (
     ALLOW_SOLID_BG,
     CLIP_COOLDOWN_REELS,
     HTTP_GET,
+    MEDIA_BRIGHTNESS_PROBE_FPS,
+    MEDIA_BRIGHTNESS_PROBE_H,
+    MEDIA_BRIGHTNESS_PROBE_W,
     MEDIA_CACHE_FILE,
     MEDIA_CACHE_TTL_DAYS,
     MEDIA_MAX_REQS_PER_DAY,
     MEDIA_MAX_REQS_PER_HOUR,
     MEDIA_MAX_REQS_PER_REEL,
+    MEDIA_MIN_CLIP_BRIGHTNESS,
     MEDIA_PEXELS_RATIO,
     MEDIA_QUOTA_FILE,
     PEXELS_API_KEY,
@@ -389,17 +396,20 @@ def apply_local_cache_filters(
 
 
 def choose_source_order(prev_source: str, scene_idx: int) -> list[str]:
-    has_px = bool(PEXELS_API_KEY)
-    has_pb = bool(PIXABAY_API_KEY)
-    if not has_px and not has_pb:
+    """
+    ترتيب المصادر للمشهد.
+
+    V4.50 (بند 5): لو مفتاح واحد بس موجود، التوزيع بيبقى 100% منه (مثال: Pexels مش مضبوط =>
+    100% Pixabay) — التوزيع 70/30 بيتطبق فقط لما المفتاحين موجودين فعلاً.
+    """
+    sources = available_media_sources()
+    if not sources:
         raise MediaUnavailableError(
             "مفاتيح الميديا مفقودة (PEXELS_API_KEY وPIXABAY_API_KEY غير مضبوطين). "
             "ممنوع إنتاج ريلز بخلفية سادة — أضف مفتاح Pexels أو Pixabay في GitHub Secrets."
         )
-    if has_px and not has_pb:
-        return ["pexels"]
-    if has_pb and not has_px:
-        return ["pixabay"]
+    if len(sources) == 1:
+        return [sources[0]]
 
     if prev_source == "pexels":
         return ["pixabay", "pexels"]
@@ -429,7 +439,8 @@ def estimate_reel_media_requests(scenes: list[dict], visual_family: str = "") ->
         try:
             src = choose_source_order(prev_src, idx)[0]
         except MediaUnavailableError:
-            src = "pexels"
+            # V4.50 (بند 5): لو المفاتيح مفقودة، التقدير يتبع المصدر المتاح فعلاً بدل اسم ثابت مضلل.
+            src = (available_media_sources() or ["pixabay"])[0]
         ck = f"{src}:video:{raw_q}"
         if ck in cache or ck in seen_fresh_keys:
             cached_hits += 1
@@ -466,6 +477,59 @@ def _download_media_file(url: str, out_path: Path) -> bool:
     return False
 
 
+def available_media_sources() -> list[str]:
+    """
+    V4.50 (بند 5): المصادر المتاحة فعلاً بمفاتيحها.
+
+    لو PEXELS_API_KEY مش موجود، التوزيع بيبقى 100% Pixabay — مفيش أي 70/30 ولا محاولة Pexels.
+    """
+    out: list[str] = []
+    if PEXELS_API_KEY:
+        out.append("pexels")
+    if PIXABAY_API_KEY:
+        out.append("pixabay")
+    return out
+
+
+def probe_media_brightness(path: Path, *, is_video: bool) -> dict | None:
+    """
+    V4.50 (بند 2): يقيس أقل سطوع إطار في كليب الميديا **قبل الرندر**.
+
+    بيفك عيّنات من الكليب بنفس فلتر الرندر (eq contrast/brightness) وبنفس مقياس بوابة الجودة
+    (متوسط RGB على 0-255). بيرجع None لو ffmpeg مش متاح أو الملف مش قابل للفك (وقتها الرندر
+    هيتعامل معاه كالمعتاد)، وبيرجع dict فيه أقل سطوع عشان الاختيار يستبعد الكليب المظلم.
+    """
+    probe_w, probe_h = int(MEDIA_BRIGHTNESS_PROBE_W), int(MEDIA_BRIGHTNESS_PROBE_H)
+    look = "eq=contrast=1.04:saturation=0.90:brightness=-0.02"
+    if is_video:
+        vf = f"fps={MEDIA_BRIGHTNESS_PROBE_FPS},scale={probe_w}:{probe_h},{look}"
+    else:
+        vf = f"scale={probe_w}:{probe_h},{look}"
+    cmd = [
+        "ffmpeg", "-v", "error", "-i", str(path),
+        "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, timeout=120)
+    except Exception as exc:
+        log_warning("media_studio", f"brightness probe unavailable for {Path(path).name}", exc)
+        return None
+    frame_bytes = probe_w * probe_h * 3
+    raw = res.stdout or b""
+    n_frames = len(raw) // frame_bytes
+    if n_frames <= 0:
+        return None
+    arr = np.frombuffer(raw[: n_frames * frame_bytes], dtype=np.uint8).reshape(n_frames, probe_h, probe_w, 3).astype(np.float32)
+    means = arr.mean(axis=(1, 2, 3))
+    return {
+        "frames": int(n_frames),
+        "min_brightness": round(float(means.min()), 2),
+        "mean_brightness": round(float(means.mean()), 2),
+        "dark_frames": int((means < float(MEDIA_MIN_CLIP_BRIGHTNESS)).sum()),
+        "threshold": float(MEDIA_MIN_CLIP_BRIGHTNESS),
+    }
+
+
 def _collect_all_cached_candidates(cache: dict, preferred_sources: list[str], media_kind: str) -> list[dict]:
     out: list[dict] = []
     for src in preferred_sources:
@@ -497,6 +561,7 @@ def acquire_reel_media_assets(
     used_in_reel: set[str] = set()
     reel_req_counter = {"count": 0}
     local_dl_cache: dict[str, Path] = {}
+    brightness_cache: dict[str, dict | None] = {}
 
     acquired: list[dict] = []
     prev_source = ""
@@ -540,11 +605,27 @@ def acquire_reel_media_assets(
                 if c_id in local_dl_cache and local_dl_cache[c_id].exists():
                     shutil.copyfile(local_dl_cache[c_id], c_out)
                     return cand, c_out
-                if _download_media_file(cand["url"], c_out):
-                    local_dl_cache[c_id] = c_out
-                    return cand, c_out
-                c_out.unlink(missing_ok=True)
-                log_warning("media_studio", f"download failed for clip {c_id} (scene {idx + 1}) — trying fallback clip", cand.get("url", "")[:80])
+                if not _download_media_file(cand["url"], c_out):
+                    c_out.unlink(missing_ok=True)
+                    log_warning("media_studio", f"download failed for clip {c_id} (scene {idx + 1}) — trying fallback clip", cand.get("url", "")[:80])
+                    continue
+                # V4.50 (بند 2): استبعاد الكليب المظلم قبل الرندر (مش بعد ما بوابة الجودة ترفض الريل).
+                if c_id not in brightness_cache:
+                    brightness_cache[c_id] = probe_media_brightness(c_out, is_video=(cand["media_kind"] == "video"))
+                probe = brightness_cache[c_id]
+                if isinstance(probe, dict) and float(probe.get("min_brightness", 999.0)) < float(MEDIA_MIN_CLIP_BRIGHTNESS):
+                    log_warning(
+                        "media_studio",
+                        f"dark clip rejected before render: {c_id} (scene {idx + 1}, min={probe.get('min_brightness')} < {MEDIA_MIN_CLIP_BRIGHTNESS}) — trying fallback clip",
+                        {"clip_id": c_id, "source": cand.get("source"), "probe": probe},
+                    )
+                    c_out.unlink(missing_ok=True)
+                    continue
+                local_dl_cache[c_id] = c_out
+                if isinstance(probe, dict):
+                    cand = dict(cand)
+                    cand["brightness_probe"] = probe
+                return cand, c_out
             return None, None
 
         chosen, out_path = None, None
@@ -611,6 +692,7 @@ def acquire_reel_media_assets(
             "media_kind": chosen["media_kind"],
             "is_video": chosen["media_kind"] == "video",
             "topic": topic_tag,
+            "brightness_probe": chosen.get("brightness_probe"),
         })
 
     if stock_videos_count == 0 or not acquired or not acquired[0]["is_video"]:

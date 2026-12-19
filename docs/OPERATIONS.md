@@ -1,4 +1,4 @@
-# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية وفكرة (V4.49)
+# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية وفكرة (V4.50)
 
 راجع `README.md` لجدول الأسرار وتعليمات تنزيل الخطين المطلوبين قبل أول تشغيل محلي.
 
@@ -264,3 +264,23 @@
 - نقاط النهاية: `api.groq.com/openai/v1/chat/completions`، `openrouter.ai/api/v1/chat/completions`،
   `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`، وPollinations
   (`text.pollinations.ai/openai` و`gen.pollinations.ai/v1/chat/completions`) — كلها اتفحصت لايف 18 ديسمبر 2026.
+
+## 14. V4.50 — إصلاحات أول تشغيل حي (19 ديسمبر 2026)
+
+- **وقفة الصوت:** المرجع الموحّد للكلام بين المشاهد (`plan_shared_speech_reference`) + قص الفجوة المزروعة بالصمت
+  المتبقي (`assemble_continuous_reel_audio`) => الفجوة الفعلية بين الجمل **120ms** (سماحية 6ms)، وبوابة الجودة
+  (`QA_MAX_INTERNAL_PAUSE_MS = 130`) زي ما هي. عدّلت `rel_silence_db` لكل مشهد بيتسجل في تقرير البناء
+  (`scene_report[].trim_rel_silence_db`) و`shared_speech_ref_db`/`boundary_adjustments` في إحصاءات الصوت.
+- **سطوع الميديا:** `probe_media_brightness` في `core/media_studio.py` بيفحص أقل سطوع إطار قبل الرندر
+  (8 عيّنات/ثانية + نفس فلتر الرندر)؛ الكليب الأقل من `MEDIA_MIN_CLIP_BRIGHTNESS = 16.0` بيترفض ويتبدل.
+  لو `ffmpeg` مش متاح الفحص بيرجع `None` والكليب بيكمل (بيتسجل `brightness_probe: null`).
+- **تنبيهات الاختبار:** `HEKAYAX_ALERT_TEST_MODE=1` => كل التنبيهات لسجل JSONL محلي
+  (`HEKAYAX_ALERT_TEST_LOG`، الافتراضي `/tmp/hekayax_alert_test_log.jsonl`) بدل تليجرام. خطوة
+  «Run Unit Tests» في الوركفلو بتفعّله، و`test_suite.py` بيفعّله لنفسه.
+- **زرار البانل:** «📊 تقرير حصاد الشهر» → `menu:harvest` → `repository_dispatch: monthly_harvest` →
+  `python main.py --mode monthly_harvest` (تقرير فوري، ومش بيعلّم دورة الشهر كمكتملة لو مش مستحقة).
+- **توزيع الميديا:** مفتاح واحد فقط => 100% منه. رسالة الصحة بتقول «اختياري — التوزيع 100% Pixabay» لما Pexels ناقص.
+- **الوركفلو:** `smoke_test_job` بينزّل `ffmpeg`، والاختبارات في خطوة منفصلة بلا `IDEM_URL`، والـpreflight+smoke في خطوة
+  بـ`IDEM_URL`/`IDEM_TOKEN`.
+- **الاختبارات:** `python tests/test_suite.py` (وضع السكربت) و`python -m pytest tests/test_suite.py` (وضع pytest)
+  و`python scripts/stress_harness_v450.py --cycles 1000`.

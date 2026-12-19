@@ -6,7 +6,7 @@ from pathlib import Path
 import requests
 
 from core.config import BASE_DIR, CHAT_ID, HTTP_GET, HTTP_POST, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TG_429_MAX_INLINE_WAIT_SEC, redact_secrets
-from core.memory import log_warning
+from core.memory import alerts_test_mode, log_alert_locally, log_warning
 
 # V4.43 (بند 5): إعادة محاولة واحدة للأخطاء العابرة فقط (5xx / اتصال / timeout) — مش للأخطاء الدائمة (401/403/400/429).
 TG_RETRY_ATTEMPTS = 2
@@ -159,6 +159,9 @@ def safe_edit_reply_markup(
 
 
 def notify(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False) -> dict:
+    # V4.50 (بند 3): في وضع الاختبار مفيش أي إرسال حقيقي — التنبيه يتسجل محلياً ويرجع ok.
+    if alerts_test_mode():
+        return log_alert_locally(text, source="telegram_ui.notify", silent=silent)
     cid = (chat_id or CHAT_ID or "").strip()
     if not TELEGRAM_BOT_TOKEN or not cid:
         return {}

@@ -19,7 +19,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.49",
+          version: "4.50",
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
@@ -47,7 +47,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية وفكرة Studio Worker V4.49 Active", { status: 200 });
+      return new Response("HekayaX | حكاية وفكرة Studio Worker V4.50 Active", { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -107,7 +107,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.49",
+              "User-Agent": "HekayaX-Editorial-Worker-V4.50",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -1005,7 +1005,7 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية وفكرة (V4.49)\n\n" +
+      "🏛️ منصة HekayaX | حكاية وفكرة (V4.50)\n\n" +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
       "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +
@@ -1024,7 +1024,7 @@ async function sendMainPanel(chatId, env) {
         ],
         [
           { text: "🏛️ الحلقة صفر (التعريفية)", callback_data: "gen:episode_zero:false" },
-          { text: "🏆 حصاد الشهر (كاروسيل)", callback_data: "gen:living_archive:false" },
+          { text: "📊 تقرير حصاد الشهر", callback_data: "menu:harvest" },
         ],
         [
           { text: "🧪 اختبار كامل (دقيقة)", callback_data: "menu:smoke" },
@@ -1313,6 +1313,11 @@ async function handleCallback(cb, env) {
   }
   if (data === "menu:status") {
     await sendStatus(chatId, env);
+    return;
+  }
+  if (data === "menu:harvest") {
+    // V4.50 (بند 4): «حصاد الشهر» بقى تقرير تليجرام (main.maybe_send_monthly_harvest) مش منشور كاروسيل.
+    await triggerSimpleEvent(chatId, "monthly_harvest", "📊 جاري تجهيز تقرير حصاد الشهر (رسالة تقرير، مش منشور)...", env);
     return;
   }
   if (data === "menu:analytics") {

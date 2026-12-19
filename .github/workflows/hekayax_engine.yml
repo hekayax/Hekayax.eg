@@ -20,7 +20,7 @@ on:
     # 5. اختبار صوت وخطوط ولوجو شهري (Smoke Test) يوم 1 من كل شهر:
     - cron: "0 8 1 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test]
+    types: [generate_content, resume_voice_reel, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest]
   workflow_dispatch:
     inputs:
       mode:
@@ -207,7 +207,7 @@ jobs:
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.format != 'text_post' && steps.plan.outputs.needs_ffmpeg != 'true'
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y fonts-noto-core fonts-dejavu-core fonts-hosny-amiri libfribidi0 libharfbuzz0b libraqm0
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri libfribidi0 libharfbuzz0b libraqm0
 
       - name: Install FFmpeg + Arabic fonts (Reels)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.needs_ffmpeg == 'true'
@@ -534,16 +534,15 @@ jobs:
           AMIRI_FONT_SHA256: ${{ vars.AMIRI_FONT_SHA256 || '' }}
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri libfribidi0 libharfbuzz0b libraqm0
+          sudo apt-get install -y fonts-noto-core fonts-dejavu-core fonts-hosny-amiri libfribidi0 libharfbuzz0b libraqm0
           pip install -r requirements.txt
           python3 scripts/prepare_offline_assets.py --strict-pins
 
       - name: Run Unit Tests
+        # V4.50 (بند 6): الاختبارات لوحدها بلا IDEM_URL — الحارس الإنتاجي بيقفل في Actions،
+        # وtest_suite.py بيحوّل GITHUB_ACTIONS لـfalse وبيحوّل التنبيهات لسجل محلي.
         env:
           ACTION_NAME: ${{ github.event.action || github.event.inputs.mode }}
-          LOGO_PATH: ${{ vars.LOGO_PATH || 'logo.png' }}
-          LOGO_HEIGHT_CARD: ${{ vars.LOGO_HEIGHT_CARD || '76' }}
-          LOGO_HEIGHT_REEL: ${{ vars.LOGO_HEIGHT_REEL || '90' }}
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TTS_PROVIDER: "edge"
@@ -554,10 +553,13 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          HEKAYAX_ALERT_TEST_MODE: "1"
         run: |
           python tests/test_suite.py
 
       - name: Preflight & Live Smoke Test
+        # V4.50 (بند 6): الفحص الاستباقي والاختبار الحي بياخدوا IDEM_URL/IDEM_TOKEN فعلاً،
+        # لأن حارس preflight بيرفض التشغيل الإنتاجي في Actions بدون مخزن idempotency.
         env:
           ACTION_NAME: ${{ github.event.action || github.event.inputs.mode }}
           LOGO_PATH: ${{ vars.LOGO_PATH || 'logo.png' }}
@@ -574,12 +576,14 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           IDEM_URL: ${{ vars.IDEM_URL || secrets.IDEM_URL || vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
+          CLOUDFLARE_KV_URL: ${{ vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
           IDEM_TOKEN: ${{ secrets.IDEM_TOKEN }}
         run: |
           python main.py --mode preflight
           if [ "$ACTION_NAME" != "preflight" ] && [ "$ACTION_NAME" != "preflight_check" ]; then
             python main.py --mode smoke_test
           fi
+
       - name: Alert Telegram on Failure
         if: failure()
         env:
@@ -591,7 +595,7 @@ jobs:
   control_and_check_job:
     if: >-
       (github.event_name == 'schedule' && (github.event.schedule == '0 5 * * *' || github.event.schedule == '0 19 * * *')) ||
-      (github.event_name == 'repository_dispatch' && (github.event.action == 'check_tokens' || github.event.action == 'status_report' || github.event.action == 'package_status' || github.event.action == 'resolve_uncertain' || github.event.action == 'toggle_pause')) ||
+      (github.event_name == 'repository_dispatch' && (github.event.action == 'check_tokens' || github.event.action == 'status_report' || github.event.action == 'package_status' || github.event.action == 'resolve_uncertain' || github.event.action == 'toggle_pause' || github.event.action == 'monthly_harvest')) ||
       (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'check_tokens' || github.event.inputs.mode == 'status_report' || github.event.inputs.mode == 'pause' || github.event.inputs.mode == 'resume' || github.event.inputs.mode == 'purge_masters'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -661,6 +665,9 @@ jobs:
             python main.py --mode resolve_uncertain --pkg-id "$PKG_ID" --platform "$RES_PLATFORM" --outcome "$RES_OUTCOME" --media-id "$RES_MEDIA_ID"
           elif [ "$ACTION_NAME" = "status_report" ]; then
             python main.py --mode status_report
+          elif [ "$ACTION_NAME" = "monthly_harvest" ]; then
+            # V4.50 (بند 4): زرار «تقرير حصاد الشهر» — تقرير تليجرام فوراً (مش منشور كاروسيل)
+            python main.py --mode monthly_harvest
           elif [ "$ACTION_NAME" = "purge_masters" ]; then
             # V4.44 (بند 6): تشغيل يدوي لسياسة الاحتفاظ بماستر الدرايف
             python main.py --mode purge_masters

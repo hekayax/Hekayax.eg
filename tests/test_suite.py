@@ -1,5 +1,5 @@
 """
-HekayaX V4.49 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.50 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -24,7 +24,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+# V4.50 (بند 7): حارس IDEM_URL الإنتاجي في run_preflight_checks بيقفل لو GITHUB_ACTIONS=true،
+# والاختبارات لازم تشتغل محلياً. الاختبار اللي بيتحقق من الحارس نفسه بيفعّله بنفسه بـpatch.dict.
 os.environ["GITHUB_ACTIONS"] = "false"
+# V4.50 (بند 3): السويت بيضرب مسارات التلف عن قصد — التنبيهات تروح لسجل محلي بدل تليجرام حقيقي.
+os.environ["HEKAYAX_ALERT_TEST_MODE"] = "1"
 
 if "edge_tts" not in sys.modules:
     try:
@@ -2493,9 +2497,9 @@ def test_31_v4_10_offline_prep_diverse_fixtures_low_mem_ffmpeg_and_zero_key_runs
                         local_test=True, local_out_dir=lout, offline_fixture=True,
                     ))
             else:
-                def _pcm_trim_no_ffmpeg(raw_audio: Path, trimmed_wav: Path, max_pause_ms: int = config.PAUSE_TARGET_MS, *, voice_speed=None):
+                def _pcm_trim_no_ffmpeg(raw_audio: Path, trimmed_wav: Path, max_pause_ms: int = config.PAUSE_TARGET_MS, *, voice_speed=None, rel_silence_db=config.AUDIO_SILENCE_REL_DB):
                     stereo, sr_v = audio_studio._read_wav_float32_stereo(raw_audio)
-                    cleaned, tmap, st = audio_studio.trim_and_cap_pauses_pcm(stereo, sr=sr_v, max_pause_ms=max_pause_ms)
+                    cleaned, tmap, st = audio_studio.trim_and_cap_pauses_pcm(stereo, sr=sr_v, max_pause_ms=max_pause_ms, rel_silence_db=rel_silence_db)
                     audio_studio._write_wav_float32_stereo(trimmed_wav, cleaned, sr=sr_v)
                     return len(cleaned) / float(sr_v), tmap, st
 
@@ -6479,7 +6483,8 @@ def test_67_v4_21_workflow_yaml_structural_publish_job_reject_rc_and_partial_unc
     cih = importlib.util.module_from_spec(spec_ci)
     spec_ci.loader.exec_module(cih)
     alert_posts = []
-    with patch.dict(os.environ, {"CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK", "RUN_URL": "https://gh/run/1"}), \
+    # V4.50 (بند 3): الاختبار ده بيتحقق من مسار الإرسال الحقيقي، فبيعطّل وضع الاختبار صراحةً.
+    with patch.dict(os.environ, {"CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK", "RUN_URL": "https://gh/run/1", "HEKAYAX_ALERT_TEST_MODE": "0"}), \
          patch("requests.post", side_effect=lambda u, **kw: alert_posts.append(kw.get("json")) or _FakeResp(200, {"ok": True})):
         cih.cmd_alert_failure("publish_job", "partial")
     assert len(alert_posts) == 1 and "partial" in alert_posts[0]["text"]
@@ -6735,7 +6740,7 @@ def test_68_v4_21_archive_chronological_sort_corrupt_fail_closed_dedup_merge_new
         src_w = config.TEST_FIXTURES_DIR / "speech_01.wav"
         src_v = config.TEST_FIXTURES_DIR / "scene_01.mp4"
 
-        def _capture_speed_trim(raw_a, tr_w, max_pause_ms=config.PAUSE_TARGET_MS, *, voice_speed=None):
+        def _capture_speed_trim(raw_a, tr_w, max_pause_ms=config.PAUSE_TARGET_MS, *, voice_speed=None, rel_silence_db=None):
             recorded_speeds.append(float(audio_studio.get_voice_speed(voice_speed)))
             raise RuntimeError("STOP_AFTER_SPEED_CAPTURE")
 
@@ -12075,7 +12080,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.49", f"APP_VERSION لازم يكون 4.49: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.50", f"APP_VERSION لازم يكون 4.50: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12736,7 +12741,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.49", f"APP_VERSION لازم يكون 4.49: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.50", f"APP_VERSION لازم يكون 4.50: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13003,7 +13008,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.49"' in js and 'version: "4.48"' not in js
+    assert 'version: "4.50"' in js and 'version: "4.49"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13286,10 +13291,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.49", f"APP_VERSION لازم يكون 4.49: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.50", f"APP_VERSION لازم يكون 4.50: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.49"' in js and 'version: "4.48"' not in js
-    assert "V4.49" in js
+    assert 'version: "4.50"' in js and 'version: "4.49"' not in js
+    assert "V4.50" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13660,9 +13665,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.49", config.APP_VERSION
+    assert config.APP_VERSION == "4.50", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.49"' in js and "V4.49" in js and 'version: "4.48"' not in js
+    assert 'version: "4.50"' in js and "V4.50" in js and 'version: "4.49"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14794,11 +14799,11 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.49", config.APP_VERSION
+    assert config.APP_VERSION == "4.50", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.49"' in js and "V4.49" in js and 'version: "4.48"' not in js
+    assert 'version: "4.50"' in js and "V4.50" in js and 'version: "4.49"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
-    for kw in ("V4.49", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
+    for kw in ("V4.50", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
     dl = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
     for kw in ("V4.49", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0"):
@@ -14951,6 +14956,262 @@ def test_128_v449_content_rules_15_items():
     print("[PASS] 128. V4.49: 45-60s duration gate (44.5-60.5), real 1080x1920 IG/FB stories, monthly report not a post, 40-reel multiplier gap + new title/phrasing, series parts due/overdue, topic-driven pillar + fresh-topic research, Cairo slot guard, new email, all-frame black scan, mandatory Arabic shaping, #fyp first, four voices only")
 
 
+def test_129_v450_pause_brightness_alerts_harvest_media_and_workflow():
+    """V4.50: (1) وقفة 120ms فعلية على الملف المتصل، (2) استبعاد الكليب المظلم قبل الرندر،
+    (3) تنبيهات الاختبار لسجل محلي، (4) زرار الحصاد تقرير، (5) 100% Pixabay لو Pexels مش مضبوط،
+    (6) الوركفلو مقسوم + ffmpeg، (7) GITHUB_ACTIONS=false في السويت."""
+    import subprocess as _sp
+    sr = config.AUDIO_SR
+
+    # ===== (1) الصوت: وقفة الحدود الفعلية = 120ms مش 148ms =====
+    speech_src = config.TEST_FIXTURES_DIR / "sample_speech.wav"
+    assert speech_src.exists(), f"مطلوب ملف كلام حقيقي للاختبار: {speech_src}"
+    base_pcm, base_sr = audio_studio._read_wav_float32_stereo(speech_src)
+    assert base_sr == sr
+
+    def _quiet_tail(ms: float, level_db: float) -> np.ndarray:
+        n = int(round((ms / 1000.0) * sr))
+        t = np.arange(n, dtype=np.float32) / sr
+        amp = 10.0 ** (level_db / 20.0)
+        sig = amp * np.sin(2 * np.pi * 180.0 * t)
+        return np.column_stack((sig, sig)).astype(np.float32)
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        third = len(base_pcm) // 3
+        chunks = [base_pcm[:third].copy(), base_pcm[third:2 * third].copy(), base_pcm[2 * third:].copy()]
+        # مشهد 1 بصوته الأصلي (مرجع أعلى ملف)، مشهد 2 أهدى 12dB وبذيل هادي -40dBFS،
+        # مشهد 3 بوقفة داخلية 300ms.
+        chunks[1] = np.clip(chunks[1] * 0.25, -0.99, 0.99)
+        chunks[1] = np.vstack([chunks[1], _quiet_tail(60.0, -40.0)])
+        chunks[2] = np.vstack([
+            chunks[2], np.zeros((int(0.30 * sr), 2), dtype=np.float32), chunks[0][: int(0.8 * sr)],
+        ])
+
+        raw_paths = []
+        for i, pcm in enumerate(chunks):
+            rp = tmp / f"raw_scene_{i}.wav"
+            audio_studio._write_wav_float32_stereo(rp, pcm, sr=sr)
+            raw_paths.append(rp)
+
+        plan = audio_studio.plan_shared_speech_reference(raw_paths, 1.0)
+        assert plan["shared_ref_db"] is not None, plan
+        assert plan["rel_db_by_scene"][1] < plan["rel_db_by_scene"][0], (
+            "المشهد الأهدى لازم ياخد عتبة نسبية أصغر (أعلى مطلقاً) عشان يتقص على مرجع الملف المشترك: " + str(plan)
+        )
+        assert plan["rel_db_by_scene"][0] == config.AUDIO_SILENCE_REL_DB, plan
+
+        trimmed = []
+        for i, rp in enumerate(raw_paths):
+            tp = tmp / f"trim_{i}.wav"
+            _dur, _tmap, tstats = audio_studio.prepare_trimmed_scene_voice(
+                rp, tp, voice_speed=1.0, rel_silence_db=plan["rel_db_by_scene"][i],
+            )
+            assert tstats["rel_silence_db_used"] == plan["rel_db_by_scene"][i], tstats
+            trimmed.append(tp)
+
+        cont = tmp / "cont_shared.wav"
+        _spans, _total, _sfx, pstats = audio_studio.assemble_continuous_reel_audio(trimmed, ["none"] * 3, cont)
+        assert pstats["max_internal_pause_ms"] <= config.QA_MAX_INTERNAL_PAUSE_MS, pstats
+        assert 112.0 <= pstats["max_internal_pause_ms"] <= 126.0, f"الوقفة الفعلية لازم تكون 120ms تقريباً: {pstats}"
+        assert pstats["max_boundary_pause_ms"] <= config.PAUSE_TARGET_MS + config.AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS, pstats
+        assert pstats["leading_silence_ms"] <= config.QA_MAX_LEADING_SILENCE_MS, pstats
+        assert pstats["trailing_silence_ms"] <= config.QA_MAX_TRAILING_SILENCE_MS, pstats
+        assert len(pstats["boundary_adjustments"]) == 2, pstats
+        for adj in pstats["boundary_adjustments"]:
+            assert adj["measured_pause_ms"] <= config.PAUSE_TARGET_MS + config.AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS, adj
+
+        # نفس المقاطع بلا توحيد مرجع (زي V4.49): الفجوة المزروعة بتتقص بالصمت المتبقي فمتتجاوزش الحد
+        legacy = []
+        for i, rp in enumerate(raw_paths):
+            tp = tmp / f"legacy_trim_{i}.wav"
+            audio_studio.prepare_trimmed_scene_voice(rp, tp, voice_speed=1.0)
+            legacy.append(tp)
+        cont2 = tmp / "cont_legacy.wav"
+        _s2, _t2, _x2, pstats2 = audio_studio.assemble_continuous_reel_audio(legacy, ["none"] * 3, cont2)
+        assert pstats2["max_internal_pause_ms"] <= config.QA_MAX_INTERNAL_PAUSE_MS, pstats2
+        assert pstats2["max_boundary_pause_ms"] <= config.PAUSE_TARGET_MS + config.AUDIO_BOUNDARY_PAUSE_TOLERANCE_MS, pstats2
+
+        # بوابة الجودة نفسها لازم تقبل الـWAV الناتج (نفس دالة القياس)
+        gate_stats = audio_studio.inspect_wav_pauses_and_edges(cont)
+        assert gate_stats["max_internal_pause_ms"] <= config.QA_MAX_INTERNAL_PAUSE_MS, gate_stats
+
+    # ===== (2) استبعاد الكليب المظلم قبل الرندر =====
+    has_ffmpeg = shutil.which("ffmpeg") is not None
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        dark_p = tmp / "dark.mp4"
+        bright_p = tmp / "bright.mp4"
+        if has_ffmpeg:
+            for out_p, color in ((dark_p, "black"), (bright_p, "0x8a8a8a")):
+                _sp.run(
+                    ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c={color}:s=540x960:r=24:d=2",
+                     "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out_p)],
+                    check=True, stdout=_sp.DEVNULL, stderr=_sp.DEVNULL,
+                )
+            dark_probe = media_studio.probe_media_brightness(dark_p, is_video=True)
+            bright_probe = media_studio.probe_media_brightness(bright_p, is_video=True)
+            assert dark_probe and dark_probe["min_brightness"] < config.MEDIA_MIN_CLIP_BRIGHTNESS, dark_probe
+            assert bright_probe and bright_probe["min_brightness"] >= config.MEDIA_MIN_CLIP_BRIGHTNESS, bright_probe
+            assert config.MEDIA_MIN_CLIP_BRIGHTNESS >= config.MIN_FRAME_BRIGHTNESS, "عتبة القبول لازم تكون أشد من بوابة الجودة"
+            assert media_studio.probe_media_brightness(tmp / "missing.mp4", is_video=True) is None
+
+        orig_mc, orig_mq, orig_uc = media_studio.MEDIA_CACHE_FILE, media_studio.MEDIA_QUOTA_FILE, media_studio.USED_CLIPS_FILE
+        media_studio.MEDIA_CACHE_FILE = tmp / "mc.json"
+        media_studio.MEDIA_QUOTA_FILE = tmp / "mq.json"
+        media_studio.USED_CLIPS_FILE = tmp / "uc.json"
+        try:
+            pool = [
+                {"clip_id": "dark_clip", "source": "pexels", "media_kind": "video", "url": "https://x/dark.mp4",
+                 "width": 1080, "height": 1920, "duration": 8, "tags": "desk calm"},
+                {"clip_id": "bright_clip", "source": "pexels", "media_kind": "video", "url": "https://x/bright.mp4",
+                 "width": 1080, "height": 1920, "duration": 8, "tags": "desk calm"},
+            ]
+            attempted = []
+
+            def _fake_dl(url, out_p):
+                attempted.append(url)
+                src_p = dark_p if "dark" in url else bright_p
+                if has_ffmpeg and src_p.exists():
+                    shutil.copyfile(src_p, out_p)
+                else:
+                    out_p.write_bytes(b"NOT_A_REAL_VIDEO" * 100)
+                return True
+
+            with patch.object(media_studio, "PEXELS_API_KEY", "px"), \
+                 patch.object(media_studio, "_search_cached", return_value=pool), \
+                 patch.object(media_studio, "_download_media_file", side_effect=_fake_dl):
+                acq, st_acq = media_studio.acquire_reel_media_assets([{"stock_query": "desk calm"}], tmp / "w", current_reel_number=1)
+            if has_ffmpeg:
+                assert len(acq) == 1 and acq[0]["clip_id"] == "bright_clip", f"الكليب المظلم لازم يترفض قبل الرندر: {acq}"
+                assert len(attempted) == 2, attempted
+                assert isinstance(acq[0].get("brightness_probe"), dict) and acq[0]["brightness_probe"]["min_brightness"] >= config.MEDIA_MIN_CLIP_BRIGHTNESS, acq
+        finally:
+            media_studio.MEDIA_CACHE_FILE = orig_mc
+            media_studio.MEDIA_QUOTA_FILE = orig_mq
+            media_studio.USED_CLIPS_FILE = orig_uc
+
+    # ===== (3) تنبيهات وضع الاختبار لسجل محلي =====
+    from core import telegram_ui as _tu
+    import scripts.ci_helpers as cih  # noqa: F401
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        log_p = tmp / "alerts.jsonl"
+        tg_calls: list = []
+        posts: list = []
+        with patch.dict(os.environ, {"HEKAYAX_ALERT_TEST_MODE": "1", "HEKAYAX_ALERT_TEST_LOG": str(log_p)}), \
+             patch.object(_tu, "tg_call", side_effect=lambda *a, **k: tg_calls.append(a) or {"ok": True}):
+            res_a = memory.dispatch_owner_alert("تنبيه اختبار", silent=False, source="unit_test")
+            assert res_a.get("ok") is True and res_a.get("test_mode") is True, res_a
+            memory._notify_corrupt_queue_package("pkg_corrupt", "pkg_corrupt.json.corrupt")
+            saved_iso = memory._IN_ISOLATED_LOCAL_TEST
+            memory._IN_ISOLATED_LOCAL_TEST = False
+            try:
+                memory._alert_published_history_fault("published.json تالف")
+            finally:
+                memory._IN_ISOLATED_LOCAL_TEST = saved_iso
+            _tu.notify("رسالة عبر notify", silent=False)
+            with patch.dict(os.environ, {"CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK", "RUN_URL": "https://gh/run/9"}), \
+                 patch("requests.post", side_effect=lambda u, **kw: posts.append(kw.get("json"))):
+                cih.cmd_alert_failure("smoke_test_job", "unit-test-mode")
+            assert tg_calls == [], f"وضع الاختبار ممنوع يلمس تليجرام: {tg_calls}"
+            assert posts == [], f"وضع الاختبار ممنوع يبعت POST: {posts}"
+            lines = [json.loads(x) for x in log_p.read_text(encoding="utf-8").splitlines() if x.strip()]
+            sources = {ln["source"] for ln in lines}
+            assert {"unit_test", "corrupt_queue_package", "published_history_fault", "telegram_ui.notify"} <= sources, sources
+            assert any(ln["source"].startswith("ci_helpers.alert_failure") for ln in lines), sources
+            assert any("تنبيه اختبار" in ln["text"] for ln in lines)
+
+        # مسار الإنتاج لسه بيبعت فعلاً لما وضع الاختبار مقفول
+        prod_calls: list = []
+        with patch.dict(os.environ, {"HEKAYAX_ALERT_TEST_MODE": "0", "HEKAYAX_ALERT_TEST_LOG": str(log_p)}), \
+             patch.object(_tu, "TELEGRAM_BOT_TOKEN", "tok"), patch.object(_tu, "CHAT_ID", "1"), \
+             patch.object(_tu, "tg_call", side_effect=lambda m, p=None, **k: prod_calls.append((m, p)) or {"ok": True}):
+            _tu.notify("رسالة إنتاج", silent=True)
+        assert len(prod_calls) == 1 and prod_calls[0][0] == "sendMessage", prod_calls
+
+    # ===== (4) زرار الحصاد = تقرير مش كاروسيل =====
+    wk_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert "menu:harvest" in wk_src and "gen:living_archive" not in wk_src, "زرار الحصاد لازم يبعت تقرير مش كاروسيل"
+    assert 'text: "📊 تقرير حصاد الشهر"' in wk_src
+    assert 'triggerSimpleEvent(chatId, "monthly_harvest"' in wk_src
+    assert "monthly_harvest" in (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "--mode monthly_harvest" in (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "monthly_harvest" in (ROOT / "main.py").read_text(encoding="utf-8")
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        from contextlib import ExitStack
+        with ExitStack() as stack:
+            _v443_patch_memory(tmp, stack)
+            stack.enter_context(patch.object(app_main, "notify", side_effect=lambda m, **kw: {"ok": True}))
+            memory.save_published_history([])
+            strat = memory.load_strategy()
+            strat["living_archive_due"] = False
+            strat["last_archive_at_ts"] = int(time.time()) - 3600
+            memory.save_strategy(strat)
+            res_manual = app_main.maybe_send_monthly_harvest("1", force=True)
+            assert res_manual.get("sent") is True and res_manual.get("manual") is True, res_manual
+            strat2 = memory.load_strategy()
+            assert strat2.get("living_archive_due") is False, "الطلب اليدوي مش بيعلّم دورة الشهر كمكتملة"
+            assert int(strat2.get("last_archive_at_ts") or 0) == int(strat.get("last_archive_at_ts") or 0)
+            assert app_main.maybe_send_monthly_harvest("1").get("reason") == "not_due"
+            strat2["living_archive_due"] = True
+            memory.save_strategy(strat2)
+            res_due = app_main.maybe_send_monthly_harvest("1")
+            assert res_due.get("sent") is True and res_due.get("manual") is False, res_due
+            assert memory.load_strategy().get("living_archive_due") is False
+
+    # ===== (5) توزيع الميديا =====
+    with patch.object(media_studio, "PEXELS_API_KEY", ""), patch.object(media_studio, "PIXABAY_API_KEY", "pb"):
+        assert media_studio.available_media_sources() == ["pixabay"]
+        for prev in ("", "pexels", "pixabay"):
+            for idx in range(5):
+                assert media_studio.choose_source_order(prev, idx) == ["pixabay"], (prev, idx)
+    with patch.object(media_studio, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PIXABAY_API_KEY", ""):
+        assert media_studio.available_media_sources() == ["pexels"]
+        assert media_studio.choose_source_order("", 0) == ["pexels"]
+    with patch.object(media_studio, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PIXABAY_API_KEY", "pb"):
+        assert set(media_studio.available_media_sources()) == {"pexels", "pixabay"}
+        assert media_studio.choose_source_order("pexels", 1) == ["pixabay", "pexels"]
+    with patch.object(media_studio, "PEXELS_API_KEY", ""), patch.object(media_studio, "PIXABAY_API_KEY", ""):
+        try:
+            media_studio.choose_source_order("", 0)
+            raise AssertionError("لازم يرفض لو المفتاحين مفقودين")
+        except media_studio.MediaUnavailableError:
+            pass
+
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert "إجباري للريلز" not in pub_src, "رسالة Pexels الإجبارية المضللة لازم تتشال"
+    assert "التوزيع 100% Pixabay" in pub_src and "توزيع 70/30" in pub_src
+
+    # ===== (6) الوركفلو: ffmpeg + خطوتين =====
+    import yaml as _yaml_v450
+    yml_txt = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "sudo apt-get install -y ffmpeg fonts-noto-core" in yml_txt, "ffmpeg لازم يبقى في سطر تثبيت الخطوط"
+    parsed = _yaml_v450.safe_load(yml_txt)
+    steps = parsed["jobs"]["smoke_test_job"]["steps"]
+    unit = next((s for s in steps if s.get("name") == "Run Unit Tests"), None)
+    pre = next((s for s in steps if s.get("name") == "Preflight & Live Smoke Test"), None)
+    assert unit is not None and pre is not None, [s.get("name") for s in steps]
+    assert unit["run"].strip() == "python tests/test_suite.py", unit["run"]
+    assert "IDEM_URL" not in (unit.get("env") or {}), "اختبارات الوحدة ممنوع تاخد IDEM_URL"
+    assert "IDEM_TOKEN" not in (unit.get("env") or {})
+    assert "IDEM_URL" in (pre.get("env") or {}) and "IDEM_TOKEN" in (pre.get("env") or {}), pre.get("env")
+    assert "python main.py --mode preflight" in pre["run"] and "python main.py --mode smoke_test" in pre["run"]
+
+    # ===== (7) السويت نفسه =====
+    suite_src = (ROOT / "tests" / "test_suite.py").read_text(encoding="utf-8")
+    head = suite_src.split("import main as app_main")[0]
+    assert 'os.environ["GITHUB_ACTIONS"] = "false"' in head, "GITHUB_ACTIONS=false لازم يبقى بعد sys.path.insert"
+    assert 'os.environ["HEKAYAX_ALERT_TEST_MODE"] = "1"' in head
+    assert os.environ.get("GITHUB_ACTIONS") == "false", os.environ.get("GITHUB_ACTIONS")
+    assert memory.alerts_test_mode() is True
+    print("[PASS] 129. V4.50: real 120ms boundary pause on the continuous track (shared speech reference + gap compensation), "
+          "dark clip rejected before render by brightness probe, test-mode alerts go to a local JSONL log (zero Telegram), "
+          "harvest button = monthly report mode, 100% Pixabay when Pexels key missing, split workflow steps + ffmpeg, GITHUB_ACTIONS=false in the suite")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -15088,6 +15349,7 @@ if __name__ == "__main__":
         test_126_v447_d_archive_appends_gzip_member_instead_of_full_rewrite,
         test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump,
         test_128_v449_content_rules_15_items,
+        test_129_v450_pause_brightness_alerts_harvest_media_and_workflow,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -15110,7 +15372,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.49 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.50 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

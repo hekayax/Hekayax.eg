@@ -6,7 +6,7 @@
 #   IDEM_URL (Worker base URL, e.g. https://<worker>.<subdomain>.workers.dev; legacy CLOUDFLARE_KV_URL temporarily supported)
 #   IDEM_TOKEN (shared secret matching Worker secret IDEM_TOKEN)
 
-name = "hekayax-editorial-worker"
+name = "hekayax"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 

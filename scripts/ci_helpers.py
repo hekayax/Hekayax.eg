@@ -51,15 +51,23 @@ def cmd_verify_fonts():
 
 def cmd_alert_failure(job_name: str, reason: str = ""):
     import requests
+    from core.memory import alerts_test_mode, log_alert_locally
+
     cid = os.environ.get("CHAT_ID", "").strip()
     tok = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     run_url = os.environ.get("RUN_URL", "").strip()
     eff_reason = (reason or os.environ.get("PUBLISH_OUTCOME", "")).strip()
     reason_line = f"\n• السبب / النتيجة: {eff_reason}" if eff_reason else ""
+    text = f"🚨 فشل تشغيل ({job_name}) على GitHub Actions.{reason_line}\n{run_url}"
+    # V4.50 (بند 3): في وضع الاختبار التنبيه يتسجل محلياً بدل أي إرسال حقيقي.
+    if alerts_test_mode():
+        res = log_alert_locally(text, source=f"ci_helpers.alert_failure:{job_name}", silent=False)
+        print(json.dumps(res, ensure_ascii=False))
+        return
     if cid and tok:
         requests.post(
             f"https://api.telegram.org/bot{tok}/sendMessage",
-            json={"chat_id": cid, "text": f"🚨 فشل تشغيل ({job_name}) على GitHub Actions.{reason_line}\n{run_url}"},
+            json={"chat_id": cid, "text": text},
             timeout=20,
         )
 
