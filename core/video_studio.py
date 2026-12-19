@@ -421,6 +421,11 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
             for sc in scenes
         ]
     else:
+        # V4.51 (بند 1): حارس التشكيل قبل أي رندر — إصلاح تلقائي لكل المشاهد، والرفض بس لو كل المحاولات فشلت.
+        # (شبكة أمان للحزم القديمة أو أي محتوى بيوصل للمرحلة دي بنص غير مشكّل.)
+        from core.brain import apply_tts_diacritics_guard
+        scenes, tts_diacritics_report = apply_tts_diacritics_guard(scenes)
+
         scene_media, media_stats = acquire_reel_media_assets(
             scenes, work_dir, current_reel_number=current_reel_num, visual_family=visual_family, topic_tag=topic_tag, commit_clips=False,
         )

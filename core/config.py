@@ -8,7 +8,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية وفكرة) ====================
-APP_VERSION = "4.50"
+APP_VERSION = "4.51"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية وفكرة"
 BRAND_SIGNATURE = "HekayaX  |  حكاية وفكرة"

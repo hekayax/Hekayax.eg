@@ -71,6 +71,41 @@ def cmd_alert_failure(job_name: str, reason: str = ""):
             timeout=20,
         )
 
+def cmd_alert_success(job_name: str, detail: str = ""):
+    """
+    V4.51 (بند 2): رسالة نجاح قصيرة بعد ما الفحص يعدّي.
+
+    العيب المرصود: البوت بيقول «جاري فحص Preflight» وبعدين بيسكت لو نجح، لأن الوركفلو كان
+    فيه `alert_failure` بس — فالمستخدم بيفضل معلق مش عارف عدّى ولا لأ.
+    تحترم HEKAYAX_ALERT_TEST_MODE: في وضع الاختبار تروح لسجل محلي مش تليجرام.
+    """
+    import requests
+    from core.memory import alerts_test_mode, log_alert_locally
+
+    cid = os.environ.get("CHAT_ID", "").strip()
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    run_url = os.environ.get("RUN_URL", "").strip()
+    check_label = (detail or "").strip() or job_name
+    now_str = now_cairo().strftime("%Y-%m-%d %H:%M")
+    text = (
+        f"✅ عدّى: {check_label}\n"
+        f"• الفحص: {job_name}\n"
+        f"• وقت التشغيل: {now_str} (القاهرة)"
+    )
+    if run_url:
+        text += f"\n{run_url}"
+    # V4.51 (بند 2): في وضع الاختبار التنبيه يتسجل محلياً بدل أي إرسال حقيقي.
+    if alerts_test_mode():
+        res = log_alert_locally(text, source=f"ci_helpers.alert_success:{job_name}", silent=False)
+        print(json.dumps(res, ensure_ascii=False))
+        return
+    if cid and tok:
+        requests.post(
+            f"https://api.telegram.org/bot{tok}/sendMessage",
+            json={"chat_id": cid, "text": text},
+            timeout=20,
+        )
+
 
 
 
@@ -273,6 +308,8 @@ if __name__ == "__main__":
         cmd_resolve_route()
     elif action == "alert_failure":
         cmd_alert_failure(sys.argv[2] if len(sys.argv) > 2 else "workflow", sys.argv[3] if len(sys.argv) > 3 else "")
+    elif action == "alert_success":
+        cmd_alert_success(sys.argv[2] if len(sys.argv) > 2 else "workflow", sys.argv[3] if len(sys.argv) > 3 else "")
     elif action == "record_backup_size":
         cmd_record_backup_size(sys.argv[2] if len(sys.argv) > 2 else "")
     else:

@@ -27,6 +27,7 @@ from core.config import (
     PREFERRED_GEMINI_MODEL,
     PSYCHOLOGY_DISCLAIMER,
     SOURCE_VERIFICATION_ENABLED,
+    redact_secrets,
 )
 from core.memory import (
     get_upcoming_occasion_hint,
@@ -1643,6 +1644,168 @@ def _cap_scenes_preserving_ending(scenes: list[dict], max_scenes: int) -> list[d
     return list(scenes[: limit - 1]) + [scenes[-1]]
 
 
+# ==================== V4.51 (بند 1): إصلاح التشكيل التلقائي قبل الرفض ====================
+# العيب المرصود في تشغيل حي: أي مشهد بيوصل للنطق بنسبة تشكيل تحت 0.48 كان بيترمي فوراً
+# (ValueError من audio_studio.prepare_narration_for_tts) والحزمة كلها بتتلغي بلا أي محاولة إصلاح.
+# هنا بنعمل خطوة إصلاح: النص لوحده للنموذج بطلب تشكيل كامل، والقبول مشروط بنسبة عدّت الحد
+# **و** إن الكلام نفسه ما اتغيّرش (مقارنة النص من غير التشكيل قبل وبعد).
+TTS_DIACRITICS_MIN_RATIO = 0.48
+TTS_DIACRITICS_REPAIR_ATTEMPTS = 3
+
+
+def _diacritics_plain(text: str) -> str:
+    """النص من غير تشكيل للمقارنة: إزالة الحركات + توحيد المسافات + شيل المسافة قبل الترقيم."""
+    from core.audio_studio import strip_arabic_diacritics
+
+    s = strip_arabic_diacritics(text or "").replace("\u0640", "")
+    s = re.sub(r"\s+([،؛؟!:.,])", r"\1", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _diacritics_ratio(text: str) -> float:
+    from core.audio_studio import compute_arabic_diacritics_ratio
+
+    return float(compute_arabic_diacritics_ratio(text or ""))
+
+
+def build_diacritics_repair_prompt(text: str) -> str:
+    """طلب صريح: نفس النص بالتشكيل الكامل بس، بلا أي زيادة أو شرح."""
+    return f"""أنت مدقّق تشكيل عربي. النص التالي مكتوب بلا تشكيل أو بتشكيل ناقص، والمطلوب تشكيله بالكامل قبل النطق.
+
+قواعد صارمة (أي مخالفة لها تُرفض نتيجتها):
+1. أعد **نفس النص** بنفس الكلمات ونفس الترتيب ونفس علامات الترقيم والأرقام.
+2. ممنوع إضافة أي كلمة أو حذف أي كلمة أو تغيير أي حرف.
+3. ضع تشكيلاً كاملاً وصحيحاً حسب السياق لكل الحروف العربية (فتحة/ضمة/كسرة/سكون/شدة/تنوين).
+4. ممنوع أي شرح أو مقدمة أو تعليق أو ترقيم إضافي.
+
+أعد JSON صالحاً فقط بالشكل:
+{{"text": "النص نفسه مشكّلاً بالكامل"}}
+
+النص:
+{text}
+"""
+
+
+def _llm_rediacritize_text(text: str) -> str:
+    """نداء النموذج لإصلاح التشكيل (دالة قابلة للاستبدال في الاختبارات)."""
+    res = generate_json_from_llm(build_diacritics_repair_prompt(text), "text", temperature=0.0)
+    return str(res.get("text") or "").strip()
+
+
+def repair_tts_diacritization(
+    texts: list[str],
+    *,
+    llm_fn=None,
+    max_attempts: int | None = None,
+    min_ratio: float | None = None,
+) -> tuple[list[str], dict]:
+    """
+    V4.51 (بند 1): يحاول إصلاح التشكيل لكل نص تحت الحد، ويرجع (النصوص النهائية، تقرير).
+
+    - النص اللي عدّى الحد من الأول بيتساب زي ما هو (صفر نداءات للنموذج).
+    - المحاولة بتتقبل بس لو النسبة عدّت الحد **و** النص من غير تشكيل مطابق للأصل.
+    - بعد استنفاد المحاولات النص بيرجع زي ما هو ومكانه بيتسجل في failed_indices (الرفض قرار المستدعي).
+    """
+    eff_llm = llm_fn or _llm_rediacritize_text
+    eff_attempts = int(max_attempts if max_attempts is not None else TTS_DIACRITICS_REPAIR_ATTEMPTS)
+    eff_min = float(min_ratio if min_ratio is not None else TTS_DIACRITICS_MIN_RATIO)
+    out: list[str] = []
+    scenes_report: list[dict] = []
+    failed_indices: list[int] = []
+    repaired_scenes: list[int] = []
+
+    for idx, raw in enumerate(texts, 1):
+        original = str(raw or "").strip()
+        before = _diacritics_ratio(original)
+        entry = {
+            "scene": idx,
+            "ratio_before": before,
+            "ratio_after": before,
+            "attempts": 0,
+            "repaired": False,
+            "rejected_reasons": [],
+        }
+        if before >= eff_min:
+            out.append(original)
+            scenes_report.append(entry)
+            continue
+
+        plain_before = _diacritics_plain(original)
+        fixed_text = original
+        for attempt in range(1, eff_attempts + 1):
+            entry["attempts"] = attempt
+            try:
+                candidate = str(eff_llm(original) or "").strip()
+            except Exception as exc:  # عطل مزوّد/شبكة: محاولة فاشلة، مش استثناء بيوقف الحزمة هنا
+                entry["rejected_reasons"].append(f"محاولة {attempt}: تعذّر النداء ({redact_secrets(str(exc))[:120]})")
+                continue
+            cand_ratio = _diacritics_ratio(candidate)
+            if cand_ratio < eff_min:
+                entry["rejected_reasons"].append(f"محاولة {attempt}: نسبة التشكيل {cand_ratio:.2f} < {eff_min:.2f}")
+                continue
+            if _diacritics_plain(candidate) != plain_before:
+                entry["rejected_reasons"].append(f"محاولة {attempt}: الكلام نفسه اتغيّر بعد التشكيل")
+                continue
+            fixed_text = candidate
+            entry["ratio_after"] = cand_ratio
+            entry["repaired"] = True
+            repaired_scenes.append(idx)
+            break
+
+        if not entry["repaired"]:
+            entry["ratio_after"] = _diacritics_ratio(fixed_text)
+            failed_indices.append(idx)
+        out.append(fixed_text)
+        scenes_report.append(entry)
+
+    report = {
+        "min_ratio": eff_min,
+        "attempts_allowed": eff_attempts,
+        "repaired_scenes": repaired_scenes,
+        "failed_indices": failed_indices,
+        "scenes": scenes_report,
+    }
+    return out, report
+
+
+def apply_tts_diacritics_guard(
+    scenes: list[dict],
+    *,
+    llm_fn=None,
+    max_attempts: int | None = None,
+    min_ratio: float | None = None,
+) -> tuple[list[dict], dict]:
+    """
+    V4.51 (بند 1): حارس التشكيل على **كل** مشاهد الريل قبل النطق.
+
+    بيصلّح المشهد اللي تحت الحد، وبيرفض الحزمة (RuntimeError برسالة واضحة فيها أرقام المشاهد)
+    بس لو كل المحاولات فشلت. النص المعروض على الشاشة بيتحدّث من نفس النص المشكّل بعد الإصلاح.
+    """
+    from core.audio_studio import strip_arabic_diacritics
+
+    out = [dict(sc) for sc in (scenes or [])]
+    texts = [str(sc.get("narration_tts") or sc.get("narration") or "").strip() for sc in out]
+    repaired_texts, report = repair_tts_diacritization(
+        texts, llm_fn=llm_fn, max_attempts=max_attempts, min_ratio=min_ratio,
+    )
+    if report["failed_indices"]:
+        details = "; ".join(
+            f"مشهد {s['scene']}: نسبة {s['ratio_before']:.2f} وباقي {s['attempts']} محاولات"
+            for s in report["scenes"] if s["scene"] in report["failed_indices"]
+        )
+        raise RuntimeError(
+            "تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. "
+            f"المشاهد المتأثرة: {report['failed_indices']} (الحد {report['min_ratio']:.2f}، "
+            f"{report['attempts_allowed']} محاولات لكل مشهد، وأي نص بيتغيّر كلامه بيترفض). {details}"
+        )
+    for sc, txt in zip(out, repaired_texts):
+        sc["narration_tts"] = txt
+        # نص العرض بيتساب زي ما هو لو موجود (نفس كلامه) — بنملاه بس لو كان فاضي.
+        if not str(sc.get("narration") or "").strip():
+            sc["narration"] = strip_arabic_diacritics(txt)
+    return out, report
+
+
 def llm_semantic_equivalence_judge(candidate: dict, gray_matches: list[dict]) -> dict | None:
     if not gray_matches:
         return {"is_duplicate": False, "matched_id": "", "matched_title": "", "reason": ""}
@@ -2196,14 +2359,19 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         scene1_score = score_hook_candidate(scene1_nar)["score"]
         if win_score > scene1_score and winning_hook not in scene1_nar:
             combined_words = len(winning_hook.split()) + len(scene1_nar.split())
+            # V4.51 (بند 1): أي حقن للخطاف لازم يتحقن في `narration_tts` كمان، وإلا المشهد
+            # بيوصل للنطق بنص غير مشكّل (ده كان سبب نسبة التشكيل 0.00 في تشغيل حي).
+            scene1_tts = str(cleaned_scenes[0].get("narration_tts") or "")
             if combined_words <= 22:
                 sep = " " if winning_hook.endswith(("؟", "!", ".", "…")) else ". "
                 cleaned_scenes[0]["narration"] = f"{winning_hook}{sep}{scene1_nar}"
+                cleaned_scenes[0]["narration_tts"] = f"{winning_hook}{sep}{scene1_tts or scene1_nar}"
             else:
                 cleaned_scenes.insert(
                     0,
                     {
                         "narration": winning_hook,
+                        "narration_tts": winning_hook,
                         "stock_query": cleaned_scenes[0]["stock_query"],
                         "mood": "tense",
                         "sfx": "none",
@@ -2215,7 +2383,13 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 
     if cleaned_scenes and ("؟" not in cleaned_scenes[-1]["narration"] and "?" not in cleaned_scenes[-1]["narration"]):
         q_tail = closing_q if ("؟" in closing_q or "?" in closing_q) else f"{closing_q}؟"
+        last_tts = str(cleaned_scenes[-1].get("narration_tts") or cleaned_scenes[-1]["narration"])
         cleaned_scenes[-1]["narration"] = f"{cleaned_scenes[-1]['narration'].rstrip('. ')} — {q_tail}"
+        # V4.51 (بند 1): السؤال التفاعلي بيتزود على النص المنطوق كمان (كان بيتزود على العرض بس).
+        cleaned_scenes[-1]["narration_tts"] = f"{last_tts.rstrip('. ')} — {q_tail}"
+
+    # V4.51 (بند 1): حارس التشكيل قبل النطق — إصلاح تلقائي لكل المشاهد، والرفض بس لو كل المحاولات فشلت.
+    cleaned_scenes, tts_diacritics_report = apply_tts_diacritics_guard(cleaned_scenes)
 
     hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
     header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
@@ -2247,6 +2421,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "hashtags_list": hashtags.split(),
         "scenes": cleaned_scenes,
         "safety_flags": sorted(set(safety_flags)),
+        "tts_diacritics": tts_diacritics_report,
     }
 
 

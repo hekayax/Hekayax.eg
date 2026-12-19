@@ -584,6 +584,15 @@ jobs:
             python main.py --mode smoke_test
           fi
 
+      - name: Alert Telegram on Success
+        # V4.51 (بند 2): رسالة نجاح قصيرة بعد ما الفحص يعدّي — قبل كده كان فيه alert_failure بس والبوت بيسكت.
+        if: success()
+        env:
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/ci_helpers.py alert_success smoke_test_job "${{ github.event.action || github.event.inputs.mode || 'preflight' }}" || true
+
       - name: Alert Telegram on Failure
         if: failure()
         env:

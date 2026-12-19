@@ -1,5 +1,5 @@
 """
-HekayaX V4.50 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.51 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -127,6 +127,16 @@ def _write_valid_test_png(path: Path) -> Path:
 def _write_valid_test_mp4(path: Path) -> Path:
     shutil.copyfile(config.TEST_FIXTURES_DIR / "scene_01.mp4", path)
     return path
+
+
+def _fake_diacritize_text(text: str) -> str:
+    """V4.51: مشكّل حتمي للاختبارات (بلا شبكة) — نفس الكلام بالحرف + فتحة بعد كل حرف عربي."""
+    out = []
+    for ch in text:
+        out.append(ch)
+        if "\u0621" <= ch <= "\u064a":
+            out.append("\u064e")
+    return "".join(out)
 
 
 def _snapshot_dir_bytes(target_dir: Path) -> dict[str, bytes]:
@@ -547,15 +557,20 @@ def test_06_content_integrity_all_3_modes_scene_cap_source_and_multiplier():
     for mode_name, expected_max in (("standard", 12),):
         with patch.object(brain, "pick_reel_duration_variant", return_value=mode_name), \
              patch.object(brain, "generate_json_from_llm", return_value=fake_llm_reel), \
+             patch.object(brain, "_llm_rediacritize_text", side_effect=_fake_diacritize_text), \
              patch.object(brain, "select_best_hook", return_value=(long_winning_hook, [{"hook": long_winning_hook, "score": 95}])):
             res_reel = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "value_70", "موضوع", "دستور", None)
         assert len(res_reel["scenes"]) == expected_max
         assert long_winning_hook in res_reel["scenes"][0]["narration"]
+        # V4.51: الخطاف والسؤال التفاعلي لازم يكونوا في النص المنطوق كمان مش في العرض بس.
+        assert audio_studio.strip_arabic_diacritics(long_winning_hook) in audio_studio.strip_arabic_diacritics(res_reel["scenes"][0]["narration_tts"])
         assert final_q_text in res_reel["scenes"][-1]["narration"]
+        assert final_q_text in audio_studio.strip_arabic_diacritics(res_reel["scenes"][-1]["narration_tts"])
 
     fake_empty_reel = dict(fake_llm_reel, scenes=[{"narration": "", "stock_query": "x"}] * 6 + [{"narration": "نص واحد فقط؟", "stock_query": "x"}])
     with patch.object(brain, "pick_reel_duration_variant", return_value="standard"), \
          patch.object(brain, "generate_json_from_llm", return_value=fake_empty_reel), \
+         patch.object(brain, "_llm_rediacritize_text", side_effect=_fake_diacritize_text), \
          patch.object(brain, "select_best_hook", return_value=("", [])):
         raised_emp = False
         try:
@@ -12080,7 +12095,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.50", f"APP_VERSION لازم يكون 4.50: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.51", f"APP_VERSION لازم يكون 4.51: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12741,7 +12756,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.50", f"APP_VERSION لازم يكون 4.50: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.51", f"APP_VERSION لازم يكون 4.51: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13008,7 +13023,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.50"' in js and 'version: "4.49"' not in js
+    assert 'version: "4.51"' in js and 'version: "4.50"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13291,10 +13306,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.50", f"APP_VERSION لازم يكون 4.50: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.51", f"APP_VERSION لازم يكون 4.51: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.50"' in js and 'version: "4.49"' not in js
-    assert "V4.50" in js
+    assert 'version: "4.51"' in js and 'version: "4.50"' not in js
+    assert "V4.51" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13665,9 +13680,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.50", config.APP_VERSION
+    assert config.APP_VERSION == "4.51", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.50"' in js and "V4.50" in js and 'version: "4.49"' not in js
+    assert 'version: "4.51"' in js and "V4.51" in js and 'version: "4.50"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14799,11 +14814,11 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.50", config.APP_VERSION
+    assert config.APP_VERSION == "4.51", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.50"' in js and "V4.50" in js and 'version: "4.49"' not in js
+    assert 'version: "4.51"' in js and "V4.51" in js and 'version: "4.50"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
-    for kw in ("V4.50", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
+    for kw in ("V4.51", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
     dl = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
     for kw in ("V4.49", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0"):
@@ -15212,6 +15227,189 @@ def test_129_v450_pause_brightness_alerts_harvest_media_and_workflow():
           "harvest button = monthly report mode, 100% Pixabay when Pexels key missing, split workflow steps + ffmpeg, GITHUB_ACTIONS=false in the suite")
 
 
+def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
+    """V4.51: إصلاح التشكيل التلقائي قبل الرفض (لكل المشاهد) + رسالة نجاح بعد الـpreflight."""
+    import yaml as _yaml_v451
+
+    def _diacritize(text: str) -> str:
+        out = []
+        for ch in text:
+            out.append(ch)
+            if "\u0621" <= ch <= "\u064a":
+                out.append("\u064e")
+        return "".join(out)
+
+    # ===== (1) نص بدون تشكيل خالص => الإصلاح بيشتغل والناتج عدّى الحد والنص من غير تشكيل زي ما هو =====
+    plain = "الهدوء عند الغضب يحفظ قرارك"
+    plain_scenes = [
+        {"narration": plain, "stock_query": "calm desk", "mood": "deep", "sfx": "none"},
+        {"narration": "الكلمة بعد التروي تصل أعمق", "narration_tts": "الكلمة بعد التروي تصل أعمق",
+         "stock_query": "calm desk 2", "mood": "deep", "sfx": "none"},
+    ]
+    calls: list[str] = []
+
+    def fake_llm(text: str) -> str:
+        calls.append(text)
+        return _diacritize(text)
+
+    fixed, rep = brain.apply_tts_diacritics_guard(json.loads(json.dumps(plain_scenes)), llm_fn=fake_llm)
+    assert rep["failed_indices"] == [] and rep["repaired_scenes"] == [1, 2], rep
+    assert rep["min_ratio"] == brain.TTS_DIACRITICS_MIN_RATIO and rep["attempts_allowed"] == brain.TTS_DIACRITICS_REPAIR_ATTEMPTS
+    for sc, orig in zip(fixed, plain_scenes):
+        assert audio_studio.is_fully_diacritized_arabic(sc["narration_tts"]), sc
+        assert audio_studio.strip_arabic_diacritics(sc["narration_tts"]) == orig["narration"], (sc, orig)
+        assert sc["narration"] == orig["narration"], (sc, orig)  # نص العرض ما اتغيّرش
+    assert calls == [plain, "الكلمة بعد التروي تصل أعمق"], calls
+    # مشهد بنص عرض فاضي: الحارس بيملاه من النص المشكّل
+    empty_disp = [{"narration": "", "narration_tts": plain}]
+    fixed_empty, _ = brain.apply_tts_diacritics_guard(empty_disp, llm_fn=fake_llm)
+    assert fixed_empty[0]["narration"] == plain, fixed_empty[0]
+    # الحارس بيرجع نسخ — المحتوى الأصلي ما اتعدّلش
+    assert plain_scenes[0]["narration"] == plain and "narration_tts" not in plain_scenes[0]
+
+    # مشهد مشكّل أصلاً => صفر نداءات للنموذج
+    calls.clear()
+    already = [{"narration": "نص مشكّل", "narration_tts": _diacritize("نص مشكّل")}]
+    _, rep_ok = brain.apply_tts_diacritics_guard(already, llm_fn=fake_llm)
+    assert calls == [] and rep_ok["repaired_scenes"] == [] and rep_ok["failed_indices"] == [], rep_ok
+
+    # بوابة التشكيل نفسها لسه بترفض النص غير المشكّل (مفيش تخفيف للاختبار)
+    gate_rejected = False
+    try:
+        audio_studio.prepare_narration_for_tts(plain, require_diacritics=True, voice_id="scene_1")
+    except ValueError:
+        gate_rejected = True
+    assert gate_rejected, "بوابة التشكيل لازم تفضل ترفض النص غير المشكّل مباشرة"
+
+    # ===== (2) النموذج بيرجع نص مختلف => الإصلاح مرفوض والحزمة بتفشل برسالة واضحة =====
+    wrong_calls: list[str] = []
+
+    def fake_wrong(text: str) -> str:
+        wrong_calls.append(text)
+        return _diacritize(text) + " زِيَادَةٌ"
+
+    raised = ""
+    try:
+        brain.apply_tts_diacritics_guard(json.loads(json.dumps(plain_scenes)), llm_fn=fake_wrong)
+    except RuntimeError as exc:
+        raised = str(exc)
+    assert raised and "تشكيل" in raised and "الحزمة اتلغت" in raised, raised
+    assert "[1, 2]" in raised, raised
+    assert len(wrong_calls) == 2 * brain.TTS_DIACRITICS_REPAIR_ATTEMPTS, wrong_calls
+
+    # ===== (3) مسار التوليد الفعلي: مشهد الخطاف المحقون + السؤال التفاعلي بيتصلّحوا كلهم =====
+    long_hook = "أخي أخذ حقي في الميراث بعد سنين من الصمت لكن جملة واحدة من والدي قلبت الموقف كله في لحظة واحدة"
+    scene_plain = [
+        ("الغضب يعمي البصيرة قبل الكلمة.", "storm sea", "tense"),
+        ("الصمت يمنحك وقتاً لقراءة الموقف.", "quiet room", "deep"),
+        ("الكلمة الهادئة تصل أعمق من الصوت العالي.", "calm street", "warm"),
+        ("حين تتحكم في نبرتك يتحول النقاش إلى حوار.", "office night", "deep"),
+        ("اسأل نفسك سؤالاً واحداً قبل أن ترد.", "desk lamp", "deep"),
+        ("الندم يأتي دائماً بعد الكلمة المتسرعة.", "rain window", "tense"),
+        ("والآن ما الموقف الذي غير نظرتك", "sunrise horizon", "warm"),
+    ]
+    script = {
+        "hook_candidates": [long_hook] * 10,
+        "core_concept": "الهدوء يحفظ القرار",
+        "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+        "visual_family": "calm library evening",
+        "cover_hook": "قوة الهدوء",
+        "title": "قوة الهدوء في مواجهة الغضب",
+        "cover_subtitle": "تفصيلة صغيرة تصنع الفارق",
+        "caption_idea": "الهدوء قرار.",
+        "caption_evidence": "الأدب الكبير لابن المقفع.",
+        "caption_application": "خذ نفساً قبل الرد.",
+        "closing_question": "ما الموقف الذي غيّر فيه هدوؤك النتيجة؟",
+        "search_phrase": "قوة الهدوء عند الغضب",
+        "hashtags": ["#HekayaX", "#ميزان_الحكمة"],
+        "scenes": [
+            {"narration": nar, "narration_tts": nar, "stock_query": sq, "mood": md, "sfx": "none"}
+            for nar, sq, md in scene_plain
+        ],
+    }
+    gen_calls: list[str] = []
+
+    def gen_llm(text: str) -> str:
+        gen_calls.append(text)
+        return _diacritize(text)
+
+    with patch.object(brain, "generate_json_from_llm", return_value=json.loads(json.dumps(script))), \
+         patch.object(brain, "_llm_rediacritize_text", side_effect=gen_llm):
+        content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_51_test", "", "", None)
+    assert content["format"] == "reel" and len(content["scenes"]) >= config.MIN_REEL_SCENES, content.get("scenes")
+    for idx_sc, sc in enumerate(content["scenes"], 1):
+        assert audio_studio.is_fully_diacritized_arabic(sc["narration_tts"]), (idx_sc, sc)
+        # نفس كلام العرض بالحرف بعد إزالة التشكيل (مفيش كلمة اتغيّرت أو اتزودت)
+        assert brain._diacritics_plain(sc["narration"]) == brain._diacritics_plain(sc["narration_tts"]), (idx_sc, sc)
+    # مشهد الخطاف المحقون كان بيوصل للنطق بنسبة 0.00 في التشغيل الحي — دلوقتي متشكّل ومطابق للعرض
+    assert "الميراث" in content["scenes"][0]["narration"], content["scenes"][0]
+    assert content["scenes"][0]["narration_tts"].strip() != "", content["scenes"][0]
+    assert 1 in content["tts_diacritics"]["repaired_scenes"], content["tts_diacritics"]
+    assert gen_calls and long_hook in gen_calls, "نص الخطاف المحقون لازم يتبعت للإصلاح بنفس كلامه"
+    # السؤال التفاعلي في النص المنطوق كمان
+    assert "؟" in content["scenes"][-1]["narration_tts"] and "؟" in content["scenes"][-1]["narration"], content["scenes"][-1]
+
+    # فشل الإصلاح في مسار التوليد => الحزمة بتفشل برسالة واضحة
+    def gen_wrong(text: str) -> str:
+        return _diacritize(text) + " زِيَادَةٌ"
+
+    raised_gen = ""
+    with patch.object(brain, "generate_json_from_llm", return_value=json.loads(json.dumps(script))), \
+         patch.object(brain, "_llm_rediacritize_text", side_effect=gen_wrong):
+        try:
+            brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_51_test", "", "", None)
+        except RuntimeError as exc:
+            raised_gen = str(exc)
+    assert "تشكيل" in raised_gen and "الحزمة اتلغت" in raised_gen, raised_gen
+
+    # حارس قبل الرندر في video_studio (شبكة أمان للحزم القديمة) + حقن الخطاف بيكتب narration_tts
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "apply_tts_diacritics_guard" in vs_src, "video_studio لازم يستدعي حارس التشكيل قبل الرندر"
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert '"narration_tts": winning_hook' in brain_src, "حقن الخطاف لازم يكتب في narration_tts"
+
+    # ===== (4) رسالة نجاح الـpreflight: وضع الاختبار = سجل محلي بصفر إرسال =====
+    import scripts.ci_helpers as cih_v451
+
+    with tempfile.TemporaryDirectory() as td:
+        log_p = Path(td) / "alerts_success.jsonl"
+        posts: list = []
+        with patch.dict(os.environ, {"HEKAYAX_ALERT_TEST_MODE": "1", "HEKAYAX_ALERT_TEST_LOG": str(log_p),
+                                     "CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK", "RUN_URL": "https://gh/run/51"}), \
+             patch("requests.post", side_effect=lambda u, **kw: posts.append(kw.get("json"))):
+            cih_v451.cmd_alert_success("smoke_test_job", "preflight")
+        assert posts == [], f"وضع الاختبار ممنوع يبعت POST: {posts}"
+        lines = [json.loads(x) for x in log_p.read_text(encoding="utf-8").splitlines() if x.strip()]
+        assert len(lines) == 1, lines
+        assert lines[0]["source"] == "ci_helpers.alert_success:smoke_test_job", lines[0]
+        txt = lines[0]["text"]
+        assert "عدّى" in txt and "preflight" in txt and "وقت التشغيل" in txt and "smoke_test_job" in txt, txt
+
+    # المسار الإنتاجي (وضع الاختبار مقفول) بيبعت فعلاً
+    prod_posts: list = []
+    with patch.dict(os.environ, {"HEKAYAX_ALERT_TEST_MODE": "0", "CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK",
+                                 "RUN_URL": "https://gh/run/52"}), \
+         patch("requests.post", side_effect=lambda u, **kw: prod_posts.append(kw.get("json"))):
+        cih_v451.cmd_alert_success("smoke_test_job", "smoke_test")
+    assert len(prod_posts) == 1, prod_posts
+    assert prod_posts[0]["chat_id"] == "1" and "عدّى" in prod_posts[0]["text"] and "smoke_test" in prod_posts[0]["text"], prod_posts
+
+    # الوركفلو: خطوة نجاح حقيقية بعد خطوة الفحص مباشرة + أمر alert_success موصول
+    parsed_wf = _yaml_v451.safe_load((ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8"))
+    steps_wf = parsed_wf["jobs"]["smoke_test_job"]["steps"]
+    names_wf = [st.get("name") for st in steps_wf]
+    assert "Alert Telegram on Success" in names_wf, names_wf
+    succ = next(st for st in steps_wf if st.get("name") == "Alert Telegram on Success")
+    assert succ.get("if") == "success()", succ.get("if")
+    assert "alert_success smoke_test_job" in succ["run"], succ["run"]
+    assert names_wf.index("Alert Telegram on Success") == names_wf.index("Preflight & Live Smoke Test") + 1, names_wf
+    ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
+    assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
+    assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
+    assert config.APP_VERSION == "4.51", config.APP_VERSION
+    print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
+          "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -15350,6 +15548,7 @@ if __name__ == "__main__":
         test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump,
         test_128_v449_content_rules_15_items,
         test_129_v450_pause_brightness_alerts_harvest_media_and_workflow,
+        test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -15372,7 +15571,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.50 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.51 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

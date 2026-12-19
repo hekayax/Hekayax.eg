@@ -1,4 +1,4 @@
-# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية وفكرة (V4.50)
+# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية وفكرة (V4.51)
 
 راجع `README.md` لجدول الأسرار وتعليمات تنزيل الخطين المطلوبين قبل أول تشغيل محلي.
 
@@ -284,3 +284,20 @@
   بـ`IDEM_URL`/`IDEM_TOKEN`.
 - **الاختبارات:** `python tests/test_suite.py` (وضع السكربت) و`python -m pytest tests/test_suite.py` (وضع pytest)
   و`python scripts/stress_harness_v450.py --cycles 1000`.
+
+## 15. V4.51 — إصلاح التشكيل التلقائي + رسالة نجاح الـpreflight (19 ديسمبر 2026)
+
+- **إصلاح التشكيل قبل الرفض:** قبل كده أي مشهد بنسبة تشكيل أقل من 0.48 كان بيترمي فوراً
+  (`ValueError` من `prepare_narration_for_tts`) والحزمة تتلغي بلا محاولة إصلاح. دلوقتي
+  `brain.repair_tts_diacritization` بيبعت النص لوحده للنموذج بطلب تشكيل كامل، والقبول مشروط بـ:
+  النسبة ≥ 0.48 **و** إن النص من غير التشكيل مطابق للأصل. 3 محاولات لكل مشهد، والإصلاح بيشتغل على
+  **كل** المشاهد، والحزمة بتترفض بس لو كل المحاولات فشلت (رسالة فيها أرقام المشاهد المتأثرة).
+  الحارس `brain.apply_tts_diacritics_guard` بيتنادى في `_generate_reel_script` (بعد حقن الخطاف
+  والسؤال التفاعلي) وكمان في `video_studio.build_editorial_reel` قبل الرندر (شبكة أمان للحزم القديمة).
+  السبب الجذري في التشغيل الحي: مشهد الخطاف المحقون كان بيتحط في `narration` بس من غير `narration_tts`،
+  فكان بيوصل للنطق بنسبة 0.00. دلوقتي الحقن بيكتب في الحقلين، والسؤال التفاعلي كذلك.
+- **رسالة نجاح:** `python3 scripts/ci_helpers.py alert_success <job> [detail]` + خطوة
+  «Alert Telegram on Success» (`if: success()`) بعد «Preflight & Live Smoke Test». الرسالة فيها اسم
+  الفحص و«عدّى» ووقت التشغيل بتوقيت القاهرة، وتحترم `HEKAYAX_ALERT_TEST_MODE` (سجل محلي في وضع الاختبار).
+- **الاختبارات:** `python tests/test_suite.py` (130 سويت) و`python -m pytest tests/test_suite.py`
+  و`python scripts/stress_harness_v451.py --cycles 1000 --audio-cycles 200`.
