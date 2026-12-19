@@ -538,7 +538,7 @@ jobs:
           pip install -r requirements.txt
           python3 scripts/prepare_offline_assets.py --strict-pins
 
-      - name: Run Unit Tests, Preflight & Live Smoke Test
+      - name: Run Unit Tests
         env:
           ACTION_NAME: ${{ github.event.action || github.event.inputs.mode }}
           LOGO_PATH: ${{ vars.LOGO_PATH || 'logo.png' }}
@@ -554,15 +554,32 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          IDEM_URL: http://127.0.0.1:9
-          IDEM_TOKEN: ci-smoke-test
         run: |
           python tests/test_suite.py
+
+      - name: Preflight & Live Smoke Test
+        env:
+          ACTION_NAME: ${{ github.event.action || github.event.inputs.mode }}
+          LOGO_PATH: ${{ vars.LOGO_PATH || 'logo.png' }}
+          LOGO_HEIGHT_CARD: ${{ vars.LOGO_HEIGHT_CARD || '76' }}
+          LOGO_HEIGHT_REEL: ${{ vars.LOGO_HEIGHT_REEL || '90' }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TTS_PROVIDER: "edge"
+          VOICE_SPEED: ${{ vars.VOICE_SPEED || '1.0' }}
+          VOICE_RETRY_MAX_ATTEMPTS: ${{ vars.VOICE_RETRY_MAX_ATTEMPTS || '3' }}
+          VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          IDEM_URL: ${{ vars.IDEM_URL || secrets.IDEM_URL || vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
+          IDEM_TOKEN: ${{ secrets.IDEM_TOKEN }}
+        run: |
           python main.py --mode preflight
           if [ "$ACTION_NAME" != "preflight" ] && [ "$ACTION_NAME" != "preflight_check" ]; then
             python main.py --mode smoke_test
           fi
-
       - name: Alert Telegram on Failure
         if: failure()
         env:
