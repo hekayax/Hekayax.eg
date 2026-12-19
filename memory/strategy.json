@@ -1,0 +1,51 @@
+{
+  "version": 4,
+  "updated_at": 1797712229,
+  "definition_70_20_10": {
+    "70_value": "70% محتوى قيمة عميقة متنوعة (حكم، معلومات، جغرافيا، تاريخ، اجتماعيات، قصص)",
+    "20_engagement": "20% محتوى تفاعل وحوار (أسئلة ذكية، حكاية في صورة، ومفارقات اجتماعية)",
+    "10_experiment": "10% تجارب وتطوير (زوايا تجريبية جديدة تُطبق فعلياً على الريلز والكاروسيل)"
+  },
+  "last_theme": "navy",
+  "last_reel_duration_variant": "standard",
+  "last_fyp_variant": false,
+  "recommended_prime_hour_cairo": null,
+  "semantic_thresholds": {
+    "high": 0.88,
+    "low": 0.75,
+    "calibrated": false,
+    "calibrated_on_posts": 0,
+    "calibrated_at": "",
+    "model": "gemini-embedding-001",
+    "dim": 256
+  },
+  "consecutive_transient_failures": {
+    "ig": 0,
+    "fb": 0
+  },
+  "consecutive_llm_failures": 0,
+  "pillar_weights": {
+    "wisdom": 0.18,
+    "facts": 0.17,
+    "geography": 0.15,
+    "history": 0.16,
+    "society": 0.17,
+    "story_moral": 0.17
+  },
+  "hook_weights": {
+    "paradox": 0.3,
+    "question": 0.3,
+    "hidden_rule": 0.2,
+    "real_scene": 0.2
+  },
+  "experimental_angles": [
+    "الحكمة التي أخطأت: إعادة نظر محترمة في نصيحة مشهورة يرددها الناس خطأً مع دليلها",
+    "خريطة غيّرت التاريخ: ظاهرة جغرافية صنعت قراراً مصيرياً لأمة كاملة",
+    "واقعة تاريخية موثّقة من التراث العربي أو العالمي بدرس عملي معاصر",
+    "مفارقة اجتماعية ونفسية موثّقة تفسر سلوكاً يومياً يمر به الجميع",
+    "معلومة علمية أو اقتصادية موثّقة بمصدرها وتطبيقها المباشر في حياتك"
+  ],
+  "multiplier_queue": [],
+  "living_archive_due": false,
+  "weekly_notes": "بداية التأسيس — V4.2."
+}
