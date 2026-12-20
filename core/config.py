@@ -8,7 +8,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية وفكرة) ====================
-APP_VERSION = "4.51"
+APP_VERSION = "4.52"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية وفكرة"
 BRAND_SIGNATURE = "HekayaX  |  حكاية وفكرة"
@@ -343,6 +343,34 @@ REEL_THUMB_OFFSET_MS = env_int("REEL_THUMB_OFFSET_MS", 500, 0, 5000)
 # V4.49 (بند 14): #fyp أول هاشتاج دايماً (اتشال التبادل ab_test).
 INCLUDE_FYP_HASHTAG = "true"
 SOURCE_VERIFICATION_ENABLED = env_str("SOURCE_VERIFICATION_ENABLED", "true").lower() == "true"
+# V4.52 (بند 1): التحقق الحرفي من الاقتباسات بنداء شبكة حقيقي — الافتراضي شغّال، ولو اتعطّل الاقتباس بيترفض (fail-closed).
+QUOTE_VERIFICATION_ENABLED = env_str("QUOTE_VERIFICATION_ENABLED", "true").lower() == "true"
+QUOTE_VERIFICATION_TIMEOUT_SEC = env_int("QUOTE_VERIFICATION_TIMEOUT_SEC", 12, 3, 30)
+
+# ==================== V4.52 (بند 3): فحص الكلمات العربية المشوّهة ====================
+# كلمة مشوّهة زي «أحدهق» (بدل «أحد») كل حروفها عربية، فحارس الحروف مش بيمسكها. الفحص هنا على
+# مستوى الكلمة: قايمة كلمات عربية + تصحيح حتمي ضيق + حكم لغوي من نفس مزوّدي الـAI المجانيين.
+# الإيجابية الكاذبة (رفض نص سليم) أغلى من تفويت خطأ، فكل مسار «مش متأكد» بيعدّي النص ويسجّل الحالة.
+WORD_INTEGRITY_ENABLED = env_str("WORD_INTEGRITY_ENABLED", "true").lower() == "true"
+# الحكم اللغوي بالـLLM (مجاني — نفس المزوّدين الموجودين). لو اتقفل أو مفيش مفاتيح، الفحص بيعدّي
+# الكلمات المجهولة ويسجلها «غير متحقق منها» (fail-open) بدل ما يرفض نص سليم.
+WORD_INTEGRITY_LLM_ENABLED = env_str("WORD_INTEGRITY_LLM_ENABLED", "true").lower() == "true"
+WORD_INTEGRITY_TIMEOUT_SEC = env_int("WORD_INTEGRITY_TIMEOUT_SEC", 20, 5, 60)
+# أقصى عدد كلمات مجهولة بتتبعت في نداء لغوي واحد لكل حزمة.
+WORD_INTEGRITY_MAX_LLM_WORDS = env_int("WORD_INTEGRITY_MAX_LLM_WORDS", 40, 1, 200)
+# أكتر من كده تصحيحات في حزمة واحدة = النص كله مشوّه -> إعادة توليد.
+WORD_INTEGRITY_MAX_CORRECTIONS = env_int("WORD_INTEGRITY_MAX_CORRECTIONS", 8, 1, 50)
+# التصحيح الحتمي (suffix noise) مسموح بس لو الكلمة من غير آخر حرفين ترتيبها في القايمة <= الرقم ده.
+WORD_INTEGRITY_AUTOFIX_MAX_RANK = env_int("WORD_INTEGRITY_AUTOFIX_MAX_RANK", 300, 50, 20000)
+# ونهاية الكلمة (آخر حرفين) لازم تكون نادرة في القايمة (نسبة ظهور <= النسبة دي).
+WORD_INTEGRITY_TAIL_MAX_SHARE = env_float("WORD_INTEGRITY_TAIL_MAX_SHARE", 0.001, 0.00001, 0.05)
+# سقف الكلمات المتعلَّمة في memory/word_lexicon.json (الأحدث يفوز).
+WORD_INTEGRITY_LEARNED_MAX = env_int("WORD_INTEGRITY_LEARNED_MAX", 4000, 200, 50000)
+# قايمة الكلمات العربية (مبنية من FrequencyWords — أعلى 150 ألف كلمة) + القايمة المسموحة اليدوية.
+WORD_LEXICON_FILE = BASE_DIR / "assets" / "lexicon" / "ar_words.txt"
+WORD_LEXICON_ALLOW_FILE = BASE_DIR / "assets" / "lexicon" / "ar_allow.txt"
+# الكاش المتعلَّم (كلمات اتأكدت وحكم لغوي وتصحيحات) — بيتكوميت مع memory/ زي باقي الحالة.
+WORD_LEXICON_LEARNED_FILE = MEMORY_DIR / "word_lexicon.json"
 
 # ==================== إعدادات الصوت المقفلة (V4.16: تدوير 4 أصوات عبر edge-tts فقط) ====================
 VOICE_ROTATION_POOL = [

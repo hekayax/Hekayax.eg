@@ -16,6 +16,13 @@ from core.audio_studio import (
     voice_provider_or_default,
 )
 from core.brain import GeneratorFaultError, generate_content, generate_local_offline_fixture
+from core.quote_guard import (
+    content_has_literal_quote,
+    describe_for_report as describe_quote_verification,
+    verify_content_quotes,
+)
+from core.text_integrity import TextIntegrityError, sanitize_content
+from core.word_integrity import check_content as check_word_integrity, describe_report as describe_word_integrity
 import core.config as _cfg_mod
 from core.config import (
     APP_VERSION,
@@ -388,6 +395,36 @@ def send_series_overdue_alerts(chat_id: str = "") -> list[dict]:
         return []
 
 
+# ==================== V4.52: بوابات النص المولّد قبل الرندر/النشر ====================
+def _enforce_generation_guards(content: dict) -> dict:
+    """
+    بوابة واحدة بتتنادى قبل أي رندر أو نشر:
+      (بند 2) فحص الحروف الغريبة في الكابشن والشرائح والنصوص المنطوقة — تصحيح البديل المنطقي أو رفض الحزمة.
+      (بند 3) فحص على مستوى الكلمة (كلمات عربية مشوّهة زي «أحدهق» بدل «أحد») — تصحيح مسجَّل أو رفض الحزمة.
+      (بند 1) أي اقتباس حرفي لازم يكون متحقق حرفياً ومصدره موجود — وإلا الحزمة تترفض برسالة واضحة.
+    """
+    integrity = sanitize_content(content)
+    content["text_integrity"] = integrity
+    # بند 3: الكلمة قبل الحرف التالي — التصحيح بيتم في مكانه والتقرير بيتسجل في الحزمة.
+    word_report = check_word_integrity(content, allow_llm=True)
+    content["word_integrity"] = word_report
+    qv = content.get("quote_verification") or {}
+    verified_status = qv.get("status") in ("verified", "regenerated_without_quote", "local_fixture_skipped", "no_quote")
+    if content_has_literal_quote(content) and not (verified_status and qv.get("ok")):
+        qv = verify_content_quotes(content)
+        content["quote_verification"] = qv
+    elif not content_has_literal_quote(content):
+        qv = {"ok": True, "status": "no_quote", "checked": False, "quotes": [],
+              "source_check": {}, "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."}
+        content["quote_verification"] = qv
+    if content_has_literal_quote(content) and not qv.get("ok"):
+        raise RuntimeError(
+            "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n"
+            f"• السبب: {qv.get('reason', '')}\n• {describe_quote_verification(qv)}"
+        )
+    return {"text_integrity": integrity, "word_integrity": word_report, "quote_verification": qv}
+
+
 async def run_smoke_test():
     fonts = verify_all_editorial_fonts()
     logo_found = resolve_logo_path()
@@ -636,6 +673,10 @@ async def run_generate_one(
                 print(f"GENERATOR_FAULT_SLOT_SKIPPED: {str(gf_err)[:200]}")
                 return ""
 
+            # V4.52: بوابات الحروف الغريبة والاقتباس الحرفي قبل أي رندر/نشر
+            stage = "generation_guards"
+            generation_guards = _enforce_generation_guards(content)
+
             reserved_ep_num = 0 if isolated_local else int(content.get("episode_number") or 0)
             effective_fmt = content["format"]
 
@@ -692,6 +733,13 @@ async def run_generate_one(
                 "source_verified": source_verified,
                 "source_verification_label": content.get("source_verification_label", "غير متحقق منها" if not source_verified else "موثّق ومتحقق منه"),
                 "source_verification": src_ver,
+                "quote_verification": content.get("quote_verification") or {},
+                "quote_verification_line": describe_quote_verification(content.get("quote_verification") or {}),
+                "text_integrity": content.get("text_integrity") or {},
+                "text_integrity_corrections": len((content.get("text_integrity") or {}).get("corrections") or []),
+                "word_integrity": content.get("word_integrity") or {},
+                "word_integrity_corrections": len((content.get("word_integrity") or {}).get("corrections") or []),
+                "word_integrity_line": describe_word_integrity(content.get("word_integrity") or {}),
                 "stopped_claims": src_ver.get("stopped_claims") or [],
                 "advice_skipped": src_ver.get("advice_skipped") or [],
                 "ambiguous_arabic_review_needed": ambiguous_review_needed,
@@ -869,7 +917,8 @@ async def run_generate_one(
                         warn_lines.append(
                             f"⚠️ حالة المصدر: «{content.get('source_verification_label', 'غير متحقق منها')}» ({content.get('source_reference', '')})\n"
                             f"• المرجع موجود: {'نعم' if source_exists else 'لا'} | يُسند الادعاء: {'نعم' if claim_supported else 'لا'}\n"
-                            f"• السبب: {src_ver.get('reason', 'تعذر إثبات سند الادعاء')}"
+                            f"• السبب: {src_ver.get('reason', 'تعذر إثبات سند الادعاء')}\n"
+                            f"• {describe_quote_verification(content.get('quote_verification') or {})}"
                         )
                     if ambiguous_review_needed:
                         amb_list = [f for f in (content.get("safety_flags") or []) if str(f).startswith("review_required:")]
@@ -914,11 +963,19 @@ async def run_generate_one(
                 "scenes": content.get("scenes") or [],
                 "slides": content.get("slides") or [],
                 "source_reference": content.get("source_reference", ""),
+                "source_url": content.get("source_url", ""),
+                "quote_verification": content.get("quote_verification") or {},
+                "text_integrity": content.get("text_integrity") or {},
                 "source_exists": source_exists,
                 "claim_supported": claim_supported,
                 "source_verified": source_verified,
                 "source_verification_label": content.get("source_verification_label", ""),
                 "source_verification": src_ver,
+                "quote_verification_line": describe_quote_verification(content.get("quote_verification") or {}),
+                "text_integrity_corrections": len((content.get("text_integrity") or {}).get("corrections") or []),
+                "word_integrity": content.get("word_integrity") or {},
+                "word_integrity_corrections": len((content.get("word_integrity") or {}).get("corrections") or []),
+                "word_integrity_line": describe_word_integrity(content.get("word_integrity") or {}),
                 "stopped_claims": src_ver.get("stopped_claims") or [],
                 "advice_skipped": src_ver.get("advice_skipped") or [],
                 "evidence_url": str(src_ver.get("evidence_url") or ""),
@@ -1089,6 +1146,8 @@ async def resume_pending_voice_reel(
 
     draft = load_pending_voice_reel_draft(clean_id)
     content = draft["content"]
+    # V4.52: نفس بوابات النص المولّد قبل استكمال ريل محفوظ
+    _enforce_generation_guards(content)
     theme = str(draft.get("theme") or "navy")
     reserved_ep_num = int(draft.get("reserved_ep_num") or 0)
     is_scheduled = bool(draft.get("is_scheduled", False))

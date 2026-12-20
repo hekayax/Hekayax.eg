@@ -59,6 +59,16 @@ from core.memory import (
     should_include_fyp_hashtag,
 )
 from core.safety import SFX_CATALOG, clean_monetization_safe_arabic, log_safety_events, validate_scene_sfx
+# V4.52: حراس النص المولّد (حروف غريبة) والاقتباس الحرفي/عنوان المصدر (شبكة حقيقية، fail-closed).
+from core.quote_guard import (
+    content_has_literal_quote,
+    describe_for_report as describe_quote_verification,
+    is_original_writing_source,
+    verify_content_quotes,
+)
+from core.text_integrity import TextIntegrityError, sanitize_content
+# V4.52 (بند 3): فحص على مستوى الكلمة — كلمات عربية مشوّهة زي «أحدهق» بدل «أحد».
+from core.word_integrity import WordIntegrityError, check_content as check_word_integrity
 
 # V4.44 (بند 3): تعريف واضح لوكيل ويكيميديا (اسم الأداة + رابط + إيميل) — سياسة ويكيميديا الجديدة
 # بتحسب الـUA غير المعرّف أبطأ بكتير، والـUA ده بيتحدّث تلقائياً مع APP_VERSION.
@@ -1256,7 +1266,8 @@ def verify_source_reference(
             "reason": "المصدر فارغ.",
         }
 
-    if any(k in src for k in ("بيان التأسيس", "تعليق المتابع", "أرشيف حكاية وفكرة")):
+    # V4.52 (بند 1ج): «صياغة أصلية» = نص غير مقتبس (المسار المسموح بعد رفض اقتباس) — مفيش مصدر خارجي يتطلب إسناد.
+    if any(k in src for k in ("بيان التأسيس", "تعليق المتابع", "أرشيف حكاية وفكرة", "صياغة أصلية")):
         return {
             "verified": True,
             "source_exists": True,
@@ -1963,6 +1974,7 @@ def _deep_writing_constitution(avoid_titles: list[str]) -> str:
 5. ممنوع تكرار أي فكرة من آخر 30 يوماً: [{avoid_str}]
 6. عبارة البحث (SEO داخل الكابشن — إلزامي): اكتب حقل `search_phrase` = جملة عربية طبيعية واحدة من 6 إلى 12 كلمة، فيها الكلمات اللي الناس فعلاً بتكتبها في بحث إنستجرام أو جوجل عن الموضوع (اسم الموضوع + السؤال أو الحاجة اللي بيدور عليها + الفائدة)، من غير حشو كلمات، ومن غير هاشتاجات أو إيموجي. الجملة دي بتتكتب أول سطر في الكابشن، فكل كلماتها المهمة لازم تقع في أول 10-12 كلمة.
 6. ممنوع علامة التنصيص (") داخل القيم النصية (استخدم « »).
+7. الاقتباس الحرفي (بين « » أو منسوب لشخص/كتاب) ممنوع إلا لو منقول **باللفظ** من مصدر حقيقي بيتجاب في نفس اللحظة، ولازم معاه `source_url` لصفحة فيها النص بالحرف. لو مش متأكد من النص بالحرف: اكتب الفكرة بصياغتك الأصلية بلا علامات تنصيص وبلا نسبة لأي شخص. ممنوع اختراع عنوان كتاب أو مؤلف أو رابط.
 """
 
 
@@ -2011,6 +2023,116 @@ def _local_fixture_fallback(content_format: str, topic: str, reason: str) -> dic
     except Exception as exc:
         log_warning("brain", "generation_local_fallback audit", exc)
     return res
+
+
+# ==================== V4.52 (بند 1): إعادة التوليد بلا اقتباس بعد رفض الاقتباس ====================
+ORIGINAL_WRITING_SOURCE = "صياغة أصلية — حكاية وفكرة"
+QUOTE_REGEN_FEEDBACK = (
+    "ممنوع أي اقتباس حرفي أو نسبة لشخص أو كتاب: أعد كتابة الفكرة بأسلوبك الأصلي بلا أي علامات تنصيص "
+    "وبلا نسبة لأي قائل، واجعل source_reference = \"صياغة أصلية — حكاية وفكرة\" وsource_attribution فارغاً "
+    "وsource_url فارغاً. ممنوع تخترع بديل للاقتباس أو تنسب الكلام لحد."
+)
+
+
+def _regenerate_without_quote(content_format, topic, strategy, avoid_titles, ep_ctx, *,
+                              multiplied_from, series_ctx, rejected: dict, original_title: str):
+    """
+    (ج) لو الاقتباس أو المصدر فشل: محاولة إعادة توليد واحدة بنص غير مقتبس.
+    النجاح مشروط بثلاثة شروط: مفيش أي اقتباس حرفي، المصدر معلَّم «صياغة أصلية»، والنص عدّى حارس الحروف.
+    بيرجع (res, verification, "") أو (None, verification, سبب الفشل).
+    """
+    feedback = f"{QUOTE_REGEN_FEEDBACK} سبب الرفض: {str(rejected.get('reason') or '')[:240]}"
+    try:
+        res2 = _generate_single_attempt(
+            content_format, topic, strategy, avoid_titles, ep_ctx,
+            retry_feedback=feedback, multiplied_from=multiplied_from, series_ctx=series_ctx,
+        )
+    except Exception as exc:
+        return None, rejected, f"إعادة التوليد بلا اقتباس فشلت: {str(exc)[:160]}"
+    res2["body_excerpt"] = _extract_body_excerpt(res2)
+    try:
+        res2["text_integrity"] = sanitize_content(res2)
+    except TextIntegrityError as ti_exc:
+        return None, rejected, f"النص البديل فيه حرف غريب: {ti_exc}"
+    res2["source_attribution"] = ""
+    res2["source_url"] = ""
+    if not is_original_writing_source(res2):
+        res2["source_reference"] = ORIGINAL_WRITING_SOURCE
+    ver2 = verify_content_quotes(res2)
+    if ver2.get("status") != "no_quote":
+        return None, ver2, f"النص البديل لسه فيه اقتباس/نسبة ({ver2.get('status')})"
+    ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+    if not ok_src2:
+        return None, ver2, f"مصدر النص البديل غير مقبول: {src_msg2}"
+    ver2["regenerated_from"] = {
+        "rejected_status": rejected.get("status"),
+        "rejected_source": rejected.get("source", ""),
+        "rejected_quote": (rejected.get("quotes") or [{}])[0].get("text", "") if rejected.get("quotes") else "",
+        "rejected_title": original_title,
+        "reason": rejected.get("reason", ""),
+    }
+    ver2["status"] = "regenerated_without_quote"
+    ver2["ok"] = True
+    res2["quote_verification"] = ver2
+    res2["quote_regenerated"] = True
+    append_audit_log({
+        "action": "quote_regenerated_without_quote",
+        "format": content_format,
+        "rejected_status": rejected.get("status"),
+        "rejected_source": str(rejected.get("source") or "")[:200],
+        "new_title": str(res2.get("title") or "")[:120],
+    })
+    return res2, ver2, ""
+
+
+# ==================== V4.52 (بند 3): إعادة توليد واحدة بعد كلمة عربية مشوّهة ====================
+BAD_WORDS_REGEN_FEEDBACK = (
+    "النص اللي كتبته فيه كلمات عربية مشوّهة/مخترعة (حروف زيادة أو مبدّلة خرّبت الكلمة — مثال حقيقي: "
+    "«أحدهق» بدل «أحد»). أعد كتابة النص كله بكلمات عربية سليمة ومفردات مألوفة، بلا أي حرف زيادة، "
+    "ومتحاولش تخمين كلمة ناقصة أو تختصر كلمة عشان تعدّي. ممنوع تغيّر المعنى أو الموضوع."
+)
+
+
+def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, ep_ctx, *,
+                                multiplied_from, series_ctx, unresolved: list[dict], original: dict):
+    """
+    (ج) كلمة مشوّهة التصحيح مش واضح فيها: إعادة توليد **مرة واحدة** للنص كله بملاحظات،
+    وبعدها الحزمة بتفشل برسالة واضحة (في generate_content).
+    النص الجديد لازم يعدّي كل البوابات: حروف غريبة + كلمات + اقتباس حرفي + مصدر موثّق.
+    بيرجع (res, "") أو (None, سبب الفشل).
+    """
+    words = "، ".join(f"«{u.get('word', '')}»" for u in (unresolved or [])[:5])
+    feedback = f"{BAD_WORDS_REGEN_FEEDBACK} الكلمات المشوّهة: {words}."
+    try:
+        res2 = _generate_single_attempt(
+            content_format, topic, strategy, avoid_titles, ep_ctx,
+            retry_feedback=feedback, multiplied_from=multiplied_from, series_ctx=series_ctx,
+        )
+    except Exception as exc:
+        return None, f"إعادة التوليد فشلت: {str(exc)[:160]}"
+    res2["body_excerpt"] = _extract_body_excerpt(res2)
+    try:
+        res2["text_integrity"] = sanitize_content(res2)
+    except TextIntegrityError as ti_exc:
+        return None, f"النص الجديد فيه حرف غريب: {ti_exc}"
+    try:
+        res2["word_integrity"] = check_word_integrity(res2, allow_llm=True)
+    except WordIntegrityError as wi_exc:
+        return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
+    ver2 = verify_content_quotes(res2)
+    res2["quote_verification"] = ver2
+    if not ver2.get("ok"):
+        return None, f"النص الجديد فشل تحقق الاقتباس ({ver2.get('status')})"
+    ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+    if not ok_src2:
+        return None, f"مصدر النص الجديد غير مقبول: {src_msg2}"
+    append_audit_log({
+        "action": "word_integrity_regenerated",
+        "format": content_format,
+        "bad_words": [str(u.get("word") or "") for u in (unresolved or [])[:5]],
+        "new_title": str(res2.get("title") or "")[:120],
+    })
+    return res2, ""
 
 
 def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False) -> dict:
@@ -2067,6 +2189,63 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
                 return _local_fixture_fallback(content_format, topic, str(llm_exc))
             raise
         res["body_excerpt"] = _extract_body_excerpt(res)
+
+        # ==================== V4.52 (بند 2): حارس الحروف الغريبة قبل أي بوابة ====================
+        try:
+            res["text_integrity"] = sanitize_content(res)
+        except TextIntegrityError as ti_exc:
+            rejection_reasons.append(f"محاولة {attempt}: {ti_exc}")
+            avoid_titles.append(f"{res.get('title', '')} (مرفوض: حرف غريب في النص)")
+            append_audit_log({"action": "text_integrity_rejected", "format": content_format, "reason": str(ti_exc)[:300]})
+            continue
+
+        # ==================== V4.52 (بند 1): تحقق حرفي من الاقتباس + وجود عنوان المصدر ====================
+        quote_ver = verify_content_quotes(res)
+        if not quote_ver.get("ok"):
+            append_audit_log({
+                "action": "quote_verification_rejected",
+                "format": content_format,
+                "status": quote_ver.get("status"),
+                "source": str(res.get("source_reference") or "")[:200],
+                "reason": str(quote_ver.get("reason") or "")[:300],
+            })
+            regen, regen_ver, regen_err = _regenerate_without_quote(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                multiplied_from=multiplied_from, series_ctx=series_due,
+                rejected=quote_ver, original_title=str(res.get("title") or ""),
+            )
+            if regen is None:
+                rejection_reasons.append(
+                    f"محاولة {attempt}: اقتباس/مصدر مرفوض ({quote_ver.get('status')}) — {regen_err}"
+                )
+                avoid_titles.append(f"{res.get('title', '')} (مرفوض: اقتباس غير مطابق أو مصدر مخترع)")
+                continue
+            res = regen
+            quote_ver = regen_ver
+        res["quote_verification"] = quote_ver
+
+        # ==================== V4.52 (بند 3): فحص على مستوى الكلمة (كابشن/شرائح/سرد/نص منطوق) ====================
+        try:
+            res["word_integrity"] = check_word_integrity(res, allow_llm=True)
+        except WordIntegrityError as wi_exc:
+            append_audit_log({
+                "action": "word_integrity_rejected",
+                "format": content_format,
+                "reason": str(wi_exc)[:300],
+            })
+            regen_w, regen_w_err = _regenerate_after_bad_words(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                multiplied_from=multiplied_from, series_ctx=series_due,
+                unresolved=getattr(wi_exc, "unresolved", []) or [],
+                original=res,
+            )
+            if regen_w is None:
+                raise GeneratorFaultError(
+                    f"الحزمة اتلغت: كلمة عربية مشوّهة التصحيح مش واضح فيها — {wi_exc} "
+                    f"| إعادة التوليد مرة واحدة ما صلّحتهاش: {regen_w_err}"
+                )
+            res = regen_w
+            quote_ver = res.get("quote_verification") or quote_ver
 
         ok_src, src_msg = validate_grounded_source(res.get("source_reference", ""))
         if not ok_src:
@@ -2440,6 +2619,7 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
 {{
   "core_concept": "المعنى الجوهري للفكرة",
   "source_reference": "المصدر أو المرجع الموثّق للفكرة",
+  "source_url": "رابط صفحة حقيقية فيها نص أي اقتباس حرفي بالحرف (إجباري لو فيه اقتباس، وإلا فاضي)",
   "cover_hook": "2 إلى 4 كلمات قوية",
   "title": "عنوان الألبوم الكامل",
   "caption_idea": "الفكرة الأساسية في سطرين",
@@ -2474,6 +2654,7 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
         raise RuntimeError("شرائح الكاروسيل المولدة غير كافية.")
 
     src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    src_url = _extract_source_url(raw.get("source_url"))
     core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
     c_idea, fi = clean_monetization_safe_arabic(raw.get("caption_idea", cap))
     c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
@@ -2490,6 +2671,7 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
         "evo_tag": evo_tag,
         "core_concept": core_c,
         "source_reference": src_ref,
+        "source_url": src_url,
         "has_fyp": has_fyp,
         "cover_hook": hook,
         "title": title,
@@ -2501,6 +2683,12 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
         "hashtags_list": hashtags.split(),
         "safety_flags": sorted(set(flags)),
     }
+
+
+def _extract_source_url(raw_value) -> str:
+    """V4.52 (بند 1): رابط صفحة المصدر اللي بيتقارن بيه الاقتباس حرفياً — أول رابط http(s) صالح بس."""
+    m = re.search(r"https?://[^\s\"'<>«»،]+", str(raw_value or ""))
+    return m.group(0).rstrip(".,;:!?)]}") if m else ""
 
 
 def _generate_wisdom_card(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str) -> dict:
@@ -2518,10 +2706,11 @@ def _generate_wisdom_card(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 {{
   "core_concept": "المعنى الجوهري للحكمة",
   "source_reference": "أصل الحكمة ومصدرها الحقيقي الموثّق",
+  "source_url": "رابط صفحة حقيقية فيها نص الاقتباس بالحرف (إجباري لو فيه اقتباس حرفي، وإلا فاضي)",
   "title": "عنوان مختصر للبطاقة",
   "quote": "نص الحكمة المركّز",
   "caption_idea": "شرح الفكرة بوضوح",
-  "caption_evidence": "أصل الحكمة والدليل من الواقع أو التراث",
+  "caption_evidence": "أصل الحكمة والدليل من الواقع أو التراث (بدون اقتباس حرفي بين علامات تنصيص إلا لو الاقتباس منقول بالحرف من source_url)",
   "caption_application": "كيف تطبقها في يومك",
   "reflection": "سطر تأمل واقعي قصير",
   "source_attribution": "",
@@ -2538,6 +2727,7 @@ def _generate_wisdom_card(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     cap, f5 = clean_monetization_safe_arabic(raw.get("caption", "كلمات تستحق التأمل."))
     flags = list(f1 + f2 + f3 + f4 + f5)
     src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", src))
+    src_url = _extract_source_url(raw.get("source_url"))
     core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
     c_idea, fi = clean_monetization_safe_arabic(raw.get("caption_idea", quote))
     c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
@@ -2554,6 +2744,7 @@ def _generate_wisdom_card(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "evo_tag": evo_tag,
         "core_concept": core_c,
         "source_reference": src_ref,
+        "source_url": src_url,
         "has_fyp": has_fyp,
         "title": title,
         "quote": quote,
@@ -2579,6 +2770,7 @@ def _generate_story_photo(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 {{
   "core_concept": "المعنى الجوهري للحكاية",
   "source_reference": "مرجع القصة التاريخي أو الواقعي الموثّق",
+  "source_url": "رابط صفحة حقيقية فيها نص أي اقتباس حرفي بالحرف (إجباري لو فيه اقتباس، وإلا فاضي)",
   "cover_hook": "2 إلى 4 كلمات خاطفة",
   "title": "عنوان الحكاية",
   "caption_application": "الدرس التطبيقي العملي من القصة",
@@ -2595,6 +2787,7 @@ def _generate_story_photo(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     story_cap, f3 = clean_monetization_safe_arabic(raw.get("story_caption", ""))
     flags = list(f0 + f1 + f2 + f3)
     src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    src_url = _extract_source_url(raw.get("source_url"))
     core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", "تأمل كيف يمكنك تطبيق هذا الدرس في مواقفك اليومية."))
     flags.extend(fs + fa)
@@ -2609,6 +2802,7 @@ def _generate_story_photo(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "evo_tag": evo_tag,
         "core_concept": core_c,
         "source_reference": src_ref,
+        "source_url": src_url,
         "has_fyp": has_fyp,
         "cover_hook": hook,
         "title": title,
@@ -2633,6 +2827,7 @@ def _generate_text_post(pillar: str, badge_ar: str, hook_style: str, evo_tag: st
 {{
   "core_concept": "المعنى الجوهري للمنشور",
   "source_reference": "المرجع أو الأصل الموثّق للفكرة",
+  "source_url": "رابط صفحة حقيقية فيها نص أي اقتباس حرفي بالحرف (إجباري لو فيه اقتباس، وإلا فاضي)",
   "title": "عنوان مختصر للمنشور",
   "post_body": "الفكرة والتوضيح",
   "caption_application": "تطبيق عملي مختصر",
@@ -2646,6 +2841,7 @@ def _generate_text_post(pillar: str, badge_ar: str, hook_style: str, evo_tag: st
     body, f2 = clean_monetization_safe_arabic(raw.get("post_body", ""))
     flags = list(f1 + f2)
     src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    src_url = _extract_source_url(raw.get("source_url"))
     core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", "طبّق هذه القاعدة في موقف واحد اليوم وراقب النتيجة."))
     c_q, fq = clean_monetization_safe_arabic(raw.get("closing_question", "ما تجربتك الشخصية مع هذه الفكرة؟"))
@@ -2661,6 +2857,7 @@ def _generate_text_post(pillar: str, badge_ar: str, hook_style: str, evo_tag: st
         "evo_tag": evo_tag,
         "core_concept": core_c,
         "source_reference": src_ref,
+        "source_url": src_url,
         "has_fyp": has_fyp,
         "title": title,
         "post_body": full_text,

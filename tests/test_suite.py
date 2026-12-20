@@ -1,5 +1,5 @@
 """
-HekayaX V4.51 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.52 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -12095,7 +12095,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.51", f"APP_VERSION لازم يكون 4.51: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.52", f"APP_VERSION لازم يكون 4.52: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12756,7 +12756,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.51", f"APP_VERSION لازم يكون 4.51: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.52", f"APP_VERSION لازم يكون 4.52: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13023,7 +13023,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.51"' in js and 'version: "4.50"' not in js
+    assert 'version: "4.52"' in js and 'version: "4.51"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13306,10 +13306,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.51", f"APP_VERSION لازم يكون 4.51: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.52", f"APP_VERSION لازم يكون 4.52: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.51"' in js and 'version: "4.50"' not in js
-    assert "V4.51" in js
+    assert 'version: "4.52"' in js and 'version: "4.51"' not in js
+    assert "V4.52" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13680,9 +13680,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.51", config.APP_VERSION
+    assert config.APP_VERSION == "4.52", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.51"' in js and "V4.51" in js and 'version: "4.50"' not in js
+    assert 'version: "4.52"' in js and "V4.52" in js and 'version: "4.51"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14814,11 +14814,11 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.51", config.APP_VERSION
+    assert config.APP_VERSION == "4.52", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.51"' in js and "V4.51" in js and 'version: "4.50"' not in js
+    assert 'version: "4.52"' in js and "V4.52" in js and 'version: "4.51"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
-    for kw in ("V4.51", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
+    for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
     dl = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
     for kw in ("V4.49", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0"):
@@ -15406,9 +15406,425 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.51", config.APP_VERSION
+    assert config.APP_VERSION == "4.52", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
+
+def test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed():
+    """V4.52 (بند 1): أي اقتباس حرفي يتحقق حرفياً من مستند بيتجاب في نفس اللحظة + وجود عنوان المصدر
+    في قواعد البيانات المرجعية؛ الاقتباس المحرّف/المصدر المخترع/انقطاع الشبكة كلهم مرفوضين (fail-closed)،
+    والفشل بيعيد التوليد بلا اقتباس (بلا علامات تنصيص وبلا نسبة) أو يفشل الحزمة برسالة واضحة."""
+    from contextlib import ExitStack
+    from core import quote_guard as qg
+
+    NEJAH_PAGE = (
+        "<html><head><title>شرح الحكمة 10 من نهج البلاغة: خالطوا الناس مخالطة</title></head><body>"
+        "<h1>الحكمة 10 من نهج البلاغة</h1>"
+        "<p>خَالِطُوا النَّاسَ مُخَالَطَةً إِنْ مِتّمْ مَعَهَا بَكَوْا عَلَيْكُمْ، وَإِنْ عِشْتُمْ حَنُّوا إِلَيْكُمْ</p>"
+        "<p>شرح ابن أبي الحديد</p></body></html>"
+    )
+    wiki_extract = "نهج البلاغة كتاب جمع فيه الشريف الرضي كلام الإمام علي بن أبي طالب"
+    calls: list[tuple] = []
+
+    def fake_get(url, **kw):
+        calls.append((url, kw.get("params")))
+        if "albalagha.org" in url:
+            return _FakeResp(200, NEJAH_PAGE)
+        if "wikipedia.org" in url:
+            if (kw.get("params") or {}).get("prop") == "extracts":
+                return _FakeResp(200, {"query": {"pages": {"1": {"title": "نهج البلاغة", "extract": wiki_extract}}}})
+            return _FakeResp(200, {"query": {"search": []}})
+        if "openlibrary.org" in url:
+            return _FakeResp(200, {"docs": []})
+        if "crossref.org" in url:
+            return _FakeResp(200, {"message": {"items": []}})
+        raise AssertionError(f"نداء غير متوقع: {url}")
+
+    def content_with(caption: str, source_ref: str, attribution: str = "الإمام علي") -> dict:
+        return {
+            "format": "carousel", "pillar": "wisdom", "badge_ar": "ميزان الحكمة",
+            "hook_style": "paradox", "evo_tag": "v4_52_test", "title": "لا تعطِ كلّك",
+            "core_concept": "التوازن في العطاء",
+            "source_reference": source_ref, "source_attribution": attribution,
+            "caption": caption, "slides": [{"heading": "أ", "body": "ب"}],
+            "hashtags_list": ["#fyp", "#HekayaX"],
+        }
+
+    VERBATIM = "خَالِطُوا النَّاسَ مُخَالَطَةً إِنْ مِتّمْ مَعَهَا بَكَوْا عَلَيْكُمْ، وَإِنْ عِشْتُمْ حَنُّوا إِلَيْكُمْ"
+    DISTORTED = "خالطوا الناس مخلطة إن ماتيتم معها بكو عليكم وإن غبتم عشتم إليك"
+
+    with patch.object(qg.HTTP_GET, "get", side_effect=fake_get):
+        # (أ) اقتباس مطابق حرفياً (بفروق تشكيل/ترقيم فقط) -> يعدي، والمصدر موجود
+        good = content_with(f"• الدليل والمصدر: «{VERBATIM}» — الإمام علي", "نهج البلاغة - الحكمة 10")
+        rec_good = qg.verify_content_quotes(good)
+        assert rec_good["status"] == "verified" and rec_good["ok"] is True, rec_good
+        assert rec_good["verbatim_match"] is True and rec_good["url"] == "https://albalagha.org/ar/hikma/10/", rec_good
+        assert rec_good["source_check"]["source_exists"] is True, rec_good["source_check"]
+        line = qg.describe_for_report(rec_good)
+        assert "المصدر:" in line and "الرابط:" in line and "مطابقة حرفية: نعم" in line, line
+        assert any("albalagha.org" in c[0] for c in calls), "لازم يكون فيه نداء شبكة حقيقي لجلب المستند"
+
+        # (ب) نفس الاقتباس لكن محرّف (الحالة المرصودة في التشغيل الحي) -> يترفض
+        calls.clear()
+        bad = content_with(f"• الدليل والمصدر: «{DISTORTED}» — الإمام علي", "نهج البلاغة - الحكمة 10")
+        rec_bad = qg.verify_content_quotes(bad)
+        assert rec_bad["status"] == "quote_mismatch" and rec_bad["ok"] is False, rec_bad
+        assert rec_bad["verbatim_match"] is False
+        assert rec_bad["quotes"][0]["verbatim_match"] is False, rec_bad["quotes"]
+        assert calls, "الرفض لازم يكون بعد مقارنة فعلية بمستند متجاب (مش حكم من النموذج)"
+
+        # (ج) عنوان مصدر مخترع (كتاب الحكمة لأرسطو) -> المصدر والاقتباس يترفضوا مع بعض
+        invented = content_with("• الدليل والمصدر: «من عرف نفسه فقد عرف ربه»", "كتاب الحكمة لأرسطو", "أرسطو")
+        rec_inv = qg.verify_content_quotes(invented)
+        assert rec_inv["status"] == "source_not_found" and rec_inv["ok"] is False, rec_inv
+        assert "مش موجود في قواعد البيانات المرجعية" in rec_inv["reason"], rec_inv["reason"]
+
+    # (د) الشبكة واقعة -> الاقتباس يترفض fail-closed (مش يعدي)
+    with patch.object(qg.HTTP_GET, "get", side_effect=ConnectionError("offline")):
+        rec_net = qg.verify_content_quotes(content_with(f"«{VERBATIM}»", "نهج البلاغة - الحكمة 10"))
+    assert rec_net["status"] == "network_error" and rec_net["ok"] is False, rec_net
+    assert "fail-closed" in rec_net["reason"], rec_net["reason"]
+
+    # (هـ) مفيش اقتباس حرفي -> مفيش نداء شبكة أصلاً
+    calls.clear()
+    rec_none = qg.verify_content_quotes({"caption": "نص أصلي بلا اقتباس ولا نسبة", "title": "ت"})
+    assert rec_none["status"] == "no_quote" and rec_none["ok"] is True and calls == [], (rec_none, calls)
+
+    # ===== (و) مسار التوليد: اقتباس مرفوض -> إعادة توليد بلا اقتباس =====
+    def bad_content() -> dict:
+        return content_with(f"• الدليل والمصدر: «{DISTORTED}» — الإمام علي", "نهج البلاغة - الحكمة 10")
+
+    def regenerated_content() -> dict:
+        c = content_with("الفكرة بصياغتنا: لا تعطِ كلّك لمن لا يقدر.", "صياغة أصلية — حكاية وفكرة", "")
+        c["quote"] = "لا تعطِ كلّك لمن لا يقدر على حمل الأمانة"
+        return c
+
+    generated: list[dict] = []
+
+    def fake_attempt(*args, **kwargs):
+        generated.append(dict(kwargs))
+        return bad_content() if len(generated) == 1 else regenerated_content()
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(qg.HTTP_GET, "get", side_effect=fake_get))
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=fake_attempt))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(brain, "verify_content_claims", return_value={
+            "verified": True, "source_exists": True, "claim_supported": True,
+            "status": "editorial_internal", "label_ar": "محتوى تحريري داخلي",
+            "evidence_url": "", "evidence_excerpt": "صياغة أصلية", "reason": "صياغة أصلية",
+        }))
+        out = brain.generate_content("carousel", topic="الاقتباس")
+        audit = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+
+    assert len(generated) == 2, generated
+    assert "ممنوع أي اقتباس حرفي" in generated[1].get("retry_feedback", ""), generated[1]
+    assert out.get("quote_regenerated") is True, out.get("quote_verification")
+    assert out["quote_verification"]["status"] == "regenerated_without_quote", out["quote_verification"]
+    assert out["quote_verification"]["regenerated_from"]["rejected_status"] == "quote_mismatch", out["quote_verification"]
+    assert "«" not in out["caption"] and "»" not in out["caption"], out["caption"]
+    assert out.get("source_attribution") == "" and out.get("source_url") == "", out
+    assert out["source_reference"].startswith("صياغة أصلية"), out["source_reference"]
+    assert any(a.get("action") == "quote_verification_rejected" for a in audit), audit
+    assert any(a.get("action") == "quote_regenerated_without_quote" for a in audit), audit
+
+    # (ز) إعادة التوليد نفسها فاشلة (بتفضل تقتبس) -> الحزمة بتفشل برسالة واضحة بعد كل المحاولات
+    def always_bad(*args, **kwargs):
+        return bad_content()
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(qg.HTTP_GET, "get", side_effect=fake_get))
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=always_bad))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        fault_msg = ""
+        try:
+            brain.generate_content("carousel", topic="الاقتباس")
+        except brain.GeneratorFaultError as exc:
+            fault_msg = str(exc)
+    assert fault_msg and "اقتباس" in fault_msg, fault_msg
+    assert "quote_mismatch" in fault_msg, fault_msg
+
+    # (ح) بوابة main.py بترفض أي حزمة فيها اقتباس غير متحقق قبل الرندر
+    with patch.object(qg.HTTP_GET, "get", side_effect=fake_get):
+        pkg_bad = content_with(f"• الدليل والمصدر: «{DISTORTED}» — الإمام علي", "نهج البلاغة - الحكمة 10")
+        raised = ""
+        try:
+            app_main._enforce_generation_guards(pkg_bad)
+        except RuntimeError as exc:
+            raised = str(exc)
+    assert "اقتباس غير متحقق" in raised and "مطابقة حرفية: لا" in raised, raised
+
+    # (ط) نفس البوابة بتعدّي حزمة اقتباسها متحقق حرفياً وتسجّل النتيجة في الحزمة
+    with patch.object(qg.HTTP_GET, "get", side_effect=fake_get):
+        pkg_good = content_with(f"• الدليل والمصدر: «{VERBATIM}» — الإمام علي", "نهج البلاغة - الحكمة 10")
+        guards = app_main._enforce_generation_guards(pkg_good)
+    assert guards["quote_verification"]["status"] == "verified", guards
+    assert pkg_good["quote_verification"]["verbatim_match"] is True, pkg_good["quote_verification"]
+    assert pkg_good["quote_verification"]["url"] == "https://albalagha.org/ar/hikma/10/", pkg_good["quote_verification"]
+    assert guards["text_integrity"]["ok"] is True, guards
+    print("[PASS] 131. V4.52(1): literal quote verified verbatim against a document fetched live (diacritics/punctuation-only tolerance), "
+          "invented source title rejected with the quote, network down = fail-closed, rejected quote -> regeneration without quote/attribution "
+          "(no «» and no attribution), and package fails clearly when regeneration keeps quoting")
+
+
+def test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject():
+    """V4.52 (بند 2): فحص النص المولّد قبل النشر — أي حرف خارج النطاقات المتوقعة يترصد،
+    الحروف شبه العربية (زي العبرية ס) بتتصحح للبديل العربي، وغير القابل للتصحيح بيرفض الحزمة بكلمة وموضع."""
+    from contextlib import ExitStack
+    from core import text_integrity as ti
+
+    # (1) الحالة المرصودة: «يفסד» -> «يفسد»
+    fixed, rep = ti.sanitize_text("هذه كلمة يفסד في كابشن عربي")
+    assert fixed == "هذه كلمة يفسد في كابشن عربي", fixed
+    assert rep["corrections"] and rep["corrections"][0]["codepoint"] == "U+05E1", rep
+    assert rep["corrections"][0]["replacement"] == "س" and rep["corrections"][0]["word"] == "يفסד", rep
+
+    # (2) الفارسية/الأردية داخل نطاق العربي بتتصحح كمان
+    assert ti.sanitize_text("کتاب گ")[0] == "كتاب ك", ti.sanitize_text("کتاب گ")
+    assert ti.sanitize_text("يکی از")[0] == "يكي از"
+
+    # (3) حرف غريب مش قابل للتصحيح -> رفض برسالة فيها الكلمة والموضع
+    msg = ""
+    try:
+        ti.sanitize_text("نص فيه ሀ غريب")
+    except ti.TextIntegrityError as exc:
+        msg = str(exc)
+    assert "ሀ" in msg and "U+1200" in msg and "موضع" in msg and "الحزمة اتلغت" in msg, msg
+
+    # (4) الفحص بيغطي الكابشن والشرائح والنصوص المنطوقة
+    content = {
+        "title": "عنوان", "quote": "حكمة", "caption": "كابشن فيه يفסד",
+        "slides": [{"heading": "شريحة", "body": "نص فيه ס"}],
+        "scenes": [{"narration": "سرد فيه ס", "narration_tts": "سَرْدٌ فِيهِ ס"}],
+        "hashtags_list": ["#fyp", "#HekayaX"],
+    }
+    report = ti.sanitize_content(content)
+    # «يفסד» فيها حرفان عبريان (ס + ד) + واحد في الشرائح + واحد في السرد + واحد في النص المنطوق = 5
+    assert report["ok"] and len(report["corrections"]) == 5, report
+    assert {c["field"] for c in report["corrections"]} == {"caption", "slides[0].body", "scenes[0].narration", "scenes[0].narration_tts"}, report
+    blob = json.dumps(content, ensure_ascii=False)
+    assert "ס" not in blob, blob
+    assert "كابشن فيه يفسد" in content["caption"] and "نص فيه س" in content["slides"][0]["body"], content
+    assert "سرد فيه س" in content["scenes"][0]["narration"], content["scenes"][0]
+
+    # (5) حرف مش قابل للتصحيح جوه الحزمة -> الحزمة تترفض (مش تتصحح بصمت)
+    bad_pkg = {"caption": "نص فيه ሀ", "title": "ت"}
+    raised_pkg = ""
+    try:
+        app_main._enforce_generation_guards(bad_pkg)
+    except ti.TextIntegrityError as exc:
+        raised_pkg = str(exc)
+    assert "ሀ" in raised_pkg and "الحزمة اتلغت" in raised_pkg, raised_pkg
+
+    # (6) مسار التوليد: محاولة فيها حرف غريب بتترفض، ولو كل المحاولات كده الحزمة بتفشل برسالة فيها الكلمة
+    def bad_content() -> dict:
+        return {
+            "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+            "evo_tag": "v4_52_test", "title": "عنوان", "core_concept": "فكرة",
+            "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+            "caption": "كابشن فيه ሀ غريب", "quote": "حكمة", "reflection": "تأمل",
+            "hashtags_list": ["#fyp", "#HekayaX"], "source_attribution": "",
+        }
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=lambda *a, **k: bad_content()))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        fault = ""
+        try:
+            brain.generate_content("card", topic="حرف غريب")
+        except brain.GeneratorFaultError as exc:
+            fault = str(exc)
+        audit = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+    assert fault and "ሀ" in fault and "الحزمة اتلغت" in fault, fault
+    assert sum(1 for a in audit if a.get("action") == "text_integrity_rejected") == config.MAX_IDEA_RETRIES, audit
+
+    # (7) النص السليم (عربي + إنجليزي + أرقام + إيموجي + علامات) مابيتلمسش
+    clean = "نص عربي سليم 100% ✨ «اقتباس» — HekayaX | حكاية وفكرة #fyp ١٢٣"
+    fixed_clean, rep_clean = ti.sanitize_text(clean)
+    assert fixed_clean == clean and rep_clean["corrections"] == [], (fixed_clean, rep_clean)
+    print("[PASS] 132. V4.52(2): generated text scanned before publish — Hebrew/Persian lookalikes corrected to the logical Arabic letter "
+          "(يفסד->يفسد), uncorrectable chars reject the package with word+position, caption/slides/narration all covered, "
+          "clean Arabic/Latin/digits/emoji untouched")
+
+
+def test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen():
+    """V4.52 (بند 3): فحص على مستوى الكلمة — العيب الحقيقي «أحدهق» بدل «أحد» (كابشن 20 ديسمبر 8:02 ص)
+    بيتصلح، والكلام السليم (أعلام/كتب/أماكن/نادر/مشكّل/عامي) مابيتلمسش، والكلمة المشوّهة اللي
+    التصحيح مش واضح فيها بتعمل إعادة توليد واحدة وبعدها الحزمة بتفشل برسالة واضحة."""
+    from contextlib import ExitStack
+    from core import word_integrity as wi
+
+    REAL = "لو حاول أحدهق إحراجك علناً فاصمت وابتسم"
+    REAL_FIXED = "لو حاول أحد إحراجك علناً فاصمت وابتسم"
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        wi._reset_caches_for_tests()
+
+        # (1) العيب الحقيقي: «أحدهق» ← «أحد» مع تسجيل الكلمة قبل/بعد والموضع والحقل وطريقة التصحيح
+        fixed, rep = wi.check_text(REAL, field="caption")
+        assert fixed == REAL_FIXED, (fixed, rep)
+        assert rep["ok"] is True and len(rep["corrections"]) == 1, rep
+        corr = rep["corrections"][0]
+        assert corr["word"] == "أحدهق" and corr["replacement"] == "أحد", corr
+        assert corr["field"] == "caption" and corr["start"] == 8, corr
+        assert corr["method"] == "suffix_noise" and corr["reason"], corr
+        assert rep["llm"]["status"] == "no_provider", rep["llm"]
+
+        # (2) كلام سليم: أعلام وكتب وأماكن وكلمات نادرة ومشكّلة وعامية — صفر تصحيحات وصفر رفض
+        clean_samples = [
+            "قال ابن المقفع في كليلة ودمنة إن الأدب نور",
+            "وفي الأندلس بنى عبد الرحمن الداخل قرطبة، والخورنق قصر في الحيرة",
+            "خَالِطُوا النَّاسَ مُخَالَطَةً إِنْ مِتّمْ مَعَهَا بَكَوْا عَلَيْكُمْ وَإِنْ عِشْتُمْ حَنُّوا إِلَيْكُمْ",
+            "مش كل حاجة تتقال خلاص كده",
+            "الإسكندرية ودمياط والفلوجة مدن مصرية قديمة",
+        ]
+        for sample in clean_samples:
+            out_c, rep_c = wi.check_text(sample, field="caption")
+            assert out_c == sample and rep_c["corrections"] == [], (sample, out_c, rep_c["corrections"])
+            assert rep_c["ok"] is True, rep_c
+
+        # (3) حُرّاس ضد الإيجابيات الكاذبة اللي اتقاست على 69,020 جملة عربية حقيقية (Tatoeba):
+        # «مناقض» (كلمة سليمة) و«أماجغ» (اسم علم) و«اكنشف» (غلطة إملائية بتسلسل عربي موجود) ممنوع يتلمسوا.
+        for sample in ("هذا مناقض للصواب", "اسمه أماجغ", "لقد اكنشف الأجوبة بنفسه"):
+            out_fp, rep_fp = wi.check_text(sample, field="caption")
+            assert out_fp == sample and rep_fp["corrections"] == [], (sample, out_fp, rep_fp["corrections"])
+
+        # (4) كلمة مشوّهة التصحيح مش واضح فيها: حكم لغوي «مشوّهة» بلا اقتراح -> الحزمة تترفض بكلمة وموضع
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=True))
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", return_value={
+            "status": "ok", "reason": "",
+            "verdicts": {"تقهقرناط": {"verdict": "garbled", "confidence": "high", "suggestion": "",
+                                     "reason": "حروف مخترعة"}},
+        }))
+        bad_msg = ""
+        try:
+            wi.check_text("نص فيه تقهقرناط غريب", field="caption")
+        except wi.WordIntegrityError as exc:
+            bad_msg = str(exc)
+        assert "تقهقرناط" in bad_msg and "موضع" in bad_msg and "الحزمة اتلغت" in bad_msg, bad_msg
+
+        # (5) الحكم اللغوي: تصحيح بثقة عالية بيتنفّذ، وثقة منخفضة مابتلمسش النص،
+        #     والكلمة اللي اتأكدت إنها سليمة بتتعلم في memory/word_lexicon.json (مش هتتسأل تاني).
+        def _verdicts(rows):
+            return {"status": "ok", "reason": "", "verdicts": rows}
+
+        llm_rows = {
+            "كلمقراط": {"verdict": "garbled", "confidence": "high", "suggestion": "كلمة", "reason": "حروف زيادة"},
+            "شواظيق": {"verdict": "garbled", "confidence": "low", "suggestion": "", "reason": "مش متأكد"},
+            "زخرفيق": {"verdict": "correct", "confidence": "high", "suggestion": "", "reason": "اسم علم"},
+        }
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", return_value=_verdicts(llm_rows)))
+        mixed = "نص فيه كلمقراط غريب، شواظيق، زخرفيق"
+        out_l, rep_l = wi.check_text(mixed, field="caption")
+        assert out_l == "نص فيه كلمة غريب، شواظيق، زخرفيق", out_l
+        assert [c["word"] for c in rep_l["corrections"]] == ["كلمقراط"] and rep_l["corrections"][0]["method"] == "llm", rep_l
+        assert "شواظيق" in rep_l["unverified"], rep_l
+        learned_path = Path(tmp) / "word_lexicon.json"
+        assert learned_path.exists(), "الكاش المتعلَّم ماتكتبش"
+        learned = json.loads(learned_path.read_text(encoding="utf-8"))
+        assert "زخرفيق" in (learned.get("known") or {}), learned
+        assert (learned.get("corrections") or {}).get("كلمقراط", {}).get("to") == "كلمة", learned
+
+        # الحكم اللغوي بقى مش متاح -> التصحيح المتعلَّم شغّال لوحده والكلمة المتعلَّمة معروفة
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=False))
+        wi._reset_caches_for_tests()
+        out_l2, rep_l2 = wi.check_text(mixed, field="caption")
+        assert out_l2 == "نص فيه كلمة غريب، شواظيق، زخرفيق", out_l2
+        assert [c["method"] for c in rep_l2["corrections"]] == ["learned"], rep_l2
+        assert "زخرفيق" not in rep_l2["unverified"], rep_l2
+
+        # (6) بوابة main قبل الرندر: بتصحح في مكانها وبتسجّل التقرير، وبترفض الكلمة غير القابلة للتصحيح
+        pkg = {"title": "عنوان", "caption": f"«حكاية وفكرة»\n\n{REAL}", "source_reference": "صياغة أصلية — حكاية وفكرة"}
+        guards = app_main._enforce_generation_guards(pkg)
+        assert pkg["caption"].endswith(REAL_FIXED), pkg["caption"]
+        assert guards["word_integrity"]["corrections"] and pkg["word_integrity"]["ok"] is True, guards
+        assert "كلمات مفحوصة" in wi.describe_report(guards["word_integrity"]), guards
+
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=True))
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", return_value=_verdicts({
+            "تقهقرناط": {"verdict": "garbled", "confidence": "high", "suggestion": "", "reason": "حروف مخترعة"}})))
+        gate_msg = ""
+        try:
+            app_main._enforce_generation_guards({"title": "ت", "caption": "نص فيه تقهقرناط غريب"})
+        except wi.WordIntegrityError as exc:
+            gate_msg = str(exc)
+        assert "تقهقرناط" in gate_msg and "الحزمة اتلغت" in gate_msg, gate_msg
+
+        # (7) مسار التوليد: كلمة قابلة للتصحيح بتتصحح في مكانها والحزمة تعدي من غير إعادة توليد
+        def content_with(word: str) -> dict:
+            return {
+                "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+                "evo_tag": "v4_52_word", "title": "الإحراج العلني", "core_concept": "ضبط النفس",
+                "source_reference": "صياغة أصلية — حكاية وفكرة",
+                "caption": f"«حكاية وفكرة»\n\n{REAL.replace('أحدهق', word)}",
+                "quote": "", "reflection": "تأمل", "hashtags_list": ["#fyp", "#HekayaX"],
+                "source_attribution": "",
+            }
+
+        feedbacks: list[str] = []
+
+        def attempt_fixable(fmt, topic, strategy, avoid, ep, retry_feedback="", **kw):
+            feedbacks.append(retry_feedback)
+            return content_with("أحدهق")
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=attempt_fixable))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=False))
+        out_gen = brain.generate_content("card", topic="الإحراج العلني")
+        assert len(feedbacks) == 1, feedbacks  # مفيش إعادة توليد — التصحيح كفى
+        assert "أحدهق" not in out_gen["caption"] and REAL_FIXED in out_gen["caption"], out_gen["caption"]
+        assert out_gen["word_integrity"]["ok"] is True, out_gen["word_integrity"]
+        assert out_gen["word_integrity"]["corrections"][0]["replacement"] == "أحد", out_gen["word_integrity"]
+
+        # (8) كلمة مشوّهة التصحيح مش واضح فيها -> إعادة توليد واحدة بنص سليم -> الحزمة تعدي
+        feedbacks2: list[str] = []
+
+        def attempt_recover(fmt, topic, strategy, avoid, ep, retry_feedback="", **kw):
+            feedbacks2.append(retry_feedback)
+            return content_with("تقهقرناط") if len(feedbacks2) == 1 else content_with("أحد")
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=attempt_recover))
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=True))
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", return_value=_verdicts({
+            "تقهقرناط": {"verdict": "garbled", "confidence": "high", "suggestion": "", "reason": "حروف مخترعة"}})))
+        out_rec = brain.generate_content("card", topic="إعادة توليد")
+        assert len(feedbacks2) == 2, feedbacks2
+        assert "تقهقرناط" in feedbacks2[1] and "مشوّهة" in feedbacks2[1], feedbacks2
+        assert "تقهقرناط" not in out_rec["caption"] and REAL_FIXED in out_rec["caption"], out_rec["caption"]
+
+        # (9) إعادة التوليد مرة واحدة مش كفاية -> الحزمة تفشل برسالة واضحة فيها الكلمة (مش تتنشر)
+        feedbacks3: list[str] = []
+
+        def attempt_bad(fmt, topic, strategy, avoid, ep, retry_feedback="", **kw):
+            feedbacks3.append(retry_feedback)
+            return content_with("تقهقرناط")
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=attempt_bad))
+        fault = ""
+        try:
+            brain.generate_content("card", topic="كلمة مشوّهة")
+        except brain.GeneratorFaultError as exc:
+            fault = str(exc)
+        assert fault and "تقهقرناط" in fault and "إعادة التوليد" in fault, fault
+        assert len(feedbacks3) == 2, feedbacks3  # محاولة + إعادة توليد واحدة بس
+        audit = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+        assert any(a.get("action") == "word_integrity_rejected" for a in audit), audit
+
+    print("[PASS] 133. V4.52(3): word-level Arabic check — real defect «أحدهق»->«أحد» corrected with word/before-after/position logged, "
+          "clean names/books/places/rare/diacritized/colloquial untouched (incl. 3 false-positive regression guards from 69,020 real sentences), "
+          "garbled-without-clear-fix rejects the package with word+position, one regeneration then a clear package failure, "
+          "LLM verdicts (high=fix, low=no touch) cached in memory/word_lexicon.json, gate + generator wired")
+
 
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
@@ -15549,6 +15965,9 @@ if __name__ == "__main__":
         test_128_v449_content_rules_15_items,
         test_129_v450_pause_brightness_alerts_harvest_media_and_workflow,
         test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert,
+        test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed,
+        test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject,
+        test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -15571,7 +15990,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.51 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.52 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

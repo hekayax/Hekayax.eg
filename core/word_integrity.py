@@ -1,0 +1,725 @@
+"""
+V4.52 (بند 3): فحص على مستوى **الكلمة** للنص العربي المولّد — قبل الرندر/النشر.
+
+العيب المرصود في تشغيل حي (20 ديسمبر 2026، 8:02 ص، ريل الحلقة 02): كابشن اتولد فيه
+«لو حاول أحدهق إحراجك علناً» — «أحدهق» مش كلمة عربية (المقصود «أحد»). فلتر الحروف في
+`core/text_integrity.py` مش بيمسكها لأن كل حروفها داخل النطاق العربي، فالمشكلة محتاجة
+فحص على مستوى الكلمة نفسها مش الحرف.
+
+الطبقات (بالترتيب، وكل طبقة بتسجّل نتيجتها في تقرير الحزمة):
+
+  1) **قايمة كلمات عربية** (`assets/lexicon/ar_words.txt`، أعلى 150 ألف كلمة من
+     FrequencyWords) + اشتقاق خفيف (بادئات ولواحق) + قايمة مسموحة يدوية للكلمات
+     المستخدمة في المحتوى (أسماء أعلام وكتب وأماكن وكلمات عامية). الكلمة المعروفة
+     بتعدي من غير أي نداء شبكة.
+
+  2) **تصحيح حتمي للكلمة اللي آخرها «ضجيج»**: كلمة آخرها حرفين مش نهاية كلمة عربية
+     معروفة، ومن غيرهم تطلع كلمة شائعة جداً (ترتيب ≤ 1200) = «أحدهق» ← «أحد».
+     الشروط ضيقة بقصد (مفيش بادئة معروفة، الكلمة 5 حروف أو أكتر، الحرفين مش لاحقة
+     معروفة، ومش كلمة عربية بنفسها، ونهايتهم نادرة في القايمة) عشان **مايلمسش كلام سليم**:
+     الإيجابية الكاذبة هنا أغلى من تفويت خطأ — كل رفض = بوست ضايع.
+
+  3) **حكم لغوي من نفس مزوّدي الـLLM المجانيين في المشروع** (Groq/Gemini/OpenRouter/
+     Pollinations — مفيش أي مزوّد مدفوع ولا مفتاح جديد): نداء واحد لكل حزمة لكل الكلمات
+     المجهولة، والنتيجة بتتكاش في `memory/word_lexicon.json` عشان الكلمة تتعلم مرة واحدة.
+     الحكم «مشوّهة» مش بيتنفّذ إلا بثقة `high`؛ «مش متأكد» أو تعذّر النداء = الكلمة بتعدي
+     (fail-open) وبتتسجل في التقرير كـ«غير متحقق منها» — لأن تفويت خطأ أرخص من رفض نص سليم.
+
+  4) **الكلمة المشوّهة اللي التصحيح مش واضح فيها**: إعادة توليد واحدة للنص كله
+     (في `brain.generate_content`)، ولو لسه موجودة الحزمة بتفشل برسالة واضحة فيها
+     الكلمة والموضع.
+
+كل تصحيح بيتسجّل: الكلمة قبل/بعد + الموضع + الحقل + طريقة التصحيح + السبب.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+
+from core import config
+from core.text_integrity import CONTENT_TEXT_FIELDS, NESTED_TEXT_FIELDS
+
+# ==================== تطبيع وتقطيع ====================
+_TASHKEEL_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
+_TATWEEL = "\u0640"
+# كلمات عربية (حروف + تشكيل + تطويل). التشكيل جزء من الكلمة عشان مايتقطّعش («مشوّهة» مش «مشو» + «ّهة»).
+# الأرقام واللاتيني مش كلمات عربية فمش بتتفحص هنا.
+_WORD_RE = re.compile(r"[\u0621-\u064A\u064B-\u065F\u0670\u0640]+")
+
+# بادئات/سوابق صرفية شائعة — كلمة بتبدأ بواحدة منهم مش بتتصحح حتمياً
+# (لو قطعناها ممكن نلمس فعل عامي سليم زي «بيترفض» أو «يتمسح»).
+_PROCLITICS = (
+    "وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ل", "ك",
+    "بي", "بت", "بن", "هي", "هت", "حت", "ما", "لا", "إن", "أن", "يا", "يت", "تت", "نت", "ست",
+)
+# لواحق صرفية معروفة (ضمائر وملكية وجمع وتأنيث) — لو آخر حرفين لاحقة معروفة يبقى الكلمة
+# سليمة بنيوياً ومش «ضجيج».
+_SUFFIXES = (
+    "هما", "هم", "هن", "ها", "كم", "كن", "نا", "يه", "ات", "ون", "ين", "ان",
+    "ة", "ه", "ك", "ي", "ت", "و", "ا", "م", "ن", "ء",
+)
+
+_LEXICON_CACHE: dict[str, dict] = {}
+_LEARNED_CACHE: dict | None = None
+_KNOWN_CACHE: dict[str, bool] = {}
+
+
+class WordIntegrityError(RuntimeError):
+    """حزمة فيها كلمة عربية مشوّهة التصحيح مش واضح فيها — الرسالة فيها الكلمة والموضع."""
+
+
+# ==================== تطبيع ====================
+def normalize_word(word: str) -> str:
+    """تطبيع للبحث بس (تشكيل/تطويل/همزات/ياء/تاء مربوطة). التصحيح نفسه بيرجع للحروف الأصلية."""
+    w = _TASHKEEL_RE.sub("", str(word or "")).replace(_TATWEEL, "")
+    w = w.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ٱ", "ا")
+    w = w.replace("ى", "ي").replace("ة", "ه").replace("ؤ", "و").replace("ئ", "ي")
+    return w
+
+
+def _has_tashkeel(text: str) -> bool:
+    return bool(_TASHKEEL_RE.search(str(text or "")))
+
+
+def _stem_variants(norm_word: str) -> set[str]:
+    """اشتقاق خفيف: الكلمة من غير بادئة و/أو لاحقة معروفة."""
+    out: set[str] = set()
+    if len(norm_word) < 4:
+        return out
+    bases = {norm_word}
+    for p in _PROCLITICS:
+        if norm_word.startswith(p) and len(norm_word) - len(p) >= 2:
+            bases.add(norm_word[len(p):])
+    for base in list(bases):
+        for s in _SUFFIXES:
+            if base.endswith(s) and len(base) - len(s) >= 2:
+                out.add(base[: -len(s)])
+    out |= {b for b in bases if b != norm_word}
+    return out
+
+
+# ==================== القايمة ====================
+def _lexicon_path() -> Path:
+    return Path(config.WORD_LEXICON_FILE)
+
+
+def _allowlist_path() -> Path:
+    return Path(config.WORD_LEXICON_ALLOW_FILE)
+
+
+def _load_lexicon() -> dict:
+    path = _lexicon_path()
+    key = str(path)
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        mtime = 0.0
+    cached = _LEXICON_CACHE.get(key)
+    if cached and cached["mtime"] == mtime:
+        return cached
+
+    ranks: dict[str, int] = {}
+    tail_freq: dict[str, int] = {}
+    total = 0
+    rank = 0
+    if path.exists():
+        with path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#"):
+                    continue
+                parts = line.rstrip("\n").rsplit(" ", 1)
+                if len(parts) != 2 or not parts[1].isdigit():
+                    continue
+                word = parts[0]
+                if not word:
+                    continue
+                nw = normalize_word(word)
+                if not nw:
+                    continue
+                rank += 1
+                count = int(parts[1])
+                total += count
+                if nw not in ranks:
+                    ranks[nw] = rank
+                    if len(nw) >= 2:
+                        tail_freq[nw[-2:]] = tail_freq.get(nw[-2:], 0) + count
+
+    # القايمة المسموحة اليدوية: كلمات المحتوى نفسها (أسماء كتب/أعلام/أماكن/عامية)
+    allow_path = _allowlist_path()
+    allow_count = 0
+    if allow_path.exists():
+        with allow_path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#"):
+                    continue
+                for token in line.split():
+                    nw = normalize_word(token)
+                    if nw and nw not in ranks:
+                        ranks[nw] = 1
+                        allow_count += 1
+                        total += 1
+                        if len(nw) >= 2:
+                            tail_freq[nw[-2:]] = tail_freq.get(nw[-2:], 0) + 1
+
+    data = {
+        "mtime": mtime, "ranks": ranks, "tail_freq": tail_freq,
+        "total": max(total, 1), "size": len(ranks), "allow_count": allow_count,
+        "available": bool(ranks),
+    }
+    _LEXICON_CACHE[key] = data
+    _KNOWN_CACHE.clear()
+    return data
+
+
+def lexicon_stats() -> dict:
+    lex = _load_lexicon()
+    return {"available": lex["available"], "words": lex["size"], "allowlist": lex["allow_count"]}
+
+
+def _tail_share(tail: str) -> float:
+    lex = _load_lexicon()
+    return lex["tail_freq"].get(tail, 0) / lex["total"]
+
+
+def _trigram_attested(trigram: str) -> bool:
+    """هل التسلسل الثلاثي ده موجود في أي كلمة عربية معروفة؟ (كاش — بيتحسب مرة لكل تسلسل)."""
+    lex = _load_lexicon()
+    cache = lex.setdefault("trigram_cache", {})
+    if trigram in cache:
+        return cache[trigram]
+    hit = any(trigram in w for w in lex["ranks"])
+    cache[trigram] = hit
+    return hit
+
+
+# ==================== الحالة المتعلَّمة (كاش) ====================
+def _learned_path() -> Path:
+    """ملف الكاش المتعلَّم — جوه memory/ الحالية (بيتحول لمجلد مؤقت في الاختبارات)."""
+    base = None
+    try:
+        from core import memory as _mem
+        base = getattr(_mem, "MEMORY_DIR", None)
+    except Exception:
+        base = None
+    if base is None:
+        return Path(config.WORD_LEXICON_LEARNED_FILE)
+    return Path(base) / Path(config.WORD_LEXICON_LEARNED_FILE).name
+
+
+def _empty_learned() -> dict:
+    return {"version": 1, "updated_at": 0, "known": {}, "corrections": {},
+            "stats": {"checks": 0, "corrections": 0, "rejected": 0, "llm_calls": 0, "unverified": 0}}
+
+
+def _learned() -> dict:
+    global _LEARNED_CACHE
+    path = _learned_path()
+    key = str(path)
+    if _LEARNED_CACHE is not None and _LEARNED_CACHE.get("path") == key:
+        return _LEARNED_CACHE["state"]
+    state = _empty_learned()
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                for field, default in (("known", {}), ("corrections", {}), ("stats", {})):
+                    if not isinstance(loaded.get(field), dict):
+                        loaded[field] = default
+                state.update(loaded)
+        except Exception:
+            state = _empty_learned()
+    _LEARNED_CACHE = {"path": key, "state": state}
+    return state
+
+
+def _save_learned() -> None:
+    state = _learned()
+    state["updated_at"] = int(time.time())
+    cap = int(config.WORD_INTEGRITY_LEARNED_MAX)
+    for key in ("known", "corrections"):
+        bucket = state.get(key) or {}
+        if len(bucket) > cap:
+            newest = sorted(bucket.items(), key=lambda kv: int((kv[1] or {}).get("at") or 0), reverse=True)[:cap]
+            state[key] = dict(newest)
+    try:
+        from core.memory import atomic_write_text
+        atomic_write_text(_learned_path(), json.dumps(state, ensure_ascii=False, indent=1) + "\n")
+    except Exception as exc:  # الكاش مش حرج — الحزمة مش هتتوقف عشانه
+        try:
+            from core.memory import log_warning
+            log_warning("word_integrity", "save_learned", exc)
+        except Exception:
+            pass
+
+
+def learned_stats() -> dict:
+    state = _learned()
+    return {"known": len(state.get("known") or {}), "corrections": len(state.get("corrections") or {}),
+            "stats": dict(state.get("stats") or {})}
+
+
+def _reset_caches_for_tests() -> None:
+    global _LEARNED_CACHE
+    _LEARNED_CACHE = None
+    _KNOWN_CACHE.clear()
+
+
+# ==================== الفحص ====================
+def is_known_word(word: str) -> bool:
+    """هل الكلمة معروفة (قايمة + اشتقاق خفيف + المتعلَّم)؟"""
+    nw = normalize_word(word)
+    if not nw:
+        return True
+    cached = _KNOWN_CACHE.get(nw)
+    if cached is not None:
+        return cached
+    lex = _load_lexicon()
+    if not lex["available"]:
+        return True  # مفيش قايمة = مفيش فحص (fail-open)
+    known = nw in lex["ranks"] or nw in (_learned().get("known") or {})
+    if not known:
+        known = any(v in lex["ranks"] for v in _stem_variants(nw))
+    _KNOWN_CACHE[nw] = known
+    return known
+
+
+def deterministic_correction(word: str) -> dict | None:
+    """
+    تصحيح حتمي ضيق جداً: «أحدهق» ← «أحد».
+    الشروط: 5 حروف أو أكتر، مش بادئة معروفة، مش مشكّلة، آخر حرفين مش لاحقة معروفة
+    ومش كلمة عربية بنفسهم ونهايتهم نادرة، والكلمة من غيرهم شائعة جداً (ترتيب ≤ 1200).
+    """
+    raw = str(word or "")
+    if _has_tashkeel(raw) or _TATWEEL in raw:
+        return None
+    nw = normalize_word(raw)
+    if len(nw) < 5:
+        return None
+    if nw.startswith(_PROCLITICS):
+        return None
+    lex = _load_lexicon()
+    if not lex["available"]:
+        return None
+    stem, tail = nw[:-2], nw[-2:]
+    if tail in lex["ranks"]:
+        return None
+    if tail in _SUFFIXES or any(tail.endswith(s) for s in _SUFFIXES):
+        return None
+    if _tail_share(tail) > float(config.WORD_INTEGRITY_TAIL_MAX_SHARE):
+        return None
+    # «دهق» في «أحدهق» تسلسل مش موجود في أي كلمة عربية معروفة؛ «نشف» في «اكنشف» موجود.
+    if _trigram_attested(stem[-1] + tail):
+        return None
+    rank = lex["ranks"].get(stem)
+    if rank is None or rank > int(config.WORD_INTEGRITY_AUTOFIX_MAX_RANK):
+        return None
+    orig_stem = raw[:-2]
+    if normalize_word(orig_stem) != stem or len(orig_stem) < 3:
+        return None
+    return {
+        "replacement": orig_stem,
+        "method": "suffix_noise",
+        "reason": f"آخر حرفين «{tail}» مش نهاية كلمة عربية معروفة، والكلمة من غيرهم «{orig_stem}» شائعة (ترتيب {rank})",
+    }
+
+
+def _iter_text_fields(content: dict):
+    """كل الحقول النصية اللي بتتفحص (نفس حقول حارس الحروف)."""
+    if not isinstance(content, dict):
+        return
+    for key in CONTENT_TEXT_FIELDS:
+        val = content.get(key)
+        if isinstance(val, str) and val.strip():
+            yield content, key, key
+    for list_key in ("slides", "scenes", "hashtags_list"):
+        items = content.get(list_key)
+        if not isinstance(items, list):
+            continue
+        for i, item in enumerate(items):
+            if isinstance(item, str):
+                if item.strip():
+                    yield items, i, f"{list_key}[{i}]"
+            elif isinstance(item, dict):
+                for sub in NESTED_TEXT_FIELDS:
+                    if isinstance(item.get(sub), str) and item[sub].strip():
+                        yield item, sub, f"{list_key}[{i}].{sub}"
+
+
+def _scan_text(text: str) -> list[dict]:
+    found = []
+    for m in _WORD_RE.finditer(text):
+        word = m.group(0)
+        nw = normalize_word(word)
+        if len(nw) < 3:
+            continue
+        if is_known_word(word):
+            continue
+        found.append({"word": word, "norm": nw, "start": m.start(), "end": m.end()})
+    return found
+
+
+def _sentence_around(text: str, start: int, end: int, limit: int = 160) -> str:
+    left = max(0, start - limit)
+    right = min(len(text), end + limit)
+    return text[left:right].replace("\n", " ").strip()
+
+
+# ==================== الحكم اللغوي (LLM مجاني موجود في المشروع) ====================
+_ADJUDICATION_RULES = """أنت مدقّق لغوي عربي صارم بتراجع نصوص عربية مولّدة قبل النشر.
+
+عندك قايمة عناصر، كل عنصر فيه كلمة وردت في نص عربي + الجملة اللي حوالينها. المطلوب تحدد
+لو الكلمة **مشوّهة/مخترعة** (زي «أحدهق» بدل «أحد»، أو حروف زيادة بتخرّب الكلمة).
+
+قواعد الحكم:
+- «correct» = كلمة عربية سليمة. ده بيشمل: أسماء الأعلام والأماكن والكتب، الكلمات النادرة،
+  الكلمات المشكّلة، الكلمات العامية المفهومة، والأسماء المعرّبة/الدخيلة المستخدمة عربياً
+  (زي «كابشن»، «إنستجرام»، «كاروسيل»).
+- «garbled» = مش كلمة عربية (حروف مضافة/ناقصة/مبدّلة خرّبت الكلمة) أو كلمة مخترعة مالها معنى.
+- «unsure» = مش متأكد. **«unsure» أفضل من حكم غلط** — رفض نص سليم أغلى من تفويت خطأ.
+- لو «garbled» وانت متأكد: حط التصحيح الأقرب من سياق الجملة في «suggestion» بكلمة عربية واحدة،
+  و«confidence» = «high». لو التصحيح مش واضح خالص: سيب «suggestion» فاضية و«confidence» = «low».
+- ممنوع تخترع تصحيح مش واضح من السياق، وممنوع تغيّر معنى الجملة.
+
+رجّع JSON بس بالشكل ده (من غير أي كلام تاني):
+{"words":[{"word":"الكلمة زي ما جت","verdict":"correct|garbled|unsure","suggestion":"","confidence":"high|medium|low","reason":"سبب قصير"}]}"""
+
+
+def _providers_configured() -> bool:
+    return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY
+                or config.POLLINATIONS_API_KEY)
+
+
+def _build_adjudication_prompt(items: list[dict]) -> str:
+    lines = [_ADJUDICATION_RULES, "", "العناصر:"]
+    for i, it in enumerate(items, 1):
+        lines.append(f'{i}. الكلمة: «{it["word"]}» — الجملة: «{it["context"]}»')
+    return "\n".join(lines)
+
+
+def _llm_adjudicate(items: list[dict]) -> dict:
+    """نداء واحد لكل الكلمات المجهولة في الحزمة. بيرجع {"status","verdicts","reason"}."""
+    if not items:
+        return {"status": "skipped", "verdicts": {}, "reason": ""}
+    if not config.WORD_INTEGRITY_LLM_ENABLED:
+        return {"status": "disabled", "verdicts": {}, "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
+    if not _providers_configured():
+        return {"status": "no_provider", "verdicts": {}, "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
+    try:
+        from core import brain  # lazy: brain نفسه بيستورد حراس النص
+    except Exception as exc:
+        return {"status": "unavailable", "verdicts": {}, "reason": str(exc)[:200]}
+
+    prompt = _build_adjudication_prompt(items)
+    deadline = time.monotonic() + float(config.WORD_INTEGRITY_TIMEOUT_SEC)
+    try:
+        raw = brain.generate_json_from_llm(prompt, "words", temperature=0.0, deadline_mono=deadline)
+    except Exception as exc:
+        return {"status": "unavailable", "verdicts": {}, "reason": str(exc)[:300]}
+
+    verdicts: dict[str, dict] = {}
+    rows = raw.get("words") if isinstance(raw, dict) else None
+    if not isinstance(rows, list):
+        return {"status": "bad_format", "verdicts": {}, "reason": "الرد مش فيه قايمة words"}
+    wanted = {it["norm"] for it in items}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        word = normalize_word(str(row.get("word") or ""))
+        if not word or word not in wanted:
+            continue
+        verdict = str(row.get("verdict") or "").strip().lower()
+        if verdict not in ("correct", "garbled", "unsure"):
+            continue
+        suggestion = str(row.get("suggestion") or "").strip()
+        confidence = str(row.get("confidence") or "").strip().lower()
+        if confidence not in ("high", "medium", "low"):
+            confidence = "low"
+        verdicts[word] = {"verdict": verdict, "suggestion": suggestion,
+                          "confidence": confidence, "reason": str(row.get("reason") or "")[:200]}
+    return {"status": "ok", "verdicts": verdicts, "reason": ""}
+
+
+def _clean_suggestion(suggestion: str) -> str:
+    """التصحيح المقترح لازم يكون كلمة عربية واحدة سليمة (مفيش ترقيم/لاتيني/مسافات)."""
+    s = str(suggestion or "").strip().strip("«»\"'()[]،.:؛")
+    if not s or " " in s or "\n" in s:
+        return ""
+    if not re.fullmatch(r"[\u0621-\u064A\u064B-\u065F\u0670]+", s):
+        return ""
+    if len(s) < 2:
+        return ""
+    return s
+
+
+# ==================== الحل: تصحيح متعلَّم/حتمي ثم حكم لغوي واحد ====================
+def _scan_occurrences(text: str, field: str, container=None, key=None) -> list[dict]:
+    out = []
+    for m in _WORD_RE.finditer(text):
+        word = m.group(0)
+        if len(normalize_word(word)) < 3:
+            continue
+        # الكلمة المشكّلة محمية بقصد (قاعدة: ممنوع نرفض كلام سليم — التشكيل مش تشويه).
+        if _has_tashkeel(word):
+            out.append({"protected": True, "word": word, "norm": normalize_word(word),
+                        "start": m.start(), "end": m.end(), "field": field,
+                        "container": container, "key": key, "text": text, "context": ""})
+            continue
+        if is_known_word(word):
+            continue
+        out.append({
+            "word": word, "norm": normalize_word(word), "start": m.start(), "end": m.end(),
+            "field": field, "container": container, "key": key, "text": text,
+            "context": _sentence_around(text, m.start(), m.end()),
+        })
+    return out
+
+
+def _resolve_occurrences(occurrences: list[dict], *, allow_llm: bool) -> dict:
+    """
+    ترتيب الحسم (مقصود عشان نقلّل الإيجابيات الكاذبة لأقصى حد):
+      1) تصحيح متعلَّم من تشغيل سابق (أدق حاجة — اتأكد قبل كده).
+      2) الحكم اللغوي من الـLLM لو متاح: هو اللي بيفرّق بين كلمة نادرة/اسم علم وبين تشويه.
+      3) التصحيح الحتمي (suffix noise) **بس** لما الـLLM مش متاح أو مش راجع الكلمة —
+         عشان لو الموديل شغّال مايمسكش هو القرار في الأسماء والكلمات النادرة.
+    """
+    state = _learned()
+    learned_corrections = state.get("corrections") or {}
+    pending: list[dict] = []
+    dirty = False
+
+    for occ in occurrences:
+        if occ.get("protected"):
+            continue
+        learned = learned_corrections.get(occ["norm"])
+        if learned and learned.get("to"):
+            occ["replacement"] = str(learned["to"])
+            occ["method"] = "learned"
+            occ["reason"] = "تصحيح متعلَّم من تشغيل سابق"
+            continue
+        pending.append(occ)
+
+    llm_meta = {"status": "not_needed", "reason": ""}
+    deterministic_used = 0
+    if pending:
+        verdicts: dict[str, dict] = {}
+        if not allow_llm:
+            llm_meta = {"status": "skipped", "reason": "allow_llm=False"}
+        elif not config.WORD_INTEGRITY_LLM_ENABLED:
+            llm_meta = {"status": "disabled", "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
+        elif not _providers_configured():
+            llm_meta = {"status": "no_provider", "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
+        else:
+            unique: dict[str, dict] = {}
+            for occ in pending:
+                if occ["norm"] not in unique:
+                    unique[occ["norm"]] = {"word": occ["word"], "norm": occ["norm"], "context": occ["context"]}
+            items = list(unique.values())[: int(config.WORD_INTEGRITY_MAX_LLM_WORDS)]
+            res = _llm_adjudicate(items)
+            llm_meta = {"status": res["status"], "reason": res.get("reason", "")}
+            verdicts = res.get("verdicts") or {}
+            for occ in pending:
+                v = verdicts.get(occ["norm"])
+                if not v:
+                    continue
+                if v["verdict"] == "correct":
+                    state.setdefault("known", {})[occ["norm"]] = {
+                        "word": occ["word"], "verdict": "correct", "src": "llm", "at": int(time.time())}
+                    dirty = True
+                elif v["verdict"] == "garbled" and v["confidence"] == "high":
+                    suggestion = _clean_suggestion(v["suggestion"])
+                    if suggestion and normalize_word(suggestion) != occ["norm"]:
+                        occ["replacement"] = suggestion
+                        occ["method"] = "llm"
+                        occ["reason"] = v["reason"] or "حكم لغوي: كلمة مشوّهة"
+                        state.setdefault("corrections", {})[occ["norm"]] = {
+                            "to": suggestion, "src": "llm", "at": int(time.time()), "word": occ["word"]}
+                        dirty = True
+                    else:
+                        occ["garbled"] = True
+                        occ["reason"] = v["reason"] or "كلمة مشوّهة بلا تصحيح واضح"
+                elif v["verdict"] == "garbled":
+                    # ثقة متوسطة/منخفضة = ممنوع نلمس النص (تفويت خطأ أرخص من رفض نص سليم)
+                    occ["unsure"] = True
+                else:
+                    occ["unsure"] = True
+
+        # 3) التصحيح الحتمي: بديل لما الحكم اللغوي مش متاح (مفيش مفاتيح/الشبكة واقعة/رد تالف)
+        llm_judged = llm_meta["status"] == "ok"
+        for occ in pending:
+            if occ.get("replacement") or occ.get("garbled") or occ.get("unsure"):
+                continue
+            if llm_judged and occ["norm"] in verdicts:
+                continue
+            auto = deterministic_correction(occ["word"])
+            if auto:
+                occ["replacement"] = auto["replacement"]
+                occ["method"] = auto["method"]
+                occ["reason"] = auto["reason"]
+                deterministic_used += 1
+    return {"pending": pending, "llm": llm_meta, "dirty": dirty,
+            "deterministic_used": deterministic_used}
+
+
+def _raise_unresolved(unresolved: list[dict], corrections: list[dict]) -> None:
+    first = unresolved[0]
+    extra = f" (+{len(unresolved) - 1} كلمة تانية)" if len(unresolved) > 1 else ""
+    if first.get("word"):
+        exc = WordIntegrityError(
+            f"كلمة عربية مشوّهة في «{first.get('field') or 'نص'}»: «{first['word']}» موضع {first['start']}{extra} — "
+            f"التصحيح مش واضح من السياق ({first.get('reason') or 'بلا سبب'}) والحزمة اتلغت."
+        )
+    else:
+        exc = WordIntegrityError(
+            f"نص الحزمة فيه كلمات عربية مشوّهة كتير ({len(corrections)}) — الحزمة اتلغت ومحتاجة إعادة توليد."
+        )
+    exc.unresolved = list(unresolved)
+    raise exc
+
+
+def _apply_corrections(occurrences: list[dict]) -> tuple[dict, list[dict]]:
+    """تطبيق التصحيحات على كل نص (من الآخر للأول عشان المواضع) + تقرير التصحيحات."""
+    by_text: dict[int, list[dict]] = {}
+    for occ in occurrences:
+        if occ.get("replacement"):
+            by_text.setdefault(id(occ["text"]), []).append(occ)
+    new_texts: dict[int, str] = {}
+    corrections: list[dict] = []
+    for _, group in by_text.items():
+        text = group[0]["text"]
+        out = text
+        for occ in sorted(group, key=lambda o: o["start"], reverse=True):
+            out = out[: occ["start"]] + occ["replacement"] + out[occ["end"]:]
+            corrections.append({
+                "field": occ["field"], "word": occ["word"], "replacement": occ["replacement"],
+                "start": occ["start"], "method": occ["method"], "reason": occ["reason"],
+            })
+        new_texts[id(text)] = out
+    return new_texts, corrections
+
+
+# ==================== الفحص على نص واحد ====================
+def check_text(text: str, *, field: str = "", allow_llm: bool = True) -> tuple[str, dict]:
+    """فحص نص واحد (كابشن/شريحة/سرد...) — بيرجع (النص بعد التصحيح، تقرير)."""
+    src = "" if text is None else str(text)
+    report = {"field": field, "corrections": [], "unresolved": [], "unknown": [],
+              "unverified": [], "llm": {"status": "not_called", "reason": ""}, "ok": True}
+    if not config.WORD_INTEGRITY_ENABLED or not src.strip():
+        report["llm"]["status"] = "disabled" if not config.WORD_INTEGRITY_ENABLED else "empty"
+        return src, report
+    if not _load_lexicon()["available"]:
+        report["llm"] = {"status": "no_lexicon", "reason": "قايمة الكلمات مش موجودة — الفحص متخطى (fail-open)"}
+        return src, report
+
+    occs = _scan_occurrences(src, field)
+    report["unknown"] = [{"word": o["word"], "start": o["start"]} for o in occs if not o.get("protected")]
+    resolved = _resolve_occurrences(occs, allow_llm=allow_llm)
+    new_texts, corrections = _apply_corrections(occs)
+    out = new_texts.get(id(src), src)
+    report["corrections"] = corrections
+    report["llm"] = resolved["llm"]
+    for occ in resolved["pending"]:
+        if occ.get("garbled"):
+            report["unresolved"].append({
+                "field": field, "word": occ["word"], "start": occ["start"],
+                "context": occ["context"], "reason": occ.get("reason", ""),
+            })
+        elif not occ.get("replacement"):
+            report["unverified"].append(occ["word"])
+    report["ok"] = not report["unresolved"]
+    report["learned_dirty"] = resolved["dirty"]
+    if resolved["dirty"]:
+        _save_learned()
+    if not report["ok"]:
+        _raise_unresolved(report["unresolved"], report["corrections"])
+    return out, report
+
+
+# ==================== الفحص على الحزمة ====================
+def check_content(content: dict, *, allow_llm: bool = True) -> dict:
+    """
+    يفحص الكابشن والشرائح والسرد والنص المنطوق (وكل الحقول النصية) قبل الرندر/النشر،
+    بيصحح في مكانه، وبيرفع WordIntegrityError لو فيه كلمة مشوّهة التصحيح مش واضح فيها.
+    """
+    report = {
+        "ok": True, "enabled": bool(config.WORD_INTEGRITY_ENABLED),
+        "fields_checked": 0, "words_checked": 0, "unknown_words": 0,
+        "corrections": [], "unresolved": [], "unverified": [],
+        "llm": {"status": "not_called", "reason": ""},
+        "lexicon": lexicon_stats(),
+    }
+    if not config.WORD_INTEGRITY_ENABLED or not isinstance(content, dict):
+        return report
+    if not _load_lexicon()["available"]:
+        report["llm"] = {"status": "no_lexicon", "reason": "قايمة الكلمات مش موجودة — الفحص متخطى (fail-open)"}
+        return report
+
+    occurrences: list[dict] = []
+    for container, key, field in list(_iter_text_fields(content)):
+        text = container[key]
+        report["fields_checked"] += 1
+        report["words_checked"] += len(_WORD_RE.findall(text))
+        occurrences.extend(_scan_occurrences(text, field, container, key))
+
+    report["unknown_words"] = len([o for o in occurrences if not o.get("protected")])
+    resolved = _resolve_occurrences(occurrences, allow_llm=allow_llm)
+    new_texts, corrections = _apply_corrections(occurrences)
+    for occ in occurrences:
+        if occ.get("replacement") and occ.get("container") is not None:
+            occ["container"][occ["key"]] = new_texts[id(occ["text"])]
+    report["corrections"] = corrections
+    report["llm"] = resolved["llm"]
+    for occ in resolved["pending"]:
+        if occ.get("garbled"):
+            report["unresolved"].append({
+                "field": occ["field"], "word": occ["word"], "start": occ["start"],
+                "context": occ["context"], "reason": occ.get("reason", ""),
+            })
+        elif not occ.get("replacement"):
+            if occ["word"] not in report["unverified"]:
+                report["unverified"].append(occ["word"])
+
+    state = _learned()
+    stats = state.setdefault("stats", {})
+    stats["checks"] = int(stats.get("checks") or 0) + 1
+    stats["corrections"] = int(stats.get("corrections") or 0) + len(corrections)
+    if report["unresolved"]:
+        stats["rejected"] = int(stats.get("rejected") or 0) + 1
+    if report["llm"].get("status") == "ok":
+        stats["llm_calls"] = int(stats.get("llm_calls") or 0) + 1
+    if report["unverified"]:
+        stats["unverified"] = int(stats.get("unverified") or 0) + 1
+
+    too_many = len(corrections) > int(config.WORD_INTEGRITY_MAX_CORRECTIONS)
+    if too_many:
+        report["unresolved"].append({
+            "field": "package", "word": "", "start": -1,
+            "reason": f"عدد الكلمات المشوّهة كبير ({len(corrections)}) — النص كله محتاج إعادة توليد",
+        })
+    report["ok"] = not report["unresolved"]
+
+    if resolved["dirty"]:
+        _save_learned()
+    if not report["ok"]:
+        _raise_unresolved(report["unresolved"], corrections)
+    return report
+
+
+def describe_report(report: dict) -> str:
+    """سطر مختصر لتقرير الحزمة/التليجرام."""
+    if not isinstance(report, dict) or not report.get("enabled"):
+        return "فحص الكلمات: متوقف"
+    corr = report.get("corrections") or []
+    llm = (report.get("llm") or {}).get("status", "")
+    parts = [f"كلمات مفحوصة: {report.get('words_checked', 0)}"]
+    if corr:
+        samples = "، ".join(f"«{c['word']}» ← «{c['replacement']}»" for c in corr[:3])
+        parts.append(f"تصحيحات: {len(corr)} ({samples})")
+    else:
+        parts.append("تصحيحات: 0")
+    if report.get("unverified"):
+        parts.append(f"غير متحقق منها: {len(report['unverified'])}")
+    if llm:
+        parts.append(f"الحكم اللغوي: {llm}")
+    return " | ".join(parts)
