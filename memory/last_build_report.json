@@ -2,9 +2,9 @@
   "app_version": "4.54",
   "status": "ok",
   "mode": "production",
-  "format": "card",
-  "pillar": "wisdom",
-  "title": "لماذا يحترم الناس الصامت أكثر؟",
+  "format": "text_post",
+  "pillar": "story_moral",
+  "title": "كيف تساعد غيرك دون أن تجرح كرامته؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -39,7 +39,7 @@
   },
   "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
   "text_integrity": {
-    "fields_checked": 14,
+    "fields_checked": 12,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -48,14 +48,12 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 176,
+    "fields_checked": 12,
+    "words_checked": 324,
     "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
-    "unverified": [
-      "الإسبرطي"
-    ],
+    "unverified": [],
     "llm": {
       "status": "not_needed",
       "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
@@ -67,23 +65,23 @@
     }
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 176 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 324 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
     "fields_checked": 11,
-    "chars_checked": 929,
+    "chars_checked": 1812,
     "corrections": [],
     "unverified": [],
     "llm": {
-      "status": "ok",
-      "reason": "",
+      "status": "unavailable",
+      "reason": "أحد مزوّدي الـ AI استجاب بـ JSON غير مكتمل بينما تعذّر الاتصال بباقي المزوّدين (تم تصفير القفل — جرّب إعادة التوليد).",
       "applied": 0,
-      "rejected": 1
+      "rejected": 0
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: ok",
+  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: unavailable",
   "stopped_claims": [],
   "advice_skipped": [],
   "ambiguous_arabic_review_needed": false,
@@ -92,19 +90,14 @@
   "scheduled_slot": "",
   "approval_gate_forced": false,
   "preflight": {
-    "fonts": {
-      "sans": "IBMPlexSansArabic-Bold.ttf",
-      "amiri": "Amiri-Bold.ttf",
-      "cairo": "IBMPlexSansArabic-Bold.ttf",
-      "latin": "IBMPlexSansArabic-Bold.ttf"
-    },
+    "fonts": {},
     "media_budget": {
       "has_pexels": false,
       "has_pixabay": true,
-      "used_hour": 7,
-      "remaining_hour": 113,
-      "used_day": 45,
-      "remaining_day": 555,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 35,
+      "remaining_day": 565,
       "blocked_sources_sec": {},
       "ok": true
     }
@@ -115,13 +108,12 @@
     "model": "gemini-embedding-001"
   },
   "checks": {
-    "caption_qa": true,
-    "image_qa": true
+    "caption_qa": true
   },
-  "generated_content_hash": "77bd6097c952327376cef7b5",
-  "reviewed_content_hash": "77bd6097c952327376cef7b5",
-  "content_version_hash": "77bd6097c952327376cef7b5",
-  "media_sha256": "ba0c94176379e2d900484343",
-  "pkg_id": "24434ec4",
-  "generated_at": 1797781068
+  "generated_content_hash": "9b72b32fb4f675c289f7262f",
+  "reviewed_content_hash": "9b72b32fb4f675c289f7262f",
+  "content_version_hash": "9b72b32fb4f675c289f7262f",
+  "media_sha256": "",
+  "pkg_id": "4c951ad8",
+  "generated_at": 1797783038
 }
