@@ -19,7 +19,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.52",
+          version: "4.53",
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
@@ -47,7 +47,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية وفكرة Studio Worker V4.52 Active", { status: 200 });
+      return new Response("HekayaX | حكاية وفكرة Studio Worker V4.53 Active", { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -107,7 +107,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.52",
+              "User-Agent": "HekayaX-Editorial-Worker-V4.53",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -1005,7 +1005,7 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية وفكرة (V4.52)\n\n" +
+      "🏛️ منصة HekayaX | حكاية وفكرة (V4.53)\n\n" +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
       "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +

@@ -1,5 +1,5 @@
 """
-HekayaX V4.52 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.53 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -64,6 +64,14 @@ from core import (  # noqa: E402
     storage,
     video_studio,
 )
+
+# V4.53 (بند 3): عزل السويت عن البيئة — مفاتيح مزوّدي الـAI بتتقفل لكل السويت (نفس السلوك سواء
+# المفاتيح الحقيقية موجودة في Actions أو لأ)، وأي اختبار محتاج مفاتيح بيفتحها صراحةً بـpatch.
+# كده نتيجة السويت واحدة في كل بيئة، ومفيش أي نداء شبكة بالغلط من اختبار.
+for _key_mod in (config, brain, memory):
+    for _key_name in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+        if hasattr(_key_mod, _key_name):
+            setattr(_key_mod, _key_name, "")
 
 
 class _FakeResp:
@@ -1759,7 +1767,13 @@ def test_25_v4_8_local_test_routing_isolation_failure_and_offline_network():
     orig_pf = memory.PAUSED_FLAG_FILE
     orig_fdir = design_studio.ASSETS_FONTS_DIR
 
-    with tempfile.TemporaryDirectory() as td:
+    from contextlib import ExitStack
+    with tempfile.TemporaryDirectory() as td, ExitStack() as keys_stack:
+        # V4.53 (بند 3): الاختبار معزول عن البيئة — المزوّدين مضبوطين بمفاتيح وهمية عشان يثبت
+        # صفر نداءات حتى لو المفاتيح الحقيقية موجودة في Actions (ده اللي كان بيسقط في V4.52).
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+            keys_stack.enter_context(patch.object(brain, _k, "dummy_offline_key"))
+            keys_stack.enter_context(patch.object(config, _k, "dummy_offline_key"))
         tmp = Path(td)
         pmem = tmp / "prod_mem"
         pq = tmp / "prod_q"
@@ -2408,7 +2422,13 @@ def test_31_v4_10_offline_prep_diverse_fixtures_low_mem_ffmpeg_and_zero_key_runs
     orig_pf = memory.PAUSED_FLAG_FILE
     orig_fdir = design_studio.ASSETS_FONTS_DIR
 
-    with tempfile.TemporaryDirectory() as td:
+    from contextlib import ExitStack
+    with tempfile.TemporaryDirectory() as td, ExitStack() as keys_stack:
+        # V4.53 (بند 3): نفس عزل test_25 — المزوّدين مضبوطين بمفاتيح وهمية والوضع أوفلاين،
+        # فالمطلوب صفر نداءات شبكة فعلية حتى مع وجود المفاتيح.
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+            keys_stack.enter_context(patch.object(brain, _k, "dummy_offline_key"))
+            keys_stack.enter_context(patch.object(config, _k, "dummy_offline_key"))
         tmp = Path(td)
         pmem, pq, lout = tmp / "pmem", tmp / "pq", tmp / "lout"
         pmem.mkdir(); pq.mkdir()
@@ -12095,7 +12115,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.52", f"APP_VERSION لازم يكون 4.52: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.53", f"APP_VERSION لازم يكون 4.53: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12756,7 +12776,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.52", f"APP_VERSION لازم يكون 4.52: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.53", f"APP_VERSION لازم يكون 4.53: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13023,7 +13043,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.52"' in js and 'version: "4.51"' not in js
+    assert 'version: "4.53"' in js and 'version: "4.52"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13306,10 +13326,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.52", f"APP_VERSION لازم يكون 4.52: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.53", f"APP_VERSION لازم يكون 4.53: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.52"' in js and 'version: "4.51"' not in js
-    assert "V4.52" in js
+    assert 'version: "4.53"' in js and 'version: "4.52"' not in js
+    assert "V4.53" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13680,9 +13700,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.52", config.APP_VERSION
+    assert config.APP_VERSION == "4.53", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.52"' in js and "V4.52" in js and 'version: "4.51"' not in js
+    assert 'version: "4.53"' in js and "V4.53" in js and 'version: "4.52"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14814,9 +14834,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.52", config.APP_VERSION
+    assert config.APP_VERSION == "4.53", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.52"' in js and "V4.52" in js and 'version: "4.51"' not in js
+    assert 'version: "4.53"' in js and "V4.53" in js and 'version: "4.52"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15406,7 +15426,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.52", config.APP_VERSION
+    assert config.APP_VERSION == "4.53", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -15669,15 +15689,27 @@ def test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and
         _v443_patch_memory(tmp, stack)
         wi._reset_caches_for_tests()
 
-        # (1) العيب الحقيقي: «أحدهق» ← «أحد» مع تسجيل الكلمة قبل/بعد والموضع والحقل وطريقة التصحيح
-        fixed, rep = wi.check_text(REAL, field="caption")
+        # (1) العيب الحقيقي: «أحدهق» ← «أحد» مع تسجيل الكلمة قبل/بعد والموضع والحقل وطريقة التصحيح.
+        # V4.53: المزوّدين مضبوطين صراحةً (عزل عن البيئة) والموديل بيفضّل «أحدهم» — وبرضه
+        # التصحيح الحتمي بيفوز، والموديل ما بيتسألش عن الكلمة أصلاً.
+        llm_items_seen: list = []
+
+        def _spy_adjudicate(items):
+            llm_items_seen.append(list(items))
+            return {"status": "ok", "reason": "", "verdicts": {
+                "أحدهق": {"verdict": "garbled", "confidence": "high", "suggestion": "أحدهم", "reason": "حكم موديل"}}}
+
+        with patch.object(wi, "_providers_configured", return_value=True), \
+             patch.object(wi, "_llm_adjudicate", side_effect=_spy_adjudicate):
+            fixed, rep = wi.check_text(REAL, field="caption")
         assert fixed == REAL_FIXED, (fixed, rep)
         assert rep["ok"] is True and len(rep["corrections"]) == 1, rep
         corr = rep["corrections"][0]
         assert corr["word"] == "أحدهق" and corr["replacement"] == "أحد", corr
         assert corr["field"] == "caption" and corr["start"] == 8, corr
         assert corr["method"] == "suffix_noise" and corr["reason"], corr
-        assert rep["llm"]["status"] == "no_provider", rep["llm"]
+        assert rep["llm"]["status"] == "not_needed", rep["llm"]
+        assert llm_items_seen == [], f"الموديل اتحطله سؤال عن كلمة التصحيح الحتمي حسمها: {llm_items_seen}"
 
         # (2) كلام سليم: أعلام وكتب وأماكن وكلمات نادرة ومشكّلة وعامية — صفر تصحيحات وصفر رفض
         clean_samples = [
@@ -15826,6 +15858,175 @@ def test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and
           "LLM verdicts (high=fix, low=no touch) cached in memory/word_lexicon.json, gate + generator wired")
 
 
+def test_134_v453_deterministic_correction_absolute_priority_over_model_and_learned():
+    """V4.53 (بند أ): التصحيح الحتمي أولوية مطلقة — الموديل ما يتسألش عن كلمة الحتمي حسمها،
+    وما يقدرش يغيّرها (حتى لو رجّع «أحدهم» زي الموديل الحقيقي اللي كسر Actions في V4.52)،
+    وتصحيح متعلَّم قديم من الموديل لنفس الكلمة بيتصحح للحتمي. الموديل بيتسأل بس عن الكلمات الباقية."""
+    from contextlib import ExitStack
+    from core import word_integrity as wi
+
+    REAL = "لو حاول أحدهق إحراجك علناً فاصمت وابتسم"
+    REAL_FIXED = "لو حاول أحد إحراجك علناً فاصمت وابتسم"
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        wi._reset_caches_for_tests()
+
+        # (1) الموديل بيرجّع «أحدهم» — الحتمي بيفوز والموديل مااتسألش أصلاً
+        seen: list = []
+
+        def _spy(items):
+            seen.append([it["word"] for it in items])
+            return {"status": "ok", "reason": "", "verdicts": {
+                "أحدهق": {"verdict": "garbled", "confidence": "high", "suggestion": "أحدهم", "reason": "حكم موديل"}}}
+
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=True))
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", side_effect=_spy))
+        out, rep = wi.check_text(REAL, field="caption")
+        assert out == REAL_FIXED, out
+        assert rep["corrections"][0]["method"] == "suffix_noise", rep["corrections"]
+        assert rep["corrections"][0]["replacement"] == "أحد", rep["corrections"]
+        assert rep["llm"]["status"] == "not_needed" and seen == [], (rep["llm"], seen)
+
+        # (2) نص فيه كلمة الحتمي حسمها + كلمة محتاجة حكم: الموديل بيشوف التانية بس
+        def _spy2(items):
+            seen.append([it["word"] for it in items])
+            return {"status": "ok", "reason": "", "verdicts": {
+                "تقهقرناط": {"verdict": "garbled", "confidence": "high", "suggestion": "", "reason": "حروف مخترعة"}}}
+
+        seen.clear()
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", side_effect=_spy2))
+        msg = ""
+        try:
+            wi.check_text("لو حاول أحدهق إحراجك، ونص فيه تقهقرناط غريب", field="caption")
+        except wi.WordIntegrityError as exc:
+            msg = str(exc)
+        assert "تقهقرناط" in msg and "أحدهق" not in msg, msg
+        assert seen and seen[0] == ["تقهقرناط"], seen
+
+        # (3) تصحيح متعلَّم قديم من الموديل لنفس الكلمة ما يقدرش يغيّر الحتمي
+        learned_path = tmp / "word_lexicon.json"
+        # المفتاح في الكاش المتعلَّم بالتطبيع (احدهق) — نفس اللي بيتكتب في التشغيل الحقيقي.
+        learned_path.write_text(json.dumps({"version": 1, "known": {}, "corrections": {
+            "احدهق": {"to": "أحدهم", "src": "llm", "at": int(time.time()), "word": "أحدهق"}}, "stats": {}},
+            ensure_ascii=False), encoding="utf-8")
+        wi._reset_caches_for_tests()
+        out2, rep2 = wi.check_text(REAL, field="caption")
+        assert out2 == REAL_FIXED, out2
+        assert rep2["corrections"][0]["method"] == "suffix_noise", rep2["corrections"]
+        learned_now = json.loads(learned_path.read_text(encoding="utf-8"))
+        assert learned_now["corrections"]["احدهق"]["to"] == "أحد", learned_now
+
+        # (4) بوابة main قبل الرندر بتطبّق نفس الأولوية على الحزمة كلها
+        pkg = {"title": "عنوان", "caption": f"«حكاية وفكرة»\n\n{REAL}", "source_reference": "صياغة أصلية — حكاية وفكرة"}
+        guards = app_main._enforce_generation_guards(pkg)
+        assert pkg["caption"].endswith(REAL_FIXED), pkg["caption"]
+        assert guards["word_integrity"]["llm"]["status"] == "not_needed", guards["word_integrity"]["llm"]
+        assert guards["word_integrity"]["corrections"][0]["replacement"] == "أحد", guards["word_integrity"]
+
+    print("[PASS] 134. V4.53(أ): deterministic correction has absolute priority — the model is never asked about a word it resolved (even when it would answer «أحدهم»), a stale learned LLM correction is overwritten by the deterministic one, and the model only sees the remaining words")
+
+
+def test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys():
+    """V4.53 (بند ب/ج/د): وضع الأوفلاين/الاختبار المحلي مترصود من إعدادات المشروع نفسها
+    (HEKAYAX_OFFLINE + --offline/local_test) وبيمنع أي نداء LLM/شبكة حتى لو المفاتيح موجودة:
+    فحص الكلمات، توليد الـLLM، والـembeddings. الاختبار معزول: المفاتيح مضبوطة وهمياً."""
+    from contextlib import ExitStack
+    from core import word_integrity as wi
+
+    net_calls: list = []
+
+    def _block(*a, **kw):
+        net_calls.append(a)
+        raise ConnectionError("OFFLINE_MUST_NOT_CALL")
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+            stack.enter_context(patch.object(brain, _k, "dummy_key_present"))
+            stack.enter_context(patch.object(config, _k, "dummy_key_present"))
+        stack.enter_context(patch.object(memory, "GEMINI_API_KEY", "dummy_key_present"))
+        stack.enter_context(patch.object(config.HTTP_GET, "get", side_effect=_block))
+        stack.enter_context(patch.object(config.HTTP_POST, "post", side_effect=_block))
+        wi._reset_caches_for_tests()
+
+        prev = config.set_offline_mode(False)
+        try:
+            # (1) العلم بيترصد من إعدادات المشروع وبيرجع زي ما كان (والـctx ما بيقفلوش بالغلط)
+            assert config.offline_mode() is False
+            with config.offline_mode_ctx(True):
+                assert config.offline_mode() is True
+                with config.offline_mode_ctx(False):
+                    assert config.offline_mode() is True
+            assert config.offline_mode() is False
+
+            # (2) HEKAYAX_OFFLINE=1 في البيئة = وضع أوفلاين عند الاستيراد (عملية نضيفة)
+            env = {**os.environ, "HEKAYAX_OFFLINE": "1"}
+            probe = subprocess.run(
+                [sys.executable, "-c", "from core import config; print(config.offline_mode())"],
+                cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=120,
+            )
+            assert probe.stdout.strip() == "True", (probe.stdout, probe.stderr)
+
+            # (3) فحص الكلمات في الأوفلاين: صفر نداءات، حالة "offline"، والكلمة الغامضة بتعدي
+            with config.offline_mode_ctx(True):
+                out_off, rep_off = wi.check_text("نص فيه تقهقرناط غريب", field="caption")
+            assert out_off == "نص فيه تقهقرناط غريب" and rep_off["ok"] is True, (out_off, rep_off)
+            assert rep_off["llm"]["status"] == "offline", rep_off["llm"]
+            assert rep_off["unverified"] == ["تقهقرناط"], rep_off["unverified"]
+            assert net_calls == [], net_calls
+
+            # (4) توليد الـLLM في الأوفلاين: استثناء واضح من غير أي نداء شبكة
+            err = ""
+            with config.offline_mode_ctx(True):
+                try:
+                    brain.generate_json_from_llm("اختبار", "words")
+                except RuntimeError as exc:
+                    err = str(exc)
+            assert "أوفلاين" in err and net_calls == [], (err, net_calls)
+
+            # (5) الـembeddings في الأوفلاين: مفيش نداء شبكة
+            with config.offline_mode_ctx(True):
+                assert memory.compute_idea_embedding("نص اختبار") is None
+            assert net_calls == [], net_calls
+
+            # (6) run_generate_one بيدخل وضع الأوفلاين في التشغيل المعزول وبيرجّع الحالة بعده
+            seen: list = []
+
+            async def _fake_impl(*a, **kw):
+                seen.append(config.offline_mode())
+                return "pkg_offline_probe"
+
+            stack.enter_context(patch.object(app_main, "_run_generate_one_impl", new=_fake_impl))
+            pid = asyncio.run(app_main.run_generate_one(
+                "card", "", "auto", auto_publish=False, defer_buttons=False, dry_run=True, local_test=True))
+            assert pid == "pkg_offline_probe" and seen == [True], seen
+            assert config.offline_mode() is False, "وضع الأوفلاين ماترجعش بعد التشغيل المعزول"
+            seen.clear()
+            asyncio.run(app_main.run_generate_one(
+                "card", "", "auto", auto_publish=False, defer_buttons=False, dry_run=True,
+                local_test=True, allow_network=True))
+            assert seen == [False], seen
+            seen.clear()
+            asyncio.run(app_main.run_generate_one(
+                "card", "", "auto", auto_publish=False, defer_buttons=False, dry_run=False))
+            assert seen == [False], seen
+            assert net_calls == [], net_calls
+
+            # (7) الوركفلو و main بيعلنوا الوضع من إعدادات المشروع نفسها
+            yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+            lt = yml.split("local_test_job:")[1].split("generate_job:")[0]
+            assert 'HEKAYAX_OFFLINE: "1"' in lt, "وظيفة local_test لازم تعلن وضع الأوفلاين"
+            main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+            assert "_cfg_mod.set_offline_mode(True)" in main_src and "allow_network=bool(args.online)" in main_src
+        finally:
+            config.set_offline_mode(prev)
+
+    print("[PASS] 135. V4.53(ب): offline/local-test mode comes from project settings, zero LLM/network calls with keys present (word check, LLM generation, embeddings), run_generate_one isolates and restores the flag, workflow declares HEKAYAX_OFFLINE")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -15968,6 +16169,8 @@ if __name__ == "__main__":
         test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed,
         test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject,
         test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen,
+        test_134_v453_deterministic_correction_absolute_priority_over_model_and_learned,
+        test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -15990,7 +16193,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.52 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.53 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

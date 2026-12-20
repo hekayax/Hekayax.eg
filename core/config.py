@@ -1,3 +1,4 @@
+import contextlib
 import datetime
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية وفكرة) ====================
-APP_VERSION = "4.52"
+APP_VERSION = "4.53"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية وفكرة"
 BRAND_SIGNATURE = "HekayaX  |  حكاية وفكرة"
@@ -285,6 +286,36 @@ def env_float(name: str, default: float, min_val: float, max_val: float) -> floa
         print(f"[config] Invalid float for {name}={raw!r} — falling back to default {default}")
         val = float(default)
     return max(min_val, min(max_val, val))
+
+
+# ==================== V4.53 (بند 2): وضع الأوفلاين/الاختبار المحلي ====================
+# مصدر حقيقة واحد لكل الكود: في الوضع ده ممنوع أي نداء LLM أو شبكة من مسارات التوليد/الفحص.
+# بيتفعّل من (أ) المتغير البيئي HEKAYAX_OFFLINE (بيتحط في وظيفة local_test في الوركفلو)،
+# (ب) --offline / --mode local_test في main.py، (ج) أي تشغيل معزول عبر offline_mode_ctx.
+OFFLINE_MODE = env_str("HEKAYAX_OFFLINE", "false").lower() in ("1", "true", "yes", "on")
+
+
+def offline_mode() -> bool:
+    """هل إحنا في وضع ممنوع فيه أي نداء شبكة/LLM (أوفلاين أو اختبار محلي)؟"""
+    return bool(OFFLINE_MODE)
+
+
+def set_offline_mode(enabled: bool) -> bool:
+    """يفعّل/يقفل وضع الأوفلاين ويرجّع القيمة القديمة (للاسترجاع)."""
+    global OFFLINE_MODE
+    prev = bool(OFFLINE_MODE)
+    OFFLINE_MODE = bool(enabled)
+    return prev
+
+
+@contextlib.contextmanager
+def offline_mode_ctx(enabled: bool = True):
+    """نطاق مؤقت لوضع الأوفلاين — بيرجّع الحالة القديمة بعد الخروج مهما حصل."""
+    prev = set_offline_mode(bool(enabled) or bool(OFFLINE_MODE))
+    try:
+        yield offline_mode()
+    finally:
+        set_offline_mode(prev)
 
 
 FFMPEG_RENDER_WORKERS = env_int("FFMPEG_RENDER_WORKERS", 1, 1, 4)

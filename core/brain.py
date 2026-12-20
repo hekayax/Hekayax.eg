@@ -2,6 +2,7 @@ import json
 import re
 import time
 
+import core.config as _cfgmod
 from core.config import (
     APP_VERSION,
     BRAND_NAME_AR,
@@ -358,6 +359,12 @@ def generate_json_from_llm(
     temperature: float = 0.78,
     deadline_mono: float | None = None,
 ) -> dict:
+    # V4.53 (بند 2): في وضع الأوفلاين/الاختبار المحلي ممنوع أي نداء LLM أو شبكة خالص.
+    # الحارس هنا (مش في الاختبار) عشان يغطي كل مسارات الـLLM في المشروع من نقطة واحدة.
+    if _cfgmod.offline_mode():
+        raise RuntimeError(
+            "نداءات الـAI متوقفة في وضع الأوفلاين/الاختبار المحلي (V4.53 بند 2) — مفيش أي نداء شبكة في الوضع ده."
+        )
     eff_deadline = deadline_mono if deadline_mono is not None else (time.monotonic() + LLM_TOTAL_BUDGET_SEC)
     st = load_strategy()
     prev_fails = int(st.get("consecutive_llm_failures") or 0)

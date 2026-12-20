@@ -18,10 +18,13 @@ V4.52 (بند 3): فحص على مستوى **الكلمة** للنص العرب�
      الشروط ضيقة بقصد (مفيش بادئة معروفة، الكلمة 5 حروف أو أكتر، الحرفين مش لاحقة
      معروفة، ومش كلمة عربية بنفسها، ونهايتهم نادرة في القايمة) عشان **مايلمسش كلام سليم**:
      الإيجابية الكاذبة هنا أغلى من تفويت خطأ — كل رفض = بوست ضايع.
+     **V4.53: أولوية مطلقة** — الكلمة اللي الحتمي لقى لها تصحيحاً واثقاً ما بتتبعتش للموديل
+     خالص، والموديل ما ينفعش يغيّرها؛ الموديل بيتسأل بس عن الكلمات اللي الحتمي مالقهاش حل.
 
   3) **حكم لغوي من نفس مزوّدي الـLLM المجانيين في المشروع** (Groq/Gemini/OpenRouter/
-     Pollinations — مفيش أي مزوّد مدفوع ولا مفتاح جديد): نداء واحد لكل حزمة لكل الكلمات
-     المجهولة، والنتيجة بتتكاش في `memory/word_lexicon.json` عشان الكلمة تتعلم مرة واحدة.
+     Pollinations — مفيش أي مزوّد مدفوع ولا مفتاح جديد): نداء واحد لكل حزمة للكلمات اللي
+     التصحيح الحتمي **مالقهاش** حل بس، والنتيجة بتتكاش في `memory/word_lexicon.json` عشان
+     الكلمة تتعلم مرة واحدة. في وضع الأوفلاين/الاختبار المحلي مفيش أي نداء LLM خالص.
      الحكم «مشوّهة» مش بيتنفّذ إلا بثقة `high`؛ «مش متأكد» أو تعذّر النداء = الكلمة بتعدي
      (fail-open) وبتتسجل في التقرير كـ«غير متحقق منها» — لأن تفويت خطأ أرخص من رفض نص سليم.
 
@@ -404,6 +407,9 @@ def _llm_adjudicate(items: list[dict]) -> dict:
         return {"status": "skipped", "verdicts": {}, "reason": ""}
     if not config.WORD_INTEGRITY_LLM_ENABLED:
         return {"status": "disabled", "verdicts": {}, "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
+    if config.offline_mode():
+        return {"status": "offline", "verdicts": {},
+                "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM (V4.53)"}
     if not _providers_configured():
         return {"status": "no_provider", "verdicts": {}, "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
     try:
@@ -478,48 +484,73 @@ def _scan_occurrences(text: str, field: str, container=None, key=None) -> list[d
 
 def _resolve_occurrences(occurrences: list[dict], *, allow_llm: bool) -> dict:
     """
-    ترتيب الحسم (مقصود عشان نقلّل الإيجابيات الكاذبة لأقصى حد):
-      1) تصحيح متعلَّم من تشغيل سابق (أدق حاجة — اتأكد قبل كده).
-      2) الحكم اللغوي من الـLLM لو متاح: هو اللي بيفرّق بين كلمة نادرة/اسم علم وبين تشويه.
-      3) التصحيح الحتمي (suffix noise) **بس** لما الـLLM مش متاح أو مش راجع الكلمة —
-         عشان لو الموديل شغّال مايمسكش هو القرار في الأسماء والكلمات النادرة.
+    ترتيب الحسم (V4.53 — التصحيح الحتمي له الأولوية المطلقة):
+      1) التصحيح الحتمي (suffix noise): لو لقى تصحيحاً واثقاً للكلمة، الكلمة **ما بتتبعتش للموديل
+         خالص** وما ينفعش الموديل (ولا تصحيح متعلَّم قديم من الموديل) يغيّرها.
+      2) تصحيح متعلَّم من تشغيل سابق — للكلمات اللي الحتمي مالقهاش حل بس.
+      3) الحكم اللغوي من الـLLM للباقي فقط (لو مسموح ومتاح) — بيفرّق بين كلمة نادرة/اسم علم وبين تشويه.
+    في وضع الأوفلاين/الاختبار المحلي مفيش أي نداء LLM خالص (config.offline_mode()).
     """
     state = _learned()
     learned_corrections = state.get("corrections") or {}
     pending: list[dict] = []
     dirty = False
+    deterministic_used = 0
 
+    # 1) التصحيح الحتمي أولاً وقبل أي حاجة — أولوية مطلقة، والكلمة اللي اتصلحت هنا مابتتبعتش للـLLM.
     for occ in occurrences:
         if occ.get("protected"):
             continue
+        auto = deterministic_correction(occ["word"])
+        if auto:
+            occ["replacement"] = auto["replacement"]
+            occ["method"] = auto["method"]
+            occ["reason"] = auto["reason"]
+            occ["deterministic"] = True
+            deterministic_used += 1
+            # تصحيح متعلَّم قديم بيخالف الحتمي = بيتصحح ويتكتب صح (الموديل مايغيّرش حكم الحتمي).
+            learned = learned_corrections.get(occ["norm"])
+            if learned and learned.get("to") and normalize_word(str(learned["to"])) != normalize_word(auto["replacement"]):
+                learned_corrections[occ["norm"]] = {
+                    "to": auto["replacement"], "src": "suffix_noise", "at": int(time.time()), "word": occ["word"]}
+                dirty = True
+            continue
+        pending.append(occ)
+
+    # 2) التصحيح المتعلَّم (من تشغيل سابق) للكلمات اللي الحتمي مالقهاش حل.
+    llm_pending: list[dict] = []
+    for occ in pending:
         learned = learned_corrections.get(occ["norm"])
         if learned and learned.get("to"):
             occ["replacement"] = str(learned["to"])
             occ["method"] = "learned"
             occ["reason"] = "تصحيح متعلَّم من تشغيل سابق"
             continue
-        pending.append(occ)
+        llm_pending.append(occ)
 
-    llm_meta = {"status": "not_needed", "reason": ""}
-    deterministic_used = 0
-    if pending:
-        verdicts: dict[str, dict] = {}
+    # 3) الحكم اللغوي على الكلمات اللي لسه محتاجة حكم بس.
+    llm_meta = {"status": "not_needed",
+                "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"}
+    if llm_pending:
         if not allow_llm:
             llm_meta = {"status": "skipped", "reason": "allow_llm=False"}
+        elif config.offline_mode():
+            llm_meta = {"status": "offline",
+                        "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM (V4.53)"}
         elif not config.WORD_INTEGRITY_LLM_ENABLED:
             llm_meta = {"status": "disabled", "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
         elif not _providers_configured():
             llm_meta = {"status": "no_provider", "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
         else:
             unique: dict[str, dict] = {}
-            for occ in pending:
+            for occ in llm_pending:
                 if occ["norm"] not in unique:
                     unique[occ["norm"]] = {"word": occ["word"], "norm": occ["norm"], "context": occ["context"]}
             items = list(unique.values())[: int(config.WORD_INTEGRITY_MAX_LLM_WORDS)]
             res = _llm_adjudicate(items)
             llm_meta = {"status": res["status"], "reason": res.get("reason", "")}
             verdicts = res.get("verdicts") or {}
-            for occ in pending:
+            for occ in llm_pending:
                 v = verdicts.get(occ["norm"])
                 if not v:
                     continue
@@ -545,21 +576,8 @@ def _resolve_occurrences(occurrences: list[dict], *, allow_llm: bool) -> dict:
                 else:
                     occ["unsure"] = True
 
-        # 3) التصحيح الحتمي: بديل لما الحكم اللغوي مش متاح (مفيش مفاتيح/الشبكة واقعة/رد تالف)
-        llm_judged = llm_meta["status"] == "ok"
-        for occ in pending:
-            if occ.get("replacement") or occ.get("garbled") or occ.get("unsure"):
-                continue
-            if llm_judged and occ["norm"] in verdicts:
-                continue
-            auto = deterministic_correction(occ["word"])
-            if auto:
-                occ["replacement"] = auto["replacement"]
-                occ["method"] = auto["method"]
-                occ["reason"] = auto["reason"]
-                deterministic_used += 1
     return {"pending": pending, "llm": llm_meta, "dirty": dirty,
-            "deterministic_used": deterministic_used}
+            "deterministic_used": deterministic_used, "llm_pending": len(llm_pending)}
 
 
 def _raise_unresolved(unresolved: list[dict], corrections: list[dict]) -> None:

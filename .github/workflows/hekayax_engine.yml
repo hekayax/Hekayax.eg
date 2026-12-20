@@ -146,6 +146,8 @@ jobs:
           DRY_RUN: "true"
           AUTO_PUBLISH: "false"
           VOICE_SPEED: ${{ vars.VOICE_SPEED || '1.0' }}
+          # V4.53 (بند 2): وضع الأوفلاين معلن في إعدادات المشروع نفسها — ممنوع أي نداء LLM/شبكة.
+          HEKAYAX_OFFLINE: "1"
         run: |
           python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --offline
 

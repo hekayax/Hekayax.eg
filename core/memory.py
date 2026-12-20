@@ -16,6 +16,8 @@ import uuid
 import zlib
 from pathlib import Path
 
+import core.config as _cfgmod
+
 try:
     import fcntl
 except ImportError:
@@ -1857,6 +1859,9 @@ def normalize_embedding(vec: list[float] | None) -> list[float] | None:
 
 def compute_idea_embedding(text: str, *, model: str | None = None, dim: int | None = None) -> list[float] | None:
     clean_txt = (text or "").strip()
+    # V4.53 (بند 2): وضع الأوفلاين/الاختبار المحلي = صفر نداءات شبكة (حتى لو المفتاح موجود).
+    if _cfgmod.offline_mode():
+        return None
     if not clean_txt or not GEMINI_API_KEY:
         return None
     eff_model = (model or GEMINI_EMBEDDING_MODEL).strip()

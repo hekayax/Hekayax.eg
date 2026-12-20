@@ -534,6 +534,36 @@ async def run_generate_one(
     local_test: bool = False,
     local_out_dir: Path | None = None,
     offline_fixture: bool = False,
+    allow_network: bool = False,
+) -> str:
+    """
+    V4.53 (بند 2): أي تشغيل معزول (local_test) أو أوفلاين (offline_fixture) بيدخل وضع الأوفلاين
+    من إعدادات المشروع نفسها — ممنوع جواه أي نداء LLM أو شبكة، حتى لو المفاتيح موجودة.
+    الاستثناء الوحيد طلب صريح من صاحب المشروع: --online (allow_network=True).
+    """
+    offline = bool(offline_fixture or (local_test and not allow_network))
+    with _cfg_mod.offline_mode_ctx(offline):
+        return await _run_generate_one_impl(
+            content_format, topic, theme_pref, auto_publish, defer_buttons, dry_run,
+            is_scheduled=is_scheduled, scheduled_slot_name=scheduled_slot_name,
+            active_slot_cfg=active_slot_cfg, local_test=local_test,
+            local_out_dir=local_out_dir, offline_fixture=offline_fixture,
+        )
+
+
+async def _run_generate_one_impl(
+    content_format: str,
+    topic: str,
+    theme_pref: str,
+    auto_publish: bool,
+    defer_buttons: bool,
+    dry_run: bool,
+    is_scheduled: bool = False,
+    scheduled_slot_name: str = "",
+    active_slot_cfg: dict | None = None,
+    local_test: bool = False,
+    local_out_dir: Path | None = None,
+    offline_fixture: bool = False,
 ) -> str:
     isolated_local = bool(local_test or dry_run)
     pkg_id = new_pkg_id()
@@ -1424,6 +1454,11 @@ async def main():
     dry_run = args.dry_run or (env_str("DRY_RUN", "false").lower() == "true")
     count = max(1, min(3, args.count))
 
+    # V4.53 (بند 2): --offline (أو --mode local_test بدون --online) بيفعّل وضع الأوفلاين
+    # من إعدادات المشروع نفسها قبل أي شغل، فمفيش أي مسار يقدر يعمل نداء شبكة بالغلط.
+    if bool(getattr(args, "offline", False)) or (args.mode == "local_test" and not bool(getattr(args, "online", False))):
+        _cfg_mod.set_offline_mode(True)
+
     try:
         if args.idem_audit:
             known_ids = collect_local_known_pkg_ids([args.pkg_id] if args.pkg_id else None)
@@ -1532,6 +1567,8 @@ async def main():
                 args.format, args.topic, args.theme,
                 auto_publish=False, defer_buttons=False, dry_run=True,
                 local_test=True, local_out_dir=out_dir_p, offline_fixture=use_offline,
+                # V4.53 (بند 2): --online هو الاستثناء الصريح الوحيد لوضع الأوفلاين في local_test.
+                allow_network=bool(args.online),
             )
             print("LOCAL_TEST_PKG_ID:", pid)
 
