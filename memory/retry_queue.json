@@ -1,0 +1,11 @@
+{
+  "ac39f545:ig": {
+    "pkg_id": "ac39f545",
+    "platform": "ig",
+    "attempts": 1,
+    "defer_count": 0,
+    "next_retry_ts": 1797781685,
+    "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {}",
+    "updated_at": 1797781505
+  }
+}

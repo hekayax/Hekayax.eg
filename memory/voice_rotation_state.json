@@ -1,6 +1,6 @@
 {
-  "next_index": 2,
-  "last_prepared_voice": "ar-BH-AliNeural",
+  "next_index": 1,
+  "last_prepared_voice": "ar-SA-HamedNeural",
   "last_published_by_platform": {
     "ig": {
       "voice": "",
@@ -21,5 +21,5 @@
       "ts": 0
     }
   },
-  "updated_at": 1797712499
+  "updated_at": 1797801423
 }
