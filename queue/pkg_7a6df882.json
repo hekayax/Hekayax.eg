@@ -1,0 +1,224 @@
+{
+  "pkg_id": "7a6df882",
+  "is_scheduled": false,
+  "scheduled_slot": "",
+  "format": "reel",
+  "required_platforms": [
+    "ig",
+    "fb"
+  ],
+  "voice_name": "ar-QA-MoazNeural",
+  "voice_speed": 1.0,
+  "voice_provider": "edge-tts:ar-QA-MoazNeural",
+  "voice_fallback_used": false,
+  "duration_variant": "standard",
+  "pillar": "facts",
+  "badge_ar": "معلومة موثّقة",
+  "episode_number": 1,
+  "closing_question": "لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟",
+  "hook_style": "hidden_rule",
+  "evo_tag": "experiment_10",
+  "theme": "navy",
+  "title": "أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية",
+  "core_concept": "قيمة الوقت الحقيقية وتطبيقات الأمثال العالمية في إدارته",
+  "quote": "",
+  "reflection": "",
+  "post_body": "",
+  "scenes": [
+    {
+      "narration": "مليونير أمريكي تخلص من ساعته اليدوية.. واكتشف السر الحقيقي للثروة. سبع وثمانون ألف ثانية تمنحها لك الحياة كل يوم، فكيف تفرط فيها؟",
+      "narration_tts": "مِلْيُونِيرُ أَمْرِيكِيٌّ تَخَلَّصَ مِنْ سَاعَتِهِ الْيَدَوِيَّةِ.. وَاكْتَشَفَ السِّرَّ الْحَقِيقِيَّ لِلثَّرْوَةِ. سَبْعٌ وَثَمَانُونَ أَلْفَ ثَانِيَةٍ تَمْنَحُهَا لَكَ الْحَيَاةُ كُلَّ يَوْمٍ، فَكَيفَ تُفَرِّطُ فِيهَا؟",
+      "stock_query": "vintage pocket watch ticking",
+      "mood": "deep",
+      "sfx": "clock_tick"
+    },
+    {
+      "narration": "يقول المثل الياباني الشهير إن الوقت الذي تستغرقه في التردد أطول من الوقت الذي تستغرقه في العمل.",
+      "narration_tts": "يَقُولُ الْمَثَلُ الْيَابَانِيُّ الشَّهِيرُ إِنَّ الْوَقْتَ الَّذِي تَسْتَغْرِقُهُ فِي التَّرَدُّدِ أَطْوَلُ مِنَ الْوَقْتِ الَّذِي تَسْتَغْرِقُهُ فِي الْعَمَلِ.",
+      "stock_query": "zen garden sand minimalist",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "حين تترك القرارات الكبرى تتأجل، تتراكم الأثقال على قلبك وعقلك بلا فائدة حقيقية.",
+      "narration_tts": "حِينَ تَتْرُكُ الْقَرَارَاتِ الْكُبْرَى تَتَأَجَّلُ، تَتَرَاكَمُ الْأَثْقَالُ عَلَى قَلْبِكَ وَعَقْلِكَ بِلَا فَائِدَةٍ حَقِيقِيَّةٍ.",
+      "stock_query": "stacked stone balance",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "التردد المستمر يستهلك طاقة العقل بصمت تام.",
+      "narration_tts": "التَّرَدُّدُ الْمُسْتَمِرُّ يَسْتَهْلِكُ طَاقَةَ الْعَقْلِ بِصَمْتٍ تَامٍّ.",
+      "stock_query": "shadow silhouette thinking man",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "ويضيف المثل اللاتيني العريق أن من يضيع نصف يومه في الصباح، لن يلحقه طوال المساء.",
+      "narration_tts": "وَيُضِيفُ الْمَثَلُ اللَّاتِينِيُّ الْعَرِيقُ أَنَّ مَنْ يُضَيِّعُ نِصْفَ يَوْمِهِ فِي الصَّبَاحِ، لَنْ يَلْحَقَهُ طَوَالَ الْمَسَاءِ.",
+      "stock_query": "morning sunlight through window",
+      "mood": "warm",
+      "sfx": "none"
+    },
+    {
+      "narration": "البدايات المبكرة تصنع فارقا لا تدركه إلا حين تشتد بيوت العواصف.",
+      "narration_tts": "الْبِدَايَاتُ الْمُبَكِّرَةُ تَصْنَعُ فَارِقاً لَا تُدْرِكُهُ إِلَّا حِينَ تَشْتَدُّ بُيُوتُ الْعَوَاصِفِ.",
+      "stock_query": "sunrise over city skyline",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "لا تنتظر الظروف المثالية لتتحرك.",
+      "narration_tts": "لَا تَنْتَظِرِ الظُّرُوفَ الْمِثَالِيَّةَ لِتَتَحَرَّكَ.",
+      "stock_query": "empty road ahead horizon",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "الحكمة الحقيقية لا تكمن في مضاعفة الساعات، بل في حفظ ما تبقى منها بنقاء.",
+      "narration_tts": "الْحِكْمَةُ الْحَقِيقِيَّةُ لَا تَكْمُنُ فِي مُضَاعَفَةِ السَّاعَاتِ، بَلْ فِي حِفْظِ مَا تَبَقَى مِنْهَا بِنَقَاءٍ.",
+      "stock_query": "hourglass sand flowing slow",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "لو كنت مكانه، هل ستغير طريقة إدارتك لصباحك الغد؟",
+      "narration_tts": "لَوْ كُنْتَ مَكَانَهُ، هَلْ ستُغَيِّرُ طَرِيقَةَ إِدَارَتِكَ لِصَبَاحِكَ الْغَدِ؟",
+      "stock_query": "person looking at watch",
+      "mood": "reflective",
+      "sfx": "none"
+    }
+  ],
+  "slides": [],
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_url": "",
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "text_integrity": {
+    "fields_checked": 33,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 33,
+    "words_checked": 400,
+    "unknown_words": 1,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "المتواترة"
+    ],
+    "llm": {
+      "status": "ok",
+      "reason": ""
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 400 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: ok",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 31,
+    "chars_checked": 2773,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "unavailable",
+      "reason": "أحد مزوّدي الـ AI استجاب بـ JSON غير مكتمل بينما تعذّر الاتصال بباقي المزوّدين (تم تصفير القفل — جرّب إعادة التوليد).",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 31 | تصحيحات: 0 | الحكم اللغوي: unavailable",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "evidence_url": "",
+  "evidence_excerpt": "صياغة أصلية — حكاية X",
+  "review_warning_shown": false,
+  "manual_approval": null,
+  "has_fyp": true,
+  "idea_embedding": null,
+  "embedding_model": "",
+  "embedding_dim": 0,
+  "body_excerpt": "مليونير أمريكي تخلص من ساعته اليدوية.. واكتشف السر الحقيقي للثروة. سبع وثمانون ألف ثانية تمنحها لك الحياة كل يوم، فكيف تفرط فيها؟ يقول المثل الياباني الشهير إن الوقت الذي تستغرقه في التردد أطول من الوقت الذي تستغرقه في ا",
+  "caption": "أمثال عالمية عن الوقت وكيف نطبقها في الحياة اليومية\n\n🎬 أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية (الموسم 1 - الحلقة 01 - الهيبة والوعي الاجتماعي)\n\n• الفكرة: استثمار الوقت لا يعتمد على السرعة، بل على وعي الإنسان بقيمة كل دقيقة تمر من عمره دون عودة.\n\n• الدليل والمصدر: صياغة أصلية بناءً على الحكم المتواترة في التراث العالمي الإنساني.\n\n• التطبيق العملي: حدد مهمة واحدة فقط كل صباح وتجنب إهدار الساعات في التفاصيل الجانبية.\n\n💬 لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟\n\n#fyp #HekayaX #الوقت #حكمة #معلومة_موثّقة",
+  "preview_caption": "أمثال عالمية عن الوقت وكيف نطبقها في الحياة اليومية\n\n🎬 أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية (الموسم 1 - الحلقة 01 - الهيبة والوعي الاجتماعي)\n\n• الفكرة: استثمار الوقت لا يعتمد على السرعة، بل على وعي الإنسان بقيمة كل دقيقة تمر من عمره دون عودة.\n\n• الدليل والمصدر: صياغة أصلية بناءً على الحكم المتواترة في التراث العالمي الإنساني.\n\n• التطبيق العملي: حدد مهمة واحدة فقط كل صباح وتجنب إهدار الساعات في التفاصيل الجانبية.\n\n💬 لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟\n\n#fyp #HekayaX #الوقت #حكمة #معلومة_موثّقة",
+  "hashtags_list": [
+    "#fyp",
+    "#HekayaX",
+    "#الوقت",
+    "#حكمة",
+    "#معلومة_موثّقة"
+  ],
+  "clip_ids": [
+    "pixabay:v:78869",
+    "pixabay:v:222896",
+    "pixabay:v:134810",
+    "pixabay:v:157352",
+    "pixabay:v:220339",
+    "pixabay:v:296958",
+    "pixabay:v:149927",
+    "pixabay:v:357743",
+    "pixabay:v:167329"
+  ],
+  "media_sha256": "be09ff13984d8c6d16cc57e0",
+  "master_gdrive_id": "",
+  "master_upload_failed": false,
+  "safety_flags": [],
+  "chat_id": "5419294097",
+  "control_message_id": 600,
+  "file_ids": [
+    "BAACAgQAAxkDAAICWGsoCwGCw6zSXOI-dlhh2yK5-VtXAAIpIAACDh9AUZZwDeD5RPnWPQQ"
+  ],
+  "audio_file_id": "CQACAgQAAxkDAAICWWsoCwELkQKj7ppGoilH0L5PSVxOAAIqIAACDh9AUXgIbtPJxg-1PQQ",
+  "cover_file_id": "",
+  "published_state": "",
+  "ig_media_id": "",
+  "fb_post_id": "",
+  "generated_content_hash": "1194485ac1719334b69ce703",
+  "reviewed_content_hash": "1194485ac1719334b69ce703",
+  "content_version_hash": "1194485ac1719334b69ce703",
+  "content_modified_since_generation": false,
+  "evidence_bound_hash": "1194485ac1719334b69ce703",
+  "created_at": 1797786370
+}
