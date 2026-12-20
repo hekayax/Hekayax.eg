@@ -421,7 +421,7 @@ def send_reel_preview(
         with open(audio_mp3_path, "rb") as af:
             ares = tg_call(
                 "sendAudio",
-                payload={"chat_id": CHAT_ID, "title": title[:60], "performer": "HekayaX | حكاية وفكرة", "caption": "🎧 حكاية تُسمع (بدون موسيقى) — جاهزة لقناة تليجرام أو واتساب.", "disable_notification": "true"},
+                payload={"chat_id": CHAT_ID, "title": title[:60], "performer": "HekayaX | حكاية X", "caption": "🎧 حكاية تُسمع (بدون موسيقى) — جاهزة لقناة تليجرام أو واتساب.", "disable_notification": "true"},
                 files={"audio": (audio_mp3_path.name, af, "audio/mpeg")},
                 timeout=90,
             )

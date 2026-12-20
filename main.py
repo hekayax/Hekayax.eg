@@ -23,6 +23,7 @@ from core.quote_guard import (
 )
 from core.text_integrity import TextIntegrityError, sanitize_content
 from core.word_integrity import check_content as check_word_integrity, describe_report as describe_word_integrity
+from core.grammar_guard import check_content as check_grammar_integrity, describe_report as describe_grammar_guard
 import core.config as _cfg_mod
 from core.config import (
     APP_VERSION,
@@ -408,6 +409,15 @@ def _enforce_generation_guards(content: dict) -> dict:
     # بند 3: الكلمة قبل الحرف التالي — التصحيح بيتم في مكانه والتقرير بيتسجل في الحزمة.
     word_report = check_word_integrity(content, allow_llm=True)
     content["word_integrity"] = word_report
+    # V4.54 (بند 4): الفحص اللغوي (نحو + إملاء) — حتمي أولاً، وما بيرفضش حزمة.
+    grammar_report = check_grammar_integrity(content, allow_llm=True)
+    content["grammar_guard"] = grammar_report
+    if grammar_report.get("corrections"):
+        append_audit_log({
+            "action": "grammar_corrections_applied",
+            "corrections": grammar_report["corrections"][:12],
+            "unverified": grammar_report.get("unverified", [])[:12],
+        })
     qv = content.get("quote_verification") or {}
     verified_status = qv.get("status") in ("verified", "regenerated_without_quote", "local_fixture_skipped", "no_quote")
     if content_has_literal_quote(content) and not (verified_status and qv.get("ok")):
@@ -422,7 +432,8 @@ def _enforce_generation_guards(content: dict) -> dict:
             "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n"
             f"• السبب: {qv.get('reason', '')}\n• {describe_quote_verification(qv)}"
         )
-    return {"text_integrity": integrity, "word_integrity": word_report, "quote_verification": qv}
+    return {"text_integrity": integrity, "word_integrity": word_report,
+            "grammar_guard": grammar_report, "quote_verification": qv}
 
 
 async def run_smoke_test():
@@ -473,7 +484,7 @@ async def run_smoke_test():
                     payload={
                         "chat_id": CHAT_ID,
                         "title": "اختبار صوت الراوي (5 ثواني)",
-                        "performer": "HekayaX | حكاية وفكرة",
+                        "performer": "HekayaX | حكاية X",
                         "caption": f"🎙️ مزوّد الصوت: {tts_used} | 🔇 بدون موسيقى",
                     },
                     files={"audio": ("smoke_voice.mp3", af, "audio/mpeg")},
@@ -770,6 +781,9 @@ async def _run_generate_one_impl(
                 "word_integrity": content.get("word_integrity") or {},
                 "word_integrity_corrections": len((content.get("word_integrity") or {}).get("corrections") or []),
                 "word_integrity_line": describe_word_integrity(content.get("word_integrity") or {}),
+                "grammar_guard": content.get("grammar_guard") or {},
+                "grammar_guard_corrections": len((content.get("grammar_guard") or {}).get("corrections") or []),
+                "grammar_guard_line": describe_grammar_guard(content.get("grammar_guard") or {}),
                 "stopped_claims": src_ver.get("stopped_claims") or [],
                 "advice_skipped": src_ver.get("advice_skipped") or [],
                 "ambiguous_arabic_review_needed": ambiguous_review_needed,
@@ -1006,6 +1020,9 @@ async def _run_generate_one_impl(
                 "word_integrity": content.get("word_integrity") or {},
                 "word_integrity_corrections": len((content.get("word_integrity") or {}).get("corrections") or []),
                 "word_integrity_line": describe_word_integrity(content.get("word_integrity") or {}),
+                "grammar_guard": content.get("grammar_guard") or {},
+                "grammar_guard_corrections": len((content.get("grammar_guard") or {}).get("corrections") or []),
+                "grammar_guard_line": describe_grammar_guard(content.get("grammar_guard") or {}),
                 "stopped_claims": src_ver.get("stopped_claims") or [],
                 "advice_skipped": src_ver.get("advice_skipped") or [],
                 "evidence_url": str(src_ver.get("evidence_url") or ""),
@@ -1405,7 +1422,7 @@ async def process_due_voice_reels(max_per_run: int = 1, defer_buttons: bool = Fa
 
 
 async def main():
-    parser = argparse.ArgumentParser(description=f"HekayaX | حكاية وفكرة V{APP_VERSION} — Audited Editorial Platform")
+    parser = argparse.ArgumentParser(description=f"HekayaX | حكاية X V{APP_VERSION} — Audited Editorial Platform")
     parser.add_argument(
         "--mode",
         choices=[

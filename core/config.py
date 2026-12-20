@@ -8,11 +8,11 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-# ==================== الهوية الدائمة المقفلة (HekayaX | حكاية وفكرة) ====================
-APP_VERSION = "4.53"
+# ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
+APP_VERSION = "4.54"
 BRAND_NAME_EN = "HekayaX"
-BRAND_NAME_AR = "حكاية وفكرة"
-BRAND_SIGNATURE = "HekayaX  |  حكاية وفكرة"
+BRAND_NAME_AR = "حكاية X"
+BRAND_SIGNATURE = "HekayaX  |  حكاية X"
 PSYCHOLOGY_DISCLAIMER = "محتوى توعوي عام — وليس استشارة نفسية متخصصة."
 
 ALLOW_MUSIC = False
@@ -356,11 +356,14 @@ GROQ_API_KEY = env_str("GROQ_API_KEY")
 GEMINI_API_KEY = env_str("GEMINI_API_KEY")
 OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
 POLLINATIONS_API_KEY = env_str("POLLINATIONS_API_KEY")
-PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-3.5-flash-lite")
+PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "auto")
 
 GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 # V4.44 (بند 2): اتشال gemma-3-27b-it — صفحته 404 والموديل discontinued ومش موجود في قايمة موديلات Gemini الحالية.
-GEMINI_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+# V4.54 (بند 3): helium الأول (Gemini 4، صدر 18 ديسمبر 2026، مجاني على الفئة المجانية)،
+# وبعده 3.8-flash، وبعده flash-lite كاحتياطي أخير. الترتيب هو ترتيب التجربة عند الفشل/الخطأ.
+# GEMINI_MODEL لسه override: لو اتحط باسم موديل بيتجرب الأول (الافتراضي "auto" = احترم الترتيب ده).
+GEMINI_TEXT_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
 # V4.44 (بند 1): بدائل OpenRouter المجانية. الأسماء القديمة (meta-llama/llama-3.3-70b-instruct:free
 # و google/gemma-3-27b-it:free) اتلغت ومش موجودة في قايمة الموديلات المجانية.
 # الأسماء دي متحقق منها مباشرة من openrouter.ai/api/v1/models?max_price=0 وكلها بتدعم response_format.
@@ -402,6 +405,19 @@ WORD_LEXICON_FILE = BASE_DIR / "assets" / "lexicon" / "ar_words.txt"
 WORD_LEXICON_ALLOW_FILE = BASE_DIR / "assets" / "lexicon" / "ar_allow.txt"
 # الكاش المتعلَّم (كلمات اتأكدت وحكم لغوي وتصحيحات) — بيتكوميت مع memory/ زي باقي الحالة.
 WORD_LEXICON_LEARNED_FILE = MEMORY_DIR / "word_lexicon.json"
+
+# ==================== V4.54 (بند 4): الفحص اللغوي (نحو + إملاء) ====================
+# فحص قبل الرندر/النشر بيمسك أخطاء المطابقة والهمزات والإملاء الشائعة في الكابشن والشرائح والسرد.
+# السياسة: **ما بيرفضش أي حزمة** — بيصحح القاطع بس (الحتمي الأول)، ويسجّل الباقي «غير متحقق منه».
+# الإيجابية الكاذبة (رفض/تعديل نص سليم) أغلى من تفويت خطأ، فممنوع نلمس أسلوب الكاتب.
+GRAMMAR_GUARD_ENABLED = env_str("GRAMMAR_GUARD_ENABLED", "true").lower() in ("1", "true", "yes", "on")
+# الحكم اللغوي بالـLLM (نفس المزوّدين المجانيين). لو اتقفل أو مفيش مفاتيح: الحتمي بس، والباقي يعدي.
+GRAMMAR_GUARD_LLM_ENABLED = env_str("GRAMMAR_GUARD_LLM_ENABLED", "true").lower() in ("1", "true", "yes", "on")
+GRAMMAR_GUARD_TIMEOUT_SEC = env_int("GRAMMAR_GUARD_TIMEOUT_SEC", 20, 5, 60)
+# أقصى عدد حروف بتتبعت في نداء لغوي واحد لكل حزمة (كابشن + شرائح + سرد).
+GRAMMAR_GUARD_MAX_LLM_CHARS = env_int("GRAMMAR_GUARD_MAX_LLM_CHARS", 2500, 200, 20000)
+# أكتر من كده تصحيحات في حزمة واحدة = النص محتاج مراجعة بشرية (بيتسجل، ومفيش رفض).
+GRAMMAR_GUARD_MAX_CORRECTIONS = env_int("GRAMMAR_GUARD_MAX_CORRECTIONS", 12, 1, 200)
 
 # ==================== إعدادات الصوت المقفلة (V4.16: تدوير 4 أصوات عبر edge-tts فقط) ====================
 VOICE_ROTATION_POOL = [

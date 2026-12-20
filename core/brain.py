@@ -70,6 +70,7 @@ from core.quote_guard import (
 from core.text_integrity import TextIntegrityError, sanitize_content
 # V4.52 (بند 3): فحص على مستوى الكلمة — كلمات عربية مشوّهة زي «أحدهق» بدل «أحد».
 from core.word_integrity import WordIntegrityError, check_content as check_word_integrity
+from core.grammar_guard import check_content as check_grammar_integrity
 
 # V4.44 (بند 3): تعريف واضح لوكيل ويكيميديا (اسم الأداة + رابط + إيميل) — سياسة ويكيميديا الجديدة
 # بتحسب الـUA غير المعرّف أبطأ بكتير، والـUA ده بيتحدّث تلقائياً مع APP_VERSION.
@@ -1274,7 +1275,7 @@ def verify_source_reference(
         }
 
     # V4.52 (بند 1ج): «صياغة أصلية» = نص غير مقتبس (المسار المسموح بعد رفض اقتباس) — مفيش مصدر خارجي يتطلب إسناد.
-    if any(k in src for k in ("بيان التأسيس", "تعليق المتابع", "أرشيف حكاية وفكرة", "صياغة أصلية")):
+    if any(k in src for k in ("بيان التأسيس", "تعليق المتابع", "أرشيف حكاية", "أرشيف حكاية وفكرة", "صياغة أصلية")):
         return {
             "verified": True,
             "source_exists": True,
@@ -1958,6 +1959,40 @@ def build_structured_caption(
     return _apply_psychology_disclaimer("\n\n".join(p for p in parts if p), pillar)
 
 
+# ==================== V4.54 (بند 1): قواعد الدقة الإحداشر جوه برومبت التوليد ====================
+# عبدالله كتب القواعد دي في 15 ديسمبر 2026 (قواعد الدقة — مشروع HekayaX) وطلب إنها تتحفظ في
+# البرومبت اللي المنصة بتبعته للموديل، مش في تطبيق Gemini. النص هنا تعليمات للموديل نفسه،
+# وكل قاعدة محافظة على معناها الأصلي (الترقيم 1..11 زي ما هو عشان يسهل مطابقتها).
+ACCURACY_RULES_AR = """
+قواعد الدقة — إلزامية في كل حزمة (مصدرها صاحب المشروع: الإحداشر في 15 ديسمبر 2026، والستة في 20 ديسمبر 2026):
+
+أ) الإحداشر:
+1. لو مش متأكد من معلومة أو مصدر أو نسبة قول: اكتب «مش متأكد» في الحقل المخصص، أو اكتب الفكرة بصياغتك من غير نسبة. ممنوع التخمين اللي شكله حقيقة.
+2. كل ادعاء علمي أو تاريخي أو رقمي لازم يبان نوع دليله: منقول من مصدر مسمّى، أو استنتاج، أو معرفة عامة من الذاكرة. الاستنتاج والمعرفة العامة ممنوع يتنسبوا لمصدر.
+3. ممنوع تقول إن حاجة «اتأكدت» أو «اتجربت» أو «حصلت فعلاً» إلا لو فيه مصدر أو واقعة موثّقة في الحزمة نفسها.
+4. ممنوع تدّعي إنك شغّلت أداة أو فحصت موقع أو شفت صفحة أو قريت كتاب. لو المعلومة محتاجة تحقق ومش متاح، اكتبها كفكرة أو استنتاج، أو سيبها.
+5. ممنوع تذكر رقم صفحة أو باب أو فقرة من كتاب إلا لو النص منقول حرفياً من المصدر. غير كده اذكر اسم الكتاب أو المؤلف بس، من غير أرقام.
+6. ممنوع تقول «دراسة أكدت» أو «مثبت علمياً» إلا لو فيه مرجع حقيقي مذكور في source_reference. وممنوع تختلق اسم دراسة أو جامعة أو باحث.
+7. ممنوع تخترع رابط (URL) أو DOI أو ISBN. لو مفيش رابط متحقق، سيب source_url فاضي.
+8. فرّق بين اللي اتجرب واللي محاكاة واللي متذكر من معرفة عامة. الفكرة القائمة على معرفة عامة غير متحققة تتكتب كحكمة أو رأي، مش كخبر.
+9. ممنوع تنسب للحزمة مصدراً أو ملفاً أو وسيطاً مش موجود. الاقتباس الحرفي لازم يتحقق حرفياً، وإلا اكتب الفكرة بصياغتك بلا علامات تنصيص.
+10. لو فيه غموض في المعلومة، اختار الصياغة الآمنة اللي ما تدّعيش معرفة، بدل تخمين يبان حقيقة.
+11. قبل ما تسلّم، راجع كل حقل فيه ادعاء: هل فيه مصدر؟ هل المصدر متحقق؟ لو لأ، حوّله لصياغة أصلية أو احذف الادعاء، وسجّل الوضع الحقيقي في source_reference.
+
+ب) الستة المؤكدة:
+1. ممنوع تنسب كلاماً لأي شخص أو كتاب إلا لو النص منقول حرفياً من مصدر بترجعه في نفس اللحظة ومعاه رابطه. غير كده اكتب الفكرة بأسلوبك، بلا علامات تنصيص وبلا اسم.
+2. ممنوع تخترع عنوان كتاب أو مؤلف أو رقم صفحة أو رابط. لو مفيش مصدر حقيقي، اكتب «صياغة أصلية».
+3. كل كلمة لازم تكون عربية صحيحة. ممنوع كلمة مخترعة أو مشوّهة. لو مش متأكد من كلمة، استخدم مرادف متأكد منه.
+4. النحو: طابق الصفة والموصوف، واضبط الهمزات، وعرّف الصح.
+5. أي ادعاء علمي أو رقم أو تاريخ لازم مصدر. من غير مصدر اكتبه كملاحظة أو سؤال، مش كحقيقة.
+6. لو مش متأكد، اكتب «مش متأكد». ممنوع تخمين.
+
+تنفيذ البند (ب/5) مع بوابة المصدر: لو الادعاء العلمي أو الرقم أو التاريخ مالوش مصدر متحقق، اكتبه كملاحظة أو سؤال أو بصيغة تحفظ الاحتمال، وسجّل source_reference = «صياغة أصلية — حكاية X». كده الحزمة بتعدي كـ«محتوى تحريري داخلي» وما بتفشلش، والمحتوى بيفضل أمين.
+
+قاعدة إضافية صريحة (مطلوبة بالاسم): ممنوع تدّعي مصدراً أو عنوان كتاب أو رقم صفحة مش متحقق. ولو مش متأكد: قول «مش متأكد» أو اكتب الفكرة بصياغتك بلا نسبة. وممنوع اختراع أي رابط.
+"""
+
+
 def _deep_writing_constitution(avoid_titles: list[str]) -> str:
     bank = load_hook_bank()
     learned = [x["title"] for x in (bank.get("learned_top_hooks") or [])[:6]]
@@ -1982,7 +2017,8 @@ def _deep_writing_constitution(avoid_titles: list[str]) -> str:
 6. عبارة البحث (SEO داخل الكابشن — إلزامي): اكتب حقل `search_phrase` = جملة عربية طبيعية واحدة من 6 إلى 12 كلمة، فيها الكلمات اللي الناس فعلاً بتكتبها في بحث إنستجرام أو جوجل عن الموضوع (اسم الموضوع + السؤال أو الحاجة اللي بيدور عليها + الفائدة)، من غير حشو كلمات، ومن غير هاشتاجات أو إيموجي. الجملة دي بتتكتب أول سطر في الكابشن، فكل كلماتها المهمة لازم تقع في أول 10-12 كلمة.
 6. ممنوع علامة التنصيص (") داخل القيم النصية (استخدم « »).
 7. الاقتباس الحرفي (بين « » أو منسوب لشخص/كتاب) ممنوع إلا لو منقول **باللفظ** من مصدر حقيقي بيتجاب في نفس اللحظة، ولازم معاه `source_url` لصفحة فيها النص بالحرف. لو مش متأكد من النص بالحرف: اكتب الفكرة بصياغتك الأصلية بلا علامات تنصيص وبلا نسبة لأي شخص. ممنوع اختراع عنوان كتاب أو مؤلف أو رابط.
-"""
+8. اللغة: عربية فصحى سليمة إملائياً ونحوياً — الصفة تطابق الموصوف (جمع غير العاقل ياخد صفة مفردة مؤنثة: «الألوان الباردة» مش «الألوان البارد»)، وهمزة القطع في مكانها («كالأزرق» مش «كالازرق»). راجع كل جملة قبل ما تسلّمها.
+{ACCURACY_RULES_AR}"""
 
 
 def _extract_body_excerpt(content: dict) -> str:
@@ -2033,10 +2069,10 @@ def _local_fixture_fallback(content_format: str, topic: str, reason: str) -> dic
 
 
 # ==================== V4.52 (بند 1): إعادة التوليد بلا اقتباس بعد رفض الاقتباس ====================
-ORIGINAL_WRITING_SOURCE = "صياغة أصلية — حكاية وفكرة"
+ORIGINAL_WRITING_SOURCE = "صياغة أصلية — حكاية X"
 QUOTE_REGEN_FEEDBACK = (
     "ممنوع أي اقتباس حرفي أو نسبة لشخص أو كتاب: أعد كتابة الفكرة بأسلوبك الأصلي بلا أي علامات تنصيص "
-    "وبلا نسبة لأي قائل، واجعل source_reference = \"صياغة أصلية — حكاية وفكرة\" وsource_attribution فارغاً "
+    "وبلا نسبة لأي قائل، واجعل source_reference = \"صياغة أصلية — حكاية X\" وsource_attribution فارغاً "
     "وsource_url فارغاً. ممنوع تخترع بديل للاقتباس أو تنسب الكلام لحد."
 )
 
@@ -2126,6 +2162,7 @@ def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, e
         res2["word_integrity"] = check_word_integrity(res2, allow_llm=True)
     except WordIntegrityError as wi_exc:
         return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
+    res2["grammar_guard"] = check_grammar_integrity(res2, allow_llm=True)
     ver2 = verify_content_quotes(res2)
     res2["quote_verification"] = ver2
     if not ver2.get("ok"):
@@ -2253,6 +2290,10 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
                 )
             res = regen_w
             quote_ver = res.get("quote_verification") or quote_ver
+
+        # ==================== V4.54 (بند 4): الفحص اللغوي (نحو + إملاء) ====================
+        # الحتمي الأول، وما بيرفضش حزمة أبداً: بيصحح القاطع ويسجّل الباقي «غير متحقق منه».
+        res["grammar_guard"] = check_grammar_integrity(res, allow_llm=True)
 
         ok_src, src_msg = validate_grounded_source(res.get("source_reference", ""))
         if not ok_src:
@@ -2878,7 +2919,7 @@ def _build_comment_card(raw_input: str) -> dict:
     if "|" in (raw_input or ""):
         author, quote = [x.strip() for x in raw_input.split("|", 1)]
     else:
-        author, quote = "أحد متابعي حكاية وفكرة", (raw_input or "").strip()
+        author, quote = "أحد متابعي حكاية X", (raw_input or "").strip()
     author, f1 = clean_monetization_safe_arabic(author)
     quote, f2 = clean_monetization_safe_arabic(quote)
     if not quote:
@@ -2896,7 +2937,7 @@ def _build_comment_card(raw_input: str) -> dict:
         "source_attribution": f"- {author}",
         "source_reference": f"تعليق المتابع: {author}",
         "has_fyp": has_fyp,
-        "caption": build_structured_caption(f"💬 من تعليقاتكم الذكية — شكر خاص لـ {author}", f"«{quote}»", f"مشاركة حقيقية من المتابع {author} على منشورات حكاية وفكرة.", "اقرأ الجملة بتأنٍّ واختر موقفاً واحداً تطبقها فيه اليوم.", "ما الجملة التي تتمنى أن تراها في بطاقة الأسبوع القادم؟", hashtags, "wisdom"),
+        "caption": build_structured_caption(f"💬 من تعليقاتكم الذكية — شكر خاص لـ {author}", f"«{quote}»", f"مشاركة حقيقية من المتابع {author} على منشورات حكاية X.", "اقرأ الجملة بتأنٍّ واختر موقفاً واحداً تطبقها فيه اليوم.", "ما الجملة التي تتمنى أن تراها في بطاقة الأسبوع القادم؟", hashtags, "wisdom"),
         "hashtags_list": hashtags.split(),
         "safety_flags": sorted(set(f1 + f2)),
     }
@@ -2907,7 +2948,7 @@ def _generate_episode_zero() -> dict:
     scenes = [
         {"narration": "وسط ضجيج ألف فيديو كل يوم، متى كانت آخر مرة سمعت فيها فكرة تهدّئ عقلك؟", "stock_query": "busy city lights night", "mood": "deep", "sfx": "none"},
         {"narration": "أغلب ما نمر عليه سريع. يصنع ضجة لحظية. ثم يختفي دون أثر.", "stock_query": "fast moving traffic blur", "mood": "reflective", "sfx": "none"},
-        {"narration": "هنا في حكاية وفكرة اخترنا طريقاً مختلفاً تماماً؛ دقيقة واحدة هادئة بلا موسيقى وبلا صراخ.", "stock_query": "calm open book warm lamp", "mood": "warm", "sfx": "page_turn"},
+        {"narration": "هنا في حكاية X اخترنا طريقاً مختلفاً تماماً؛ دقيقة واحدة هادئة بلا موسيقى وبلا صراخ.", "stock_query": "calm open book warm lamp", "mood": "warm", "sfx": "page_turn"},
         {"narration": "كل سلسلة من خمس حلقات نفتح فيها ملفاً واحداً من حياتك؛ الهيبة، الوقت، الفشل، وفهم الناس.", "stock_query": "person writing journal desk", "mood": "deep", "sfx": "paper_rustle"},
         {"narration": "نبحث في قصص حقيقية وحكم عربية أصيلة لنخرج بفكرة واحدة تبقى معك بعد أن تغلق الهاتف.", "stock_query": "quiet library sunlight", "mood": "warm", "sfx": "none"},
         {"narration": "نعتمد في كل فكرة على مصدر حقيقي وقصة موثّقة وتطبيق عملي يفيد يومك.", "stock_query": "notebook pen coffee desk", "mood": "warm", "sfx": "none"},
@@ -2924,10 +2965,10 @@ def _generate_episode_zero() -> dict:
         "hook_style": "question",
         "evo_tag": "pinned_intro",
         "cover_hook": "لماذا نحن هنا؟",
-        "title": "أهلاً بك في حكاية وفكرة",
+        "title": "أهلاً بك في حكاية X",
         "cover_subtitle": "دقيقة هادئة تحترم عقلك ووقتك",
         "closing_question": "ما أول موضوع تتمنى أن نخصص له سلسلة من 5 حلقات؟",
-        "source_reference": "بيان التأسيس الرسمي لمنصة HekayaX | حكاية وفكرة",
+        "source_reference": "بيان التأسيس الرسمي لمنصة HekayaX | حكاية X",
         "visual_family": "calm library warm light",
         "has_fyp": has_fyp,
         "caption": build_structured_caption(f"🏛️ أهلاً بك في {BRAND_NAME_EN} | {BRAND_NAME_AR}", "مساحة عربية هادئة للقصص الموثّقة، وفهم النفس، والحكمة العملية — بدون موسيقى وبدون ضجيج.", "كل حلقة تستند لمصدر حقيقي أو دراسة موثّقة أو أصل تاريخي واضح.", "خصّص دقيقة واحدة يومياً لفكرة واحدة تطبّقها في واقعك.", "ما أول موضوع تتمنى أن نخصص له سلسلة كاملة؟", hashtags, "story_moral"),
@@ -2978,12 +3019,12 @@ def _generate_living_archive_carousel() -> dict:
         "hook_style": "hidden_rule",
         "evo_tag": "living_archive",
         "cover_hook": "حصاد الشهر",
-        "title": "مختارات هذا الشهر من حكاية وفكرة",
+        "title": "مختارات هذا الشهر من حكاية X",
         "cover_subtitle": subtitle,
         "slides": slides,
         "closing_takeaway": "كل شهر نجمع لك الأثر الذي يستحق أن يبقى معك.",
         "closing_question": "أي فكرة من هذه المختارات كانت الأقرب لواقعك؟",
-        "source_reference": "أرشيف منشورات HekayaX | حكاية وفكرة للشهر الحالي",
+        "source_reference": "أرشيف منشورات HekayaX | حكاية X للشهر الحالي",
         "has_fyp": has_fyp,
         "caption": build_structured_caption(f"📚 حصاد الشهر — {BRAND_NAME_EN} | {BRAND_NAME_AR}", f"{subtitle} في ألبوم واحد سهل الحفظ والمراجعة.", "اختيرت هذه الأفكار من أرشيف المنصة الفعلي لهذا الشهر.", "احفظ الألبوم واختر قاعدة واحدة منه تطبقها هذا الأسبوع.", "أي فكرة كانت الأقرب لواقعك؟", hashtags, "wisdom"),
         "hashtags_list": hashtags.split(),
@@ -2995,7 +3036,7 @@ def _generate_response_episode(raw_comment: str, pkg_id: str = "", *, dry_plan: 
     if "|" in (raw_comment or ""):
         author, comment_txt = [x.strip() for x in raw_comment.split("|", 1)]
     else:
-        author, comment_txt = "أحد متابعي حكاية وفكرة", (raw_comment or "").strip()
+        author, comment_txt = "أحد متابعي حكاية X", (raw_comment or "").strip()
     author, _ = clean_monetization_safe_arabic(author)
     comment_txt, _ = clean_monetization_safe_arabic(comment_txt)
     if not comment_txt:

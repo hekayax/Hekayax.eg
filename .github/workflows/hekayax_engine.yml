@@ -1,4 +1,4 @@
-name: HekayaX | حكاية وفكرة V4.49 — Audited Production Engine
+name: HekayaX | حكاية X V4.54 — Audited Production Engine
 
 on:
   schedule:
@@ -243,7 +243,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'auto' }}
           GEMINI_EMBEDDING_MODEL: ${{ vars.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001' }}
           EMBEDDING_DIM: ${{ vars.EMBEDDING_DIM || '256' }}
           TTS_PROVIDER: "edge"

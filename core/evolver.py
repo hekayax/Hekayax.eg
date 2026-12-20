@@ -661,7 +661,7 @@ def run_weekly_evolution(chat_id: str = ""):
 
     if not recent_21d:
         notify(
-            f"📈 تقرير الجمعة الأسبوعي — HekayaX | حكاية وفكرة (V{APP_VERSION})\n\n"
+            f"📈 تقرير الجمعة الأسبوعي — HekayaX | حكاية X (V{APP_VERSION})\n\n"
             f"{warning_banner}"
             f"لا توجد منشورات مقاسة خلال آخر 21 يوماً بعد.\n"
             f"💰 الأرباح الحقيقية (آخر 30 يوماً): {revenue_str}",
@@ -703,7 +703,7 @@ def run_weekly_evolution(chat_id: str = ""):
     )
 
     report = (
-        f"📈 التقرير الأسبوعي — HekayaX | حكاية وفكرة (V{APP_VERSION})\n\n"
+        f"📈 التقرير الأسبوعي — HekayaX | حكاية X (V{APP_VERSION})\n\n"
         f"{warning_banner}"
         f"📊 أرقام ({period_label}) | 🔌 نداءات API: {sync_status.get('api_calls', 0)}:\n"
         f"• المشاهدات: {totals['views']:,} | الوصول: {totals['reach']:,}\n"

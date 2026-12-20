@@ -1,4 +1,4 @@
-# ==================== HekayaX | حكاية وفكرة (V4.36) — Cloudflare Worker & Durable Objects ====================
+# ==================== HekayaX | حكاية X (V4.54) — Cloudflare Worker & Durable Objects ====================
 # Deploy with: npx wrangler deploy
 # Worker Secrets (set via `wrangler secret put <NAME>` or Cloudflare Dashboard — NEVER hardcode values):
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, ALLOWED_CHAT_ID, GITHUB_REPO, GITHUB_TOKEN, IDEM_TOKEN

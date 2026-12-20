@@ -1,4 +1,4 @@
-# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية وفكرة (V4.51)
+# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية X (V4.54)
 
 راجع `README.md` لجدول الأسرار وتعليمات تنزيل الخطين المطلوبين قبل أول تشغيل محلي.
 
@@ -379,3 +379,33 @@
   بدون مفاتيح في البيئة)، والاختبارات اللي بتختبر وجود المزوّدين أو الأوفلاين بتفتح/تقفل المفاتيح صراحةً.
 - **الاختبارات:** 134 (أولوية الحتمي والموديل مااتسألش)، 135 (أوفلاين مع مفاتيح = صفر نداءات + دخول/رجوع الوضع).
   **الهارنس:** `python scripts/stress_harness_v453.py --cycles 1000 --audio-cycles 200`.
+
+## 19. V4.54 — قواعد الدقة في البرومبت، الاسم «حكاية X»، helium الأول، والفحص اللغوي (20 ديسمبر 2026)
+
+- **قواعد الدقة (`core/brain.py` → `ACCURACY_RULES_AR`):** الإحداشر (15 ديسمبر) + الستة المؤكدة (20 ديسمبر)
+  مكتوبين نصاً جوه `_deep_writing_constitution` اللي بيتبعت في كل صيغ التوليد الخمسة (ريل/كاروسيل/بطاقة/صورة/منشور).
+  لو عايز تعدّل قاعدة: عدّلها في `ACCURACY_RULES_AR` بس (الاختبار 136 بيقارن نص البرومبت المرسل فعلاً بالـ17 قاعدة).
+- **توافق قواعد الدقة مع بوابة المصدر:** الادعاء العلمي/الرقم/التاريخ بلا مصدر بيتكتب ملاحظة أو سؤال +
+  `source_reference = «صياغة أصلية — حكاية X»`، وبوابة المصدر بتعامله `editorial_internal` (مش فشل للحزمة).
+  المصدر المخترع/العام («كتاب غير معروف»، «قصة معروفة») لسه بيترفض في `validate_grounded_source`.
+- **الاسم:** `BRAND_NAME_AR = «حكاية X»` و`BRAND_SIGNATURE = «HekayaX  |  حكاية X»`. التوقيع بيتكتب فعلاً أسفل
+  البطاقات والشرائح من `design_studio._draw_header_and_footer`، و`HekayaX` الإنجليزي زي ما هو، وملفات اللوجو
+  (`logo.png`/`assets/fonts/*`) ما اتلمستش.
+- **الموديلات (`core/config.py`):** `GEMINI_TEXT_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]`
+  — الكود بيجرب اللي بعده عند 400/403/404/429 أو خطأ JSON. `GEMINI_MODEL` فضل override (لو اتحط باسم موديل بيتجرب
+  الأول)، وافتراضيه بقى `auto` في `config.py` و`.env.example` ووظائف الوركفلو. **ملاحظة تشغيل:** helium فيه مستويات
+  تفكير وبيستهلك توكنز/وقت أكتر؛ سقف النداء الواحد `LLM_PER_CALL_TIMEOUT_SEC = 40` ثانية والميزانية الكلية 180 ثانية،
+  فلو helium اتأخر الكود بينتقل لـ3.8-flash تلقائياً.
+- **الفحص اللغوي (`core/grammar_guard.py`):** بيشتغل في بوابة `main._enforce_generation_guards` (قبل الرندر) وفي
+  `brain.generate_content`. الترتيب: حتمي أولاً (همزة القطع/المطابقة/الإملاء)، وبعده حكم لغوي من نفس مزوّدي الـLLM
+  المجانيين بيتطبق بس بثقة high ونفس عدد الكلمات ومسافة تعديل ≤ حرفين. **ما بيرفضش أي حزمة** — «مش متأكد» = النص
+  بيفضل زي ما هو وبيتسجل «غير متحقق منه». التقرير: `grammar_guard` جوه `memory/last_build_report.json`
+  (`before`/`after`/`position`/`reason`/`method` لكل تصحيح) + سطر `grammar_guard_line`.
+- **مفاتيح التحكم:** `GRAMMAR_GUARD_ENABLED` (افتراضي true)، `GRAMMAR_GUARD_LLM_ENABLED` (true)،
+  `GRAMMAR_GUARD_TIMEOUT_SEC=20`، `GRAMMAR_GUARD_MAX_LLM_CHARS=2500`، `GRAMMAR_GUARD_MAX_CORRECTIONS=12`
+  (تجاوزها = `needs_review` في التقرير، مش رفض). في وضع الأوفلاين/الاختبار المحلي: صفر نداء شبكة، والحتمي شغال.
+- **لو حصل تصحيح غلط:** الحقول المحمية هي النص المشكّل، وأي نص بين « »، و`source_reference`/`source_attribution`/
+  `source_url`. لو لسه فيه تصحيح مزعج: قفل `GRAMMAR_GUARD_ENABLED` مؤقتاً أو عدّل القايمة المحددة في
+  `core/grammar_guard.py` (`_HAMZA_WORDS`/`_SPELLING_MAP`/`_PLURAL_NOUNS`/`_ADJ_LEMMAS`).
+- **الاختبارات:** `python3 tests/test_suite.py` (136 سويت) و`python3 -m pytest tests/test_suite.py`،
+  والهارنس `python3 scripts/stress_harness_v454.py --cycles 1000 --audio-cycles 200`.

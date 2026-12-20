@@ -1,5 +1,5 @@
 """
-HekayaX V4.53 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.54 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -12115,7 +12115,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.53", f"APP_VERSION لازم يكون 4.53: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.54", f"APP_VERSION لازم يكون 4.54: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12776,7 +12776,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.53", f"APP_VERSION لازم يكون 4.53: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.54", f"APP_VERSION لازم يكون 4.54: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13043,7 +13043,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.53"' in js and 'version: "4.52"' not in js
+    assert 'version: "4.54"' in js and 'version: "4.53"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13326,10 +13326,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.53", f"APP_VERSION لازم يكون 4.53: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.54", f"APP_VERSION لازم يكون 4.54: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.53"' in js and 'version: "4.52"' not in js
-    assert "V4.53" in js
+    assert 'version: "4.54"' in js and 'version: "4.53"' not in js
+    assert "V4.54" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13344,7 +13344,7 @@ def test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua():
         assert dead not in brain_src, f"اسم موديل ملغي لسه مكتوب في brain.py: {dead}"
     assert "OPENROUTER_TEXT_MODELS" in brain_src, "brain.py لازم يقرا القايمة من config"
 
-    assert config.GEMINI_TEXT_MODELS == ["gemini-3.5-flash-lite", "gemini-3.8-flash"], config.GEMINI_TEXT_MODELS
+    assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], config.GEMINI_TEXT_MODELS
     cfg_src = (ROOT / "core" / "config.py").read_text(encoding="utf-8")
     assert '"gemma-3-27b-it"' not in cfg_src, "gemma-3-27b-it لسه مكتوب كاسم موديل في config.py"
 
@@ -13700,9 +13700,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.53", config.APP_VERSION
+    assert config.APP_VERSION == "4.54", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.53"' in js and "V4.53" in js and 'version: "4.52"' not in js
+    assert 'version: "4.54"' in js and "V4.54" in js and 'version: "4.53"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14819,7 +14819,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
 
     # (بند 4) الموديلات ونقاط النهاية من قوائم config، وكلها أسماء متحقق منها لايف
     assert config.GROQ_MODELS == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], config.GROQ_MODELS
-    assert config.GEMINI_TEXT_MODELS == ["gemini-3.5-flash-lite", "gemini-3.8-flash"], config.GEMINI_TEXT_MODELS
+    assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], config.GEMINI_TEXT_MODELS
     assert config.GEMINI_TTS_MODELS == ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"], config.GEMINI_TTS_MODELS
     assert config.GEMINI_EMBEDDING_MODEL == "gemini-embedding-001", config.GEMINI_EMBEDDING_MODEL
     assert config.OPENROUTER_TEXT_MODELS == ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"], config.OPENROUTER_TEXT_MODELS
@@ -14834,9 +14834,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.53", config.APP_VERSION
+    assert config.APP_VERSION == "4.54", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.53"' in js and "V4.53" in js and 'version: "4.52"' not in js
+    assert 'version: "4.54"' in js and "V4.54" in js and 'version: "4.53"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15426,7 +15426,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.53", config.APP_VERSION
+    assert config.APP_VERSION == "4.54", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16027,6 +16027,291 @@ def test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys():
     print("[PASS] 135. V4.53(ب): offline/local-test mode comes from project settings, zero LLM/network calls with keys present (word check, LLM generation, embeddings), run_generate_one isolates and restores the flag, workflow declares HEKAYAX_OFFLINE")
 
 
+def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
+    """V4.54: (1) قواعد الدقة الإحداشر + الستة مكتوبة في البرومبت المرسل فعلاً للموديل،
+    (2) الاسم «حكاية X» ظاهر في مخرج فعلي (كابشن مولّد + توقيع بطاقة مرسومة + الرندر)،
+    (3) ترتيب موديلات Gemini helium ← 3.8-flash ← flash-lite والانتقال للاحتياطي عند الفشل،
+    (4) الفحص اللغوي: تصحيح القاطع (المطابقة/الهمزة)، حماية النص السليم والمشكّل والاقتباس،
+    الحتمي أولاً، صفر نداء شبكة في الأوفلاين، وتسجيل كل تصحيح قبل/بعد/الموضع/السبب."""
+    from contextlib import ExitStack
+    from core import grammar_guard as gg
+
+    # ==================== (1) قواعد الدقة في البرومبت المرسل ====================
+    fake = {
+        "core_concept": "تنظيم الوقت", "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+        "title": "سر تنظيم الوقت", "quote": "الوقت هو الحياة فلا تضيعه في ما لا ينفعك أبداً",
+        "reflection": "خصص عشر دقائق كل صباح لأهم مهمة عندك",
+        "source_attribution": "", "caption_idea": "الفكرة الأساسية في سطرين واضحين هنا",
+        "caption_evidence": "كتاب الأدب الكبير - ابن المقفع", "caption_application": "ابدأ بمهمة واحدة اليوم",
+        "caption": "إيه أول حاجة هتعملها؟", "closing_question": "إيه أول خطوة هتعملها النهاردة؟",
+        "hashtags": ["#تنظيم_الوقت", "#الإنتاجية"],
+        "search_phrase": "إزاي تنظم وقتك وتنجز أكتر كل يوم",
+    }
+    seen_prompts: list[str] = []
+
+    def _capture(prompt, kind, **kw):
+        seen_prompts.append(prompt)
+        return fake
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "generate_json_from_llm", side_effect=_capture))
+        brain._generate_wisdom_card("wisdom", "ميزان الحكمة", "paradox", "value_70", "اختبار",
+                                    brain._deep_writing_constitution([]))
+    assert seen_prompts, "المولّد ما بعتش برومبت"
+    prompt = seen_prompts[0]
+    assert "قواعد الدقة — إلزامية في كل حزمة" in prompt, "عنوان قواعد الدقة مش في البرومبت"
+    assert "أ) الإحداشر:" in prompt and "ب) الستة المؤكدة:" in prompt, prompt[:400]
+    rules = [ln.strip() for ln in brain.ACCURACY_RULES_AR.splitlines() if re.match(r"^\d+\.\s", ln.strip())]
+    assert len(rules) == 17, f"عدد القواعد لازم 17 (11 + 6): {len(rules)}"
+    for rule in rules:
+        assert rule in prompt, f"قاعدة مش في البرومبت المرسل: {rule[:60]}"
+    for required in (
+        "ممنوع تنسب كلاماً لأي شخص أو كتاب",
+        "ممنوع تخترع عنوان كتاب أو مؤلف أو رقم صفحة أو رابط",
+        "لو مفيش مصدر حقيقي، اكتب «صياغة أصلية»",
+        "كل كلمة لازم تكون عربية صحيحة",
+        "طابق الصفة والموصوف، واضبط الهمزات",
+        "أي ادعاء علمي أو رقم أو تاريخ لازم مصدر",
+        "لو مش متأكد، اكتب «مش متأكد». ممنوع تخمين",
+        "ممنوع تدّعي مصدراً أو عنوان كتاب أو رقم صفحة مش متحقق",
+        "ممنوع اختراع أي رابط",
+        "صياغة أصلية — حكاية X",
+    ):
+        assert required in prompt, f"نص مطلوب ناقص من البرومبت: {required}"
+    # الاسم الجديد جوه البرومبت، والقديم اتشال
+    assert "حكاية X" in prompt and "حكاية وفكرة" not in prompt, prompt[:200]
+    # الدستور بيوصل لكل صيغ التوليد الخمسة (مش صيغة واحدة)
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert brain_src.count("{constitution}") >= 5, brain_src.count("{constitution}")
+
+    # ==================== (2) الاسم «حكاية X» في مخرج فعلي ====================
+    assert config.BRAND_NAME_AR == "حكاية X", config.BRAND_NAME_AR
+    assert config.BRAND_SIGNATURE == "HekayaX  |  حكاية X", config.BRAND_SIGNATURE
+    # (أ) كابشن مولّد فعلاً (مسار الحلقة صفر) فيه الاسم الجديد
+    ep0 = brain._generate_episode_zero()
+    assert "حكاية X" in ep0["caption"] and "حكاية وفكرة" not in ep0["caption"], ep0["caption"][:120]
+    # (ب) توقيع البطاقة المرسوم بيتكتب بالاسم الجديد فعلاً (مش في الكونفيج بس)
+    drawn: list[str] = []
+    real_rtl = design_studio.draw_rtl_text
+
+    def _spy_rtl(draw, xy, text, font, *a, **kw):
+        drawn.append(str(text))
+        return real_rtl(draw, xy, text, font, *a, **kw)
+
+    img = design_studio._create_editorial_canvas(config.CARD_W, config.CARD_H, "navy")
+    with patch.object(design_studio, "draw_rtl_text", side_effect=_spy_rtl):
+        design_studio._draw_header_and_footer(img, "ميزان الحكمة", "navy", "1/6")
+    assert "حكاية X" in drawn, drawn
+    assert not any("حكاية وفكرة" in d for d in drawn), drawn
+    # (ج) رندر حقيقي لبطاقة كاملة: الصورة اتولدت فعلاً وبحجم معقول (التوقيع جزء منها)
+    with tempfile.TemporaryDirectory() as td:
+        out_png = Path(td) / "v454_card.png"
+        design_studio.render_wisdom_card("ميزان الحكمة", "الألوان الباردة تهدّئ النفس",
+                                         "جرّب تغيير الإضاءة حولك اليوم", "navy", out_png,
+                                         source_attribution="", cover_hook="هدوء")
+        assert out_png.exists() and out_png.stat().st_size > 20_000, out_png.stat().st_size
+    # (د) الرسائل النصية للبوت/الوركر بالاسم الجديد
+    wk_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert "حكاية X" in wk_src and "حكاية وفكرة" not in wk_src, "worker.js لسه بالاسم القديم"
+
+    # ==================== (3) ترتيب الموديلات والانتقال للاحتياطي ====================
+    assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], \
+        config.GEMINI_TEXT_MODELS
+    calls: list[str] = []
+
+    class _Resp:
+        def __init__(self, code, payload=None, text=""):
+            self.status_code = code
+            self._payload = payload or {}
+            self.text = text
+
+        def json(self):
+            return self._payload
+
+    def _post_404_first(url, headers=None, json=None, timeout=None, **kw):
+        calls.append(url)
+        if "gemini-helium" in url:
+            return _Resp(404, {"error": "model not found"})
+        if "gemini-3.8-flash" in url:
+            return _Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]})
+        return _Resp(500, {})
+
+    with patch.object(brain, "GEMINI_API_KEY", "dummy_key"), \
+            patch.object(brain, "PREFERRED_GEMINI_MODEL", "auto"), \
+            patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_404_first)):
+        res, kind = brain._call_gemini("اختبار ترتيب الموديلات")
+    order = [u.split("/models/")[1].split(":")[0] for u in calls]
+    assert res == {"ok": 1} and kind == "none", (res, kind)
+    assert order == ["gemini-helium", "gemini-3.8-flash"], order
+
+    # فشل الأول + الثاني + الثالث = provider_error (من غير استثناء)
+    calls.clear()
+
+    def _post_all_fail(url, headers=None, json=None, timeout=None, **kw):
+        calls.append(url)
+        return _Resp(429, {})
+
+    with patch.object(brain, "GEMINI_API_KEY", "dummy_key"), \
+            patch.object(brain, "PREFERRED_GEMINI_MODEL", "auto"), \
+            patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_all_fail)):
+        res2, kind2 = brain._call_gemini("اختبار الفشل الكامل")
+    order2 = [u.split("/models/")[1].split(":")[0] for u in calls]
+    assert res2 is None and kind2 == "provider_error", (res2, kind2)
+    assert order2 == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], order2
+
+    # GEMINI_MODEL لسه override: اسم الموديل بيتقرا من نفس المتغير البيئي، وبيتجرب الأول
+    probe_env = {**os.environ, "GEMINI_MODEL": "gemini-helium"}
+    probe = subprocess.run([sys.executable, "-c", "from core import config; print(config.PREFERRED_GEMINI_MODEL)"],
+                           cwd=str(ROOT), env=probe_env, capture_output=True, text=True, timeout=120)
+    assert probe.stdout.strip() == "gemini-helium", (probe.stdout, probe.stderr)
+    probe2_env = {k: v for k, v in os.environ.items() if k != "GEMINI_MODEL"}
+    probe2 = subprocess.run([sys.executable, "-c", "from core import config; print(config.PREFERRED_GEMINI_MODEL)"],
+                            cwd=str(ROOT), env=probe2_env, capture_output=True, text=True, timeout=120)
+    assert probe2.stdout.strip() == "auto", probe2.stdout
+    calls.clear()
+
+    def _post_ok(url, headers=None, json=None, timeout=None, **kw):
+        calls.append(url)
+        return _Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"ok": 2}'}]}}]})
+
+    with patch.object(brain, "GEMINI_API_KEY", "dummy_key"), \
+            patch.object(brain, "PREFERRED_GEMINI_MODEL", "gemini-3.5-flash-lite"), \
+            patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_ok)):
+        brain._call_gemini("اختبار الـoverride")
+    assert "gemini-3.5-flash-lite" in calls[0], calls
+
+    # ==================== (4) الفحص اللغوي ====================
+    out_agree, rep_agree = gg.check_text("الألوان البارد بتغيّر المزاج", field="caption", allow_llm=False)
+    assert out_agree == "الألوان الباردة بتغيّر المزاج", out_agree
+    corr = rep_agree["corrections"][0]
+    assert corr["before"] == "البارد" and corr["after"] == "الباردة", corr
+    assert corr["position"] == 8 and corr["method"] == "deterministic" and corr["reason"], corr
+
+    out_hamza, rep_hamza = gg.check_text("أحب كالازرق في السما", field="caption", allow_llm=False)
+    assert out_hamza == "أحب كالأزرق في السما", out_hamza
+    assert rep_hamza["corrections"][0]["before"] == "كالازرق", rep_hamza["corrections"]
+
+    # نص سليم ما اتلمسش: صفة مؤنثة سليمة، اسم علم/كتاب، نص مشكّل، ونص بين « » (اقتباس محمي)
+    untouched = [
+        "الألوان الباردة بتغيّر المزاج",
+        "قال ابن المقفع في كليلة ودمنة إن الأدب نور",
+        "خَالِطُوا النَّاسَ مُخَالَطَةً إِنْ مِتّمْ مَعَهَا بَكَوْا عَلَيْكُمْ",
+        "«الألوان البارد» اقتباس حرفي متحقق من المصدر",
+        "معرض الدينصورات الجديد جيد",
+    ]
+    for sample in untouched:
+        fixed, rep = gg.check_text(sample, field="caption", allow_llm=False)
+        assert fixed == sample and rep["corrections"] == [], (sample, fixed, rep["corrections"])
+
+    # «مش متأكد» = النص بيفضل زي ما هو وبيتسجل غير متحقق منه
+    amb, rep_amb = gg.check_text("الى الامام دائماً", field="caption", allow_llm=False)
+    assert amb == "إلى الامام دائماً", amb
+    assert [u["text"] for u in rep_amb["unverified"]] == ["الامام"], rep_amb["unverified"]
+
+    # طبقة الـLLM: بتطبق التصحيح الواثق الصغير بس، بترفض إعادة الصياغة والثقة المنخفضة
+    llm_rows = [
+        {"field": "caption", "before": "مفيد.", "after": "مفيداً.", "confidence": "high", "reason": "نصب"},
+        {"field": "caption", "before": "هذه فكرة جميلة", "after": "هذه فكرة رائعة جداً", "confidence": "high"},
+        {"field": "caption", "before": "قرأت", "after": "قرأتُ", "confidence": "medium"},
+    ]
+    with patch.object(gg, "_llm_review", return_value={
+            "status": "ok", "corrections": llm_rows, "reason": "",
+            "unsure": [{"field": "caption", "text": "كلمة غريبة", "reason": "مش متأكد"}]}):
+        out_llm, rep_llm = gg.check_text("قرأت كتاباً مفيد. هذه فكرة جميلة.", field="caption")
+    assert "مفيداً." in out_llm, out_llm
+    assert "رائعة" not in out_llm, out_llm
+    assert "قرأتُ" not in out_llm, out_llm
+    assert rep_llm["llm"]["applied"] == 1 and rep_llm["llm"]["rejected"] == 2, rep_llm["llm"]
+    assert any(u["text"] == "كلمة غريبة" for u in rep_llm["unverified"]), rep_llm["unverified"]
+    assert [c for c in rep_llm["corrections"] if c["method"] == "llm"], rep_llm["corrections"]
+
+    # الحتمي الأول: كلمة الحتمي صلّحها مش موجودة للموديل، والتصحيح الحتمي بيفضل
+    with patch.object(gg, "_llm_review", return_value={
+            "status": "ok", "reason": "",
+            "corrections": [{"field": "caption", "before": "كالازرق", "after": "كالأزرق", "confidence": "high"}],
+            "unsure": []}):
+        out_prio, rep_prio = gg.check_text("أحب كالازرق في السما", field="caption")
+    assert out_prio == "أحب كالأزرق في السما", out_prio
+    assert rep_prio["corrections"][0]["method"] == "deterministic", rep_prio["corrections"]
+    assert rep_prio["llm"]["applied"] == 0, rep_prio["llm"]
+
+    # بوابة main قبل الرندر: التصحيح بيظهر في الكابشن والشرائح والتقرير فيه قبل/بعد/الموضع/السبب
+    pkg = {
+        "title": "عنوان", "caption": "الألوان البارد بتغيّر المزاج فعلاً",
+        "slides": [{"heading": "الأفكار الجديد", "body": "أحب كالازرق في السما"}],
+        "source_reference": "صياغة أصلية — حكاية X",
+    }
+    guards = app_main._enforce_generation_guards(pkg)
+    assert "الألوان الباردة" in pkg["caption"], pkg["caption"]
+    assert pkg["slides"][0]["heading"] == "الأفكار الجديدة", pkg["slides"][0]
+    assert pkg["slides"][0]["body"] == "أحب كالأزرق في السما", pkg["slides"][0]
+    g_rep = guards["grammar_guard"]
+    assert g_rep["ok"] is True and len(g_rep["corrections"]) == 3, g_rep["corrections"]
+    for c in g_rep["corrections"]:
+        assert set(("field", "before", "after", "position", "reason", "method")) <= set(c), c
+    assert "حقول مفحوصة" in gg.describe_report(g_rep)
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "grammar_guard_line" in main_src and "grammar_guard_corrections" in main_src, "تقرير الحزمة مش فيه الفحص اللغوي"
+
+    # تعطيل الفحص بمفتاحه: صفر تصحيحات والحزمة بتعدي
+    with patch.object(config, "GRAMMAR_GUARD_ENABLED", False):
+        off_pkg = {"caption": "الألوان البارد بتغيّر المزاج", "source_reference": "صياغة أصلية — حكاية X"}
+        off_rep = gg.check_content(off_pkg, allow_llm=False)
+    assert off_rep["enabled"] is False and off_rep["corrections"] == [], off_rep
+    assert off_pkg["caption"] == "الألوان البارد بتغيّر المزاج", off_pkg
+
+    # الأوفلاين: مفاتيح موجودة + شبكة محظورة = صفر نداءات وحالة offline والنص بيتصحح حتمياً برضه
+    net_calls: list = []
+
+    def _block(*a, **kw):
+        net_calls.append(a)
+        raise ConnectionError("OFFLINE_MUST_NOT_CALL")
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+            stack.enter_context(patch.object(brain, _k, "dummy_key_present"))
+            stack.enter_context(patch.object(config, _k, "dummy_key_present"))
+        stack.enter_context(patch.object(config.HTTP_GET, "get", side_effect=_block))
+        stack.enter_context(patch.object(config.HTTP_POST, "post", side_effect=_block))
+        prev = config.set_offline_mode(True)
+        try:
+            off_out, off_r = gg.check_text("الألوان البارد وكالازرق معاً", field="caption")
+            assert off_out == "الألوان الباردة وكالأزرق معاً", off_out
+            assert off_r["llm"]["status"] == "offline", off_r["llm"]
+            off_content = {"caption": "الألوان البارد وكالازرق معاً", "source_reference": "صياغة أصلية — حكاية X"}
+            rep_c = gg.check_content(off_content, allow_llm=True)
+            assert rep_c["llm"]["status"] == "offline" and rep_c["ok"] is True, rep_c["llm"]
+            assert net_calls == [], net_calls
+        finally:
+            config.set_offline_mode(prev)
+
+    # ==================== (5) توافق قواعد الدقة مع بوابة المصدر ====================
+    # محتوى بلا مصدر خارجي مكتوب بصيغة محافظة = «محتوى تحريري داخلي» بيعدي، مش فشل للحزمة
+    internal = brain.verify_source_reference("صياغة أصلية — حكاية X", title="فكرة هادئة",
+                                             core_concept="ملاحظة وسؤال مش حقيقة")
+    assert internal["verified"] is True and internal["status"] == "editorial_internal", internal
+    # مصدر مخترع/عام = مرفوض (بوابة المصدر زي ما هي)
+    for bad_src in ("كتاب غير معروف", "مصدر مجهول تماماً", "قصة معروفة"):
+        ok_bad, _msg = brain.validate_grounded_source(bad_src)
+        assert ok_bad is False, bad_src
+    hedged_pkg = {
+        "title": "وقفة هادئة", "caption": "قد يكون السبب أبسط مما نتخيل. وأنت إيه رأيك؟",
+        "source_reference": "صياغة أصلية — حكاية X",
+    }
+    app_main._enforce_generation_guards(hedged_pkg)  # ما بيرفعش استثناء = الحزمة ما فشلتش
+
+    print("[PASS] 136. V4.54: the 11 accuracy rules + the owner-approved 6 are verbatim inside the prompt actually sent "
+          "(17/17 compared against the captured prompt), brand «حكاية X» reaches a generated caption + the drawn card "
+          "signature + a real 1080x1350 render, Gemini order helium->3.8-flash->flash-lite falls back on 404/429 and "
+          "keeps GEMINI_MODEL as override, and the grammar guard fixes «الألوان البارد»/«كالازرق», leaves clean/"
+          "vocalized/quoted text untouched, applies only high-confidence <=2-char LLM fixes, runs zero network calls "
+          "offline, and logs every correction before/after/position/reason into the package report")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -16171,6 +16456,7 @@ if __name__ == "__main__":
         test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen,
         test_134_v453_deterministic_correction_absolute_priority_over_model_and_learned,
         test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys,
+        test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -16193,7 +16479,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.53 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.54 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

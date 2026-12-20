@@ -3233,7 +3233,7 @@ def collect_daily_publish_stats(now_ts: int | None = None) -> dict:
 
     published_count = len(published_pkgs)
     nothing_happened = published_count == 0 and attempts_started == 0 and not failed_pkgs and not pending_items
-    lines = [f"📊 ملخص اليوم — HekayaX | حكاية وفكرة ({format_ts_cairo_ar(now_val).split(' ')[0]})"]
+    lines = [f"📊 ملخص اليوم — HekayaX | حكاية X ({format_ts_cairo_ar(now_val).split(' ')[0]})"]
     if nothing_happened:
         lines.append("• مفيش أي نشر خالص النهاردة — ولا محاولة نشر واحدة اتسجلت.")
         lines.append("• لو ده مش متوقع: راجع جدولة GitHub Actions (cron) والـsecrets وحالة Kill Switch.")
@@ -5521,7 +5521,7 @@ def send_rich_status_report(chat_id: str = ""):
     )
 
     msg = (
-        f"📊 لوحة حالة HekayaX | حكاية وفكرة (V{APP_VERSION})\n\n"
+        f"📊 لوحة حالة HekayaX | حكاية X (V{APP_VERSION})\n\n"
         f"• Kill Switch: {'🛑 متوقف (' + reason + ')' if paused else '✅ نشط'}\n"
         f"{queue_state_block}"
         f"• منشورات آخر 24 ساعة: {cnt_24h}/{MAX_DAILY_POSTS}\n"
