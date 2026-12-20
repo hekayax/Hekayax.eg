@@ -1,20 +1,32 @@
 {
  "version": 1,
- "updated_at": 1797770635,
+ "updated_at": 1797777753,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
    "verdict": "correct",
    "src": "llm",
    "at": 1797770635
+  },
+  "السامع": {
+   "word": "السامع",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797777753
+  },
+  "مهتز": {
+   "word": "مهتز",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797777753
   }
  },
  "corrections": {},
  "stats": {
-  "checks": 2,
+  "checks": 4,
   "corrections": 0,
   "rejected": 0,
-  "llm_calls": 2,
-  "unverified": 2
+  "llm_calls": 4,
+  "unverified": 4
  }
 }
