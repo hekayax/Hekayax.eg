@@ -9,7 +9,8 @@
     ],
     "2026-12-20": [
       "slot_01_morning_card",
-      "slot_02_midmorning"
+      "slot_02_midmorning",
+      "slot_04_afternoon_card"
     ]
   },
   "last_paused_alert_date": "",
@@ -17,5 +18,5 @@
   "last_skipped_reason": "",
   "last_skipped_at": "",
   "skipped_slots_log": [],
-  "last_slot_run_ts": 1797755999
+  "last_slot_run_ts": 1797770638
 }
