@@ -191,9 +191,9 @@
     ],
     "pillar": "facts",
     "format": "story_photo",
-    "status": "pending_review",
-    "reason": "",
+    "status": "rejected",
+    "reason": "رفض المالك من المعاينة",
     "created_at": 1797770638,
-    "updated_at": 1797770638
+    "updated_at": 1797776319
   }
 ]
