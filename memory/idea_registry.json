@@ -30,10 +30,10 @@
     ],
     "pillar": "wisdom",
     "format": "carousel",
-    "status": "pending_review",
-    "reason": "",
+    "status": "rejected",
+    "reason": "رفض المالك من المعاينة",
     "created_at": 1797697936,
-    "updated_at": 1797697936
+    "updated_at": 1797770367
   },
   {
     "pkg_id": "5ffec5c2",
