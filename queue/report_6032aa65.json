@@ -1,0 +1,13 @@
+{
+  "pkg_id": "6032aa65",
+  "app_version": "4.54",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "أهلاً بك في حكاية X",
+  "source_reference": "بيان التأسيس الرسمي لمنصة HekayaX | حكاية X",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (42.71ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1797777577
+}

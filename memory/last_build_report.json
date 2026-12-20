@@ -1,111 +1,13 @@
 {
-  "app_version": "4.53",
-  "status": "ok",
+  "pkg_id": "6032aa65",
+  "app_version": "4.54",
   "mode": "production",
-  "format": "story_photo",
-  "pillar": "facts",
-  "title": "لماذا تبدو دقائق الانتظار الطويلة قصيرة أحياناً؟",
-  "source_reference": "صياغة أصلية — حكاية وفكرة",
-  "source_exists": true,
-  "claim_supported": true,
-  "source_verified": true,
-  "source_verification_label": "محتوى تحريري داخلي",
-  "source_verification": {
-    "verified": true,
-    "source_exists": true,
-    "claim_supported": true,
-    "status": "editorial_internal",
-    "label_ar": "محتوى تحريري داخلي",
-    "provider": "internal",
-    "matched_title": "صياغة أصلية — حكاية وفكرة",
-    "evidence_url": "",
-    "evidence_excerpt": "صياغة أصلية — حكاية وفكرة",
-    "claims_checked": 0,
-    "advice_skipped": [],
-    "supported_claims": [],
-    "unsupported_claims": [],
-    "contradicted_claims": [],
-    "stopped_claims": [],
-    "confidence": 1.0,
-    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
-  },
-  "quote_verification": {
-    "ok": true,
-    "status": "no_quote",
-    "checked": false,
-    "quotes": [],
-    "source_check": {},
-    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
-  },
-  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
-  "text_integrity": {
-    "fields_checked": 15,
-    "corrections": [],
-    "errors": [],
-    "ok": true
-  },
-  "text_integrity_corrections": 0,
-  "word_integrity": {
-    "ok": true,
-    "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 196,
-    "unknown_words": 1,
-    "corrections": [],
-    "unresolved": [],
-    "unverified": [
-      "استوقفتك"
-    ],
-    "llm": {
-      "status": "ok",
-      "reason": ""
-    },
-    "lexicon": {
-      "available": true,
-      "words": 104168,
-      "allowlist": 90
-    }
-  },
-  "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 196 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: ok",
-  "stopped_claims": [],
-  "advice_skipped": [],
-  "ambiguous_arabic_review_needed": false,
-  "requires_manual_review": false,
-  "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_04_afternoon_card",
-  "approval_gate_forced": false,
-  "preflight": {
-    "fonts": {
-      "sans": "IBMPlexSansArabic-Bold.ttf",
-      "amiri": "Amiri-Bold.ttf",
-      "cairo": "IBMPlexSansArabic-Bold.ttf",
-      "latin": "IBMPlexSansArabic-Bold.ttf"
-    },
-    "media_budget": {
-      "has_pexels": false,
-      "has_pixabay": true,
-      "used_hour": 0,
-      "remaining_hour": 120,
-      "used_day": 48,
-      "remaining_day": 552,
-      "blocked_sources_sec": {},
-      "ok": true
-    }
-  },
-  "dedup_meta": {
-    "method": "empty_history",
-    "max_sim": 0.0,
-    "model": "gemini-embedding-001"
-  },
-  "checks": {
-    "caption_qa": true,
-    "image_qa": true
-  },
-  "generated_content_hash": "afb819307b2e8206ca23dd5b",
-  "reviewed_content_hash": "afb819307b2e8206ca23dd5b",
-  "content_version_hash": "afb819307b2e8206ca23dd5b",
-  "media_sha256": "329e3fd05f45d2f4a5c41401",
-  "pkg_id": "164e2173",
-  "generated_at": 1797770638
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "أهلاً بك في حكاية X",
+  "source_reference": "بيان التأسيس الرسمي لمنصة HekayaX | حكاية X",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (42.71ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1797777577
 }
