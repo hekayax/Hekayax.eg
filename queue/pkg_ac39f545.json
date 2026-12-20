@@ -407,5 +407,25 @@
   "content_version_hash": "a4e6e744ceb8cdc6af40970b",
   "content_modified_since_generation": false,
   "evidence_bound_hash": "a4e6e744ceb8cdc6af40970b",
-  "created_at": 1797778251
+  "created_at": 1797778251,
+  "selected_target": "both",
+  "platform_statuses": {
+    "ig": {
+      "status": "transient_retry_pending",
+      "id": "",
+      "url": "",
+      "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {} [مجدول لإعادة المحاولة — محاولة 1/3]",
+      "retry_attempts": 1,
+      "next_retry_ts": 1797781685,
+      "updated_at": 1797781505
+    },
+    "fb": {
+      "status": "uncertain",
+      "id": "",
+      "url": "",
+      "reason": "تعذر التحقق الثانوي بعد رد خطأ من FB (تعذر التحقق من منشورات فيسبوك (HTTP 400)) — تم الإبقاء على القفل كـ uncertain منعاً للتكرار.",
+      "updated_at": 1797781505
+    }
+  },
+  "review_status": "uncertain_hold"
 }
