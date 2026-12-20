@@ -19,7 +19,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.54",
+          version: "4.56",
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
@@ -47,7 +47,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية X Studio Worker V4.54 Active", { status: 200 });
+      return new Response("HekayaX | حكاية X Studio Worker V4.56 Active", { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -107,7 +107,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.54",
+              "User-Agent": "HekayaX-Editorial-Worker-V4.56",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -1005,9 +1005,9 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية X (V4.54)\n\n" +
+      "🏛️ منصة HekayaX | حكاية X (V4.56)\n\n" +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
-      "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض\n" +
+      "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض/إعادة الصياغة\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +
       "اختر من الأزرار، أو أرسل فكرة ببادئة:\n" +
       "ريلز: / كاروسيل: / بطاقة: / حكاية: / بوست: / تعليق: الاسم | النص / رد: الاسم | التعليق",
@@ -1421,9 +1421,10 @@ async function handleCallback(cb, env) {
       message_id: messageId,
       reply_markup: {
         inline_keyboard: [
+          [{ text: "🚀 نشر", callback_data: pubCb }],
           [
-            { text: "🚀 نشر", callback_data: pubCb },
-            { text: "🗑️ رفض", callback_data: `reject:${pkgId}` },
+            { text: "🗑️ ارفض الفكرة", callback_data: `reject:${pkgId}` },
+            { text: "🔁 أعد صياغة نفس الفكرة", callback_data: `rephrase:${pkgId}` },
           ],
         ],
       },
@@ -1491,6 +1492,33 @@ async function handleCallback(cb, env) {
         await tgApi(env, "editMessageReplyMarkup", { chat_id: chatId, message_id: messageId, reply_markup: cb.message.reply_markup });
       }
       await tgApi(env, "sendMessage", { chat_id: chatId, text: `⚠️ تعذر إرسال أمر النشر (${res.status}): ${res.detail || ""}` });
+    }
+    return;
+  }
+
+  if (data.startsWith("rephrase:")) {
+    // V4.55 (بند 2): «أعد صياغة نفس الفكرة» — الحزمة تتشال وتتولد من جديد بنفس الفكرة بزاوية مختلفة،
+    // والفكرة تفضل حية (مش مرفوضة) ورقم الحلقة يترجع زي الرفض بالظبط.
+    const pkgId = data.split(":")[1] || "";
+    if (!pkgId) {
+      await tgApi(env, "sendMessage", { chat_id: chatId, text: "⚠️ معرّف الحزمة ناقص — مفيش إعادة صياغة." });
+      return;
+    }
+    const resRp = await dispatchGithub(env, "rephrase_package", { chat_id: String(chatId), pkg_id: pkgId });
+    if (!resRp.ok) {
+      await tgApi(env, "sendMessage", {
+        chat_id: chatId,
+        text: `⚠️ تعذر إرسال أمر إعادة الصياغة (${resRp.status}): ${resRp.detail || ""}\nأُبقيت المعاينة زي ما هي لتتمكن من المحاولة تاني.`,
+      });
+      return;
+    }
+    const delRp = await tgApi(env, "deleteMessage", { chat_id: chatId, message_id: messageId });
+    if (!delRp?.ok) {
+      await tgApi(env, "editMessageReplyMarkup", {
+        chat_id: chatId,
+        message_id: messageId,
+        reply_markup: { inline_keyboard: [[{ text: "🔁 جاري إعادة صياغة نفس الفكرة…", callback_data: "noop" }]] },
+      });
     }
     return;
   }

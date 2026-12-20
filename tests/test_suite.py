@@ -1,5 +1,5 @@
 """
-HekayaX V4.54 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.56 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -8831,7 +8831,7 @@ def test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume
             memory.QUEUE_DIR = tmp / "queue"
             memory._invalidate_published_cache()
 
-            # === Item 2: Facebook Reels dedup reads /{page-id}/video_reels (not only /posts!) ===
+            # === Item 2 (V4.56 بند 1): ريلز فيسبوك بتتكشف من /{page-id}/posts + attachments — صفر قراءة من /video_reels ===
             c0_reel = tmp / "c0_fb_reel"
             (c0_reel / "memory").mkdir(parents=True); (c0_reel / "queue").mkdir(parents=True)
             (c0_reel / "memory" / "published.json").write_text("[]\n", encoding="utf-8")
@@ -8848,8 +8848,13 @@ def test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume
             def _fake_reel_get(url, **kw):
                 get_urls_seen.append(url)
                 if "/video_reels" in url:
-                    return _FakeResp(200, {"data": list(live_fb_reels)})
-                return _FakeResp(200, {"data": []})
+                    # ميتا مش بتدعم القراءة من الرابط ده أصلاً (400) — والكود ممنوع يطلبه
+                    return _FakeResp(400, {"error": {"message": "You can't perform this operation on this endpoint.", "code": 100}})
+                return _FakeResp(200, {"data": [
+                    {"id": r["id"], "message": r["description"], "created_time": r["created_time"],
+                     "attachments": {"data": [{"media_type": "video"}]}}
+                    for r in live_fb_reels
+                ]})
 
             def _fake_pub_fb_reel(mp4_p, ttl, cap):
                 rid = str(940001 + len(live_fb_reels))
@@ -8878,7 +8883,8 @@ def test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume
 
             assert _run_reel_ephemeral("reel_ep1") == "published"
             assert _run_reel_ephemeral("reel_ep2") == "skipped_idempotent"
-            assert len(live_fb_reels) == 1 and any("/video_reels" in u for u in get_urls_seen)
+            assert len(live_fb_reels) == 1
+            assert get_urls_seen and not any("/video_reels" in u for u in get_urls_seen), "ممنوع قراءة /video_reels"
 
             memory.PUBLISHED_FILE = tmp / "published.json"
             memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
@@ -9088,7 +9094,7 @@ def test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume
             memory.IDEA_REGISTRY_FILE = orig_ir
             memory.VOICE_ROTATION_STATE_FILE = orig_vrot
             memory._invalidate_published_cache()
-    print("[PASS] 75. V4.30 full-caption SHA-256 + media type + 24h dedup, FB /video_reels dedup, future history row ignored, /resume 2-step worker, generate --auto-publish clock_guard exit 2, TG getChat dedup & docs verified")
+    print("[PASS] 75. V4.30 full-caption SHA-256 + media type + 24h dedup, FB reels dedup عبر /posts (V4.56), future history row ignored, /resume 2-step worker, generate --auto-publish clock_guard exit 2, TG getChat dedup & docs verified")
 
 
 
@@ -9341,7 +9347,7 @@ def test_76_v4_31_idem_do_anchor_claim_commit_stale_inflight_401_down_no_pin_ree
             # === 6) Telegram publish -> ZERO pinChatMessage calls anywhere ===
             assert "pinChatMessage" not in (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
 
-            # === 7) Reels /video_reels returns 403 -> logs `duplicate_check_unverified` (not silent), returns "unverified", AND in stale inflight -> NO publish & exit 2! ===
+            # === 7) V4.56: قراءة /posts (المدعومة) ترجع 403 -> `duplicate_check_unverified` + "unverified" + بلا نشر وexit 2 — وبلا أي قراءة لـ/video_reels ===
             do7 = _FakeAtomicIdemDO()
             do7.store["pkg:v31_reel_403"] = {"status": "inflight", "platform": "fb", "ts": now_t - 2400, "platforms": {"fb": {"status": "inflight", "platform": "fb", "ts": now_t - 2400}}}
             _make_pkg("v31_reel_403", "reel", "كابشن ريل لاختبار 403 على video_reels.", voice="ar-SA-HamedNeural")
@@ -9350,8 +9356,8 @@ def test_76_v4_31_idem_do_anchor_claim_commit_stale_inflight_401_down_no_pin_ree
             def _fake_get_403(url, **kw):
                 reel_get_limits.append((url, (kw.get("params") or {}).get("limit")))
                 if "/video_reels" in url:
-                    return _FakeResp(403, {"error": {"message": "missing pages_read_engagement"}})
-                return _FakeResp(200, {"data": []})
+                    raise AssertionError("ممنوع قراءة /video_reels (مش مدعومة للقراءة)")
+                return _FakeResp(403, {"error": {"message": "missing pages_read_engagement"}})
             with patch.object(sys, "argv", ["main.py", "--mode", "publish", "--pkg-id", "v31_reel_403", "--target", "fb"]), \
                  patch.object(publisher, "CLOUDFLARE_KV_URL", "https://idem.test"), \
                  patch.object(publisher, "IDEM_TOKEN", "secret_idem_tok"), \
@@ -9369,6 +9375,7 @@ def test_76_v4_31_idem_do_anchor_claim_commit_stale_inflight_401_down_no_pin_ree
                     rc_r403 = int(se.code or 0)
             assert rc_r403 == 2 and reel_prov_403 == []
             assert all(lim == 50 for _, lim in reel_get_limits)
+            assert not any("/video_reels" in u for u, _ in reel_get_limits)
             aud_r403 = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
             assert any(a.get("context") == "duplicate_check_unverified" for a in aud_r403)
 
@@ -11192,14 +11199,14 @@ def test_81_v4_36_tg_webhook_ledger_ig_fb_unverified_block_tg_crash_recovery_pos
             assert any("v36_diff_pics_same_cap" in m for m in diff_msgs)
             assert any(p == "/tg/recent" for p, _ in do_diff.calls)
 
-            # === Item 2: IG/FB lock `unverified` branch when store is down (FB /posts 403, FB /video_reels 403, IG /media 401) ===
+            # === Item 2: IG/FB lock `unverified` branch when store is down (FB /posts 403 (V4.56: /video_reels ممنوعة للقراءة), IG /media 401) ===
             _make_pkg("v36_fb_posts_403", "text_post", "مخزن واقع و/posts يرجع 403.")
             fb_403_calls = []
             with patch.object(publisher, "IDEM_URL", "https://idem.test"),                  patch.object(publisher, "IDEM_TOKEN", "tok_v36"),                  patch.object(publisher, "FB_PAGE_ID", "12345"), patch.object(publisher, "FB_PAGE_TOKEN", "TOK"),                  patch.object(publisher.HTTP_POST, "post", side_effect=ConnectionError("store down")),                  patch.object(publisher.HTTP_GET, "get", return_value=_FakeResp(403, {"error": {"message": "Forbidden"}})),                  patch.object(publisher, "publish_fb_text_post", side_effect=lambda c: fb_403_calls.append(1) or (True, "991", "none")),                  patch.object(publisher, "notify", return_value={"ok": True}),                  patch.object(publisher, "tg_call", return_value={"ok": True}):
                 assert publisher.execute_publish_package("v36_fb_posts_403", target="fb", chat_id="1") == "uncertain"
             assert fb_403_calls == []
 
-            _make_pkg("v36_fb_reels_403", "reel", "مخزن واقع و/video_reels يرجع 403.")
+            _make_pkg("v36_fb_reels_403", "reel", "مخزن واقع و/posts (مسار الريلز) يرجع 403.")
             fb_reel_403_calls = []
             with patch.object(publisher, "IDEM_URL", "https://idem.test"),                  patch.object(publisher, "IDEM_TOKEN", "tok_v36"),                  patch.object(publisher, "FB_PAGE_ID", "12345"), patch.object(publisher, "FB_PAGE_TOKEN", "TOK"),                  patch.object(publisher, "download_telegram_file_local", side_effect=lambda fid, out_p: _write_valid_test_mp4(out_p)),                  patch.object(publisher.HTTP_POST, "post", side_effect=ConnectionError("store down")),                  patch.object(publisher.HTTP_GET, "get", return_value=_FakeResp(403, {"error": {"message": "missing pages_read_engagement"}})),                  patch.object(publisher, "publish_fb_reel", side_effect=lambda *a, **kw: fb_reel_403_calls.append(1) or (True, "992", "none")),                  patch.object(publisher, "notify", return_value={"ok": True}),                  patch.object(publisher, "tg_call", return_value={"ok": True}):
                 assert publisher.execute_publish_package("v36_fb_reels_403", target="fb", chat_id="1") == "uncertain"
@@ -12105,17 +12112,26 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             assert calls_3c["n"] == 2 and ids_3c == ["pkg_second_ok"], f"الحلقة لازم تكمّل على الحزمة اللي بعدها: {ids_3c}"
             assert len(app_main._RUN_UNEXPECTED_EXCEPTIONS) == 1
 
+            # V4.55 (بند 5): فشل حزمة واحدة + نجاح التانية = الحزم معزولة والـjob بيكمّل **أخضر**
+            # (السلوك القديم كان بيطلّع exit 3 على أي استثناء، وده اللي كان بيوقّع التشغيل كله).
+            assert app_main._RUN_BATCH_STATS.get("succeeded") == 1 and app_main._RUN_BATCH_STATS.get("failed") == 1, app_main._RUN_BATCH_STATS
+            app_main._raise_if_unexpected_package_exceptions()  # ممنوع يرفع SystemExit
+            # ولو **كل** الحزم فشلت = فشل حقيقي بكود خروج غير صفر
+            _saved_stats_3d = dict(app_main._RUN_BATCH_STATS)
+            app_main._RUN_BATCH_STATS.update({"succeeded": 0, "failed": 2, "attempted": 2})
             exit_code_3d = None
             try:
                 app_main._raise_if_unexpected_package_exceptions()
             except SystemExit as se_3d:
                 exit_code_3d = int(se_3d.code or 0)
-            assert exit_code_3d == app_main.UNEXPECTED_EXCEPTION_EXIT_CODE == 3, f"لازم exit code غير صفر عند وجود استثناءات: {exit_code_3d}"
+            assert exit_code_3d == app_main.UNEXPECTED_EXCEPTION_EXIT_CODE == 3, f"لازم exit code غير صفر لما كل الحزم تفشل: {exit_code_3d}"
+            app_main._RUN_BATCH_STATS.clear()
+            app_main._RUN_BATCH_STATS.update({"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0})
             app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.54", f"APP_VERSION لازم يكون 4.54: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.56", f"APP_VERSION لازم يكون 4.56: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12776,7 +12792,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.54", f"APP_VERSION لازم يكون 4.54: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.56", f"APP_VERSION لازم يكون 4.56: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13043,7 +13059,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.54"' in js and 'version: "4.53"' not in js
+    assert 'version: "4.56"' in js and 'version: "4.55"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13326,10 +13342,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.54", f"APP_VERSION لازم يكون 4.54: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.56", f"APP_VERSION لازم يكون 4.56: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.54"' in js and 'version: "4.53"' not in js
-    assert "V4.54" in js
+    assert 'version: "4.56"' in js and 'version: "4.55"' not in js
+    assert "V4.56" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13700,9 +13716,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.54", config.APP_VERSION
+    assert config.APP_VERSION == "4.56", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.54"' in js and "V4.54" in js and 'version: "4.53"' not in js
+    assert 'version: "4.56"' in js and "V4.56" in js and 'version: "4.55"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14442,7 +14458,8 @@ def test_122_v446_f_voice_provider_recorded_on_every_reel_path():
     assert audio_studio.voice_provider_or_default({"voice_provider": "gemini-tts:Charon"}) == "gemini-tts:Charon"
     assert audio_studio.voice_provider_or_default("piper:local") == "piper:local"
 
-    vs_src = _inspect.getsource(video_studio.build_editorial_reel)
+    # V4.55: بناء الريل بقى غلاف (محاولة تعديل المدة) + دالة داخلية — الفحص بيغطي الاتنين معاً.
+    vs_src = _inspect.getsource(video_studio.build_editorial_reel) + _inspect.getsource(video_studio._build_editorial_reel_once)
     assert "voice_provider_or_default(" in vs_src, "video_studio لازم يمرّر المزوّد من meta بالافتراضي"
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
     assert main_src.count('"voice_provider": voice_provider_or_default(') >= 2, \
@@ -14834,9 +14851,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.54", config.APP_VERSION
+    assert config.APP_VERSION == "4.56", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.54"' in js and "V4.54" in js and 'version: "4.53"' not in js
+    assert 'version: "4.56"' in js and "V4.56" in js and 'version: "4.55"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15426,7 +15443,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.54", config.APP_VERSION
+    assert config.APP_VERSION == "4.56", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -15876,7 +15893,7 @@ def test_134_v453_deterministic_correction_absolute_priority_over_model_and_lear
         # (1) الموديل بيرجّع «أحدهم» — الحتمي بيفوز والموديل مااتسألش أصلاً
         seen: list = []
 
-        def _spy(items):
+        def _spy(items, **kwargs):
             seen.append([it["word"] for it in items])
             return {"status": "ok", "reason": "", "verdicts": {
                 "أحدهق": {"verdict": "garbled", "confidence": "high", "suggestion": "أحدهم", "reason": "حكم موديل"}}}
@@ -15890,7 +15907,7 @@ def test_134_v453_deterministic_correction_absolute_priority_over_model_and_lear
         assert rep["llm"]["status"] == "not_needed" and seen == [], (rep["llm"], seen)
 
         # (2) نص فيه كلمة الحتمي حسمها + كلمة محتاجة حكم: الموديل بيشوف التانية بس
-        def _spy2(items):
+        def _spy2(items, **kwargs):
             seen.append([it["word"] for it in items])
             return {"status": "ok", "reason": "", "verdicts": {
                 "تقهقرناط": {"verdict": "garbled", "confidence": "high", "suggestion": "", "reason": "حروف مخترعة"}}}
@@ -16312,6 +16329,887 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
           "offline, and logs every correction before/after/position/reason into the package report")
 
 
+
+# ==================== V4.55 (بند 1): دمج المراجعات في مرورين ====================
+from contextlib import ExitStack  # noqa: E402  (V4.55: الاختبارات الجديدة بتعزل مسارات الذاكرة/الشبكة)
+
+
+def test_137_v455_a_merged_text_review_two_passes():
+    """V4.55 (1): مرور حتمي واحد (حروف + همزات + إملاء + كلمات + مطابقة) + مراجعة تحريرية واحدة
+    بالموديل بترجع قايمة مشاكل منظمة — كل القدرات القديمة محفوظة، وأي شك = النص يعدي ويتسجل
+    «غير متحقق منه»، ومفيش أي نداء شبكة في المرور الحتمي."""
+    from core import text_review as tr
+    from core import word_integrity as wi
+    from core import text_integrity as ti
+
+    def _pkg(caption: str, **extra) -> dict:
+        base = {
+            "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+            "evo_tag": "v4_55_review", "title": "عنوان الاختبار", "core_concept": "فكرة واضحة",
+            "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+            "caption": caption, "quote": "", "reflection": "تأمل قصير",
+            "hashtags_list": ["#fyp", "#HekayaX"], "source_attribution": "",
+        }
+        base.update(extra)
+        return base
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        wi._reset_caches_for_tests()
+        # المرور الحتمي أوفلاين: أي نداء شبكة يفشل الاختبار
+        net: list = []
+
+        def _block(*a, **kw):
+            net.append(1)
+            raise AssertionError("ممنوع أي نداء شبكة في المرور الحتمي")
+
+        stack.enter_context(patch.object(config.HTTP_GET, "get", side_effect=_block))
+        stack.enter_context(patch.object(config.HTTP_POST, "post", side_effect=_block))
+
+        # (1) كل الميكانيكا في مرور واحد: حرف عبري + همزة + إملاء + مطابقة + كلمة مشوّهة
+        pkg = _pkg(
+            "لو حاول أحدهق إحراجك علناً فاصمت وابتسم.\n"
+            "الألوان البارد تجعل الناس تقرا كالازرق لاكن الكلمة يفסד الموقف."
+        )
+        det = tr.deterministic_review(pkg)
+        types_seen = {c["type"] for c in det["corrections"]}
+        assert "foreign_char" in types_seen, det["corrections"]
+        assert "garbled_word" in types_seen, det["corrections"]
+        assert types_seen & {"hamza", "spelling", "agreement"}, det["corrections"]
+        assert "يفسد" in pkg["caption"] and "أحدهق" not in pkg["caption"], pkg["caption"]
+        assert "كالأزرق" in pkg["caption"] and "لكن" in pkg["caption"], pkg["caption"]
+        assert "الباردة" in pkg["caption"], pkg["caption"]
+        assert det["offline"] is True and net == [], net
+        # شكل موحّد لكل تصحيح: نوع/حقل/قبل/بعد/موضع/سبب
+        for c in det["corrections"]:
+            for k in ("type", "field", "before", "after", "position", "reason"):
+                assert k in c, c
+
+        # (2) حرف غريب غير قابل للتصحيح لسه بيرفض الحزمة (نفس قدرة V4.52)
+        bad = _pkg("نص فيه حرف غريب Ⰰ مش عربي")
+        raised = ""
+        try:
+            tr.deterministic_review(bad)
+        except ti.TextIntegrityError as exc:
+            raised = str(exc)
+        assert "حرف غريب" in raised and "الحزمة اتلغت" in raised, raised
+
+        # (3) المراجعة التحريرية: نداء واحد بيرجع كلمات + مشاكل منظمة (نحو/دقة)
+        calls: list = []
+
+        def _fake_adjudicate(items, **kwargs):
+            calls.append({"items": list(items), "editorial": kwargs.get("editorial")})
+            return {
+                "status": "ok", "reason": "",
+                "verdicts": {"تقهقرناط": {"verdict": "correct", "confidence": "high",
+                                          "suggestion": "", "reason": "اسم علم"}},
+                "issues": [
+                    {"type": "grammar", "field": "caption", "before": "الاطفال", "after": "الأطفال",
+                     "confidence": "high", "reason": "همزة قطع"},
+                    {"type": "accuracy", "field": "caption", "text": "الألوان ترفع الحماس",
+                     "suggestion": "تخيل أن الألوان ترفع الحماس", "confidence": "medium",
+                     "reason": "ادعاء بلا مصدر"},
+                ],
+            }
+
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=True))
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", side_effect=_fake_adjudicate))
+        pkg2 = _pkg("الاطفال بيحبوا الحكايات، وتقهقرناط كلمة نادرة.")
+        ed = tr.editorial_review(pkg2)
+        assert len(calls) == 1, f"لازم نداء واحد بس للمراجعة التحريرية: {calls}"
+        assert calls[0]["editorial"], "الحقول النصية لازم تتبعت في نفس النداء"
+        assert "الأطفال" in pkg2["caption"], pkg2["caption"]
+        assert any(c["type"] == "grammar" for c in ed["corrections"]), ed["corrections"]
+        assert any(i["type"] == "accuracy" for i in ed["claims_flagged"]), ed["issues"]
+        for issue in ed["claims_flagged"]:
+            assert {"type", "field", "text", "suggestion", "reason"} <= set(issue), issue
+        assert any("تقهقرناط" in w for w in ed["unverified"]), ed["unverified"]
+
+        # (4) أي شك = النص يعدي ويتسجل غير متحقق (مفيش رفض بسبب ثقة متوسطة/منخفضة)
+        def _unsure(items, **kwargs):
+            return {"status": "ok", "verdicts": {"تقهقرناط": {"verdict": "unsure", "confidence": "low",
+                                                              "suggestion": "", "reason": "مش متأكد"}},
+                    "issues": [{"type": "grammar", "field": "caption", "before": "الاطفال", "after": "الأطفال",
+                                "confidence": "medium", "reason": "ثقة متوسطة"}]}
+
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", side_effect=_unsure))
+        pkg3 = _pkg("تقهقرناط والاطفال")
+        ed3 = tr.editorial_review(pkg3)
+        assert ed3["ok"] is True and pkg3["caption"] == "تقهقرناط والاطفال", pkg3["caption"]
+        assert any("تقهقرناط" in w for w in ed3["unverified"]), ed3["unverified"]
+
+        # (5) كلمة مؤكدة مشوّهة من غير تصحيح واضح = نفس رفض V4.52 (بعد إعادة توليد واحدة في brain)
+        stack.enter_context(patch.object(wi, "_llm_adjudicate", return_value={
+            "status": "ok", "issues": [], "verdicts": {"تقهقرناط": {
+                "verdict": "garbled", "confidence": "high", "suggestion": "", "reason": "حروف مخترعة"}}}))
+        msg = ""
+        try:
+            tr.editorial_review(_pkg("نص فيه تقهقرناط غريب"))
+        except wi.WordIntegrityError as exc:
+            msg = str(exc)
+        assert "تقهقرناط" in msg and "الحزمة اتلغت" in msg, msg
+
+        # (6) التقرير الموحّد: مرورين، والتقارير القديمة بشكلها موجودة (توافق التقارير)
+        stack.enter_context(patch.object(wi, "_providers_configured", return_value=False))
+        rep = tr.review_content(_pkg("نص سليم تماماً بلا أي مشكلة."))
+        assert rep["pass_count"] == 2 and rep["passes"] == ["deterministic", "editorial"], rep["passes"]
+        for key in ("text_integrity", "word_integrity", "grammar_guard"):
+            assert isinstance(rep[key], dict) and key in rep, key
+        assert tr.legacy_reports(rep)["text_integrity"] is rep["text_integrity"]
+        assert "مرورين" in tr.describe_report(rep), tr.describe_report(rep)
+        assert net == [], f"ممنوع أي نداء شبكة: {net}"
+
+        # (7) مسار التوليد بقى بيمشي على المرورين (ومش بينادي الفحوص القديمة كفحوص منفصلة)
+        gen_calls = {"word": 0, "grammar": 0, "review": 0}
+
+        def _attempt(fmt, topic, strategy, avoid, ep, retry_feedback="", **kw):
+            return _pkg("نص عربي سليم تماماً للتوليد والفحص.")
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=_attempt))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(brain, "verify_content_claims", return_value={
+            "verified": True, "source_exists": True, "claim_supported": True, "status": "verified",
+            "label_ar": "موثّق", "evidence_url": "https://x", "evidence_excerpt": "د"}))
+        stack.enter_context(patch.object(wi, "check_content",
+                                         side_effect=lambda *a, **k: gen_calls.__setitem__("word", gen_calls["word"] + 1) or {}))
+        stack.enter_context(patch.object(tr, "review_content",
+                                         side_effect=lambda *a, **k: gen_calls.__setitem__("review", gen_calls["review"] + 1) or {
+                                             "ok": True, "pass_count": 2, "corrections": [], "issues": [],
+                                             "unverified": [], "llm": {"status": "no_provider"},
+                                             "text_integrity": {}, "word_integrity": {}, "grammar_guard": {},
+                                             "claims_flagged": []}))
+        stack.enter_context(patch.object(tr, "deterministic_review", return_value={
+            "ok": True, "offline": True, "corrections": [], "unverified": [], "fields_checked": 1,
+            "engines": {"chars": {}, "words": {}, "grammar": {}}}))
+        stack.enter_context(patch.object(tr, "editorial_review", return_value={
+            "ok": True, "corrections": [], "issues": [], "unverified": [], "claims_flagged": [],
+            "llm": {"status": "no_provider"}}))
+        stack.enter_context(patch.object(tr, "combine_reports", return_value={
+            "ok": True, "pass_count": 2, "corrections": [], "issues": [], "unverified": [],
+            "llm": {"status": "no_provider"}, "text_integrity": {}, "word_integrity": {}, "grammar_guard": {},
+            "claims_flagged": []}))
+        out_gen = brain.generate_content("card", topic="اختبار المرورين")
+        assert out_gen["text_review"]["pass_count"] == 2, out_gen.get("text_review")
+        assert gen_calls["word"] == 0, f"مسار التوليد ممنوع ينادي الفحص القديم كفحص منفصل: {gen_calls}"
+
+    print("[PASS] 137. V4.55(1): merged review — ONE deterministic offline pass covers foreign/confusable chars, "
+          "hamza/spelling, garbled words and adjective agreement (uncorrectable char still rejects), and ONE editorial "
+          "model pass returns structured issues (type/field/text/suggestion) with a single LLM call; doubt = pass + "
+          "«غير متحقق منه», high-confidence garbled without a fix still rejects, legacy report shapes preserved, and the "
+          "generation path no longer calls the old checks separately")
+
+
+# ==================== V4.55 (بند 2): زرارين الرفض ====================
+def test_138_v455_b_reject_vs_rephrase_same_idea():
+    """V4.55 (2): «ارفض الفكرة» (مرفوضة ومش هتتكرر) و«أعد صياغة نفس الفكرة» (الحزمة تتشال، الفكرة تفضل
+    حية، رقم الحلقة يترجع، وتوليد جديد بنفس الفكرة بزاوية مختلفة ومعفى من التكرار ضد الأصل بس)."""
+    from core.package_lifecycle import sweep_dead_packages  # noqa: F401  (تأكيد إن الموديول محمّل)
+
+    wk_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
+    assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
+    assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
+    assert 'version: "4.56"' in wk_src
+    wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import ci_helpers  # noqa: E402
+    route = ci_helpers.resolve_workflow_route(event_name="repository_dispatch", action_name="rephrase_package")
+    assert route["route"] == "rephrase" and route["is_rephrase"] == "true" and route["run_generate"] == "false", route
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(app_main, "CHAT_ID", "1"))
+        notifies: list = []
+        stack.enter_context(patch.object(app_main, "notify",
+                                         side_effect=lambda m, **kw: notifies.append(m) or {"ok": True}))
+        stack.enter_context(patch.object(memory, "notify", create=True,
+                                         side_effect=lambda m, **kw: {"ok": True}))
+
+        # حزمة ريل برقم حلقة 3
+        pkg = _v443_card_pkg("rp_a", fmt="reel")
+        pkg["episode_number"] = 3
+        memory.save_package(pkg)
+        memory.record_idea_status("rp_a", title=pkg["title"], core_concept=pkg["core_concept"],
+                                  pillar="wisdom", fmt="reel", status="pending_review")
+        st = memory.load_series_state()
+        st["episode_number"] = 0
+        st["reserved_episode_number"] = 3
+        st.setdefault("reserved_packages", {})["rp_a"] = 3
+        memory._write_json(memory.SERIES_STATE_FILE, st)
+
+        captured: dict = {}
+
+        async def _fake_gen(fmt, topic, theme_pref="auto", auto_publish=False, defer_buttons=True,
+                            dry_run=False, rephrase_of="", rephrase_title="", **kw):
+            captured.update({"fmt": fmt, "topic": topic, "rephrase_of": rephrase_of,
+                             "rephrase_title": rephrase_title, "auto_publish": auto_publish})
+            return "rp_new"
+
+        with patch.object(app_main, "run_generate_one", side_effect=_fake_gen):
+            res_rp = asyncio.run(app_main.rephrase_package("rp_a", chat_id="1"))
+
+        assert res_rp["ok"] is True and res_rp["new_pkg_id"] == "rp_new", res_rp
+        assert res_rp["rolled_back_episode"] == 3, res_rp
+        assert captured["rephrase_of"] == "rp_a" and captured["rephrase_title"] == pkg["title"], captured
+        assert "نفس الفكرة" in captured["topic"] and captured["auto_publish"] is False, captured
+        # الحزمة القديمة اتشالت من الطابور
+        assert not (memory.QUEUE_DIR / "pkg_rp_a.json").exists()
+        # الفكرة تفضل حية (مش مرفوضة)
+        reg = {it.get("pkg_id"): it for it in memory.load_idea_registry()}
+        assert reg["rp_a"]["status"] == "pending_review", reg.get("rp_a")
+        assert "إعادة صياغة" in str(reg["rp_a"].get("reason")), reg["rp_a"]
+        # رقم الحلقة اترجع
+        st2 = memory.load_series_state()
+        assert int(st2.get("reserved_episode_number") or 0) == 2, st2
+        # ورسالة بداية واضحة
+        assert any("إعادة صياغة" in n for n in notifies), notifies
+
+        # الرفض القديم لسه بيسجل «مرفوضة» (السلوكين مختلفين)
+        memory.save_package(_v443_card_pkg("rp_rej", fmt="card"))
+        memory.record_idea_status("rp_rej", title="عنوان", core_concept="فكرة", pillar="wisdom",
+                                  fmt="card", status="pending_review")
+        rej = memory.reject_and_delete_package("rp_rej")
+        assert rej["found"] is True and rej["already_published"] is False, rej
+        reg2 = {it.get("pkg_id"): it for it in memory.load_idea_registry()}
+        assert reg2["rp_rej"]["status"] == "rejected", reg2.get("rp_rej")
+
+        # إعفاء التكرار: نفس الحزمة الأصلية مسموحة، وعنوان مطابق تماماً بيترفض، وحزمة تانية مرفوضة
+        attempts: list = []
+
+        def _attempt(fmt, topic, strategy, avoid, ep, retry_feedback="", **kw):
+            attempts.append(retry_feedback)
+            title = "عنوان جديد تماماً" if len(attempts) >= 2 else "عنوان rp_a"
+            return {
+                "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+                "evo_tag": "value_70", "title": title, "core_concept": "فكرة rp_a الجوهرية",
+                "source_reference": "كتاب الأدب الكبير - ابن المقفع", "caption": "نص سليم تماماً",
+                "quote": "", "reflection": "تأمل", "hashtags_list": ["#fyp"],
+                "source_attribution": "",
+            }
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=_attempt))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        stack.enter_context(patch.object(brain, "verify_content_claims", return_value={
+            "verified": True, "source_exists": True, "claim_supported": True, "status": "verified",
+            "label_ar": "موثّق", "evidence_url": "https://x", "evidence_excerpt": "د"}))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage",
+                                         return_value=(True, "عنوان rp_a [pending_review]", None,
+                                                       {"matched_pkg_id": "rp_a", "stage": "idea_registry_exact"})))
+        out_rp = brain.generate_content("card", topic="نفس الفكرة", rephrase_of="rp_a",
+                                        rephrase_title="عنوان rp_a")
+        assert len(attempts) == 2, attempts
+        assert "العنوان لسه نفسه" in attempts[1], attempts
+        assert out_rp.get("dedup_skip_reason") == "rephrase_same_idea", out_rp.get("dedup_skip_reason")
+
+        # لو التكرار مع حزمة تانية (مش الأصل) -> يترفض عادي
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage",
+                                         return_value=(True, "حزمة تانية", None, {"matched_pkg_id": "other_pkg"})))
+        fault = ""
+        try:
+            brain.generate_content("card", topic="نفس الفكرة", rephrase_of="rp_a", rephrase_title="عنوان rp_a")
+        except brain.GeneratorFaultError as exc:
+            fault = str(exc)
+        assert "مكررة بالمعنى" in fault, fault
+
+    print("[PASS] 138. V4.55(2): two buttons (reject idea / rephrase same idea) wired worker+main+memory — rephrase "
+          "deletes the package, keeps the idea alive (pending_review, never rejected), rolls the episode number back "
+          "like reject, regenerates the same idea with a different angle, and is exempt from dedup only against the "
+          "original package (identical title still rejected; a different package still blocks)")
+
+
+# ==================== V4.55 (بند 3): المدة بره النطاق ====================
+def test_139_v455_c_duration_out_of_range_one_retry():
+    """V4.55 (3): المدة بره 44.5–60.5 بتعمل محاولة تعديل واحدة (نطق أو مشاهد) وبعدها بس تفشل برسالة —
+    ممنوع الفشل من أول مرة. الحلقة صفر زي الباقيين، مفيش استثناء."""
+    from core.video_studio import DurationOutOfRangeError, plan_duration_retry
+
+    assert config.MIN_REEL_SEC == 44.5 and config.MAX_REEL_SEC == 60.5, (config.MIN_REEL_SEC, config.MAX_REEL_SEC)
+    scenes8 = [{"narration": f"مشهد رقم {i} نصه عربي سليم للاختبار" * 2} for i in range(8)]
+
+    # (1) قصير -> تعديل سرعة النطق لداخل النطاق
+    p_short = plan_duration_retry({"scenes": scenes8}, DurationOutOfRangeError(42.71, 44.5, 60.5))
+    assert p_short["ok"] is True and p_short["adjust"] == "narration_speed", p_short
+    assert 0.75 <= p_short["voice_speed"] < 1.0, p_short
+    projected = 42.71 * (1.0 / p_short["voice_speed"])
+    assert 44.5 < projected < 60.5, projected
+
+    # (2) طويل -> تعديل سرعة النطق
+    p_long = plan_duration_retry({"scenes": scenes8}, DurationOutOfRangeError(65.0, 44.5, 60.5))
+    assert p_long["ok"] is True and p_long["adjust"] == "narration_speed" and p_long["voice_speed"] > 1.0, p_long
+    assert 44.5 < 65.0 * (1.0 / p_long["voice_speed"]) < 60.5
+
+    # (3) السرعة على حدها والريل طويل -> قص مشهد (مع الحفاظ على الحد الأدنى للمشاهد والمشهد الأخير)
+    p_trim = plan_duration_retry({"scenes": scenes8}, DurationOutOfRangeError(65.0, 44.5, 60.5), voice_speed=1.80)
+    assert p_trim["ok"] is True and p_trim["adjust"] == "scene_removed", p_trim
+    assert len(p_trim["scenes"]) == len(scenes8) - 1, p_trim["scenes"]
+
+    # (4) الغلاف: محاولة واحدة بس، وبعدها الفشل برسالة واضحة فيها المدة الأولى والثانية
+    calls: list = []
+
+    async def _once(content, work_dir, pkg_id, **kw):
+        calls.append({"scenes": len(content.get("scenes") or []), "voice_speed": kw.get("voice_speed"),
+                      "retry_meta": content.get("duration_retry")})
+        if len(calls) == 1:
+            raise DurationOutOfRangeError(42.71, 44.5, 60.5, ["مدة الفيديو (42.71ث) خارج النطاق المعتمد (44.5–60.5ث)"])
+        return (Path("m.mp4"), Path("p.mp4"), Path("a.mp3"), None,
+                {"duration_s": 46.2, "voice_name": "ar-SA-HamedNeural"})
+
+    content_reel = {"format": "reel", "scenes": scenes8, "pillar": "wisdom", "badge_ar": "ميزان الحكمة"}
+    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_once):
+        out = asyncio.run(video_studio.build_editorial_reel(content_reel, Path("."), "dur_ok"))
+    assert len(calls) == 2, calls
+    assert calls[1]["voice_speed"] is not None and calls[1]["voice_speed"] < 1.0, calls
+    assert calls[1]["retry_meta"] and calls[1]["retry_meta"]["first_duration_s"] == 42.71, calls
+    assert out[4]["duration_retry"]["adjust"] == "narration_speed", out[4]
+
+    # (5) محاولتين فاشلتين -> RuntimeError واضح (مش DurationOutOfRangeError خام)
+    calls.clear()
+
+    async def _always_fail(content, work_dir, pkg_id, **kw):
+        calls.append(kw.get("voice_speed"))
+        raise DurationOutOfRangeError(42.71 if len(calls) == 1 else 43.1, 44.5, 60.5,
+                                      ["مدة الفيديو خارج النطاق المعتمد"])
+
+    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_always_fail):
+        msg = ""
+        try:
+            asyncio.run(video_studio.build_editorial_reel(content_reel, Path("."), "dur_fail"))
+        except RuntimeError as exc:
+            msg = str(exc)
+    assert len(calls) == 2, calls
+    assert "محاولة تعديل واحدة" in msg and "42.71" in msg and "43.10" in msg, msg
+
+    # (6) فشل مش متعلق بالمدة -> مفيش أي إعادة محاولة (زي الأول بالظبط)
+    calls.clear()
+
+    async def _other_failure(content, work_dir, pkg_id, **kw):
+        calls.append(1)
+        raise RuntimeError("فشل فحص بوابة الجودة قبل التسليم:\n• مستوى الصوت خارج النطاق")
+
+    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_other_failure):
+        try:
+            asyncio.run(video_studio.build_editorial_reel(content_reel, Path("."), "dur_other"))
+        except RuntimeError as exc:
+            assert "مستوى الصوت" in str(exc), str(exc)
+    assert len(calls) == 1, f"فشل غير متعلق بالمدة ممنوع يعمل إعادة محاولة: {calls}"
+
+    # (7) الحلقة صفر: نفس بوابة المدة بالظبط (مفيش استثناء)
+    zero = brain._generate_episode_zero()
+    assert zero["format"] == "reel" and len(zero["scenes"]) >= config.MIN_REEL_SCENES
+    src_qa = (ROOT / "core" / "qa_gate.py").read_text(encoding="utf-8")
+    assert "episode_zero" not in src_qa and "pinned_intro" not in src_qa, "ممنوع استثناء مدة للحلقة صفر"
+
+    print("[PASS] 139. V4.55(3): duration outside 44.5–60.5 triggers exactly ONE adjustment attempt (narration speed "
+          "aimed inside the band, or dropping the longest middle scene when speed is already maxed) before failing "
+          "with a message carrying both durations; non-duration QA failures still fail immediately; episode zero has "
+          "no duration exception")
+
+
+# ==================== V4.55 (بند 4): كل حزمة تنتهي برسالة ====================
+def test_140_v455_d_every_started_package_gets_final_message():
+    """V4.55 (4): أي حزمة تبدأ لازم يطلع لها رسالة نهائية (نجاح/فشل). حتى لو الـjob مات، سحب السجل
+    بيبعت تنبيه بالحزم اللي ماتت — مرة واحدة لكل حزمة."""
+    from core import package_lifecycle as pl
+    from core import telegram_ui
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        sent: list = []
+        stack.enter_context(patch.object(telegram_ui, "notify",
+                                         side_effect=lambda m, **kw: sent.append(m) or {"ok": True}))
+        stack.enter_context(patch.object(app_main, "CHAT_ID", "1"))
+
+        # (1) بداية -> فشل: رسالة فشل واحدة واضحة
+        pl.mark_package_started("pkg_fail", fmt="reel", topic="موضوع", mode="manual")
+        assert pl.open_entries() and pl.open_entries()[0]["pkg_id"] == "pkg_fail"
+        pl.finish_package("pkg_fail", "failed", reason="RuntimeError: بوابة المدة", notify_failure=True,
+                          chat_id="1", fmt="reel", title="عنوان تجريبي")
+        assert len(sent) == 1 and "فشل تجهيز الحزمة #pkg_fail" in sent[0], sent
+        assert "بوابة المدة" in sent[0] and "باقي الحزم" in sent[0], sent[0]
+        entry = [e for e in pl._read() if e["pkg_id"] == "pkg_fail"][0]
+        assert entry["status"] == "failed" and entry["alerted_at"], entry
+        # ممنوع تكرار الرسالة لو اتسجل الفشل تاني
+        pl.finish_package("pkg_fail", "failed", reason="تاني", notify_failure=True, chat_id="1")
+        assert len(sent) == 1, sent
+
+        # (2) بداية -> نجاح: مفيش رسالة فشل
+        pl.mark_package_started("pkg_ok", fmt="card")
+        pl.finish_package("pkg_ok", "preview_sent", reason="معاينة", chat_id="1")
+        assert len(sent) == 1 and not pl.open_entries(), (sent, pl.open_entries())
+
+        # (3) حزمة بدأت وما خلصتش (الـjob مات) -> سحب بيبعت تنبيه مرة واحدة
+        pl.mark_package_started("pkg_dead", fmt="reel", title="حزمة ماتت")
+        sw1 = pl.sweep_dead_packages(chat_id="1")
+        assert sw1["count"] == 1 and sw1["alerted"][0]["pkg_id"] == "pkg_dead", sw1
+        assert len(sent) == 2 and "ماخلصتش" in sent[1] and "pkg_dead" in sent[1], sent
+        sw2 = pl.sweep_dead_packages(chat_id="1")
+        assert sw2["count"] == 0 and len(sent) == 2, "ممنوع تنبيه مكرر لنفس الحزمة"
+
+        # (4) مسار حقيقي: run_generate_one بيفشل -> رسالة فشل واحدة + السجل failed + الاستثناء معلَّم
+        def _boom(*a, **kw):
+            raise RuntimeError("المولّد وقع")
+
+        notifies: list = []
+        stack.enter_context(patch.object(telegram_ui, "notify",
+                                         side_effect=lambda m, **kw: notifies.append(m) or {"ok": True}))
+        stack.enter_context(patch.object(app_main, "run_preflight_checks",
+                                         return_value={"ok": True, "errors": [], "warnings": [], "fonts": {},
+                                                       "memory_ok": True, "media_budget": {"ok": True}}))
+        stack.enter_context(patch.object(app_main, "generate_content", side_effect=_boom))
+        raised = None
+        try:
+            asyncio.run(app_main.run_generate_one("card", "", "auto", False, True, False))
+        except RuntimeError as exc:
+            raised = exc
+        assert raised is not None and getattr(raised, "hekayax_notified", False) is True, raised
+        assert any("فشل تجهيز الحزمة" in n and "المولّد وقع" in n for n in notifies), notifies
+        failed = [e for e in pl._read() if e.get("status") == "failed"]
+        assert failed, pl._read()
+
+        # (5) الوركفلو فيه خطوة السحب اللي بتشتغل always
+        wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+        assert "--mode sweep_dead_packages" in wf_src and "Sweep Dead Packages" in wf_src
+        assert "sweep_dead_packages" in (ROOT / "main.py").read_text(encoding="utf-8")
+
+    print("[PASS] 140. V4.55(4): every started package ends with exactly one final message — failure carries pkg id + "
+          "reason and is never duplicated, success closes the entry silently, the dead-package sweep alerts once per "
+          "orphan and marks it (no repeats), the real generation path marks the exception as already notified, and the "
+          "workflow runs the sweep with always()")
+
+
+# ==================== V4.55 (بند 5): عزل الحزم ====================
+def test_141_v455_e_single_package_failure_does_not_fail_job():
+    """V4.55 (5): فشل حزمة واحدة يتسجل ويطلع له رسالة، والـjob بيكمل ويكون أخضر لو الباقي عدّى.
+    الفشل الحقيقي (exit غير صفر) لما **كل** الحزم تفشل."""
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        notifies: list = []
+        stack.enter_context(patch.object(app_main, "notify",
+                                         side_effect=lambda m, **kw: notifies.append(m) or {"ok": True}))
+        stack.enter_context(patch.object(app_main, "CHAT_ID", "1"))
+        app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
+        app_main._RUN_BATCH_STATS.update({"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0})
+        try:
+            seq = {"n": 0}
+
+            async def _gen(**kwargs):
+                seq["n"] += 1
+                if seq["n"] == 2:
+                    raise RuntimeError("الحزمة التانية وقعت")
+                return f"pkg_{seq['n']}_ok"
+
+            stack.enter_context(patch.object(app_main, "run_generate_one", side_effect=_gen))
+            ids = asyncio.run(app_main._run_generate_batch(
+                3, content_format="card", topic="", theme_pref="auto", auto_publish=False,
+                defer_buttons=True, dry_run=False, is_scheduled=False, scheduled_slot_name="",
+                active_slot_cfg=None, local_out_dir="",
+            ))
+            assert seq["n"] == 3 and ids == ["pkg_1_ok", "pkg_3_ok"], (seq, ids)
+            assert app_main._RUN_BATCH_STATS["failed"] == 1 and app_main._RUN_BATCH_STATS["succeeded"] == 2, app_main._RUN_BATCH_STATS
+            # الـjob بيكمل أخضر: مفيش SystemExit
+            app_main._raise_if_unexpected_package_exceptions()
+
+            # كل الحزم فشلت -> فشل حقيقي
+            app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
+            app_main._RUN_BATCH_STATS.update({"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0})
+
+            async def _all_fail(**kwargs):
+                raise RuntimeError("كل الحزم وقعت")
+
+            stack.enter_context(patch.object(app_main, "run_generate_one", side_effect=_all_fail))
+            ids2 = asyncio.run(app_main._run_generate_batch(
+                2, content_format="card", topic="", theme_pref="auto", auto_publish=False,
+                defer_buttons=True, dry_run=False, is_scheduled=False, scheduled_slot_name="",
+                active_slot_cfg=None, local_out_dir="",
+            ))
+            assert ids2 == [] and app_main._RUN_BATCH_STATS["failed"] == 2, app_main._RUN_BATCH_STATS
+            code = None
+            try:
+                app_main._raise_if_unexpected_package_exceptions()
+            except SystemExit as se:
+                code = int(se.code or 0)
+            assert code == app_main.UNEXPECTED_EXCEPTION_EXIT_CODE == 3, code
+        finally:
+            app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
+            app_main._RUN_BATCH_STATS.clear()
+            app_main._RUN_BATCH_STATS.update({"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0})
+
+    print("[PASS] 141. V4.55(5): one package failing (exception) no longer turns the run red — the batch keeps going, "
+          "the other packages still produce previews, the failure is recorded and messaged, and a non-zero exit only "
+          "happens when every attempted package failed")
+
+
+# ==================== V4.55 (بند 6): كل ادعاء واقعي لازم مصدر متحقق ====================
+def test_142_v455_f_factual_claims_require_verified_source():
+    """V4.55 (6): بوابة مصدر حقيقية — جلب من ويكيبيديا/المصادر المجانية، تحقق فعلي إن النص بيسند الادعاء،
+    المصدر بيظهر في الكابشن، ممنوع المصدر الوهمي، إعادة صياغة تأملية واحدة، وتوقف للمراجعة اليدوية لو لسه
+    بيدّعي حقيقة بلا مصدر. والكلام التأملي/النصيحة/الأمثال بيعدي بلا مصدر."""
+    from core import source_grounding as sg
+
+    # (أ) كشف الادعاءات: الادعاء السببي المرصود بيتكشف، والنصيحة/التأمل/المثل لا
+    claims = sg.detect_factual_claims({"caption": "الألوان الدافئة ترفع الحماس وتجعل الدقائق تمر ببطء."})
+    assert claims and claims[0]["kind"] in ("نتيجة سببية", "مؤشر علمي"), claims
+    for safe in (
+        "لو حاول أحد إحراجك علناً فاصمت وابتسم.",
+        "الهدوء عند الغضب يحفظ قرارك وهيبتك في كل موقف.",
+        "في رأيي أن الصمت أحياناً أبلغ من الكلام.",
+        "المثل يقول: الصبر مفتاح الفرج.",
+        "خذ نفساً عميقاً قبل أول رد انفعالي اليوم.",
+        "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
+    ):
+        assert sg.detect_factual_claims({"caption": safe}) == [], f"إيجابية كاذبة: {safe}"
+
+    # (ب) المصدر الحقيقي: بحث + نص + رابط، والادعاء مدعوم -> verified + سطر في الكابشن
+    claim_text = "الألوان الدافئة ترفع الحماس"
+    wiki_extract = (
+        "علم النفس اللوني هو دراسة كيفية تأثير الألوان على الإدراك والسلوك والمشاعر. "
+        "الألوان الدافئة مثل الأحمر والبرتقالي ترتبط في علم النفس اللوني بالإثارة والحماس، "
+        "وتشير دراسات إلى أن الألوان الدافئة ترفع مستوى الحماس وتجعل الدقائق تمر ببطء، "
+        "بينما ترتبط الألوان الباردة مثل الأزرق بالهدوء والتركيز والانتباه الطويل. "
+        "وتستخدم هذه النتائج في تصميم المساحات والإعلانات وتجربة المستخدم."
+    )
+    calls: list = []
+
+    def _wiki_get(url, params=None, headers=None, timeout=None, **kw):
+        calls.append((url, dict(params or {})))
+        if "list=search" in str(params) or (params or {}).get("list") == "search":
+            return _FakeResp(200, {"query": {"search": [{"title": "علم النفس اللوني", "snippet": wiki_extract}]}})
+        if (params or {}).get("prop") == "extracts":
+            return _FakeResp(200, {"query": {"pages": {"1": {"title": "علم النفس اللوني", "extract": wiki_extract}}}})
+        return _FakeResp(404, {})
+
+    content = {
+        "format": "card", "title": "ألوان تغيّر مزاجك", "core_concept": "الألوان الدافئة ترفع الحماس",
+        "caption": "فكرة\n\n• الفكرة: الألوان الدافئة ترفع الحماس وتجعل الدقائق تمر ببطء.\n"
+                   "• الدليل والمصدر: صياغة أصلية.\n• التطبيق العملي: لاحظ لون غرفتك.\n\n#fyp #HekayaX",
+        "source_reference": "صياغة أصلية — حكاية X", "source_url": "",
+    }
+    with patch.object(config.HTTP_GET, "get", side_effect=_wiki_get):
+        rep = sg.ground_content(content)
+    assert rep["status"] == "verified", rep
+    assert rep["source_url"].startswith("https://ar.wikipedia.org/wiki/"), rep
+    assert "ويكيبيديا" in content["source_reference"], content["source_reference"]
+    assert sg.SOURCE_LINE_PREFIX in content["caption"] and rep["source_url"] in content["caption"], content["caption"]
+    assert calls, "لازم يكون فيه نداء بحث/جلب حقيقي"
+
+    # (ج) مفيش مصدر بيسند الادعاء -> unsupported (مش verified)
+    def _unrelated_get(url, params=None, headers=None, timeout=None, **kw):
+        if (params or {}).get("list") == "search":
+            return _FakeResp(200, {"query": {"search": [{"title": "كرة القدم", "snippet": "ملعب كرة القدم"}]}})
+        if (params or {}).get("prop") == "extracts":
+            return _FakeResp(200, {"query": {"pages": {"1": {"title": "كرة القدم",
+                                                              "extract": "كرة القدم رياضة جماعية تُلعب بين فريقين على ملعب مستطيل " * 4}}}})
+        return _FakeResp(404, {})
+
+    content2 = dict(content)
+    content2["caption"] = content["caption"].replace(sg.SOURCE_LINE_PREFIX, "المصدر القديم:")
+    content2["source_url"] = ""
+    content2["source_reference"] = "صياغة أصلية — حكاية X"
+    with patch.object(config.HTTP_GET, "get", side_effect=_unrelated_get):
+        rep2 = sg.ground_content(content2)
+    assert rep2["status"] == "unsupported" and rep2["unsupported"], rep2
+
+    # (د) المصدر الوهمي: رابط بيرجع 404 أو نص فاضي -> ممنوع يتقبل كمصدر
+    def _fake_url_get(url, params=None, headers=None, timeout=None, **kw):
+        return _FakeResp(404, {})
+
+    content3 = dict(content2)
+    content3["source_url"] = "https://fake-source.example/article"
+    with patch.object(config.HTTP_GET, "get", side_effect=_fake_url_get):
+        rep3 = sg.ground_content(content3)
+    assert rep3["status"] in ("unsupported", "network_error") and rep3["status"] != "verified", rep3
+
+    # (هـ) أوفلاين: صفر نداءات شبكة
+    net: list = []
+
+    def _block(*a, **kw):
+        net.append(1)
+        raise AssertionError("ممنوع نداء شبكة في الأوفلاين")
+
+    prev = config.set_offline_mode(True)
+    try:
+        with patch.object(config.HTTP_GET, "get", side_effect=_block):
+            rep_off = sg.ground_content(dict(content2))
+    finally:
+        config.set_offline_mode(prev)
+    assert rep_off["status"] == "offline" and net == [], rep_off
+
+    # (و) مسار التوليد: ادعاء بلا مصدر -> إعادة صياغة تأملية واحدة -> الحزمة تعدي
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        attempts: list = []
+
+        def _claim_content() -> dict:
+            return {
+                "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+                "evo_tag": "value_70", "title": "ألوان ومزاج", "core_concept": "الألوان ترفع الحماس",
+                "source_reference": "صياغة أصلية — حكاية X",
+                "caption": "فكرة\n\n• الفكرة: الألوان الدافئة ترفع الحماس وتجعل الدقائق تمر ببطء.\n"
+                           "• الدليل والمصدر: صياغة أصلية.\n• التطبيق العملي: لاحظ لون غرفتك.\n\n#fyp",
+                "quote": "", "reflection": "تأمل قصير", "hashtags_list": ["#fyp"], "source_attribution": "",
+            }
+
+        def _reflective_content() -> dict:
+            c = _claim_content()
+            c["title"] = "ألوان ومزاج — ملاحظة"
+            c["core_concept"] = "كثيراً ما نشعر أن الألوان تغيّر مزاجنا"
+            c["caption"] = ("فكرة\n\n• الفكرة: كثيراً ما نشعر أن الألوان الدافئة تبعث دفئاً في النفس.\n"
+                            "• الدليل والمصدر: صياغة أصلية.\n• التطبيق العملي: لاحظ لون غرفتك.\n\n#fyp")
+            return c
+
+        def _attempt(fmt, topic, strategy, avoid, ep, retry_feedback="", **kw):
+            attempts.append(retry_feedback)
+            return _claim_content() if len(attempts) == 1 else _reflective_content()
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=_attempt))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(brain, "verify_content_claims", return_value={
+            "verified": True, "source_exists": True, "claim_supported": True, "status": "editorial_internal",
+            "label_ar": "محتوى تحريري داخلي", "evidence_url": "", "evidence_excerpt": "صياغة أصلية"}))
+        with patch.object(config.HTTP_GET, "get", side_effect=_unrelated_get):
+            out_gen = brain.generate_content("card", topic="ألوان ومزاج")
+        assert len(attempts) == 2, attempts
+        assert "ادعاء واقعي" in attempts[1] and "تأملي" in attempts[1], attempts[1]
+        assert out_gen["source_grounding"]["status"] in ("no_factual_claim", "verified"), out_gen["source_grounding"]
+        assert out_gen.get("source_grounding_manual_review") is not True, out_gen.get("source_grounding_manual_review")
+
+        # (ز) لسه بيدّعي حقيقة بلا مصدر بعد إعادة الصياغة -> توقف للمراجعة اليدوية برسالة واضحة
+        attempts.clear()
+        stack.enter_context(patch.object(brain, "_generate_single_attempt",
+                                         side_effect=lambda *a, **k: (attempts.append(1), _claim_content())[1]))
+        with patch.object(config.HTTP_GET, "get", side_effect=_unrelated_get):
+            out_bad = brain.generate_content("card", topic="ألوان ومزاج")
+        assert len(attempts) == 2, attempts
+        assert out_bad.get("source_grounding_manual_review") is True, out_bad.get("source_grounding")
+        assert out_bad.get("source_verified") is False, out_bad.get("source_verified")
+        assert "review_required:unsupported_factual_claim" in (out_bad.get("safety_flags") or []), out_bad.get("safety_flags")
+
+        # (ح) بوابة main قبل الرندر كمان بتمنع النشر التلقائي لنفس السبب
+        guards = app_main._enforce_generation_guards(_claim_content())
+        assert guards["source_grounding"]["status"] == "unsupported", guards["source_grounding"]
+        assert guards.get("text_review", {}).get("pass_count") == 2, guards.get("text_review")
+
+        # (ط) قياس الإيجابيات الكاذبة على نصوص حقيقية (تأمل/نصيحة/أمثال/أسئلة)
+        corpus = [
+            "الهدوء عند الغضب يحفظ قرارك وهيبتك في كل موقف.",
+            "لو حاول أحد إحراجك علناً فاصمت وابتسم.",
+            "الصمت الهادئ لا يعني ضعفاً بل يمنحك ثوانٍ ثمينة لقراءة الموقف بوضوح.",
+            "الكلمة التي تخرج بعد تروٍ تصل أعمق وتبقى أثبت من صوت مرتفع.",
+            "جرّب أن تتوقف لحظة وتستمع للفكرة كاملة قبل أن تجيب.",
+            "بهذه العادة البسيطة تحفظ هيبتك وتمنع الندم اللاحق.",
+            "في رأيي أن التجربة أصدق من النصيحة.",
+            "المثل العربي يقول: من جد وجد.",
+            "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
+            "الانتظام الهادئ في خطوة صغيرة كل يوم يصنع ما تعجز عنه الحماسة المؤقتة.",
+            "ليس القوي من يرفع صوته حين يغضب، بل من يملك نفسه حين يستطيع أن يرد.",
+            "كثيراً ما نبحث عن اليقين وننسى أن الحياة تُعاش بالتجربة.",
+        ]
+        flagged = [s for s in corpus if sg.detect_factual_claims({"caption": s})]
+        assert flagged == [], f"إيجابيات كاذبة على نصوص حقيقية: {flagged}"
+        print(f"[V4.55 FP] نصوص تأملية/نصيحة حقيقية: {len(corpus)} — اتوقفت غلط: {len(flagged)} (0%)")
+
+    print("[PASS] 142. V4.55(6): a real factual claim needs a real fetched source — Wikipedia ar/en search+extract, "
+          "term-level support check, source_reference/source_url written into the package and shown in the caption, "
+          "fake/404/empty sources never accepted, one reflective regeneration then a manual-review stop with a clear "
+          "reason, reflective/advice/proverb/questions pass with zero network, and 0 false positives over 12 real "
+          "reflective/advice texts")
+
+def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
+    """V4.56 (بند 1): تحقق التكرار على فيسبوك بقى من `/{page}/posts` + attachments فقط (الريلز بتظهر فيه)،
+    وصفر قراءة من `/video_reels` (ميتا مش بتدعم القراءة منه — بترجع 400 دايماً).
+    وأي 400 من قراءة غير مدعومة مايتحولش لخطأ صلاحيات ولا يقفل النشر (مفيش set_system_paused)."""
+    from core import publisher as pub
+    import datetime as _dt
+
+    now_iso = _dt.datetime.fromtimestamp(int(time.time()) - 120, tz=_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
+    cap = "ريل فيسبوك للتحقق من مسار posts فقط بلا video_reels."
+    seen_urls: list[str] = []
+
+    # (أ) الريل موجود على الصفحة -> بيتكشف من /posts + attachments، وبلا أي قراءة لـ/video_reels
+    def _get_ok(url, **kw):
+        seen_urls.append(url)
+        assert "/video_reels" not in url, f"ممنوع قراءة /video_reels: {url}"
+        return _FakeResp(200, {"data": [{
+            "id": "7001", "message": cap, "created_time": now_iso,
+            "attachments": {"data": [{"media_type": "video"}]},
+        }]})
+
+    with patch.object(pub, "FB_PAGE_ID", "12345"), patch.object(pub, "FB_PAGE_TOKEN", "TOK"), \
+         patch.object(pub.HTTP_GET, "get", side_effect=_get_ok):
+        st_found, mid_found = pub._verify_recent_duplicate_on_platform("fb", cap, media_format="reel")
+    assert (st_found, mid_found) == ("found", "7001"), (st_found, mid_found)
+    assert seen_urls and all("/posts" in u for u in seen_urls), seen_urls
+
+    # (ب) نفس الريل بس على الصفحة كنص مختلف -> not_found (مش unverified)
+    with patch.object(pub, "FB_PAGE_ID", "12345"), patch.object(pub, "FB_PAGE_TOKEN", "TOK"), \
+         patch.object(pub.HTTP_GET, "get", return_value=_FakeResp(200, {"data": []})):
+        assert pub._verify_recent_duplicate_on_platform("fb", cap, media_format="reel") == ("not_found", "")
+
+    # (ج) 400 «can't perform this operation on this endpoint» على قراءة الصفحة -> unverified برسالة بلا اتهام صلاحيات
+    pause_calls: list = []
+    with patch.object(pub, "FB_PAGE_ID", "12345"), patch.object(pub, "FB_PAGE_TOKEN", "TOK"), \
+         patch.object(pub.HTTP_GET, "get", return_value=_FakeResp(400, {
+             "error": {"message": "You can't perform this operation on this endpoint.", "code": 100, "fbtrace_id": "A1b2C3"}})), \
+         patch.object(pub, "set_system_paused", side_effect=lambda *a, **k: pause_calls.append(a)):
+        st_400, msg_400 = pub._verify_recent_duplicate_on_platform("fb", cap, media_format="reel")
+    assert st_400 == "unverified", st_400
+    assert "صلاحي" not in msg_400 and "صلاحية" not in msg_400, msg_400
+    assert pause_calls == [], pause_calls
+
+    # (د) 400 مش خطأ صلاحيات في التصنيف، وفشل payload_invalid مايشغّلش قاطع الإيقاف
+    assert pub.classify_meta_error(400, {"error": {"message": "You can't perform this operation on this endpoint.", "code": 100}}) == "payload_invalid"
+    with patch.object(pub, "load_strategy", return_value={"consecutive_transient_failures": {"ig": 0, "fb": 0}}), \
+         patch.object(pub, "save_strategy"), \
+         patch.object(pub, "set_system_paused", side_effect=lambda *a, **k: pause_calls.append(a)):
+        pub._update_platform_circuit_breaker("fb", False, "payload_invalid", "400 unsupported read", chat_id="1", summary_notes=[])
+    assert pause_calls == [], "خطأ 400 غير مدعوم مايقفلش النشر"
+
+    # (هـ) 401 على /posts (فشل صلاحيات حقيقي على رابط مدعوم) -> unverified + تحذير مسجّل
+    aud_before = len(json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))) if memory.AUDIT_LOG_FILE.exists() else 0
+    with patch.object(pub, "FB_PAGE_ID", "12345"), patch.object(pub, "FB_PAGE_TOKEN", "TOK"), \
+         patch.object(pub.HTTP_GET, "get", return_value=_FakeResp(401, {"error": {"message": "Invalid OAuth access token", "code": 190}})):
+        st_401, _ = pub._verify_recent_duplicate_on_platform("fb", cap, media_format="reel")
+    assert st_401 == "unverified"
+    assert pub.classify_meta_error(401, {}) == "auth_permanent"
+
+    # (ز) الإصدار: 4.56 في الكود والـworker
+    assert config.APP_VERSION == "4.56", config.APP_VERSION
+    wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert 'version: "4.56"' in wk_js and "V4.56" in wk_js and 'version: "4.55"' not in wk_js
+
+    # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
+    src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    read_calls = [ln for ln in src_txt.splitlines() if "/video_reels" in ln and "HTTP_GET" in ln]
+    assert read_calls == [], read_calls
+
+    print("[PASS] 143. V4.56(1): FB dedup عبر /posts + attachments فقط (ريلز مكتشفة، صفر قراءة /video_reels)، "
+          "400 من قراءة غير مدعومة = payload_invalid بلا اتهام صلاحيات وبلا إيقاف نظام، و401 الحقيقي يفضل auth_permanent")
+
+
+def test_144_v456_b_ig_reel_upload_compat_normalization_and_fresh_container_retry():
+    """V4.56 (بند 2): قبل رفع الريل لإنستجرام بنفحص الملف بـffprobe حقيقي، ولو مش بمواصفات ميتا
+    (H.264 Main / yuv420p / AAC / faststart) بنعمل ترميز محلي متوافق فعلي.
+    ولو الرفع رجع `ProcessingFailedError` بنعيد بحاوية جديدة من غير غلاف/ثمبنيل، بلا إعادة على نفس الحاوية،
+    وبلا أي رفع مزدوج، والخطأ النهائي بيوصل بتفاصيل ميتا الحقيقية (type/message/fbtrace)."""
+    from core import publisher as pub
+
+    fx = config.TEST_FIXTURES_DIR / "scene_01.mp4"
+    assert fx.exists(), fx
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = tmp / "reel.mp4"
+        shutil.copyfile(fx, src)
+
+        # (أ) ffprobe حقيقي على الفيكستشر: mpeg4 بلا صوت -> لازم يتكشف كعدم توافق
+        info = pub.probe_video_for_ig(src)
+        assert info and info.get("video_codec") == "mpeg4", info
+        issues = pub.ig_video_compat_issues(info)
+        assert any("H.264" in i for i in issues), issues
+        assert any("AAC" in i for i in issues), issues
+
+        # (ب) ترميز فعلي لنسخة متوافقة: h264 + yuv420p + aac + faststart (moov قبل mdat)
+        compat_path, meta = pub.ensure_ig_compatible_video(src, tmp)
+        assert meta["normalized"] is True and compat_path != src and compat_path.exists(), meta
+        after = pub.probe_video_for_ig(compat_path)
+        assert after["video_codec"] == "h264" and after["pix_fmt"] == "yuv420p" and after["audio_codec"] == "aac", after
+        assert pub.ig_video_compat_issues(after) == [], after
+        raw = compat_path.read_bytes()
+        assert raw.index(b"moov") < raw.index(b"mdat"), "لازم faststart (moov قبل mdat)"
+        compat_size = compat_path.stat().st_size
+        assert compat_size > 1024
+
+        # (ج) مدة/حجم بره حدود ميتا = مش قابلة للإصلاح بالترميز -> توقف واضح قبل أي حاوية
+        assert pub.ig_video_fatal_issues({"duration_s": 120.0, "size_mb": 5.0}) != []
+        assert pub.ig_video_fatal_issues({"duration_s": 50.71, "size_mb": 14.21}) == []
+
+        # (د) الملف المتوافق مايتعادش ترميزه (بلا ffmpeg تاني)
+        again, meta2 = pub.ensure_ig_compatible_video(compat_path, tmp)
+        assert meta2["normalized"] is False and again == compat_path, meta2
+
+        # (د) ProcessingFailed في أول رفع -> حاوية جديدة بلا cover_url/thumb_offset -> نجاح
+        containers: list[dict] = []
+        uploads: list[dict] = []
+
+        def _fake_post_retry(url, **kw):
+            if url.endswith("/media"):
+                containers.append(dict(kw.get("data") or {}))
+                cid = f"C{len(containers)}"
+                return _FakeResp(200, {"id": cid, "uri": f"https://rupload.facebook.com/ig-api-upload/v23.0/{cid}"})
+            if "rupload.facebook.com" in url:
+                h = kw.get("headers") or {}
+                uploads.append({
+                    "container": url.rsplit("/", 1)[-1], "offset": h.get("offset"), "file_size": h.get("file_size"),
+                    "auth": h.get("Authorization"), "ctype": h.get("Content-Type"), "nbytes": len(kw.get("data") or b""),
+                })
+                if len(uploads) == 1:
+                    return _FakeResp(400, {"debug_info": {"retriable": False, "type": "ProcessingFailedError", "message": "Request processing failed"}})
+                return _FakeResp(200, {"success": True})
+            raise AssertionError(f"نداء غير متوقع: {url}")
+
+        with patch.object(pub, "IG_USER_ID", "17841400000000000"), patch.object(pub, "IG_ACCESS_TOKEN", "IGTOK"), \
+             patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
+             patch.object(pub.HTTP_POST, "post", side_effect=_fake_post_retry), \
+             patch.object(pub, "_poll_ig_container", return_value=(True, "", "none")), \
+             patch.object(pub, "_publish_ig_container", return_value=(True, "IGMEDIA1", "none")):
+            ok, mid, ek = pub.publish_ig_reel(src, "كابشن ريل اختبار", cover_url="https://cdn.example/cover.jpg")
+        assert ok is True and mid == "IGMEDIA1" and ek == "none", (ok, mid, ek)
+        assert len(containers) == 2, containers
+        assert containers[0].get("cover_url") == "https://cdn.example/cover.jpg", containers[0]
+        assert "cover_url" not in containers[1] and "thumb_offset" not in containers[1], containers[1]
+        assert all(c.get("media_type") == "REELS" and c.get("upload_type") == "resumable" for c in containers), containers
+        assert len(uploads) == 2 and uploads[0]["container"] != uploads[1]["container"], uploads
+        for u in uploads:
+            assert u["offset"] == "0" and u["auth"] == "OAuth IGTOK", u
+            assert u["ctype"] == "application/octet-stream", u
+            assert u["file_size"] == str(compat_size) and u["nbytes"] == compat_size, u
+
+        # (هـ) فشل معالجة في المحاولتين -> فشل صريح بتفاصيل ميتا الحقيقية، وبلا رفع على نفس الحاوية
+        containers.clear(); uploads.clear()
+
+        def _fake_post_fail(url, **kw):
+            if url.endswith("/media"):
+                containers.append(dict(kw.get("data") or {}))
+                cid = f"F{len(containers)}"
+                return _FakeResp(200, {"id": cid, "uri": f"https://rupload.facebook.com/ig-api-upload/v23.0/{cid}"})
+            if "rupload.facebook.com" in url:
+                uploads.append({"container": url.rsplit("/", 1)[-1]})
+                return _FakeResp(400, {
+                    "debug_info": {"retriable": False, "type": "ProcessingFailedError", "message": "Request processing failed"},
+                    "error": {"fbtrace_id": "AbCdEf123456", "code": 9004},
+                })
+            raise AssertionError(f"نداء غير متوقع: {url}")
+
+        with patch.object(pub, "IG_USER_ID", "17841400000000000"), patch.object(pub, "IG_ACCESS_TOKEN", "IGTOK"), \
+             patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
+             patch.object(pub.HTTP_POST, "post", side_effect=_fake_post_fail):
+            ok_f, msg_f, ek_f = pub.publish_ig_reel(src, "كابشن فاشل")
+        assert ok_f is False and ek_f == "payload_invalid", (ok_f, ek_f, msg_f)
+        assert "ProcessingFailedError" in msg_f and "AbCdEf123456" in msg_f, msg_f
+        assert len(uploads) == 2 and len({u["container"] for u in uploads}) == 2, uploads
+        assert "مصدر الماستر" not in msg_f
+
+        # (و) مصدر الماستر بيظهر في رسالة الفشل لما يتبعت (معاينة تليجرام المضغوطة)
+        containers.clear(); uploads.clear()
+        with patch.object(pub, "IG_USER_ID", "17841400000000000"), patch.object(pub, "IG_ACCESS_TOKEN", "IGTOK"), \
+             patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
+             patch.object(pub.HTTP_POST, "post", side_effect=_fake_post_fail):
+            _, msg_src, _ = pub.publish_ig_reel(src, "كابشن", master_source="معاينة تليجرام المضغوطة (مفيش ماستر كامل)")
+        assert "معاينة تليجرام المضغوطة" in msg_src, msg_src
+
+    print("[PASS] 144. V4.56(2): ffprobe حقيقي + ترميز متوافق فعلي (h264/yuv420p/AAC/faststart)، "
+          "إعادة بحاوية جديدة بلا غلاف/ثمبنيل بعد ProcessingFailed بلا رفع مزدوج على نفس الحاوية، "
+          "وخطأ نهائي بتفاصيل ميتا (type/fbtrace) ومصدر الماستر")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -16457,6 +17355,14 @@ if __name__ == "__main__":
         test_134_v453_deterministic_correction_absolute_priority_over_model_and_learned,
         test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys,
         test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard,
+        test_137_v455_a_merged_text_review_two_passes,
+        test_138_v455_b_reject_vs_rephrase_same_idea,
+        test_139_v455_c_duration_out_of_range_one_retry,
+        test_140_v455_d_every_started_package_gets_final_message,
+        test_141_v455_e_single_package_failure_does_not_fail_job,
+        test_142_v455_f_factual_claims_require_verified_source,
+        test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth,
+        test_144_v456_b_ig_reel_upload_compat_normalization_and_fresh_container_retry,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -16479,7 +17385,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.54 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.56 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

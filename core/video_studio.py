@@ -33,8 +33,10 @@ from core.config import (
     MASTER_VIDEO_MAXRATE_K,
     MASTER_VIDEO_PROFILE,
     MAX_REEL_SCENES,
+    MAX_REEL_SEC,
     MAX_TELEGRAM_PREVIEW_MB,
     MIN_REEL_SCENES,
+    MIN_REEL_SEC,
     NARRATOR_VOICE,
     REEL_COVER_MODE,
     REEL_H,
@@ -341,8 +343,113 @@ def _create_telegram_preview_copy(
     return preview_mp4
 
 
+class DurationOutOfRangeError(RuntimeError):
+    """
+    V4.55 (بند 3): المدة بره النطاق المعتمد — استثناء خاص عشان التشغيل يعمل **محاولة تعديل واحدة**
+    (سرعة النطق أو المشاهد) قبل ما يفشل، بدل الفشل الفوري زي ما كان بيحصل (42.71ث و65.00ث).
+    """
+
+    def __init__(self, duration_s: float, min_dur: float, max_dur: float, issues: list[str] | None = None):
+        self.duration_s = float(duration_s)
+        self.min_dur = float(min_dur)
+        self.max_dur = float(max_dur)
+        self.issues = list(issues or [])
+        super().__init__(
+            f"مدة الريل ({self.duration_s:.2f}ث) خارج النطاق المعتمد ({self.min_dur}–{self.max_dur}ث)"
+        )
+
+
+def plan_duration_retry(content: dict, err: "DurationOutOfRangeError", *, voice_speed: float | None = None) -> dict:
+    """
+    (بند 3) يخطط محاولة تعديل واحدة تدخل المدة النطاق:
+      1) تعديل النطق: سرعة السرد بتتظبط على الهدف (مش على الحد نفسه) عشان ما تتجاوزش.
+      2) لو السرعة على حدها: قص مشهد من النص (للمدة الطويلة) بشرط يفضل >= MIN_REEL_SCENES.
+    بيرجع {"ok","voice_speed","scenes","adjust","reason"}.
+    """
+    scenes = [dict(sc) for sc in (content.get("scenes") or []) if isinstance(sc, dict)]
+    base_speed = get_voice_speed(voice_speed if voice_speed is not None else content.get("voice_speed"))
+    too_short = err.duration_s < err.min_dur
+    target = (err.min_dur + 1.5) if too_short else (err.max_dur - 1.5)
+    if target <= 0:
+        target = (err.min_dur + err.max_dur) / 2.0
+    needed = base_speed * (err.duration_s / target)
+    clamped = max(0.75, min(1.80, needed))
+    if abs(clamped - base_speed) >= 0.01:
+        projected = err.duration_s * (base_speed / clamped)
+        best_effort = not (err.min_dur <= projected <= err.max_dur)
+        return {
+            "ok": True, "adjust": "narration_speed", "voice_speed": round(clamped, 3),
+            "scenes": scenes, "projected_s": round(projected, 2), "best_effort": best_effort,
+            "reason": (f"المدة {err.duration_s:.2f}ث خارج {err.min_dur}–{err.max_dur}ث — "
+                       f"سرعة النطق {base_speed:.2f}× ← {clamped:.2f}× لمحاولة إعادة التوليد الواحدة"
+                       + (" (أفضل محاولة ممكنة — السرعة على حدها)" if best_effort else "") + "."),
+        }
+    # السرعة على حدها: تعديل مشاهد للمدة الطويلة
+    if not too_short and len(scenes) > MIN_REEL_SCENES:
+        longest_i, longest_len = -1, -1
+        for i, sc in enumerate(scenes[:-1]):  # ممنوع نحذف المشهد الأخير (سؤال التفاعل)
+            ln = len(str(sc.get("narration") or ""))
+            if ln > longest_len:
+                longest_i, longest_len = i, ln
+        if longest_i >= 0:
+            removed = scenes.pop(longest_i)
+            return {
+                "ok": True, "adjust": "scene_removed", "voice_speed": base_speed, "scenes": scenes,
+                "removed_scene": str(removed.get("narration") or "")[:120],
+                "reason": (f"المدة {err.duration_s:.2f}ث أطول من {err.max_dur}ث والسرعة على حدها — "
+                           f"اتشال أطول مشهد وسطي للمحاولة الواحدة."),
+            }
+    return {
+        "ok": False, "adjust": "none", "voice_speed": base_speed, "scenes": scenes,
+        "reason": (f"المدة {err.duration_s:.2f}ث خارج {err.min_dur}–{err.max_dur}ث، "
+                   f"والسرعة على حدها ({base_speed:.2f}×) ومفيش مشهد آمن يتشال — محتاج تعديل نص يدوي."),
+    }
+
+
 async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
-    """يبني ريلز متكامل. أولوية سرعة الصوت: وسيط `voice_speed` الصريح -> `content["voice_speed"]` -> `1.0` في `offline_fixture` -> المتغير البيئي `VOICE_SPEED`."""
+    """
+    يبني ريلز متكامل. أولوية سرعة الصوت: وسيط `voice_speed` الصريح -> `content["voice_speed"]` -> `1.0` في `offline_fixture` -> المتغير البيئي `VOICE_SPEED`.
+
+    V4.55 (بند 3): المدة بره النطاق ما بتفشلش من أول مرة — محاولة تعديل واحدة (نطق أو مشاهد)
+    وبعدها بس الفشل برسالة واضحة.
+    """
+    try:
+        return await _build_editorial_reel_once(
+            content, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
+            voice_speed=voice_speed, candidate_voices=candidate_voices,
+        )
+    except DurationOutOfRangeError as first_err:
+        plan = plan_duration_retry(content, first_err, voice_speed=voice_speed)
+        if not plan.get("ok"):
+            raise RuntimeError(
+                f"فشل الريل: المدة بره النطاق بعد محاولة تعديل واحدة — {first_err} | {plan.get('reason')}"
+            ) from first_err
+        content2 = dict(content)
+        content2["scenes"] = plan["scenes"]
+        content2["duration_retry"] = {
+            "attempt": 1, "first_duration_s": round(first_err.duration_s, 2),
+            "adjust": plan.get("adjust"), "voice_speed": plan.get("voice_speed"),
+            "reason": plan.get("reason"),
+        }
+        try:
+            out = await _build_editorial_reel_once(
+                content2, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
+                voice_speed=plan.get("voice_speed"), candidate_voices=candidate_voices,
+            )
+        except DurationOutOfRangeError as second_err:
+            raise RuntimeError(
+                f"فشل الريل بعد محاولة تعديل واحدة: المدة الأولى {first_err.duration_s:.2f}ث، "
+                f"وبعد {plan.get('adjust')} بقت {second_err.duration_s:.2f}ث — لسه خارج "
+                f"{second_err.min_dur}–{second_err.max_dur}ث. محتاج تعديل نص المشاهد يدوياً."
+            ) from second_err
+        meta = out[4] if len(out) > 4 and isinstance(out[4], dict) else {}
+        meta["duration_retry"] = dict(content2["duration_retry"])
+        meta["duration_retry"]["second_duration_s"] = round(float(meta.get("duration_s") or 0.0), 2)
+        return out
+
+
+async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
+    """بناء الريل مرة واحدة (الدالة الداخلية). المتدخل الخارجي هو `build_editorial_reel` اللي بيعمل محاولة التعديل."""
     verify_all_editorial_fonts()
     work_dir.mkdir(parents=True, exist_ok=True)
     scenes = content.get("scenes") or []
@@ -604,6 +711,11 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
         metrics_out=qa_metrics,
     )
     if not qa_ok:
+        _dur_issues = [i for i in qa_issues if "مدة الفيديو" in i]
+        if _dur_issues and len(_dur_issues) == len(qa_issues):
+            # V4.55 (بند 3): المدة لوحدها بره النطاق -> محاولة تعديل واحدة في build_editorial_reel
+            raise DurationOutOfRangeError(float(qa_metrics.get("duration_s") or get_media_duration(master_mp4)),
+                                          MIN_REEL_SEC, MAX_REEL_SEC, qa_issues)
         raise RuntimeError("فشل فحص بوابة الجودة قبل التسليم:\n• " + "\n• ".join(qa_issues))
 
     dur = get_media_duration(master_mp4)

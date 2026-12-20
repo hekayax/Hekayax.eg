@@ -152,6 +152,21 @@ def cmd_record_backup_size(size_mb_arg: str = ""):
     print(f"RECORD_BACKUP_SIZE: {size_mb}MB ({flag}) -> {out_p}")
 
 
+def _pkg_format_from_queue(pkg_id: str) -> str:
+    """V4.55 (بند 2): نوع الحزمة المطلوب إعادة صياغتها من الطابور (عشان ffmpeg يتظبط صح)."""
+    clean = "".join(ch for ch in str(pkg_id or "") if ch.isalnum() or ch in "-_")
+    if not clean:
+        return ""
+    p = pathlib.Path("queue") / f"pkg_{clean}.json"
+    try:
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return str(data.get("format") or "").strip().lower()
+    except Exception:
+        return ""
+    return ""
+
+
 def resolve_workflow_route(
     *,
     event_name: str,
@@ -162,6 +177,7 @@ def resolve_workflow_route(
     schedule_cron: str = "",
     schedule_should_run: bool | None = None,
     has_due_voice_reel: bool | None = None,
+    pkg_id: str = "",
 ) -> dict:
     ev = (event_name or "").strip().lower()
     act = (action_name or "").strip().lower()
@@ -173,6 +189,8 @@ def resolve_workflow_route(
     is_local_test = (act == "local_test") or dry_flag
     is_plan = (act in ("plan", "plan_content")) and not is_local_test
     is_resume_voice = (act == "resume_voice_reel") and not is_local_test
+    # V4.55 (بند 2): «أعد صياغة نفس الفكرة» — توليد جديد لنفس الفكرة، مش نشر ومش رفض.
+    is_rephrase = (act == "rephrase_package") and not is_local_test
     is_voice_queue_only = (act == "process_voice_queue") and not is_local_test
     is_voice_poll_cron = (ev == "schedule") and (cron_s == VOICE_RETRY_POLL_CRON) and not is_local_test and not is_plan
     is_sched = (ev == "schedule") and not is_local_test and not is_plan and not is_resume_voice and not is_voice_queue_only and not is_voice_poll_cron
@@ -185,6 +203,10 @@ def resolve_workflow_route(
     if is_resume_voice:
         fmt = "reel"
         auto_flag = False  # زر «كمّل تجهيز نفس الريل» للتجهيز فقط وليس للنشر!
+    elif is_rephrase:
+        fmt = _pkg_format_from_queue(pkg_id) or fmt or "reel"
+        auto_flag = False  # إعادة الصياغة بترجع لمعاينة، مش نشر تلقائي
+        run_generate = False
     elif is_voice_queue_only:
         fmt = "reel"
         run_voice_queue = True
@@ -219,6 +241,8 @@ def resolve_workflow_route(
         route = "plan"
     elif is_resume_voice:
         route = "resume_voice_reel"
+    elif is_rephrase:
+        route = "rephrase"
     elif is_voice_queue_only or (is_voice_poll_cron and run_voice_queue) or (is_sched and run_voice_queue and not run_generate):
         route = "process_voice_queue"
     elif skip:
@@ -229,10 +253,10 @@ def resolve_workflow_route(
     needs_ffmpeg = (
         route in ("resume_voice_reel", "process_voice_queue")
         or run_voice_queue
-        or ((route in ("local_test", "generate")) and (fmt in ("reel", "episode_zero", "response_episode", "daily_auto")))
+        or ((route in ("local_test", "generate", "rephrase")) and (fmt in ("reel", "episode_zero", "response_episode", "daily_auto")))
     )
-    allow_git_push = route in ("generate", "resume_voice_reel", "process_voice_queue")
-    allow_telegram = route in ("generate", "plan", "resume_voice_reel", "process_voice_queue")
+    allow_git_push = route in ("generate", "resume_voice_reel", "process_voice_queue", "rephrase")
+    allow_telegram = route in ("generate", "plan", "resume_voice_reel", "process_voice_queue", "rephrase")
 
     return {
         "route": route,
@@ -240,6 +264,7 @@ def resolve_workflow_route(
         "is_plan": "true" if is_plan else "false",
         "is_local_test": "true" if is_local_test else "false",
         "is_resume_voice": "true" if is_resume_voice else "false",
+        "is_rephrase": "true" if is_rephrase else "false",
         "has_due_voice_reel": "true" if run_voice_queue else "false",
         "run_generate": "true" if run_generate else "false",
         "format": fmt,
@@ -261,6 +286,7 @@ def cmd_resolve_route():
         auto_publish=os.environ.get("AUTO_PUB", "false"),
         dry_run=os.environ.get("DRY_RUN_IN", "false"),
         schedule_cron=os.environ.get("SCHEDULE_CRON", ""),
+        pkg_id=os.environ.get("PKG_ID_IN", ""),
     )
     gh_out = os.environ.get("GITHUB_OUTPUT", "").strip()
     lines = [f"{k}={v}" for k, v in out.items()]

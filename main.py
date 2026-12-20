@@ -1,5 +1,6 @@
 import sys
 import os
+import re
 import hashlib
 import argparse
 import asyncio
@@ -24,6 +25,13 @@ from core.quote_guard import (
 from core.text_integrity import TextIntegrityError, sanitize_content
 from core.word_integrity import check_content as check_word_integrity, describe_report as describe_word_integrity
 from core.grammar_guard import check_content as check_grammar_integrity, describe_report as describe_grammar_guard
+from core import text_review as _text_review
+from core import source_grounding as _source_grounding
+from core.package_lifecycle import (
+    finish_package as finish_package_lifecycle,
+    mark_package_started as mark_package_started_lifecycle,
+    sweep_dead_packages as sweep_dead_packages_lifecycle,
+)
 import core.config as _cfg_mod
 from core.config import (
     APP_VERSION,
@@ -137,6 +145,8 @@ from core.video_studio import build_editorial_reel
 
 # V4.40 (بند 3): استثناءات غير متوقعة أثناء معالجة حزمة تُسجّل هنا، والحلقة تكمّل، وكود الخروج يصبح غير صفر في الآخر.
 _RUN_UNEXPECTED_EXCEPTIONS: list[dict] = []
+# V4.55 (بند 5): إحصائيات الدفعة — فشل حزمة واحدة ما يوقفش الـjob، والفشل الحقيقي هو فشل **كل** الحزم.
+_RUN_BATCH_STATS: dict = {"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0}
 UNEXPECTED_EXCEPTION_EXIT_CODE = 3
 
 
@@ -208,11 +218,12 @@ async def _run_generate_batch(
     active_slot_cfg: dict | None,
     local_out_dir: str = "",
 ) -> list[str]:
-    """حلقة التجهيز: لو حزمة وقعت باستثناء غير متوقع تتسجل وتتخطى، والباقي يكمّل."""
+    """حلقة التجهيز: لو حزمة وقعت باستثناء غير متوقع تتسجل وتتخطى، والباقي يكمّل (V4.55 بند 5)."""
     generated_ids: list[str] = []
     total = max(1, int(count))
     for i in range(total):
         out_dir_p = Path(local_out_dir) if local_out_dir else None
+        _RUN_BATCH_STATS["attempted"] = int(_RUN_BATCH_STATS.get("attempted") or 0) + 1
         try:
             pid = await run_generate_one(
                 content_format=content_format,
@@ -228,24 +239,40 @@ async def _run_generate_batch(
                 local_out_dir=out_dir_p,
             )
         except Exception as gen_exc:
+            _RUN_BATCH_STATS["failed"] = int(_RUN_BATCH_STATS.get("failed") or 0) + 1
             record_unexpected_package_exception("", content_format, gen_exc, stage=f"generate_loop[{i + 1}/{total}]", chat_id=CHAT_ID)
             print(f"[generate] Unexpected exception on item {i + 1}/{total}: {type(gen_exc).__name__} — continuing with the next package.")
             continue
         if pid:
+            _RUN_BATCH_STATS["succeeded"] = int(_RUN_BATCH_STATS.get("succeeded") or 0) + 1
             generated_ids.append(pid)
+        else:
+            _RUN_BATCH_STATS["skipped"] = int(_RUN_BATCH_STATS.get("skipped") or 0) + 1
     return generated_ids
 
 
 def _raise_if_unexpected_package_exceptions() -> None:
-    """V4.40 (بند 3): وجود أي استثناء غير متوقع يعني كود خروج غير صفر عشان الـActions يبان أحمر."""
+    """
+    V4.55 (بند 5): فشل حزمة واحدة **ما يوقفش الـjob كله**. الاستثناءات بتتسجل وبتتبعت رسالة فشل
+    للحزمة الواحدة، والـjob بيكمّل ويكون أخضر لو باقي الحزم عدّت. الفشل الحقيقي (كود خروج غير صفر)
+    بقى لما **كل** الحزم اللي اتعملت تفشل، أو لما مفيش أي حزمة ناجحة والاستثناءات موجودة.
+    """
     if not _RUN_UNEXPECTED_EXCEPTIONS:
         return
+    succeeded = int(_RUN_BATCH_STATS.get("succeeded") or 0)
+    attempted = int(_RUN_BATCH_STATS.get("attempted") or 0)
     print(f"GENERATE_UNEXPECTED_EXCEPTIONS: {len(_RUN_UNEXPECTED_EXCEPTIONS)}")
     for rec in _RUN_UNEXPECTED_EXCEPTIONS:
         print(
             f"  - pkg={rec.get('pkg_id') or '?'} platform={rec.get('platform') or '?'} "
             f"stage={rec.get('stage') or '?'} error={rec.get('error')}"
         )
+    if succeeded > 0:
+        print(
+            f"GENERATE_PARTIAL_FAILURES_ISOLATED: {int(_RUN_BATCH_STATS.get('failed') or 0)} فشلت، "
+            f"{succeeded} نجحت من {attempted} — الحزم معزولة والـjob بيكمّل بنجاح."
+        )
+        return
     raise SystemExit(UNEXPECTED_EXCEPTION_EXIT_CODE)
 
 
@@ -399,25 +426,15 @@ def send_series_overdue_alerts(chat_id: str = "") -> list[dict]:
 # ==================== V4.52: بوابات النص المولّد قبل الرندر/النشر ====================
 def _enforce_generation_guards(content: dict) -> dict:
     """
-    بوابة واحدة بتتنادى قبل أي رندر أو نشر:
-      (بند 2) فحص الحروف الغريبة في الكابشن والشرائح والنصوص المنطوقة — تصحيح البديل المنطقي أو رفض الحزمة.
-      (بند 3) فحص على مستوى الكلمة (كلمات عربية مشوّهة زي «أحدهق» بدل «أحد») — تصحيح مسجَّل أو رفض الحزمة.
-      (بند 1) أي اقتباس حرفي لازم يكون متحقق حرفياً ومصدره موجود — وإلا الحزمة تترفض برسالة واضحة.
+    بوابة واحدة بتتنادى قبل أي رندر أو نشر — **مرورين** (V4.55 بند 1):
+      1) مرور حتمي واحد بلا شبكة: حروف غريبة/شبه عربية، همزات، إملاء، كلمات مشوّهة، مطابقة الصفة.
+      2) مراجعة تحريرية واحدة بالموديل: قواعد الدقة كلها مرة واحدة + قايمة مشاكل منظمة.
+    وبين المرورين: أي اقتباس حرفي لازم يكون متحقق حرفياً ومصدره موجود — وإلا الحزمة تترفض.
     """
-    integrity = sanitize_content(content)
-    content["text_integrity"] = integrity
-    # بند 3: الكلمة قبل الحرف التالي — التصحيح بيتم في مكانه والتقرير بيتسجل في الحزمة.
-    word_report = check_word_integrity(content, allow_llm=True)
-    content["word_integrity"] = word_report
-    # V4.54 (بند 4): الفحص اللغوي (نحو + إملاء) — حتمي أولاً، وما بيرفضش حزمة.
-    grammar_report = check_grammar_integrity(content, allow_llm=True)
-    content["grammar_guard"] = grammar_report
-    if grammar_report.get("corrections"):
-        append_audit_log({
-            "action": "grammar_corrections_applied",
-            "corrections": grammar_report["corrections"][:12],
-            "unverified": grammar_report.get("unverified", [])[:12],
-        })
+    det_review = _text_review.deterministic_review(content)
+    content["text_integrity"] = (det_review.get("engines") or {}).get("chars") or {}
+    content["word_integrity"] = (det_review.get("engines") or {}).get("words") or {}
+    content["grammar_guard"] = (det_review.get("engines") or {}).get("grammar") or {}
     qv = content.get("quote_verification") or {}
     verified_status = qv.get("status") in ("verified", "regenerated_without_quote", "local_fixture_skipped", "no_quote")
     if content_has_literal_quote(content) and not (verified_status and qv.get("ok")):
@@ -432,8 +449,37 @@ def _enforce_generation_guards(content: dict) -> dict:
             "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n"
             f"• السبب: {qv.get('reason', '')}\n• {describe_quote_verification(qv)}"
         )
-    return {"text_integrity": integrity, "word_integrity": word_report,
-            "grammar_guard": grammar_report, "quote_verification": qv}
+    ed_review = _text_review.editorial_review(content, deterministic=det_review)
+    review = _text_review.combine_reports(det_review, ed_review)
+    content["text_review"] = review
+    content["text_integrity"] = review.get("text_integrity") or {}
+    content["word_integrity"] = review.get("word_integrity") or {}
+    content["grammar_guard"] = review.get("grammar_guard") or {}
+    if review.get("corrections"):
+        append_audit_log({
+            "action": "text_review_corrections_applied",
+            "corrections": review["corrections"][:12],
+            "unverified": review.get("unverified", [])[:12],
+            "issues": review.get("issues", [])[:8],
+        })
+    # V4.55 (بند 6): بوابة المصدر — ادعاء واقعي بلا مصدر متحقق يوقف الحزمة للمراجعة اليدوية
+    ground = _source_grounding.ground_content(
+        content, extra_claims=[i.get("text", "") for i in (review.get("claims_flagged") or [])],
+    )
+    if ground.get("status") == "unsupported":
+        content["source_grounding_manual_review"] = True
+        flags = content.setdefault("safety_flags", [])
+        if "review_required:unsupported_factual_claim" not in flags:
+            flags.append("review_required:unsupported_factual_claim")
+        append_audit_log({
+            "action": "source_grounding_manual_review",
+            "stage": "generation_guards",
+            "claims": [str(u.get("claim") or "")[:140] for u in (ground.get("unsupported") or [])[:3]],
+            "reason": str(ground.get("reason") or "")[:300],
+        })
+    return {"text_integrity": content["text_integrity"], "word_integrity": content["word_integrity"],
+            "grammar_guard": content["grammar_guard"], "quote_verification": qv,
+            "text_review": review, "source_grounding": ground}
 
 
 async def run_smoke_test():
@@ -546,6 +592,8 @@ async def run_generate_one(
     local_out_dir: Path | None = None,
     offline_fixture: bool = False,
     allow_network: bool = False,
+    rephrase_of: str = "",
+    rephrase_title: str = "",
 ) -> str:
     """
     V4.53 (بند 2): أي تشغيل معزول (local_test) أو أوفلاين (offline_fixture) بيدخل وضع الأوفلاين
@@ -559,6 +607,7 @@ async def run_generate_one(
             is_scheduled=is_scheduled, scheduled_slot_name=scheduled_slot_name,
             active_slot_cfg=active_slot_cfg, local_test=local_test,
             local_out_dir=local_out_dir, offline_fixture=offline_fixture,
+            rephrase_of=rephrase_of, rephrase_title=rephrase_title,
         )
 
 
@@ -575,6 +624,8 @@ async def _run_generate_one_impl(
     local_test: bool = False,
     local_out_dir: Path | None = None,
     offline_fixture: bool = False,
+    rephrase_of: str = "",
+    rephrase_title: str = "",
 ) -> str:
     isolated_local = bool(local_test or dry_run)
     pkg_id = new_pkg_id()
@@ -690,11 +741,18 @@ async def _run_generate_one_impl(
                 theme = next_editorial_theme(theme_pref)
 
             stage = "generate_content"
+            # V4.55 (بند 4): تسجيل بداية الحزمة — من هنا فيه ضمانة إنها هتنتهي برسالة.
+            if not isolated_local:
+                mark_package_started_lifecycle(
+                    pkg_id, fmt=fmt, topic=topic,
+                    mode="scheduled" if is_scheduled else "manual", slot=scheduled_slot_name,
+                )
             try:
                 if isolated_local and offline_fixture:
                     content = generate_local_offline_fixture(fmt, topic=topic)
                 else:
-                    content = generate_content(fmt, topic=topic, pkg_id=pkg_id, dry_plan=isolated_local)
+                    content = generate_content(fmt, topic=topic, pkg_id=pkg_id, dry_plan=isolated_local,
+                                               rephrase_of=rephrase_of, rephrase_title=rephrase_title)
             except GeneratorFaultError as gf_err:
                 # V4.49 (بند 7): ممنوع ضياع السلوت بصمت — بنسجل السلوت كمتخطّى بسبب واضح ونبلّغ،
                 # والمولّد نفسه بقى عنده خطوة بحث عن موضوع جديد قبل الوصول لهنا.
@@ -712,6 +770,8 @@ async def _run_generate_one_impl(
                             now_cairo().strftime("%Y-%m-%d %H:%M"),
                         )
                 print(f"GENERATOR_FAULT_SLOT_SKIPPED: {str(gf_err)[:200]}")
+                if not isolated_local:
+                    finish_package_lifecycle(pkg_id, "skipped", reason=f"مولد الأفكار فشل: {str(gf_err)[:300]}", fmt=fmt)
                 return ""
 
             # V4.52: بوابات الحروف الغريبة والاقتباس الحرفي قبل أي رندر/نشر
@@ -734,7 +794,9 @@ async def _run_generate_one_impl(
                 and (is_internal_ed or (source_exists and claim_supported and has_evidence))
             )
             ambiguous_review_needed = has_ambiguous_review_flags(content.get("safety_flags") or [])
-            requires_manual_review = (not source_verified) or ambiguous_review_needed
+            # V4.55 (بند 6د): ادعاء واقعي بلا مصدر متحقق يوقف النشر للمراجعة اليدوية حتى لو بوابة المصدر القديمة عدّت.
+            grounding_review_needed = bool(content.get("source_grounding_manual_review"))
+            requires_manual_review = (not source_verified) or ambiguous_review_needed or grounding_review_needed
 
             source_unverified_forced_review = False
             if requires_manual_review and effective_auto_pub:
@@ -776,6 +838,10 @@ async def _run_generate_one_impl(
                 "source_verification": src_ver,
                 "quote_verification": content.get("quote_verification") or {},
                 "quote_verification_line": describe_quote_verification(content.get("quote_verification") or {}),
+                "text_review": content.get("text_review") or {},
+                "text_review_line": _text_review.describe_report(content.get("text_review") or {}),
+                "source_grounding": content.get("source_grounding") or {},
+                "source_grounding_line": _source_grounding.describe_for_report(content.get("source_grounding") or {}),
                 "text_integrity": content.get("text_integrity") or {},
                 "text_integrity_corrections": len((content.get("text_integrity") or {}).get("corrections") or []),
                 "word_integrity": content.get("word_integrity") or {},
@@ -829,6 +895,7 @@ async def _run_generate_one_impl(
                         )
                         saved_successfully = True
                         _notify_pending_voice_status(entry, just_exhausted=just_exhausted, chat_id=CHAT_ID)
+                        finish_package_lifecycle(pkg_id, "pending_voice", reason="بانتظار توفّر صوت مؤهّل", fmt="reel")
                         return pkg_id
                     raise
                 except Exception as reel_err:
@@ -1008,6 +1075,10 @@ async def _run_generate_one_impl(
                 "slides": content.get("slides") or [],
                 "source_reference": content.get("source_reference", ""),
                 "source_url": content.get("source_url", ""),
+                "source_grounding": content.get("source_grounding") or {},
+                "source_grounding_manual_review": bool(content.get("source_grounding_manual_review")),
+                "text_review": content.get("text_review") or {},
+                "text_review_line": _text_review.describe_report(content.get("text_review") or {}),
                 "quote_verification": content.get("quote_verification") or {},
                 "text_integrity": content.get("text_integrity") or {},
                 "source_exists": source_exists,
@@ -1076,6 +1147,10 @@ async def _run_generate_one_impl(
             save_build_report(pkg_id, build_report)
             record_idea_status(pkg_id, title=pkg.get("title", ""), core_concept=pkg.get("core_concept", ""), pillar=pkg.get("pillar", ""), fmt=effective_fmt, status="pending_review")
             saved_successfully = True
+            finish_package_lifecycle(
+                pkg_id, "preview_sent", fmt=effective_fmt, title=str(pkg.get("title") or ""),
+                reason=("معاينة اتبعتت للمالك" if not isolated_local else "local_test"),
+            )
 
             if effective_auto_pub:
                 target = "fb" if effective_fmt == "text_post" else "both"
@@ -1091,6 +1166,8 @@ async def _run_generate_one_impl(
                     eff_outcome = "clock_guard_blocked"
                 build_report["auto_publish_outcome"] = eff_outcome
                 save_build_report(pkg_id, build_report)
+                if eff_outcome in ("published", "skipped_idempotent"):
+                    finish_package_lifecycle(pkg_id, "published", fmt=effective_fmt, reason=f"نشر تلقائي: {eff_outcome}")
                 if eff_outcome == "inflight_elsewhere":
                     print("PUBLISH_OUTCOME: inflight_elsewhere")
                     gh_out_ie = os.environ.get("GITHUB_OUTPUT", "").strip()
@@ -1136,6 +1213,17 @@ async def _run_generate_one_impl(
             _write_failure_report(build_err)
             if not isolated_local and not saved_successfully and reserved_ep_num > 0:
                 release_episode_number(reserved_ep_num, pkg_id=pkg_id)
+            # V4.55 (بند 4): أي فشل بيطلع رسالة فشل واحدة واضحة (والباقي بيكمّل — بند 5).
+            if not isolated_local:
+                try:
+                    finish_package_lifecycle(
+                        pkg_id, "failed", reason=f"{type(build_err).__name__}: {redact_secrets(str(build_err))[:400]}",
+                        notify_failure=True, chat_id=CHAT_ID, fmt=fmt,
+                        title=str(content.get("title") or ""),
+                    )
+                    setattr(build_err, "hekayax_notified", True)
+                except Exception as life_exc:
+                    log_warning("main", "package_lifecycle_failure_notify", life_exc)
             raise
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
@@ -1254,7 +1342,8 @@ async def resume_pending_voice_reel(
             and (is_internal_ed or (source_exists and claim_supported and has_evidence))
         )
         ambiguous_review_needed = has_ambiguous_review_flags(content.get("safety_flags") or [])
-        requires_manual_review = (not source_verified) or ambiguous_review_needed
+        grounding_review_needed = bool(content.get("source_grounding_manual_review"))
+        requires_manual_review = (not source_verified) or ambiguous_review_needed or grounding_review_needed
 
         paused, _ = is_system_paused()
         need_first5, _ = is_first_posts_approval_required()
@@ -1421,6 +1510,70 @@ async def process_due_voice_reels(max_per_run: int = 1, defer_buttons: bool = Fa
     return results
 
 
+async def rephrase_package(pkg_id: str, *, defer_buttons: bool = True, chat_id: str = "",
+                           theme_pref: str = "auto") -> dict:
+    """
+    V4.55 (بند 2): «أعد صياغة نفس الفكرة».
+    - الحزمة القديمة تتشال من الطابور ومعاينتها بتتلغي.
+    - الفكرة **تفضل حية** (مش مرفوضة) في سجل الأفكار.
+    - رقم الحلقة يترجع زي الرفض بالظبط.
+    - التوليد الجديد بنفس الفكرة بزاوية/صياغة مختلفة، ومعفى من فحص التكرار ضد الحزمة الأصلية بس.
+    """
+    clean = re.sub(r"[^a-zA-Z0-9_-]", "", pkg_id or "")
+    if not clean:
+        return {"ok": False, "status": "missing_pkg_id", "reason": "معرّف الحزمة فاضي"}
+    try:
+        pkg = load_package(clean)
+    except FileNotFoundError:
+        return {"ok": False, "status": "not_found", "pkg_id": clean, "reason": "الحزمة مش موجودة في الطابور"}
+    if pkg.get("published_state") or pkg.get("ig_media_id") or pkg.get("fb_post_id") or pkg.get("tg_message_id"):
+        return {"ok": False, "status": "already_published", "pkg_id": clean, "title": pkg.get("title", "")}
+
+    fmt = str(pkg.get("format") or "reel")
+    title = str(pkg.get("title") or "")
+    concept = str(pkg.get("core_concept") or "")
+    pillar = str(pkg.get("pillar") or "")
+    ep = int(pkg.get("episode_number") or 0)
+
+    rolled = 0
+    if fmt == "reel" and ep > 0 and release_episode_number(ep, pkg_id=clean):
+        rolled = ep
+
+    # الفكرة تفضل حية: بنسجلها pending_review بسبب إعادة الصياغة (مش rejected)
+    record_idea_status(
+        clean, title=title, core_concept=concept, pillar=pillar, fmt=fmt,
+        status="pending_review", reason="إعادة صياغة نفس الفكرة بزاوية جديدة",
+    )
+    try:
+        import core.memory as _mem_mod
+        (_mem_mod.QUEUE_DIR / f"pkg_{clean}.json").unlink(missing_ok=True)
+    except Exception as exc:
+        log_warning("main", "rephrase_delete_package", exc)
+    append_audit_log({
+        "action": "rephrase_same_idea",
+        "pkg_id": clean,
+        "title": title,
+        "rolled_back_episode": rolled,
+    })
+    notify(
+        f"🔁 جاري إعادة صياغة نفس الفكرة «{title}» بزاوية وصياغة مختلفة…\n"
+        f"• الفكرة فضلت حية (مش مرفوضة)، ورقم الحلقة اترجع" + (f" (#{rolled})" if rolled else "") + ".",
+        chat_id=chat_id or CHAT_ID,
+        silent=True,
+    )
+    topic = (
+        f"نفس الفكرة المطلوب إعادة صياغتها: «{title}» — {concept}. "
+        f"أعد تقديم نفس المعنى بزاوية وصياغة مختلفتين تماماً: عنوان جديد، افتتاحية جديدة، أمثلة جديدة، "
+        f"ونفس القيمة للقارئ. ممنوع نفس العنوان أو نفس الجمل."
+    )
+    new_pid = await run_generate_one(
+        fmt, topic, theme_pref=theme_pref, auto_publish=False, defer_buttons=defer_buttons,
+        dry_run=False, rephrase_of=clean, rephrase_title=title,
+    )
+    return {"ok": bool(new_pid), "status": "rephrased" if new_pid else "generation_skipped",
+            "original_pkg_id": clean, "new_pkg_id": new_pid or "", "rolled_back_episode": rolled}
+
+
 async def main():
     parser = argparse.ArgumentParser(description=f"HekayaX | حكاية X V{APP_VERSION} — Audited Editorial Platform")
     parser.add_argument(
@@ -1429,7 +1582,7 @@ async def main():
             "preflight", "plan", "local_test", "generate", "activate_batch", "publish", "package_status", "resolve_uncertain", "resume_voice_reel", "process_voice_queue", "approve_package", "reject",
             "evolve", "archive_published", "sync_analytics", "check_tokens", "status_report", "smoke_test",
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
-            "purge_masters", "monthly_harvest",
+            "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages",
         ],
         required=False,
         default="",
@@ -1693,6 +1846,19 @@ async def main():
                     chat_id=CHAT_ID,
                     silent=True,
                 )
+
+        elif args.mode == "rephrase":
+            rep_rp = await rephrase_package(args.pkg_id, defer_buttons=args.defer_buttons, chat_id=CHAT_ID)
+            print("REPHRASE_RESULT:", json.dumps(rep_rp, ensure_ascii=False))
+            if not rep_rp.get("ok"):
+                raise SystemExit(2)
+
+        elif args.mode == "sweep_dead_packages":
+            # V4.55 (بند 4): أي حزمة بدأت وماخلصتش لازم يطلع لها تنبيه — بيتنادى من خطوة if: always().
+            rep_sw = sweep_dead_packages_lifecycle(chat_id=CHAT_ID)
+            print("SWEEP_RESULT:", json.dumps({k: v for k, v in rep_sw.items() if k != "alerted"}, ensure_ascii=False))
+            for e in rep_sw.get("alerted") or []:
+                print(f"  - dead pkg #{e.get('pkg_id')} ({e.get('fmt')}) started {e.get('started_at_cairo')}")
 
         elif args.mode == "evolve":
             run_weekly_evolution(chat_id=CHAT_ID)

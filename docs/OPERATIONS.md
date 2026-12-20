@@ -1,4 +1,4 @@
-# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية X (V4.54)
+# دليل التشغيل والتأمين والاسترجاع — HekayaX | حكاية X (V4.56)
 
 راجع `README.md` لجدول الأسرار وتعليمات تنزيل الخطين المطلوبين قبل أول تشغيل محلي.
 
@@ -62,7 +62,7 @@
     5) **مرساة منع النشر المكرر بمفتاح `pkg_id` في Cloudflare Worker Durable Object (`IdemDO` — V4.35):**
        - يُستدعى `POST /idem/claim` قبل أي نداء مزوّد (`IG`/`FB`/`TG`) ويُحجز المفتاح `pkg:<pkg_id>` ذرّياً داخل `IdemDO` (متسق بقوة وذرّي لمنع السباقات المتزامنة بدون الحاجة إلى KV namespace). بعد النجاح يُستدعى `POST /idem/commit` قبل أي `git push`.
        - إذا كان `claimed=false` وحالته `published` ⟵ `skipped_idempotent` فوراً بلا أي نداء مزوّد. إذا كان `inflight` حديثاً (`< 30 دقيقة`) ⟵ لا ينشر، `outcome=inflight_elsewhere`، قيد `inflight_elsewhere` في `audit_log.json`، إشعار، وكود خروج **`2`**.
-       - إذا كان `inflight` قديماً (`>= 30 دقيقة`) ⟵ يعمل التحقق الثانوي (تطبيع الكابشن: `NFKC` + إزالة التشكيل و`VS16` + توحيد المسافات + `trim` قبل `SHA-256` + `limit=50` + رفض نوع الميديا المجهول كـ `unverified` + `/video_reels` للريلز الذي يتطلب صلاحية `pages_read_engagement`). إذا رجع `/video_reels` كود `403` أو صلاحية ناقصة يُسجّل تحذير `duplicate_check_unverified` ويُعتبر `unverified` (وفي حالة `inflight` القديمة لا ينشر ويخرج بكود **`2`**).
+       - إذا كان `inflight` قديماً (`>= 30 دقيقة`) ⟵ يعمل التحقق الثانوي (تطبيع الكابشن: `NFKC` + إزالة التشكيل و`VS16` + توحيد المسافات + `trim` قبل `SHA-256` + `limit=50` + رفض نوع الميديا المجهول كـ `unverified`). **V4.56 (بند 1):** التحقق من ريلز فيسبوك بقى من `/{page-id}/posts` مع `attachments` فقط (الريلز بتظهر هناك بـ`media_type=video` أو `status_type=added_video`) — **ممنوع أي قراءة من `/{page-id}/video_reels`** لأن ميتا لا تدعم القراءة منه (ترجع `400` «You can't perform this operation on this endpoint»)، وكان الكود بيفسّرها «صلاحية ناقصة» فيقفل النشر — وده مش علاقة له بصلاحية `pages_read_engagement`: الرابط نفسه غير مدعوم للقراءة مهما كانت الصلاحيات. أي `400` من قراءة غير مدعومة يُسجّل `duplicate_check_bad_request` ويُصنَّف `payload_invalid` (لا `auth_permanent`، ولا `set_system_paused`، ولا قاطع). `401/403` على `/posts` نفسه (رابط مدعوم للقراءة) يفضل `duplicate_check_unverified` → `unverified` (وفي حالة `inflight` القديمة لا ينشر ويخرج بكود **`2`**).
        <!-- REQUIRED: tg-ledger-only -->
        - **قناة تليجرام (إلزامي في الإنتاج — V4.36):** تم حذف `pinChatMessage` و`getChat`/`getUpdates` بالكامل من مسار التحقق الثانوي؛ يلتقط Cloudflare Worker تحديثات `channel_post` و`edited_channel_post` من الـwebhook ويسجّلها في سجل القناة داخل `IdemDO` (`POST /tg/recent`) مع `message_id` رقمي موجب والكابشن المطبّع و`media_group_id`. تعتمد حماية القناة بالكامل على مخزن Idempotency الخارجي (`IdemDO`) وسجل الـwebhook (`POST /tg/recent`) الذي يُعدّ إلزامياً في الإنتاج؛ وعند غياب السجل أو تعذّر الوصول (`unverified`) أو عدم تأكيد الحجز يُمنع الإرسال وتُقفل الحالة كـ `uncertain` لحماية القناة من التكرار.
          - **مسار فك قفل `uncertain` لقناة تليجرام:** بعد مراجعة القناة يدوياً:
@@ -409,3 +409,67 @@
   `core/grammar_guard.py` (`_HAMZA_WORDS`/`_SPELLING_MAP`/`_PLURAL_NOUNS`/`_ADJ_LEMMAS`).
 - **الاختبارات:** `python3 tests/test_suite.py` (136 سويت) و`python3 -m pytest tests/test_suite.py`،
   والهارنس `python3 scripts/stress_harness_v454.py --cycles 1000 --audio-cycles 200`.
+
+## 9. V4.55 — المراجعة في مرورين، الزرارين، المدة، رسالة كل حزمة، عزل الحزم، وبوابة المصدر
+
+### 9.1 المراجعة في مرورين (`core/text_review.py`)
+- **المرور الحتمي** (`deterministic_review`): حروف غريبة/شبه عربية، همزات القطع والوصل، أخطاء إملائية قاطعة، كلمات عربية مشوّهة (التصحيح الحتمي ثم المتعلَّم)، ومطابقة الصفة والموصف. **بلا أي شبكة** وبيشتغل أوفلاين، وبيرفع `TextIntegrityError` للحرف غير القابل للتصحيح (نفس سلوك V4.52).
+- **المراجعة التحريرية** (`editorial_review`): **نداء LLM واحد** لكل حزمة (نفس نداء `word_integrity._llm_adjudicate` بعد توسيعه) بيمشي على قواعد الدقة الـ17 وبيرجع `issues` منظمة: `type` (grammar/accuracy/unsupported_claim/other) + `field` + `text` + `suggestion` + `confidence` + `reason`، مع أحكام الكلمات المجهولة.
+- **السياسة:** أي شك = النص يعدي ويتسجل «غير متحقق منه». الرفض باقي للحالتين المؤكدتين بس (حرف غريب غير قابل للتصحيح، وكلمة مؤكدة مشوّهة بلا تصحيح واضح بعد إعادة توليد واحدة).
+- التقارير القديمة `text_integrity`/`word_integrity`/`grammar_guard` لسه بتتكتب بشكلها، والتقرير الموحّد `text_review` بيتسجل في الحزمة وتقرير البناء (`text_review_line`).
+
+### 9.2 الزرارين في تليجرام
+- «🗑️ ارفض الفكرة» = الرفض القديم: `reject:` → `reject_package` → `reject_and_delete_package` (الفكرة `rejected` ورقم الحلقة يرجع).
+- «🔁 أعد صياغة نفس الفكرة» = `rephrase:` → `rephrase_package` → `python main.py --mode rephrase --pkg-id X --defer-buttons`: الحزمة تتشال، الفكرة `pending_review` (حية)، رقم الحلقة يرجع، وتوليد جديد بنفس الفكرة بزاوية مختلفة مع إعفاء من التكرار ضد الأصل بس. لو الأصل اتنشر: العملية تترفض برسالة.
+- اللوج: `audit_log` فيه `rephrase_same_idea` و`rephrase_same_idea_allowed`.
+
+### 9.3 المدة بره 44.5–60.5
+- `build_editorial_reel` بقى غلاف حوالين `_build_editorial_reel_once`. فشل المدة لوحده بيرفع `DurationOutOfRangeError`، والغلاف بيخطط **محاولة تعديل واحدة** (`plan_duration_retry`): سرعة نطق محسوبة على هدف داخل النطاق (0.75–1.80)، أو قص أطول مشهد وسطي لو السرعة على حدها (بشرط >= 7 مشاهد والمشهد الأخير ما يتلمسش).
+- لو المحاولة التانية برضه بره النطاق: `RuntimeError` برسالة فيها المدة الأولى والثانية. أي فشل تاني (صوت/بوابة) بيفشل فوراً زي الأول.
+- الحلقة صفر: نفس النطاق بالظبط، مفيش استثناء.
+
+### 9.4 رسالة نهائية لكل حزمة
+- `memory/package_lifecycle.json`: `started` → (`preview_sent` | `published` | `pending_voice` | `failed` | `skipped` | `died_alerted`).
+- `finish_package(..., notify_failure=True)` بيبعت رسالة فشل واحدة (pkg + نوع + سبب + «باقي الحزم بتكمّل») وبيتعلّم `alerted_at` فما تتكررش.
+- `python main.py --mode sweep_dead_packages` بيلاقي أي حزمة `started` وبيبعت تنبيه واحد عنها ويعلّمها `died_alerted`. الوركفلو بيناديها في خطوة «Sweep Dead Packages» بـ`if: always()` جوه `generate_job`.
+
+### 9.5 عزل الحزم
+- `_RUN_BATCH_STATS` (attempted/succeeded/failed/skipped). `_raise_if_unexpected_package_exceptions` بيطبع `GENERATE_PARTIAL_FAILURES_ISOLATED` ويكمّل بنجاح لو فيه حزمة نجحت، وبيرفع `SystemExit(3)` بس لما كل الحزم تفشل.
+
+### 9.6 بوابة المصدر (`core/source_grounding.py`)
+- كشف الادعاء الواقعي: رقم مُدّعى (نسبة/سنة/كمية بوحدة/مقارنة)، تاريخ، مؤشر علمي بعبارة («ثبت أن»، «الدراسات تشير»، «العلم يقول»، «وفقاً لـ»)، نسبة لجهة بصيغة «قال فلان إن»، أو نتيجة سببية (يرفع/تخفض/يجعل/يسبب…). النصيحة والتأمل والأمثال والأسئلة والتعريفات («ليس X بل Y») مستثناة.
+- الجلب: ويكيبيديا ar/en (`list=search` + `prop=extracts`) + OpenLibrary للكتب + Crossref للدراسات. أي مستند نصه أقل من 200 حرف أو رابطه مش http بيترفض (ممنوع المصدر الوهمي).
+- التحقق: تغطية كلمات الادعاء الأساسية في نص المصدر >= 0.60 وعلى الأقل كلمتين + مطابقة الأرقام لو الادعاء فيه رقم.
+- النتيجة: `verified` → `source_reference` + `source_url` + سطر «📚 المصدر:» في الكابشن؛ `unsupported` → إعادة صياغة تأملية واحدة في `brain.generate_content`، ولو لسه بيدّعي حقيقة → `source_verified=False` + `review_required:unsupported_factual_claim` + توقف للنشر التلقائي للمراجعة اليدوية.
+- وضع الأوفلاين/الاختبار المحلي ومسودة `local_test_fixture`: صفر نداءات.
+- القياس: `python scripts/false_positive_audit_v455.py` (103 نص حقيقي → 0 إيجابية كاذبة، 20/20 ادعاء متكشف).
+
+### 9.7 التشغيل والاختبار
+- `python3 tests/test_suite.py` (142 سويت) و`python3 -m pytest tests/test_suite.py` (142) ومرة بمفاتيح وهمية (`GEMINI_API_KEY=dummy` …) — كلها لازم تعدي قبل أي تسليم.
+- `python3 scripts/stress_harness_v455.py --cycles 1000`.
+- أسرار جديدة: مفيش. متغيرات اختيارية: `SOURCE_GROUNDING_ENABLED` (افتراضي true)، `SOURCE_GROUNDING_MIN_SUPPORT` (افتراضي 0.60).
+
+## 10. V4.56 — تحقق فيسبوك من `/posts` فقط، وتوافق فيديو إنستجرام قبل الرفع
+
+**(بند 1) فيسبوك: `/video_reels` للكتابة فقط.**
+- `_verify_recent_duplicate_on_platform` لفيسبوك بيعمل **نداء واحد** على `/{page-id}/posts?fields=id,message,created_time,status_type,attachments{media_type,subattachments}&limit=50`،
+  والريلز بتتكشف من `attachments[0].media_type == "video"` أو `status_type == "added_video"`. الحماية الأساسية تفضل `IdemDO` + ليدجر القناة.
+- سبب العطل الحقيقي (تشغيل حي 20/12): قراءة `/{page-id}/video_reels` ترجع `400` دايماً (الرابط للكتابة فقط)، والكود كان يحوّلها
+  لرسالة «تعذر التحقق من ريلز فيسبوك (/video_reels HTTP 400 — صلاحية ناقصة أو مرفوضة)» ثم `unverified` فيقفل النشر،
+  والمستخدم يشوفها كأنها مشكلة توكن. اتشالت القراءة بالكامل.
+- تصنيف الأخطاء: `400` = `payload_invalid` (بلا إيقاف نظام) / `401|403` = `auth_permanent` / `429|5xx` = `transient`.
+
+**(بند 2) إنستجرام: توافق الفيديو قبل الرفع + إعادة بحاوية جديدة.**
+- `probe_video_for_ig(path)` بيقرأ بـ`ffprobe`: كوديك/بروفايل/`pix_fmt`/fps/مدة/حجم/كوديك الصوت.
+- `ig_video_compat_issues` / `ig_video_fatal_issues`: المدة المسموحة **3–90 ثانية** والحجم حتى 1000MB (مواصفات ميتا للريلز) — دي مش قابلة للإصلاح بالترميز فبتوقف قبل إنشاء أي حاوية برسالة واضحة.
+- `ensure_ig_compatible_video`: لو الكوديك مش H.264 أو `pix_fmt` مش `yuv420p` أو مفيش صوت AAC → ترميز محلي فعلي
+  (`libx264 main level 4.0`, `yuv420p`, `crf 20`, `24fps`, `-g 48 -keyint_min 48 -sc_threshold 0` = closed GOP ثانيتين, `aac 128k/48k/stereo`,
+  `+faststart`)، ولو مفيش مسار صوت بيضيف صمت AAC (`anullsrc`) لأن ميتا بترفض ريل بلا صوت في حالات كتير. الناتج بيتسجل في `audit_log` (`ig_upload_normalized`).
+- `publish_ig_reel`: الرفع الثنائي بقى **محاولة واحدة لكل حاوية** (ممنوع إعادة `offset: 0` على نفس الحاوية). لو رجع
+  `debug_info.type == "ProcessingFailedError"` بتتعمل محاولة تانية بـ**حاوية جديدة من غير `cover_url`/`thumb_offset`** (عزل المتغيّر)،
+  وبعدها الفشل برسالة فيها `type`/`message`/`user_msg`/`fbtrace_id` + حجم المرفوع + سبب التوافق + **مصدر الماستر**.
+- `_ig_error_details` بيستخرج `debug_info`/`error`/`fbtrace_id` من رد ميتا (المثال الرسمي لميتا بيحط الخطأ الحقيقي جوه
+  `debug_info.message` كـ JSON داخلي — الكود القديم كان بيرمي المعلومة دي).
+- لو النشر بيستخدم **معاينة تليجرام المضغوطة** (مفيش ماستر محلي ولا Google Drive) بيتسجل تحذير `reel_publish_using_telegram_preview`
+  وبيظهر «مصدر الماستر» في رسالة أي فشل — ده كان بيخلي التشخيص أعمى.
+- بديل لسه محتاج قرار المالك: رفع الفيديو بـ`video_url` (رابط عام) بدل الرفع الثنائي — محتاج هوستنج عام (GDrive/CDN/S3) ومش موجود دلوقتي.

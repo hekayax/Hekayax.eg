@@ -388,46 +388,104 @@ _ADJUDICATION_RULES = """أنت مدقّق لغوي عربي صارم بتراج
 رجّع JSON بس بالشكل ده (من غير أي كلام تاني):
 {"words":[{"word":"الكلمة زي ما جت","verdict":"correct|garbled|unsure","suggestion":"","confidence":"high|medium|low","reason":"سبب قصير"}]}"""
 
+# ==================== V4.55 (بند 1): المراجعة التحريرية الموحّدة في نفس النداء ====================
+# بدل ما كل فحص يعمل نداء لوحده، النداء الواحد بياخد الكلمات المجهولة **و** الحقول النصية،
+# وبيرجع قايمة مشاكل منظمة (نوع/موضع/نص/اقتراح/ثقة) بتمشي على قواعد الدقة كلها مرة واحدة.
+_EDITORIAL_RULES = """وبعدين راجع نفس الحقول دي تحريرياً مرة واحدة، بقواعد الدقة الإلزامية دي:
+
+قواعد الدقة (مصدرها صاحب المشروع — 11 + 6):
+1. لو مش متأكد من معلومة أو مصدر أو نسبة قول: ما تكتبهاش كحقيقة.
+2. كل ادعاء علمي أو تاريخي أو رقمي لازم يبان نوع دليله: منقول من مصدر مسمّى، أو استنتاج، أو معرفة عامة.
+3. ممنوع «اتأكدت/اتجربت/حصلت فعلاً» إلا بمصدر أو واقعة موثّقة.
+4. ممنوع ادعاء إنك شغّلت أداة أو فحصت موقع أو قريت كتاب.
+5. ممنوع رقم صفحة/باب/فقرة من كتاب إلا لو النص منقول حرفياً.
+6. ممنوع «دراسة أكدت» أو «مثبت علمياً» إلا بمرجع حقيقي مذكور.
+7. ممنوع اختراع رابط أو DOI أو ISBN.
+8. فرّق بين اللي اتجرب واللي محاكاة واللي متذكر من معرفة عامة.
+9. ممنوع نسبة مصدر مش موجود، والاقتباس الحرفي لازم يتحقق.
+10. عند الغموض اختار الصياغة الآمنة اللي ما تدّعيش معرفة.
+11. أي ادعاء بلا مصدر: حوّله لصياغة أصلية أو احذفه.
+12. ممنوع نسبة كلام لشخص أو كتاب إلا باقتباس حرفي متحقق ورابطه.
+13. كل كلمة عربية صحيحة، ممنوع كلمة مخترعة أو مشوّهة.
+14. النحو: طابق الصفة والموصف، واضبط الهمزات.
+15. أي ادعاء علمي أو رقم أو تاريخ لازم مصدر — من غيره يبقى ملاحظة أو سؤال.
+16. لو مش متأكد اكتب «مش متأكد» بدل التخمين.
+
+أنواع المشاكل المسموحة في «issues»:
+- «grammar»: خطأ نحو/إملاء قاطع. لازم before (النص الغلط حرفياً زي ما هو في الحقل) وafter (تصحيح
+  بنفس عدد الكلمات) وconfidence = «high». أي تصحيح مش متأكد منه 100% ما تحطهوش هنا.
+- «accuracy»: جملة بتخالف قواعد الدقة (ادعاء بلا دليل، نسبة مش متحققة، رقم/تاريخ بلا مصدر،
+  «العلم بيقول/ثبت أن» بلا مرجع). حط نص الجملة في «text» والاقتراح في «suggestion» و«low» لو مش متأكد.
+- «unsupported_claim»: ادعاء واقعي صريح (رقم/تاريخ/سبب علمي/نتيجة مؤكدة) بلا أي مصدر في الحقل.
+- «other»: أي مخالفة تحريرية تانية.
+
+قواعد صارمة:
+- النصيحة الخالصة والأمثال والكلام التأملي والرأي («في رأيي»، «أظن»، «ربما») **مش** ادعاءات —
+  ممنوع تحطها في issues خالص.
+- الأسئلة والجُمل التفاعلية مش ادعاءات.
+- أي شك = ما تحطهوش. الإيجابية الكاذبة أغلى من تفويت خطأ.
+
+رجّع JSON بس بالشكل ده (من غير أي كلام تاني):
+{"words":[...نفس الشكل فوق...],"issues":[{"type":"grammar|accuracy|unsupported_claim|other","field":"caption","text":"الجملة","before":"","after":"","suggestion":"","confidence":"high|medium|low","reason":"سبب قصير"}]}"""
+
 
 def _providers_configured() -> bool:
     return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY
                 or config.POLLINATIONS_API_KEY)
 
 
-def _build_adjudication_prompt(items: list[dict]) -> str:
-    lines = [_ADJUDICATION_RULES, "", "العناصر:"]
-    for i, it in enumerate(items, 1):
-        lines.append(f'{i}. الكلمة: «{it["word"]}» — الجملة: «{it["context"]}»')
+def _build_adjudication_prompt(items: list[dict], editorial: list[dict] | None = None) -> str:
+    lines = [_ADJUDICATION_RULES]
+    if editorial:
+        lines.append("")
+        lines.append(_EDITORIAL_RULES)
+    if items:
+        lines += ["", "العناصر:"]
+        for i, it in enumerate(items, 1):
+            lines.append(f'{i}. الكلمة: «{it["word"]}» — الجملة: «{it["context"]}»')
+    if editorial:
+        lines += ["", "الحقول النصية للمراجعة التحريرية:"]
+        for it in editorial:
+            lines.append(f'[{it["field"]}] {it["text"]}')
     return "\n".join(lines)
 
 
-def _llm_adjudicate(items: list[dict]) -> dict:
-    """نداء واحد لكل الكلمات المجهولة في الحزمة. بيرجع {"status","verdicts","reason"}."""
-    if not items:
-        return {"status": "skipped", "verdicts": {}, "reason": ""}
+def _llm_adjudicate(items: list[dict], *, editorial: list[dict] | None = None) -> dict:
+    """
+    نداء واحد لكل الكلمات المجهولة + (V4.55) المراجعة التحريرية لنفس الحقول.
+    بيرجع {"status","verdicts","issues","reason"}.
+    """
+    if not items and not editorial:
+        return {"status": "skipped", "verdicts": {}, "issues": [], "reason": ""}
     if not config.WORD_INTEGRITY_LLM_ENABLED:
-        return {"status": "disabled", "verdicts": {}, "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
+        return {"status": "disabled", "verdicts": {}, "issues": [], "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
     if config.offline_mode():
-        return {"status": "offline", "verdicts": {},
+        return {"status": "offline", "verdicts": {}, "issues": [],
                 "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM (V4.53)"}
     if not _providers_configured():
-        return {"status": "no_provider", "verdicts": {}, "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
+        return {"status": "no_provider", "verdicts": {}, "issues": [], "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
     try:
         from core import brain  # lazy: brain نفسه بيستورد حراس النص
     except Exception as exc:
-        return {"status": "unavailable", "verdicts": {}, "reason": str(exc)[:200]}
+        return {"status": "unavailable", "verdicts": {}, "issues": [], "reason": str(exc)[:200]}
 
-    prompt = _build_adjudication_prompt(items)
+    prompt = _build_adjudication_prompt(items, editorial)
     deadline = time.monotonic() + float(config.WORD_INTEGRITY_TIMEOUT_SEC)
     try:
         raw = brain.generate_json_from_llm(prompt, "words", temperature=0.0, deadline_mono=deadline)
     except Exception as exc:
-        return {"status": "unavailable", "verdicts": {}, "reason": str(exc)[:300]}
+        return {"status": "unavailable", "verdicts": {}, "issues": [], "reason": str(exc)[:300]}
 
     verdicts: dict[str, dict] = {}
     rows = raw.get("words") if isinstance(raw, dict) else None
+    issues = raw.get("issues") if isinstance(raw, dict) else None
+    if not isinstance(issues, list):
+        issues = []
     if not isinstance(rows, list):
-        return {"status": "bad_format", "verdicts": {}, "reason": "الرد مش فيه قايمة words"}
+        if editorial:
+            # V4.55: نداء تحريري ممكن يرجّع issues بس من غير words
+            return {"status": "ok", "verdicts": {}, "issues": issues, "reason": ""}
+        return {"status": "bad_format", "verdicts": {}, "issues": [], "reason": "الرد مش فيه قايمة words"}
     wanted = {it["norm"] for it in items}
     for row in rows:
         if not isinstance(row, dict):
@@ -444,7 +502,7 @@ def _llm_adjudicate(items: list[dict]) -> dict:
             confidence = "low"
         verdicts[word] = {"verdict": verdict, "suggestion": suggestion,
                           "confidence": confidence, "reason": str(row.get("reason") or "")[:200]}
-    return {"status": "ok", "verdicts": verdicts, "reason": ""}
+    return {"status": "ok", "verdicts": verdicts, "issues": issues, "reason": ""}
 
 
 def _clean_suggestion(suggestion: str) -> str:
@@ -578,6 +636,62 @@ def _resolve_occurrences(occurrences: list[dict], *, allow_llm: bool) -> dict:
 
     return {"pending": pending, "llm": llm_meta, "dirty": dirty,
             "deterministic_used": deterministic_used, "llm_pending": len(llm_pending)}
+
+
+def apply_llm_verdicts(occurrences: list[dict], verdicts: dict) -> tuple[dict, list[dict]]:
+    """
+    V4.55 (بند 1): يطبّق أحكام الموديل (من نداء المراجعة التحريرية الموحّد) على المواضع اللي
+    التصحيح الحتمي/المتعلَّم ما حسمهاش. بيرجع (new_texts, unresolved):
+      - new_texts: {id(النص الأصلي): النص بعد التصحيح}
+      - unresolved: كلمات الموديل أكد إنها مشوّهة بثقة عالية من غير تصحيح واضح (نفس رفض V4.52).
+    """
+    state = _learned()
+    dirty = False
+    learned_corrections = state.get("corrections") or {}
+    pending: list[dict] = []
+    for occ in occurrences:
+        if occ.get("protected") or occ.get("replacement"):
+            continue
+        learned = learned_corrections.get(occ["norm"])
+        if learned and learned.get("to"):
+            occ["replacement"] = str(learned["to"])
+            occ["method"] = "learned"
+            occ["reason"] = "تصحيح متعلَّم من تشغيل سابق"
+            continue
+        pending.append(occ)
+
+    unresolved: list[dict] = []
+    for occ in pending:
+        v = (verdicts or {}).get(occ["norm"])
+        if not v:
+            continue
+        if v.get("verdict") == "correct":
+            state.setdefault("known", {})[occ["norm"]] = {
+                "word": occ["word"], "verdict": "correct", "src": "llm", "at": int(time.time())}
+            dirty = True
+        elif v.get("verdict") == "garbled" and v.get("confidence") == "high":
+            suggestion = _clean_suggestion(v.get("suggestion") or "")
+            if suggestion and normalize_word(suggestion) != occ["norm"]:
+                occ["replacement"] = suggestion
+                occ["method"] = "llm"
+                occ["reason"] = v.get("reason") or "حكم لغوي: كلمة مشوّهة"
+                state.setdefault("corrections", {})[occ["norm"]] = {
+                    "to": suggestion, "src": "llm", "at": int(time.time()), "word": occ["word"]}
+                dirty = True
+            else:
+                occ["garbled"] = True
+                occ["reason"] = v.get("reason") or "كلمة مشوّهة بلا تصحيح واضح"
+                unresolved.append({
+                    "field": occ.get("field", ""), "word": occ["word"], "start": occ.get("start", -1),
+                    "context": occ.get("context", ""), "reason": occ.get("reason", ""),
+                })
+        else:
+            occ["unsure"] = True
+
+    if dirty:
+        _save_learned()
+    new_texts, _corrections = _apply_corrections(occurrences)
+    return new_texts, unresolved
 
 
 def _raise_unresolved(unresolved: list[dict], corrections: list[dict]) -> None:

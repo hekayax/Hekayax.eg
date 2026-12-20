@@ -68,6 +68,8 @@ from core.quote_guard import (
     verify_content_quotes,
 )
 from core.text_integrity import TextIntegrityError, sanitize_content
+from core import text_review as _text_review
+from core import source_grounding as _source_grounding
 # V4.52 (بند 3): فحص على مستوى الكلمة — كلمات عربية مشوّهة زي «أحدهق» بدل «أحد».
 from core.word_integrity import WordIntegrityError, check_content as check_word_integrity
 from core.grammar_guard import check_content as check_grammar_integrity
@@ -2159,10 +2161,15 @@ def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, e
     except TextIntegrityError as ti_exc:
         return None, f"النص الجديد فيه حرف غريب: {ti_exc}"
     try:
-        res2["word_integrity"] = check_word_integrity(res2, allow_llm=True)
+        det2 = _text_review.deterministic_review(res2)
+        ed2 = _text_review.editorial_review(res2, deterministic=det2)
+        review2 = _text_review.combine_reports(det2, ed2)
     except WordIntegrityError as wi_exc:
         return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
-    res2["grammar_guard"] = check_grammar_integrity(res2, allow_llm=True)
+    res2["text_review"] = review2
+    res2["text_integrity"] = review2.get("text_integrity") or {}
+    res2["word_integrity"] = review2.get("word_integrity") or {}
+    res2["grammar_guard"] = review2.get("grammar_guard") or {}
     ver2 = verify_content_quotes(res2)
     res2["quote_verification"] = ver2
     if not ver2.get("ok"):
@@ -2179,7 +2186,75 @@ def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, e
     return res2, ""
 
 
-def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False) -> dict:
+def _text_review_key(text: str) -> str:
+    """تطبيع بسيط لمقارنة العناوين (تشكيل/همزات/ترقيم) — بيستخدم في إعادة صياغة نفس الفكرة."""
+    import re as _re
+    s = _re.sub(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]", "", str(text or ""))
+    s = _re.sub(r"[أإآٱ]", "ا", s).replace("ى", "ي").replace("ة", "ه")
+    s = _re.sub(r"[^\w\u0600-\u06FF]+", " ", s)
+    return _re.sub(r"\s+", " ", s).strip()
+
+
+# ==================== V4.55 (بند 6): ادعاء واقعي بلا مصدر -> إعادة صياغة تأملية واحدة ====================
+UNSUPPORTED_CLAIM_REGEN_FEEDBACK = (
+    "الحزمة فيها ادعاء واقعي (رقم/تاريخ/سبب علمي/نتيجة مؤكدة) مالوش مصدر حقيقي بيسنده. "
+    "أعد كتابة الجمل دي كملاحظة أو رأي أو سؤال تأملي («كثيراً ما نشعر أن…»، «يبدو أن…») بدل ما تقولها "
+    "كحقيقة علمية: ممنوع أي رقم أو نسبة أو «العلم بيقول» أو «ثبت أن» أو نسبة لجهة. أو غيّر الفكرة كلها "
+    "لزاوية تأملية بلا أي ادعاء واقعي. ممنوع تخترع مصدراً أو رابطاً."
+)
+
+
+def _regenerate_reflective_claims(content_format, topic, strategy, avoid_titles, ep_ctx, *,
+                                  multiplied_from, series_ctx, unsupported: list[dict], original: dict):
+    """
+    (د) لو مفيش مصدر يدعم الادعاء: إعادة توليد **مرة واحدة** تخلي الجملة تأملية مش ادعاء حقيقة.
+    النص الجديد لازم يعدّي كل البوابات تاني (مرورين + اقتباس + مصدر). بيرجع (res, "") أو (None, سبب).
+    """
+    sample = "، ".join(f"«{(u.get('claim') or '')[:70]}»" for u in (unsupported or [])[:3])
+    feedback = f"{UNSUPPORTED_CLAIM_REGEN_FEEDBACK} الادعاءات: {sample}."
+    try:
+        res2 = _generate_single_attempt(
+            content_format, topic, strategy, avoid_titles, ep_ctx,
+            retry_feedback=feedback, multiplied_from=multiplied_from, series_ctx=series_ctx,
+        )
+    except Exception as exc:
+        return None, f"إعادة الصياغة التأملية فشلت: {str(exc)[:160]}"
+    res2["body_excerpt"] = _extract_body_excerpt(res2)
+    try:
+        det2 = _text_review.deterministic_review(res2)
+    except TextIntegrityError as ti_exc:
+        return None, f"النص الجديد فيه حرف غريب: {ti_exc}"
+    ver2 = verify_content_quotes(res2)
+    res2["quote_verification"] = ver2
+    if not ver2.get("ok"):
+        return None, f"النص الجديد فشل تحقق الاقتباس ({ver2.get('status')})"
+    try:
+        ed2 = _text_review.editorial_review(res2, deterministic=det2)
+    except WordIntegrityError as wi_exc:
+        return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
+    review2 = _text_review.combine_reports(det2, ed2)
+    res2["text_review"] = review2
+    res2["text_integrity"] = review2.get("text_integrity") or {}
+    res2["word_integrity"] = review2.get("word_integrity") or {}
+    res2["grammar_guard"] = review2.get("grammar_guard") or {}
+    ground2 = _source_grounding.ground_content(
+        res2, extra_claims=[i.get("text", "") for i in (review2.get("claims_flagged") or [])],
+    )
+    res2["source_grounding"] = ground2
+    if ground2.get("status") == "unsupported":
+        return None, f"النص الجديد لسه فيه ادعاء واقعي بلا مصدر: {ground2.get('reason', '')[:160]}"
+    append_audit_log({
+        "action": "unsupported_claim_regenerated_reflective",
+        "format": content_format,
+        "claims": [str(u.get("claim") or "")[:120] for u in (unsupported or [])[:3]],
+        "new_title": str(res2.get("title") or "")[:120],
+        "grounding_status": ground2.get("status"),
+    })
+    return res2, ""
+
+
+def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
+                     rephrase_of: str = "", rephrase_title: str = "") -> dict:
     if content_format in ("comment_card", "episode_zero", "living_archive", "response_episode"):
         if content_format == "comment_card":
             res_sp = _build_comment_card(topic)
@@ -2189,7 +2264,14 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             res_sp = _generate_living_archive_carousel()
         else:
             res_sp = _generate_response_episode(topic, pkg_id=pkg_id, dry_plan=dry_plan)
+        ground_sp = _source_grounding.ground_content(res_sp)
+        res_sp["source_grounding"] = ground_sp
         sv_sp = verify_content_claims(res_sp)
+        if ground_sp.get("status") == "unsupported":
+            # (د) ادعاء واقعي بلا مصدر في محتوى مولّد محلياً: يوقف للنشر للمراجعة اليدوية
+            res_sp["source_grounding_manual_review"] = True
+            res_sp.setdefault("safety_flags", [])
+            res_sp["safety_flags"].append("review_required:unsupported_factual_claim")
         res_sp["source_verification"] = sv_sp
         res_sp["source_verified"] = bool(sv_sp.get("verified"))
         res_sp["source_verification_label"] = str(sv_sp.get("label_ar") or "غير متحقق منها")
@@ -2234,14 +2316,18 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             raise
         res["body_excerpt"] = _extract_body_excerpt(res)
 
-        # ==================== V4.52 (بند 2): حارس الحروف الغريبة قبل أي بوابة ====================
+        # ==================== V4.55 (بند 1): المرور الحتمي الواحد (حروف + كلمات + همزات/إملاء/مطابقة) ====================
         try:
-            res["text_integrity"] = sanitize_content(res)
+            det_review = _text_review.deterministic_review(res)
         except TextIntegrityError as ti_exc:
             rejection_reasons.append(f"محاولة {attempt}: {ti_exc}")
             avoid_titles.append(f"{res.get('title', '')} (مرفوض: حرف غريب في النص)")
             append_audit_log({"action": "text_integrity_rejected", "format": content_format, "reason": str(ti_exc)[:300]})
             continue
+        _det_engines = det_review.get("engines") or {}
+        res["text_integrity"] = _det_engines.get("chars") or {}
+        res["word_integrity"] = _det_engines.get("words") or {}
+        res["grammar_guard"] = _det_engines.get("grammar") or {}
 
         # ==================== V4.52 (بند 1): تحقق حرفي من الاقتباس + وجود عنوان المصدر ====================
         quote_ver = verify_content_quotes(res)
@@ -2268,9 +2354,9 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             quote_ver = regen_ver
         res["quote_verification"] = quote_ver
 
-        # ==================== V4.52 (بند 3): فحص على مستوى الكلمة (كابشن/شرائح/سرد/نص منطوق) ====================
+        # ==================== V4.55 (بند 1): المراجعة التحريرية الواحدة (نداء LLM واحد لكل قواعد الدقة) ====================
         try:
-            res["word_integrity"] = check_word_integrity(res, allow_llm=True)
+            ed_review = _text_review.editorial_review(res, deterministic=det_review)
         except WordIntegrityError as wi_exc:
             append_audit_log({
                 "action": "word_integrity_rejected",
@@ -2290,10 +2376,56 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
                 )
             res = regen_w
             quote_ver = res.get("quote_verification") or quote_ver
+            det_review = (res.get("text_review") or {}).get("deterministic") or det_review
+            ed_review = (res.get("text_review") or {}).get("editorial") or _text_review.skipped_editorial("بعد إعادة التوليد")
 
-        # ==================== V4.54 (بند 4): الفحص اللغوي (نحو + إملاء) ====================
-        # الحتمي الأول، وما بيرفضش حزمة أبداً: بيصحح القاطع ويسجّل الباقي «غير متحقق منه».
-        res["grammar_guard"] = check_grammar_integrity(res, allow_llm=True)
+        text_review_report = _text_review.combine_reports(det_review, ed_review)
+        res["text_review"] = text_review_report
+        res["text_integrity"] = text_review_report.get("text_integrity") or {}
+        res["word_integrity"] = text_review_report.get("word_integrity") or {}
+        res["grammar_guard"] = text_review_report.get("grammar_guard") or {}
+        if text_review_report.get("corrections") or text_review_report.get("issues"):
+            append_audit_log({
+                "action": "text_review_passes",
+                "format": content_format,
+                "corrections": text_review_report.get("corrections", [])[:12],
+                "issues": text_review_report.get("issues", [])[:8],
+                "llm_status": (text_review_report.get("llm") or {}).get("status"),
+            })
+
+        # ==================== V4.55 (بند 6): كل ادعاء واقعي لازم مصدر متحقق ====================
+        ground = _source_grounding.ground_content(
+            res, extra_claims=[i.get("text", "") for i in (text_review_report.get("claims_flagged") or [])],
+        )
+        res["source_grounding"] = ground
+        if ground.get("status") == "unsupported":
+            append_audit_log({
+                "action": "source_grounding_unsupported",
+                "format": content_format,
+                "claims": [str(u.get("claim") or "")[:140] for u in (ground.get("unsupported") or [])[:3]],
+                "reason": str(ground.get("reason") or "")[:300],
+            })
+            regen_g, regen_g_err = _regenerate_reflective_claims(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                multiplied_from=multiplied_from, series_ctx=series_due,
+                unsupported=ground.get("unsupported") or [], original=res,
+            )
+            if regen_g is None:
+                # لسه بتدّعي حقيقة بلا مصدر -> الحزمة تتوقف للمراجعة اليدوية برسالة واضحة (مش تتنشر)
+                res["source_grounding_manual_review"] = True
+                res.setdefault("safety_flags", [])
+                if "review_required:unsupported_factual_claim" not in res["safety_flags"]:
+                    res["safety_flags"].append("review_required:unsupported_factual_claim")
+                append_audit_log({
+                    "action": "source_grounding_manual_review",
+                    "format": content_format,
+                    "reason": f"{ground.get('reason', '')} | إعادة الصياغة: {regen_g_err}"[:400],
+                })
+            else:
+                res = regen_g
+                ground = res.get("source_grounding") or ground
+                text_review_report = res.get("text_review") or text_review_report
+                quote_ver = res.get("quote_verification") or quote_ver
 
         ok_src, src_msg = validate_grounded_source(res.get("source_reference", ""))
         if not ok_src:
@@ -2333,11 +2465,30 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             allow_dup_reason = "series_continuation"
 
         if is_dup and not allow_dup_reason:
-            rejection_reasons.append(
-                f"محاولة {attempt}: الفكرة مكررة بالمعنى مع «{matched}» — غيّر المجال والزاوية جذرياً"
-            )
-            avoid_titles.append(f"{res.get('title', '')} (مكرر بالمعنى مع: {matched})")
-            continue
+            _matched_pkg = str((dedup_meta or {}).get("matched_pkg_id") or "")
+            if rephrase_of and _matched_pkg == str(rephrase_of):
+                # V4.55 (بند 2): إعادة صياغة نفس الفكرة مسموحة مقابل نفس الحزمة الأصلية —
+                # بشرط عنوان وصياغة مختلفين فعلاً (مش نفس النص).
+                _orig_norm = _text_review_key(rephrase_title)
+                _new_norm = _text_review_key(str(res.get("title") or ""))
+                if _orig_norm and _new_norm and _orig_norm == _new_norm:
+                    rejection_reasons.append(
+                        f"محاولة {attempt}: إعادة صياغة نفس الفكرة لازم بعنوان وصياغة مختلفين — العنوان لسه نفسه"
+                    )
+                    avoid_titles.append(f"{res.get('title', '')} (نفس عنوان الحزمة الأصلية)")
+                    continue
+                allow_dup_reason = "rephrase_same_idea"
+                append_audit_log({
+                    "action": "rephrase_same_idea_allowed",
+                    "original_pkg": str(rephrase_of),
+                    "new_title": str(res.get("title") or "")[:120],
+                })
+            else:
+                rejection_reasons.append(
+                    f"محاولة {attempt}: الفكرة مكررة بالمعنى مع «{matched}» — غيّر المجال والزاوية جذرياً"
+                )
+                avoid_titles.append(f"{res.get('title', '')} (مكرر بالمعنى مع: {matched})")
+                continue
         if allow_dup_reason:
             res["dedup_skip_reason"] = allow_dup_reason
 
@@ -2365,6 +2516,10 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
         res["source_verification"] = src_ver
         res["source_verified"] = bool(src_ver.get("verified"))
         res["source_verification_label"] = str(src_ver.get("label_ar") or "غير متحقق منها")
+        if res.get("source_grounding_manual_review"):
+            # V4.55 (بند 6د): ادعاء واقعي بلا مصدر متحقق = توقف للمراجعة اليدوية مهما كانت بوابة المصدر القديمة.
+            res["source_verified"] = False
+            res["source_verification_label"] = "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية"
         if res.get("safety_flags") and not dry_plan:
             log_safety_events(res["safety_flags"], res.get("title", ""))
         return res

@@ -1,5 +1,6 @@
 import requests
 import os
+import subprocess
 import math
 import threading
 import unicodedata
@@ -870,7 +871,8 @@ def _verify_recent_duplicate_on_platform(
     تحقق ثانوي ثلاثي الحالات لمنع النشر المكرر (V4.31):
       - يطابق SHA-256 على الكابشن المطبَّع (NFKC + إزالة التشكيل وVS16 + توحيد المسافات + trim) + نفس نوع الميديا + نافذة 24 ساعة + limit=50.
       - نوع ميديا مجهول لا يطابق أي نوع ويعيد `("unverified", ...)`.
-      - ريلز فيسبوك عبر `/video_reels`: أي 403 أو نقص صلاحية يسجّل تحذير `duplicate_check_unverified` ويعيد `("unverified", ...)` لا `("not_found", "")`.
+      - V4.56 (بند 1): فيسبوك بيتحقق من `/{page}/posts` مع attachments بس (الريلز بتظهر فيه) + IdemDO — **ممنوع**
+        أي قراءة من `/video_reels` لأن ميتا مش بتدعم القراءة منه (400 دايماً) وكانت بتتحسب «صلاحية ناقصة» وتقفل النشر.
       - V4.39: `attempt_ts = 0` = «وقت المحاولة مش معروف» (نافذة 24 ساعة) — ممنوع تصنيع `now` بدلاً منه عند النداء.
     """
     expected_hashes = _expected_caption_dedup_hashes(caption, media_format=media_format, platform=platform)
@@ -933,52 +935,15 @@ def _verify_recent_duplicate_on_platform(
             if not FB_PAGE_ID or not FB_PAGE_TOKEN:
                 return "unverified", "بيانات اتصال فيسبوك غير مضبوطة للتحقق"
 
+            # V4.56 (بند 1): **ممنوع الاعتماد على قراءة `/video_reels`**.
+            # ميتا مش بتدعم القراءة من الرابط ده أصلاً (Graph API Reference — Page Video Reels:
+            # «Reading — You can't perform this operation on this endpoint»)، فكان بيرجع 400 دايماً،
+            # والكود كان بيفسّره «صلاحية ناقصة أو مرفوضة» → «unverified» → قفل النشر كـ uncertain
+            # ومنشور فيسبوك مايتحاولش خالص. الريلز بتظهر في `/{page}/posts` مع attachments،
+            # وده المصدر الوحيد للتحقق + مخزن IdemDO اللي بيتحقق قبل كده.
             any_endpoint_ok = False
-            reels_unverified_err = ""
             last_err = ""
             saw_unknown_media = False
-
-            if expected_group in ("reel", ""):
-                try:
-                    rr = HTTP_GET.get(
-                        f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/video_reels",
-                        params={"fields": "id,description,updated_time,created_time,status", "limit": 50, "access_token": FB_PAGE_TOKEN},
-                        timeout=15,
-                    )
-                    if rr and rr.ok:
-                        r_payload = rr.json()
-                        if isinstance(r_payload, dict) and isinstance(r_payload.get("data"), list):
-                            any_endpoint_ok = True
-                            for r_item in r_payload["data"]:
-                                if not isinstance(r_item, dict):
-                                    continue
-                                r_text = r_item.get("description") or r_item.get("message") or ""
-                                r_hash = _caption_dedup_hash(r_text)
-                                if not r_hash or r_hash not in expected_hashes:
-                                    continue
-                                if _media_group_compare(expected_group, "reel") != "match":
-                                    continue
-                                r_ts = _parse_remote_ts(r_item.get("created_time") or r_item.get("updated_time"))
-                                if not _is_within_dedup_window(r_ts, now_ts, window_hours=eff_window_hours):
-                                    continue
-                                r_mid = str(r_item.get("id") or "").strip()
-                                if r_mid:
-                                    owner_pid = _find_pkg_owning_platform_media_id("fb", r_mid)
-                                    if owner_pid and clean_pid and owner_pid != clean_pid:
-                                        continue
-                                    return "found", r_mid
-                        else:
-                            reels_unverified_err = "استجابة /video_reels غير مكتملة (لا توجد قائمة data)"
-                            log_warning("publisher", "duplicate_check_unverified", reels_unverified_err)
-                    else:
-                        sc_r = getattr(rr, "status_code", 0)
-                        reels_unverified_err = f"تعذر التحقق من ريلز فيسبوك (/video_reels HTTP {sc_r} — صلاحية ناقصة أو مرفوضة)"
-                        log_warning("publisher", "duplicate_check_unverified", reels_unverified_err)
-                        last_err = reels_unverified_err
-                except Exception as reel_chk_exc:
-                    reels_unverified_err = f"تعذر قراءة /video_reels: {redact_secrets(str(reel_chk_exc))[:120]}"
-                    log_warning("publisher", "duplicate_check_unverified", reels_unverified_err)
-                    last_err = reels_unverified_err
 
             r = HTTP_GET.get(
                 f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/posts",
@@ -1017,10 +982,12 @@ def _verify_recent_duplicate_on_platform(
                 sc = getattr(r, "status_code", 0)
                 last_err = f"تعذر التحقق من منشورات فيسبوك (HTTP {sc})"
                 if sc in (401, 403):
+                    # فشل صلاحيات حقيقي على رابط مدعوم للقراءة = النتيجة غير مؤكدة
                     log_warning("publisher", "duplicate_check_unverified", last_err)
+                elif sc == 400:
+                    # طلب مرفوض (مش فشل صلاحيات) — بيتسجل كتحقق غير مكتمل بلا أي اتهام للصلاحيات
+                    log_warning("publisher", "duplicate_check_bad_request", last_err)
 
-            if expected_group == "reel" and reels_unverified_err:
-                return "unverified", reels_unverified_err
             if saw_unknown_media:
                 msg_u = "تطابق نص الكابشن على فيسبوك لكن نوع الميديا مجهول — النتيجة غير مؤكدة"
                 log_warning("publisher", "duplicate_check_unverified", msg_u)
@@ -1297,47 +1264,273 @@ def _publish_ig_container(container_id: str) -> tuple[bool, str, str]:
     return False, f"فشل نشر حاوية إنستجرام ({r.status_code}): {d}", classify_meta_error(r.status_code, d)
 
 
-def publish_ig_reel(video_path: Path, caption: str, cover_url: str = "", thumb_offset_ms: int = REEL_THUMB_OFFSET_MS) -> tuple[bool, str, str]:
+
+# ==================== V4.56 (بند 2): توافق فيديو إنستجرام قبل الرفع ====================
+IG_VIDEO_MAX_MB = 1000.0
+IG_VIDEO_MIN_SEC = 3.0
+IG_VIDEO_MAX_SEC = 90.0   # حد ميتا للريل الواحد (Facebook/Instagram Reels specs: 3–90 ثانية)
+_IG_OK_PIX_FMTS = ("yuv420p", "yuvj420p")
+_IG_OK_PROFILES = ("main", "baseline", "constrained baseline", "high")
+
+
+def probe_video_for_ig(path: Path) -> dict:
+    """
+    يقرأ خصائص الفيديو بـffprobe قبل أي رفع لإنستجرام. بيرجع {} لو ffprobe مش متاح/الملف مش مقروء.
+    [تشغيل فعلي] على أي ملف متاح، [استنتاج] إن ميتا بترفض بـProcessingFailed بعض الترميزات غير المتوافقة.
+    """
+    try:
+        res = subprocess.run(
+            ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)],
+            capture_output=True, text=True, timeout=60,
+        )
+        if res.returncode != 0:
+            return {}
+        info = json.loads(res.stdout or "{}")
+    except Exception:
+        return {}
+    streams = info.get("streams") or []
+    v = next((x for x in streams if x.get("codec_type") == "video"), {})
+    a = next((x for x in streams if x.get("codec_type") == "audio"), None)
+    if not v:
+        return {}
+
+    def _fps(raw: str) -> float:
+        try:
+            num, den = str(raw or "0/1").split("/")
+            return round(float(num) / float(den or 1), 3) if float(den or 0) else 0.0
+        except Exception:
+            return 0.0
+
+    fmt = info.get("format") or {}
+    return {
+        "video_codec": str(v.get("codec_name") or ""),
+        "profile": str(v.get("profile") or "").lower(),
+        "pix_fmt": str(v.get("pix_fmt") or ""),
+        "width": int(v.get("width") or 0),
+        "height": int(v.get("height") or 0),
+        "fps": _fps(v.get("avg_frame_rate") or v.get("r_frame_rate")),
+        "duration_s": round(float(fmt.get("duration") or v.get("duration") or 0.0), 3),
+        "size_mb": round(float(fmt.get("size") or 0) / (1024 * 1024), 3),
+        "audio_codec": str((a or {}).get("codec_name") or ""),
+        "has_audio": bool(a),
+        "format_name": str(fmt.get("format_name") or ""),
+    }
+
+
+def ig_video_fatal_issues(info: dict) -> list[str]:
+    """مشاكل مينفعش الترميز يحلها (مدة/حجم): لازم توقف قبل إنشاء أي حاوية بدل ما تتحول لـ400 مبهم."""
+    if not isinstance(info, dict) or not info:
+        return []
+    out: list[str] = []
+    dur = float(info.get("duration_s") or 0)
+    if dur and not (IG_VIDEO_MIN_SEC <= dur <= IG_VIDEO_MAX_SEC):
+        out.append(f"مدة الريل {dur}ث خارج حدود ميتا ({IG_VIDEO_MIN_SEC}–{IG_VIDEO_MAX_SEC}ث)")
+    if float(info.get("size_mb") or 0) > IG_VIDEO_MAX_MB:
+        out.append(f"حجم الفيديو {info['size_mb']}MB أكبر من حد ميتا")
+    return out
+
+
+def ig_video_compat_issues(info: dict) -> list[str]:
+    """قايمة أسباب عدم التوافق مع رفع ريلز إنستجرام (فاضية = متوافق)."""
+    if not isinstance(info, dict) or not info:
+        return []
+    issues: list[str] = []
+    if info.get("video_codec") != "h264":
+        issues.append(f"ترميز الفيديو {info.get('video_codec') or '؟'} مش H.264")
+    if info.get("profile") and info["profile"] not in _IG_OK_PROFILES:
+        issues.append(f"بروفايل {info['profile']} غير مدعوم")
+    if info.get("pix_fmt") and info["pix_fmt"] not in _IG_OK_PIX_FMTS:
+        issues.append(f"صيغة ألوان {info['pix_fmt']} مش yuv420p")
+    if not info.get("has_audio") or info.get("audio_codec") != "aac":
+        issues.append(f"الصوت {(info.get('audio_codec') or 'مفيش')} مش AAC")
+    if float(info.get("duration_s") or 0) and not (IG_VIDEO_MIN_SEC <= float(info["duration_s"]) <= IG_VIDEO_MAX_SEC):
+        issues.append(f"المدة {info['duration_s']}ث خارج حدود إنستجرام ({IG_VIDEO_MIN_SEC}–{IG_VIDEO_MAX_SEC})")
+    if float(info.get("size_mb") or 0) > IG_VIDEO_MAX_MB:
+        issues.append(f"الحجم {info['size_mb']}MB أكبر من حد إنستجرام")
+    return issues
+
+
+def ensure_ig_compatible_video(path: Path, work_dir: Path) -> tuple[Path, dict]:
+    """
+    V4.56 (بند 2): لو الملف اللي رايح لإنستجرام مش بمواصفات آمنة (مثلاً نسخة تليجرام المضغوطة)،
+    بيتعمل ترميز محلي مطابق لمواصفات الماستر (H.264 Main + yuv420p + AAC 48k + faststart) قبل الرفع.
+    لو الملف متوافق أو ffprobe مش متاح: بيرجع نفس الملف بلا أي تغيير (fail-open، مفيش تعطيل للنشر).
+    """
+    src = Path(path)
+    meta: dict = {"source": str(src), "normalized": False, "probe_available": False}
+    info = probe_video_for_ig(src)
+    if not info:
+        meta["reason"] = "ffprobe غير متاح أو الملف غير مقروء — الرفع بالملف الأصلي"
+        return src, meta
+    meta["probe_available"] = True
+    meta["before"] = info
+    fatal = ig_video_fatal_issues(info)
+    if fatal:
+        meta["fatal"] = fatal
+        meta["reason"] = "مشكلة مش قابلة للإصلاح بالترميز: " + " | ".join(fatal)
+        return src, meta
+    issues = ig_video_compat_issues(info)
+    meta["issues"] = issues
+    if not issues:
+        meta["reason"] = "الملف متوافق مع إنستجرام زي ما هو"
+        return src, meta
+
+    out = Path(work_dir) / f"ig_compat_{src.stem}.mp4"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src)]
+    if not info.get("has_audio"):
+        # إنستجرام بيرفض الريل بلا مسار صوت في حالات كتير — بنضيف صمت AAC نضيف بدل ما الفيديو يتفشل
+        cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+    cmd += [
+        "-c:v", "libx264", "-profile:v", "main", "-level", "4.0", "-pix_fmt", "yuv420p",
+        "-crf", "20", "-preset", "medium", "-r", "24",
+        "-g", "48", "-keyint_min", "48", "-sc_threshold", "0",
+        "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+        "-movflags", "+faststart",
+    ]
+    if not info.get("has_audio"):
+        cmd += ["-shortest"]
+    cmd += [str(out)]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    except Exception as exc:
+        meta["reason"] = f"تعذر ترميز نسخة متوافقة ({redact_secrets(str(exc))[:120]}) — الرفع بالملف الأصلي"
+        return src, meta
+    if res.returncode != 0 or not out.exists() or out.stat().st_size < 1024:
+        meta["reason"] = f"فشل ترميز نسخة متوافقة (rc={res.returncode}) — الرفع بالملف الأصلي"
+        meta["ffmpeg_error"] = (res.stderr or "")[-300:]
+        return src, meta
+    meta["normalized"] = True
+    meta["output"] = str(out)
+    meta["after"] = probe_video_for_ig(out)
+    meta["reason"] = "اتعمل ترميز محلي متوافق مع إنستجرام قبل الرفع"
+    try:
+        append_audit_log({"action": "ig_upload_normalized", "issues": issues, "before": info, "after": meta["after"]})
+    except Exception:
+        pass
+    return out, meta
+
+
+def _ig_error_details(resp) -> dict:
+    """يستخرج تفاصيل خطأ ميتا الحقيقية (error/debug_info/fbtrace_id) من رد الرفع."""
+    out = {"http": getattr(resp, "status_code", 0)}
+    try:
+        body = json.loads(getattr(resp, "text", "") or "{}")
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    dbg = body.get("debug_info") if isinstance(body.get("debug_info"), dict) else {}
+    err = body.get("error") if isinstance(body.get("error"), dict) else {}
+    out.update({
+        "type": str(dbg.get("type") or err.get("type") or ""),
+        "message": str(dbg.get("message") or err.get("message") or ""),
+        "retriable": dbg.get("retriable"),
+        "code": err.get("code"),
+        "subcode": err.get("error_subcode"),
+        "user_msg": str(err.get("error_user_msg") or ""),
+        "fbtrace_id": str(err.get("fbtrace_id") or ""),
+        "raw": redact_secrets(str(getattr(resp, "text", "") or "")[:300]),
+    })
+    return out
+
+
+def _ig_upload_binary(uri: str, token: str, payload: bytes) -> tuple[object, dict]:
+    """رفع ثنائي واحد لحاوية إنستجرام (بلا أي إعادة تلقائية على نفس الحاوية — offset واحد)."""
+    up = _post_with_transient_retry(
+        uri,
+        headers={
+            "Authorization": f"OAuth {token}",
+            "Content-Type": "application/octet-stream",
+            "offset": "0",
+            "file_size": str(len(payload)),
+        },
+        data=payload,
+        timeout=240,
+        attempts=1,
+    )
+    return up, _ig_error_details(up)
+
+
+def publish_ig_reel(video_path: Path, caption: str, cover_url: str = "", thumb_offset_ms: int = REEL_THUMB_OFFSET_MS, master_source: str = "") -> tuple[bool, str, str]:
     if not IG_USER_ID or not IG_ACCESS_TOKEN:
         return False, "IG_USER_ID أو IG_ACCESS_TOKEN غير مضبوط", "auth_permanent"
     ok_vqa, vqa_issues, _ = validate_media_before_publish(video_path, "video")
     if not ok_vqa:
         return False, f"فشل فحص جودة الفيديو قبل النشر: {' | '.join(vqa_issues)}", "payload_invalid"
-    file_size = video_path.stat().st_size
+
+    # V4.56 (بند 2): توافق الفيديو قبل الرفع (نسخة تليجرام المضغوطة ممكن تكون مش بمواصفات إنستجرام)
+    upload_path, norm_meta = ensure_ig_compatible_video(Path(video_path), Path(video_path).parent)
+    if norm_meta.get("fatal"):
+        return False, f"الريل مرفوض قبل الرفع: {' | '.join(norm_meta['fatal'])}", "payload_invalid"
+    file_size = upload_path.stat().st_size
     try:
-        init_data = {
-            "media_type": "REELS",
-            "upload_type": "resumable",
-            "caption": caption[:2200],
-            "share_to_feed": "true",
-            "access_token": IG_ACCESS_TOKEN,
-        }
-        if cover_url and "api.telegram.org" not in cover_url:
-            init_data["cover_url"] = cover_url
+        payload = upload_path.read_bytes()
+        attempts_meta: list[dict] = []
+        cid = ""
+        last_err_txt = ""
+        for attempt in (1, 2):
+            init_data = {
+                "media_type": "REELS",
+                "upload_type": "resumable",
+                "caption": caption[:2200],
+                "share_to_feed": "true",
+                "access_token": IG_ACCESS_TOKEN,
+            }
+            if attempt == 1:
+                # المحاولة الأولى: زي ما هي (غلاف أو ثمبنيل حسب الإعداد)
+                if cover_url and "api.telegram.org" not in cover_url:
+                    init_data["cover_url"] = cover_url
+                else:
+                    init_data["thumb_offset"] = str(max(0, int(thumb_offset_ms)))
+            # المحاولة التانية (لو الأولى فشلت بمعالجة): حاوية جديدة من غير غلاف/ثمبنيل لعزل المتغيّر
+
+            init = _post_with_transient_retry(
+                f"https://graph.facebook.com/{GRAPH_API_VERSION}/{IG_USER_ID}/media",
+                data=init_data,
+                timeout=45,
+            )
+            idata = init.json() if init and init.text else {}
+            cid, up_uri = idata.get("id"), idata.get("uri")
+            if not init or not init.ok or not cid or not up_uri:
+                sc = getattr(init, "status_code", 0)
+                det = _ig_error_details(init)
+                attempts_meta.append({"attempt": attempt, "stage": "create_container", "error": det})
+                return (
+                    False,
+                    f"فشل بدء الرفع الثنائي لإنستجرام ({sc}): {idata}"
+                    + (f" | type={det['type']} msg={det['message']} fbtrace={det['fbtrace_id']}" if det.get("type") else "")
+                    + (f" | مصدر الماستر: {master_source}" if master_source else ""),
+                    classify_meta_error(sc, idata),
+                )
+
+            up, det = _ig_upload_binary(str(up_uri), IG_ACCESS_TOKEN, payload)
+            if up and getattr(up, "ok", False):
+                attempts_meta.append({"attempt": attempt, "stage": "upload", "ok": True})
+                break
+            attempts_meta.append({"attempt": attempt, "stage": "upload", "error": det})
+            last_err_txt = (
+                f"فشل رفع ملف الفيديو لإنستجرام (HTTP {det.get('http')}): "
+                f"type={det.get('type') or '؟'} msg={det.get('message') or det.get('raw')}"
+                + (f" user_msg={det['user_msg']}" if det.get("user_msg") else "")
+                + (f" fbtrace={det['fbtrace_id']}" if det.get("fbtrace_id") else "")
+                + f" | حجم المرفوع={file_size} بايت | توافق: {norm_meta.get('reason', '')}"
+                + (f" | مصدر الماستر: {master_source}" if master_source else "")
+            )
+            # إعادة واحدة بحاوية جديدة بس لو الرفض «معالجة» (مش صلاحيات/توكن/حجم)
+            if attempt == 1 and str(det.get("type") or "") == "ProcessingFailedError":
+                try:
+                    append_audit_log({"action": "ig_upload_processing_failed_retry", "error": det, "compat": norm_meta})
+                except Exception:
+                    pass
+                continue
+            return False, last_err_txt, classify_meta_error(int(det.get("http") or 0), {})
         else:
-            init_data["thumb_offset"] = str(max(0, int(thumb_offset_ms)))
+            return False, last_err_txt or "فشل رفع ملف الفيديو لإنستجرام (محاولتين)", "payload_invalid"
 
-        init = _post_with_transient_retry(
-            f"https://graph.facebook.com/{GRAPH_API_VERSION}/{IG_USER_ID}/media",
-            data=init_data,
-            timeout=45,
-        )
-        idata = init.json() if init and init.text else {}
-        cid, up_uri = idata.get("id"), idata.get("uri")
-        if not init or not init.ok or not cid or not up_uri:
-            sc = getattr(init, "status_code", 0)
-            return False, f"فشل بدء الرفع الثنائي لإنستجرام ({sc}): {idata}", classify_meta_error(sc, idata)
-
-        up = _post_with_transient_retry(
-            up_uri,
-            headers={"Authorization": f"OAuth {IG_ACCESS_TOKEN}", "Content-Type": "application/octet-stream", "offset": "0", "file_size": str(file_size)},
-            data=video_path.read_bytes(),
-            timeout=240,
-            attempts=2,
-        )
-        if not up or not up.ok:
-            sc = getattr(up, "status_code", 0)
-            return False, f"فشل رفع ملف الفيديو لإنستجرام ({sc}): {redact_secrets(getattr(up, 'text', '')[:200])}", classify_meta_error(sc, {})
+        try:
+            append_audit_log({"action": "ig_upload_attempts", "attempts": attempts_meta, "compat": norm_meta, "container": str(cid)})
+        except Exception:
+            pass
 
         ok_poll, err_poll, err_kind = _poll_ig_container(cid)
         if not ok_poll:
@@ -4496,10 +4689,13 @@ def execute_publish_package(
 
         if fmt == "reel":
             local_mp4 = work_dir / "reel_master.mp4"
+            master_src_label = ""
             if local_master_video and local_master_video.exists():
                 local_mp4 = local_master_video
+                master_src_label = "الماستر المحلي الكامل"
             elif pkg.get("master_gdrive_id") and is_gdrive_configured():
                 download_master_from_gdrive(pkg["master_gdrive_id"], local_mp4)
+                master_src_label = "الماستر الكامل من Google Drive"
             elif pkg.get("master_upload_failed"):
                 raise RuntimeError(
                     "تم إيقاف النشر حمايةً للجودة: فشل رفع الماستر الكامل إلى Google Drive أثناء التوليد، "
@@ -4507,6 +4703,14 @@ def execute_publish_package(
                 )
             elif file_ids:
                 download_telegram_file_local(file_ids[0], local_mp4)
+                master_src_label = "معاينة تليجرام المضغوطة (مفيش ماستر كامل)"
+                # V4.56: لازم يبان في السجل إن النشر بيستخدم نسخة مضغوطة — ده كان بيسبب رفض إنستجرام بلا أثر
+                log_warning("publisher", "reel_publish_using_telegram_preview",
+                            f"pkg={pkg_id}: لا يوجد ماستر محلي ولا Google Drive — سيتم النشر من معاينة تليجرام")
+                try:
+                    append_audit_log({"action": "reel_publish_using_telegram_preview", "severity": "HIGH", "pkg_id": pkg_id})
+                except Exception:
+                    pass
             else:
                 raise RuntimeError("ملف الفيديو غير متاح للنشر.")
 
@@ -4542,7 +4746,7 @@ def execute_publish_package(
                 cb_ig_r: dict = {}
                 ok, res, ek, skipped = _attempt_platform_publish(
                     pkg_id, "ig", caption,
-                    lambda: publish_ig_reel(local_mp4, caption, cover_url=cover_cdn_url, thumb_offset_ms=REEL_THUMB_OFFSET_MS),
+                    lambda: publish_ig_reel(local_mp4, caption, cover_url=cover_cdn_url, thumb_offset_ms=REEL_THUMB_OFFSET_MS, master_source=master_src_label),
                     media_format=fmt,
                     idem_notes=idem_summary_notes,
                     attempt_ts=ig_att_ts,

@@ -1,0 +1,203 @@
+"""
+V4.55 (بند 4): ضمانة إن **أي حزمة تبدأ لازم تنتهي برسالة**.
+
+العيب المرصود (تشغيل حي، 20 ديسمبر 2026، 5:19 م): البوت قال «جاري تجهيز» وبعدها سكت خالص.
+السبب: الـjob كله فشل على GitHub Actions (بوابة المدة) فالحزم اللي كانت شغالة ماتت بصمت —
+مفيش رسالة نجاح ومفيش رسالة فشل، والمستخدم فضل معلّق.
+
+الحل: سجل دورة حياة لكل حزمة (`memory/package_lifecycle.json`):
+  - `mark_package_started` لما الحزمة تبدأ فعلاً (بعد تخطي السلوتات المقفولة، قبل التوليد).
+  - `finish_package` مع كل نهاية: معاينة/نشر/انتظار صوت/فشل بسبب واضح.
+  - `sweep_dead_packages` بيدور على أي حزمة بدأت وما خلصتش (الـjob مات/اتقطع) وبتبعت تنبيه
+    واحد واضح لكل حزمة، وبتتعلّم `died_alerted` عشان ما يتكررش.
+
+بيتنادى من `main.py` جوه دورة الحزمة، ومن خطوة `if: always()` في الوركفلو عبر
+`python main.py --mode sweep_dead_packages`.
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+from core import config
+
+LIFECYCLE_FILENAME = "package_lifecycle.json"
+MAX_ENTRIES = 200
+FINAL_STATUSES = ("preview_sent", "published", "pending_voice", "failed", "skipped", "died_alerted")
+
+
+def lifecycle_path() -> Path:
+    """مسار السجل — بيتبع `memory.MEMORY_DIR` الحالية (عشان الاختبارات تعزله بمجلد مؤقت)."""
+    base = None
+    try:
+        from core import memory as _mem
+        base = getattr(_mem, "MEMORY_DIR", None)
+    except Exception:
+        base = None
+    return Path(base or config.MEMORY_DIR) / LIFECYCLE_FILENAME
+
+
+def _read() -> list[dict]:
+    path = lifecycle_path()
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    if isinstance(data, dict):
+        data = data.get("entries")
+    if not isinstance(data, list):
+        return []
+    return [e for e in data if isinstance(e, dict)]
+
+
+def _write(entries: list[dict]) -> None:
+    path = lifecycle_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"version": 1, "updated_at": int(time.time()), "entries": entries[-MAX_ENTRIES:]}
+    try:
+        from core.memory import atomic_write_text
+        atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+    except Exception:
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        tmp.replace(path)
+
+
+def _now_cairo_str() -> str:
+    try:
+        return config.now_cairo().strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return ""
+
+
+def _upsert(pkg_id: str, **fields) -> dict:
+    pid = str(pkg_id or "").strip()
+    entries = _read()
+    entry = next((e for e in entries if str(e.get("pkg_id") or "") == pid), None)
+    if entry is None:
+        entry = {"pkg_id": pid, "started_at": int(time.time()), "started_at_cairo": _now_cairo_str()}
+        entries.append(entry)
+    entry.update(fields)
+    _write(entries)
+    return entry
+
+
+def mark_package_started(pkg_id: str, *, fmt: str = "", topic: str = "", title: str = "",
+                         mode: str = "production", slot: str = "") -> dict:
+    """تسجيل بداية حزمة — من اللحظة دي فيه ضمانة إنها هتنتهي برسالة."""
+    return _upsert(
+        pkg_id, status="started", fmt=str(fmt or ""), topic=str(topic or "")[:160],
+        title=str(title or "")[:140], mode=str(mode or "production"), slot=str(slot or ""),
+        started_at=int(time.time()), started_at_cairo=_now_cairo_str(),
+        finished_at=0, reason="", alerted_at=0,
+    )
+
+
+def finish_package(pkg_id: str, status: str, *, reason: str = "", notify_failure: bool = False,
+                   chat_id: str = "", fmt: str = "", title: str = "") -> dict:
+    """
+    تسجيل نهاية الحزمة. لو `notify_failure=True` بيتبعت **رسالة فشل واحدة** واضحة
+    (إلا لو الحزمة نفسها اتنبّه عليها قبل كده) — وده اللي يضمن «كل حزمة تنتهي برسالة».
+    """
+    st = str(status or "finished")
+    entry = _upsert(
+        pkg_id, status=st, reason=str(reason or "")[:600], finished_at=int(time.time()),
+        finished_at_cairo=_now_cairo_str(),
+    )
+    if fmt:
+        entry["fmt"] = str(fmt)
+    if title:
+        entry["title"] = str(title)[:140]
+    if notify_failure and not entry.get("alerted_at"):
+        text = (
+            f"❌ فشل تجهيز الحزمة #{pkg_id or '؟'}"
+            + (f" («{entry.get('title')}»)" if entry.get("title") else "")
+            + f"\n• النوع: {entry.get('fmt') or 'غير محدد'}"
+            + f"\n• السبب: {str(reason or 'سبب غير معروف')[:400]}"
+            + "\n• الحزمة اتقفلت ومسجّلة في سجل التدقيق. مفيش نشر تلقائي منها، وباقي الحزم في نفس التشغيل بتكمّل."
+        )
+        sent = False
+        try:
+            from core.telegram_ui import notify
+            res = notify(text, chat_id=chat_id or config.CHAT_ID, silent=False)
+            sent = bool(isinstance(res, dict) and res.get("ok"))
+        except Exception:
+            sent = False
+        entry["alerted_at"] = int(time.time())
+        entry["alert_sent"] = sent
+        _write(_replace_entry(pkg_id, entry))
+    return entry
+
+
+def _replace_entry(pkg_id: str, entry: dict) -> list[dict]:
+    entries = _read()
+    out = []
+    replaced = False
+    for e in entries:
+        if str(e.get("pkg_id") or "") == str(pkg_id or ""):
+            out.append(entry)
+            replaced = True
+        else:
+            out.append(e)
+    if not replaced:
+        out.append(entry)
+    return out
+
+
+def open_entries(*, older_than_sec: int = 0) -> list[dict]:
+    """حزم بدأت وما خلصتش (لسه `started`) — الأقدم الأول."""
+    now = int(time.time())
+    out = []
+    for e in _read():
+        if str(e.get("status") or "") != "started":
+            continue
+        started = int(e.get("started_at") or 0)
+        if older_than_sec and (now - started) < int(older_than_sec):
+            continue
+        out.append(e)
+    return sorted(out, key=lambda e: int(e.get("started_at") or 0))
+
+
+def sweep_dead_packages(*, chat_id: str = "", min_age_sec: int = 0, notify_fn=None) -> dict:
+    """
+    بيدور على الحزم اللي بدأت ومانتهتش (الـjob مات/اتقطع/اتلغى) وبيبلّغ عنها مرة واحدة.
+    بيرجع {"alerted": [...], "count": n, "message": str}.
+    """
+    dead = open_entries(older_than_sec=min_age_sec)
+    if not dead:
+        return {"alerted": [], "count": 0, "message": ""}
+    lines = ["🚨 حزم بدأت وماخلصتش (التشغيل اتقطع/فشل قبل ما يبعت نتيجتها):"]
+    for e in dead[:10]:
+        lines.append(
+            f"• #{e.get('pkg_id') or '؟'} — {e.get('fmt') or 'غير محدد'} — بدأت {e.get('started_at_cairo') or ''}"
+            + (f" — «{e.get('title')}»" if e.get("title") else "")
+        )
+    lines.append("اتقفلت تلقائياً في السجل، ومفيش نشر حصل منها. لو محتاجها تاني اطلبها من جديد.")
+    message = "\n".join(lines)
+    sent = False
+    try:
+        if notify_fn is not None:
+            res = notify_fn(message)
+        else:
+            from core.telegram_ui import notify
+            res = notify(message, chat_id=chat_id or config.CHAT_ID, silent=False)
+        sent = bool(isinstance(res, dict) and res.get("ok")) if notify_fn is None else bool(res)
+    except Exception:
+        sent = False
+    now = int(time.time())
+    for e in dead:
+        e["status"] = "died_alerted"
+        e["alerted_at"] = now
+        e["alert_sent"] = sent
+        e["reason"] = e.get("reason") or "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي"
+        _write(_replace_entry(e.get("pkg_id"), e))
+    return {"alerted": dead, "count": len(dead), "message": message, "sent": sent}
+
+
+def describe() -> dict:
+    entries = _read()
+    started = [e for e in entries if e.get("status") == "started"]
+    return {"entries": len(entries), "open": len(started), "path": str(lifecycle_path())}

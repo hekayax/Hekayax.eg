@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.54"
+APP_VERSION = "4.56"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -418,6 +418,14 @@ GRAMMAR_GUARD_TIMEOUT_SEC = env_int("GRAMMAR_GUARD_TIMEOUT_SEC", 20, 5, 60)
 GRAMMAR_GUARD_MAX_LLM_CHARS = env_int("GRAMMAR_GUARD_MAX_LLM_CHARS", 2500, 200, 20000)
 # أكتر من كده تصحيحات في حزمة واحدة = النص محتاج مراجعة بشرية (بيتسجل، ومفيش رفض).
 GRAMMAR_GUARD_MAX_CORRECTIONS = env_int("GRAMMAR_GUARD_MAX_CORRECTIONS", 12, 1, 200)
+
+# ==================== V4.55 (بند 6): كل ادعاء واقعي لازم مصدر متحقق ====================
+# العيب المرصود: ادعاء علمي بلا مصدر عدّى كـ«صياغة أصلية». البوابة هنا بتجيب مصدراً حقيقياً
+# (ويكيبيديا ar/en + OpenLibrary/Crossref) وتتحقق إن نصه بيسند الادعاء فعلاً، والمصدر بيظهر
+# في الكابشن. الكلام التأملي/النصيحة/الأمثال بيمر بلا مصدر — المطلوب الادعاءات الواقعية بس.
+SOURCE_GROUNDING_ENABLED = env_str("SOURCE_GROUNDING_ENABLED", "true").lower() in ("1", "true", "yes", "on")
+# نسبة كلمات الادعاء الأساسية اللي لازم تكون موجودة في المصدر (تطابق معنى/مصطلحات مش حرفي).
+SOURCE_GROUNDING_MIN_SUPPORT = env_float("SOURCE_GROUNDING_MIN_SUPPORT", 0.60, 0.30, 1.0)
 
 # ==================== إعدادات الصوت المقفلة (V4.16: تدوير 4 أصوات عبر edge-tts فقط) ====================
 VOICE_ROTATION_POOL = [
