@@ -57,7 +57,8 @@
     "unresolved": [],
     "unverified": [
       "السامع",
-      "مهتز"
+      "مهتز",
+      "لتسطيح"
     ],
     "llm": {
       "status": "ok",
@@ -97,7 +98,12 @@
   "scheduled_slot": "",
   "approval_gate_forced": false,
   "preflight": {
-    "fonts": {},
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
     "media_budget": {
       "has_pexels": false,
       "has_pixabay": true,
@@ -115,7 +121,8 @@
     "model": "gemini-embedding-001"
   },
   "checks": {
-    "caption_qa": true
+    "caption_qa": true,
+    "image_qa": true
   },
   "generated_content_hash": "96d2e61ef70125e789502ee8",
   "reviewed_content_hash": "96d2e61ef70125e789502ee8",
