@@ -1,0 +1,127 @@
+{
+  "app_version": "4.54",
+  "status": "ok",
+  "mode": "production",
+  "format": "card",
+  "pillar": "history",
+  "title": "لماذا تنهار الحصون المنيعة من داخلها أولاً؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_integrity": {
+    "fields_checked": 14,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 14,
+    "words_checked": 336,
+    "unknown_words": 1,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "فالمتأمل"
+    ],
+    "llm": {
+      "status": "ok",
+      "reason": ""
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 336 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: ok",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 11,
+    "chars_checked": 1833,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "unavailable",
+      "reason": "أحد مزوّدي الـ AI استجاب بـ JSON غير مكتمل بينما تعذّر الاتصال بباقي المزوّدين (تم تصفير القفل — جرّب إعادة التوليد).",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: unavailable",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_05_pre_evening",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "used_hour": 7,
+      "remaining_hour": 113,
+      "used_day": 45,
+      "remaining_day": 555,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "empty_history",
+    "max_sim": 0.0,
+    "model": "gemini-embedding-001"
+  },
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "11d58acbcfec800cc28fce1c",
+  "reviewed_content_hash": "11d58acbcfec800cc28fce1c",
+  "content_version_hash": "11d58acbcfec800cc28fce1c",
+  "media_sha256": "1e44323c7cb112f6898b1b39",
+  "pkg_id": "2f9d8af2",
+  "generated_at": 1797778616
+}

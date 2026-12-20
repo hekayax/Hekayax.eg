@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1797777919,
+  "updated_at": 1797778573,
   "known": {
     "استوقفتك": {
       "word": "استوقفتك",
@@ -25,6 +25,12 @@
       "verdict": "correct",
       "src": "llm",
       "at": 1797777919
+    },
+    "فالمتامل": {
+      "word": "فالمتأمل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797778573
     }
   },
   "corrections": {},
