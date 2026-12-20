@@ -53,7 +53,9 @@
     "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
-    "unverified": [],
+    "unverified": [
+      "الإسبرطي"
+    ],
     "llm": {
       "status": "not_needed",
       "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"

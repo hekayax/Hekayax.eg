@@ -1,44 +1,50 @@
 {
-  "version": 1,
-  "updated_at": 1797778573,
-  "known": {
-    "استوقفتك": {
-      "word": "استوقفتك",
-      "verdict": "correct",
-      "src": "llm",
-      "at": 1797770635
-    },
-    "السامع": {
-      "word": "السامع",
-      "verdict": "correct",
-      "src": "llm",
-      "at": 1797777753
-    },
-    "مهتز": {
-      "word": "مهتز",
-      "verdict": "correct",
-      "src": "llm",
-      "at": 1797777753
-    },
-    "لتسطيح": {
-      "word": "لتسطيح",
-      "verdict": "correct",
-      "src": "llm",
-      "at": 1797777919
-    },
-    "فالمتامل": {
-      "word": "فالمتأمل",
-      "verdict": "correct",
-      "src": "llm",
-      "at": 1797778573
-    }
+ "version": 1,
+ "updated_at": 1797781154,
+ "known": {
+  "استوقفتك": {
+   "word": "استوقفتك",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797770635
   },
-  "corrections": {},
-  "stats": {
-    "checks": 4,
-    "corrections": 0,
-    "rejected": 0,
-    "llm_calls": 4,
-    "unverified": 4
+  "السامع": {
+   "word": "السامع",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797777753
+  },
+  "مهتز": {
+   "word": "مهتز",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797777753
+  },
+  "لتسطيح": {
+   "word": "لتسطيح",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797777919
+  },
+  "فالمتامل": {
+   "word": "فالمتأمل",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797778573
+  },
+  "الاسبرطي": {
+   "word": "الإسبرطي",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797781154
   }
+ },
+ "corrections": {},
+ "stats": {
+  "checks": 5,
+  "corrections": 0,
+  "rejected": 0,
+  "llm_calls": 5,
+  "unverified": 5
+ }
 }
