@@ -7,5 +7,14 @@
     "next_retry_ts": 1797781685,
     "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {}",
     "updated_at": 1797781505
+  },
+  "a7ef334d:ig": {
+    "pkg_id": "a7ef334d",
+    "platform": "ig",
+    "attempts": 1,
+    "defer_count": 0,
+    "next_retry_ts": 1797801910,
+    "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {}",
+    "updated_at": 1797801730
   }
 }

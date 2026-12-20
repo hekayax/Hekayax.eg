@@ -403,5 +403,25 @@
   "content_version_hash": "8c8e674c822023e5f8e8e54f",
   "content_modified_since_generation": false,
   "evidence_bound_hash": "8c8e674c822023e5f8e8e54f",
-  "created_at": 1797781195
+  "created_at": 1797781195,
+  "selected_target": "both",
+  "platform_statuses": {
+    "ig": {
+      "status": "transient_retry_pending",
+      "id": "",
+      "url": "",
+      "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {} [مجدول لإعادة المحاولة — محاولة 1/3]",
+      "retry_attempts": 1,
+      "next_retry_ts": 1797801910,
+      "updated_at": 1797801730
+    },
+    "fb": {
+      "status": "confirmed_failed",
+      "id": "",
+      "url": "",
+      "reason": "فشل رفع صورة ستوري فيسبوك (403): {'error': {'message': '(#200) Unpublished posts must be posted to a page as the page itself.', 'type': 'OAuthException', 'code': 200, 'fbtrace_id': 'AhC_uSLvXYzLV3zNcAlpr41'}}",
+      "updated_at": 1797801730
+    }
+  },
+  "review_status": "pending_review"
 }
