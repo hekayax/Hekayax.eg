@@ -1,13 +1,688 @@
 {
-  "pkg_id": "565e506e",
   "app_version": "4.56",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "generate_content",
   "format": "reel",
-  "title": "",
-  "source_reference": "",
-  "error_type": "RuntimeError",
-  "error": "سكريبت الريلز أقصر من المطلوب.",
-  "generated_at": 1797800752
+  "pillar": "facts",
+  "title": "كيف يغسل دماغك نفسه في أعمق ساعات الليل؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 33,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [
+      {
+        "type": "accuracy",
+        "field": "caption",
+        "text": "معرفة عامة من علم الأعصاب الحديث حول آليات تنظيف الدماغ الليلي.",
+        "suggestion": "توضيح أن المعلومة تعتمد على الدراسات العامة حول الجهاز الجليمفاوي دون جزم مطلق.",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "ادعاء علمي يحتاج لصياغة آمنة أو توثيق أدق"
+      },
+      {
+        "type": "unsupported_claim",
+        "field": "cover_subtitle",
+        "text": "سهر الليالي يمحو تفاصيل يومك للأبد.. لماذا؟",
+        "suggestion": "صياغة التساؤل بشكل لا يقطع بنفي مطلق بلا مصدر قطعي.",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "ادعاء قاطع بلا مصدر مباشر داخل الحقل"
+      },
+      {
+        "type": "accuracy",
+        "field": "badge_ar",
+        "text": "معلومة موثّقة",
+        "suggestion": "إزالة شارة التوثيق لعدم وجود مرجع علمي محدد مذكور في النص.",
+        "position": -1,
+        "confidence": "high",
+        "reason": "مخالفة قواعد الدقة بشأن ادعاء التوثيق بلا مرجع"
+      }
+    ],
+    "unverified": [],
+    "llm": {
+      "status": "ok",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 33,
+      "corrections": [],
+      "issues": [],
+      "unverified": [],
+      "engines": {
+        "chars": {
+          "fields_checked": 33,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 33,
+          "words_checked": 282,
+          "unknown_words": 0,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [],
+          "llm": {
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          }
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 31,
+          "chars_checked": 1911,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 31,
+      "issues": [],
+      "corrections": [],
+      "unverified": [],
+      "claims_flagged": [
+        {
+          "type": "accuracy",
+          "field": "caption",
+          "text": "معرفة عامة من علم الأعصاب الحديث حول آليات تنظيف الدماغ الليلي.",
+          "suggestion": "توضيح أن المعلومة تعتمد على الدراسات العامة حول الجهاز الجليمفاوي دون جزم مطلق.",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "ادعاء علمي يحتاج لصياغة آمنة أو توثيق أدق"
+        },
+        {
+          "type": "unsupported_claim",
+          "field": "cover_subtitle",
+          "text": "سهر الليالي يمحو تفاصيل يومك للأبد.. لماذا؟",
+          "suggestion": "صياغة التساؤل بشكل لا يقطع بنفي مطلق بلا مصدر قطعي.",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "ادعاء قاطع بلا مصدر مباشر داخل الحقل"
+        },
+        {
+          "type": "accuracy",
+          "field": "badge_ar",
+          "text": "معلومة موثّقة",
+          "suggestion": "إزالة شارة التوثيق لعدم وجود مرجع علمي محدد مذكور في النص.",
+          "position": -1,
+          "confidence": "high",
+          "reason": "مخالفة قواعد الدقة بشأن ادعاء التوثيق بلا مرجع"
+        }
+      ],
+      "llm": {
+        "status": "ok",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 33,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 33,
+      "words_checked": 282,
+      "unknown_words": 0,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [],
+      "llm": {
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      }
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 31,
+      "chars_checked": 1911,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 33 | تصحيحات: 0 | المراجعة التحريرية: ok",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "معرفة عامة من علم الأعصاب الحديث حول آليات تنظيف الدماغ الليلي",
+        "field": "caption",
+        "kind": "تاريخ",
+        "reasons": [
+          "تاريخ"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [
+      {
+        "claim": "معرفة عامة من علم الأعصاب الحديث حول آليات تنظيف الدماغ الليلي",
+        "kind": "تاريخ",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «معرفة عامة من علم الأعصاب الحديث حول آليات تنظيف الدماغ الليلي»",
+    "at": 1797801030
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "text_integrity": {
+    "fields_checked": 33,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 33,
+    "words_checked": 282,
+    "unknown_words": 0,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [],
+    "llm": {
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 282 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 31,
+    "chars_checked": 1911,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 31 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 26,
+      "remaining_day": 574,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {},
+  "checks": {
+    "caption_qa": true,
+    "video_qa": true
+  },
+  "duration_s": 44.88,
+  "measured_lufs": -16.01,
+  "pause_stats": {
+    "leading_silence_ms": 0.0,
+    "trailing_silence_ms": 0.0,
+    "max_internal_pause_ms": 120.0,
+    "pause_variance_ms": 33.8,
+    "peak_linear": 0.3854,
+    "peak_dbfs": -8.28,
+    "pure_noise_or_silent": false,
+    "shared_speech_ref_db": -21.06,
+    "internal_pause_caps": [
+      {
+        "capped_pauses": 3,
+        "max_pause_before_ms": 124.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 8.0,
+        "scene": 1,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 124.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 4.0,
+        "scene": 6,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 130.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 10.0,
+        "scene": 8,
+        "attempt": 1
+      }
+    ],
+    "boundary_adjustments": [
+      {
+        "boundary": 1,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 2,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 3,
+        "trail_silence_ms": 24.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 96.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 4,
+        "trail_silence_ms": 4.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 116.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 5,
+        "trail_silence_ms": 6.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 114.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 6,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 8.0,
+        "inserted_gap_ms": 112.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 7,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 8,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      }
+    ],
+    "max_boundary_pause_ms": 120.0,
+    "boundary_pause_tolerance_ms": 6.0
+  },
+  "qa_metrics": {
+    "duration_s": 44.875,
+    "nb_frames": 1077,
+    "video_profile": "Main",
+    "pix_fmt": "yuv420p",
+    "start_drift_ms": 0.0,
+    "end_diff_ms": 5.0,
+    "measured_lufs": -16.04,
+    "max_keyframe_interval_s": 2.0,
+    "delivered_audio": {
+      "leading_silence_ms": 0.0,
+      "trailing_silence_ms": 14.0,
+      "max_internal_pause_ms": 120.0,
+      "pause_variance_ms": 33.6,
+      "peak_linear": 0.7881,
+      "peak_dbfs": -2.07,
+      "pure_noise_or_silent": false
+    },
+    "size_mb": 22.52,
+    "passed": true,
+    "issues": [],
+    "preview_qa": {
+      "duration_s": 44.875,
+      "nb_frames": 1077,
+      "video_profile": "Main",
+      "pix_fmt": "yuv420p",
+      "start_drift_ms": 0.0,
+      "end_diff_ms": 5.0,
+      "measured_lufs": -16.06,
+      "max_keyframe_interval_s": 2.0,
+      "delivered_audio": {
+        "leading_silence_ms": 0.0,
+        "trailing_silence_ms": 14.0,
+        "max_internal_pause_ms": 120.0,
+        "pause_variance_ms": 33.7,
+        "peak_linear": 0.7874,
+        "peak_dbfs": -2.08,
+        "pure_noise_or_silent": false
+      },
+      "size_mb": 10.93,
+      "passed": true,
+      "issues": []
+    }
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "clip_id": "pixabay:v:233390",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 0.0,
+      "audio_end_s": 8.178,
+      "trimmed_audio_dur_s": 8.19,
+      "trim_rel_silence_db": 27.76,
+      "video_frames": 200,
+      "video_dur_s": 8.333,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 13.933,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.0,
+      "subtitle_window_end_s": 8.147,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 2,
+      "clip_id": "pixabay:v:297586",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 8.298,
+      "audio_end_s": 11.842,
+      "trimmed_audio_dur_s": 3.544,
+      "trim_rel_silence_db": 27.19,
+      "video_frames": 92,
+      "video_dur_s": 3.833,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 7.733,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 3.647,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 3,
+      "clip_id": "pixabay:v:330026",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 11.962,
+      "audio_end_s": 16.112,
+      "trimmed_audio_dur_s": 4.15,
+      "trim_rel_silence_db": 27.26,
+      "video_frames": 106,
+      "video_dur_s": 4.417,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 8.4,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 4.23,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 4,
+      "clip_id": "pixabay:v:352966",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 16.208,
+      "audio_end_s": 20.226,
+      "trimmed_audio_dur_s": 4.018,
+      "trim_rel_silence_db": 27.76,
+      "video_frames": 103,
+      "video_dur_s": 4.292,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 5.067,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 4.105,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 5,
+      "clip_id": "pixabay:v:117923",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 20.342,
+      "audio_end_s": 24.65,
+      "trimmed_audio_dur_s": 4.308,
+      "trim_rel_silence_db": 27.11,
+      "video_frames": 110,
+      "video_dur_s": 4.583,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 8.033,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 4.397,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 6,
+      "clip_id": "pixabay:v:320732",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 24.764,
+      "audio_end_s": 28.73,
+      "trimmed_audio_dur_s": 3.988,
+      "trim_rel_silence_db": 27.59,
+      "video_frames": 102,
+      "video_dur_s": 4.25,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 10.067,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 4.063,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 7,
+      "clip_id": "pixabay:v:227567",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 28.842,
+      "audio_end_s": 32.784,
+      "trimmed_audio_dur_s": 3.942,
+      "trim_rel_silence_db": 27.16,
+      "video_frames": 101,
+      "video_dur_s": 4.208,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 18.733,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 4.022,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 8,
+      "clip_id": "pixabay:v:236256",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 32.904,
+      "audio_end_s": 40.148,
+      "trimmed_audio_dur_s": 7.268,
+      "trim_rel_silence_db": 27.46,
+      "video_frames": 181,
+      "video_dur_s": 7.542,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 7.04,
+      "short_clip_mode": "smooth_slowmo",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.355,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 9,
+      "clip_id": "pixabay:v:224421",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 40.268,
+      "audio_end_s": 44.87,
+      "trimmed_audio_dur_s": 4.602,
+      "trim_rel_silence_db": 28.0,
+      "video_frames": 114,
+      "video_dur_s": 4.75,
+      "xfade_overlap_frames": 0,
+      "source_clip_dur_s": 59.76,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 4.75,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    }
+  ],
+  "media_api_requests": 0,
+  "stock_clips_used": 9,
+  "voice_name": "ar-SA-HamedNeural",
+  "voice_speed": 0.75,
+  "voice_attempts": [
+    {
+      "voice": "ar-EG-ShakirNeural",
+      "status": "failed_mid_reel",
+      "failed_at_scene": 4,
+      "discarded_partial_scenes": 3,
+      "error": "تعذّر توليد الصوت بالراوي (ar-EG-ShakirNeural) عبر edge-tts (تم منع أي بديل مدفوع أو مزوّد آخر): The service closed the connection before sending any audio (close code 1006, receiv"
+    },
+    {
+      "voice": "ar-SA-HamedNeural",
+      "status": "ok",
+      "scenes_completed": 9
+    }
+  ],
+  "voice_provider": "edge-tts:ar-SA-HamedNeural",
+  "voice_fallback_used": false,
+  "tts_providers": [
+    "edge-tts:ar-SA-HamedNeural"
+  ],
+  "karaoke_estimated_warning": false,
+  "master_gdrive_id": "",
+  "master_upload_failed": false,
+  "generated_content_hash": "8443ef503228e73b90ef9917",
+  "reviewed_content_hash": "8443ef503228e73b90ef9917",
+  "content_version_hash": "8443ef503228e73b90ef9917",
+  "media_sha256": "ae660d2a6002ea6c8d48facd",
+  "pkg_id": "18771f02",
+  "generated_at": 1797801426
 }
