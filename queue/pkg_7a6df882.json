@@ -220,5 +220,23 @@
   "content_version_hash": "1194485ac1719334b69ce703",
   "content_modified_since_generation": false,
   "evidence_bound_hash": "1194485ac1719334b69ce703",
-  "created_at": 1797786370
+  "created_at": 1797786370,
+  "selected_target": "both",
+  "platform_statuses": {
+    "ig": {
+      "status": "confirmed_failed",
+      "id": "",
+      "url": "",
+      "reason": "فشل رفع ملف الفيديو لإنستجرام (400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
+      "updated_at": 1797786600
+    },
+    "fb": {
+      "status": "uncertain",
+      "id": "",
+      "url": "",
+      "reason": "تعذر التحقق الثانوي بعد رد خطأ من FB (تعذر التحقق من ريلز فيسبوك (/video_reels HTTP 400 — صلاحية ناقصة أو مرفوضة)) — تم الإبقاء على القفل كـ uncertain منعاً للتكرار.",
+      "updated_at": 1797786600
+    }
+  },
+  "review_status": "uncertain_hold"
 }
