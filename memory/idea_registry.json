@@ -89,10 +89,10 @@
     ],
     "pillar": "society",
     "format": "reel",
-    "status": "pending_review",
-    "reason": "",
+    "status": "rejected",
+    "reason": "رفض المالك من المعاينة",
     "created_at": 1797712503,
-    "updated_at": 1797712503
+    "updated_at": 1797770322
   },
   {
     "pkg_id": "357eefe4",
