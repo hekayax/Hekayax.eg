@@ -60,7 +60,9 @@
       "السامع",
       "مهتز",
       "لتسطيح",
-      "مصوغة"
+      "مصوغة",
+      "مورقة",
+      "معدودات"
     ],
     "llm": {
       "status": "ok",
@@ -125,12 +127,14 @@
   },
   "checks": {
     "caption_qa": true,
-    "image_qa": true
+    "image_qa": true,
+    "carousel_images_qa": true
   },
   "generated_content_hash": "96d2e61ef70125e789502ee8",
   "reviewed_content_hash": "96d2e61ef70125e789502ee8",
   "content_version_hash": "96d2e61ef70125e789502ee8",
   "media_sha256": "",
   "pkg_id": "a7786f4f",
-  "generated_at": 1797777774
+  "generated_at": 1797777774,
+  "slides_count": 6
 }
