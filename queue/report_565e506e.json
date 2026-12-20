@@ -1,0 +1,13 @@
+{
+  "pkg_id": "565e506e",
+  "app_version": "4.56",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "سكريبت الريلز أقصر من المطلوب.",
+  "generated_at": 1797800752
+}

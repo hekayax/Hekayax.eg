@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797800273,
+ "updated_at": 1797800752,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -16,6 +16,22 @@
    "reason": "TimeoutError: انتهت الميزانية الزمنية (180ث) أثناء محاولة التوليد رقم 3.",
    "alerted_at": 1797800273,
    "finished_at_cairo": "2026-12-20 22:57",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "565e506e",
+   "started_at": 1797800699,
+   "started_at_cairo": "2026-12-20 23:04",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797800752,
+   "reason": "RuntimeError: سكريبت الريلز أقصر من المطلوب.",
+   "alerted_at": 1797800752,
+   "finished_at_cairo": "2026-12-20 23:05",
    "alert_sent": true
   }
  ]

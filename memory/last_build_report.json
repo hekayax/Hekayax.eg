@@ -1,5 +1,5 @@
 {
-  "pkg_id": "47279511",
+  "pkg_id": "565e506e",
   "app_version": "4.56",
   "mode": "production",
   "status": "failed",
@@ -7,7 +7,7 @@
   "format": "reel",
   "title": "",
   "source_reference": "",
-  "error_type": "TimeoutError",
-  "error": "انتهت الميزانية الزمنية (180ث) أثناء محاولة التوليد رقم 3.",
-  "generated_at": 1797800273
+  "error_type": "RuntimeError",
+  "error": "سكريبت الريلز أقصر من المطلوب.",
+  "generated_at": 1797800752
 }
