@@ -158,9 +158,9 @@
     ],
     "pillar": "story_moral",
     "format": "carousel",
-    "status": "pending_review",
-    "reason": "",
+    "status": "rejected",
+    "reason": "رفض المالك من المعاينة",
     "created_at": 1797755999,
-    "updated_at": 1797755999
+    "updated_at": 1797770261
   }
 ]
