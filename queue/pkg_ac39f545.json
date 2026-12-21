@@ -399,8 +399,8 @@
   ],
   "audio_file_id": "",
   "cover_file_id": "",
-  "published_state": "",
-  "ig_media_id": "",
+  "published_state": "ig",
+  "ig_media_id": "18203853187382732",
   "fb_post_id": "",
   "generated_content_hash": "a4e6e744ceb8cdc6af40970b",
   "reviewed_content_hash": "a4e6e744ceb8cdc6af40970b",
@@ -411,21 +411,20 @@
   "selected_target": "both",
   "platform_statuses": {
     "ig": {
-      "status": "transient_retry_pending",
-      "id": "",
+      "status": "published",
+      "id": "18203853187382732",
       "url": "",
-      "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {} [مجدول لإعادة المحاولة — محاولة 1/3]",
-      "retry_attempts": 1,
-      "next_retry_ts": 1797781685,
-      "updated_at": 1797781505
+      "reason": "",
+      "updated_at": 1797845811
     },
     "fb": {
-      "status": "uncertain",
+      "status": "confirmed_failed",
       "id": "",
       "url": "",
-      "reason": "تعذر التحقق الثانوي بعد رد خطأ من FB (تعذر التحقق من منشورات فيسبوك (HTTP 400)) — تم الإبقاء على القفل كـ uncertain منعاً للتكرار.",
-      "updated_at": 1797781505
+      "reason": "تحقق تلقائي بعد استعادة المنصة: المنشور غير موجود على فيسبوك — الإعادة متاحة.",
+      "updated_at": 1797845797
     }
   },
-  "review_status": "uncertain_hold"
+  "review_status": "partial_retry",
+  "ig_published_at": 1797845811
 }

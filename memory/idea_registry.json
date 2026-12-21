@@ -298,10 +298,10 @@
     ],
     "pillar": "story_moral",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797778251,
-    "updated_at": 1797778251
+    "updated_at": 1797845811
   },
   {
     "pkg_id": "47103b95",
@@ -424,10 +424,10 @@
     ],
     "pillar": "history",
     "format": "story_photo",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797781195,
-    "updated_at": 1797781195
+    "updated_at": 1797845823
   },
   {
     "pkg_id": "4c951ad8",

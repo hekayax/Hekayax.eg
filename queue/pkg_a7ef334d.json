@@ -395,8 +395,8 @@
   ],
   "audio_file_id": "",
   "cover_file_id": "",
-  "published_state": "",
-  "ig_media_id": "",
+  "published_state": "ig",
+  "ig_media_id": "17973105348216509",
   "fb_post_id": "",
   "generated_content_hash": "8c8e674c822023e5f8e8e54f",
   "reviewed_content_hash": "8c8e674c822023e5f8e8e54f",
@@ -407,13 +407,11 @@
   "selected_target": "both",
   "platform_statuses": {
     "ig": {
-      "status": "transient_retry_pending",
-      "id": "",
+      "status": "published",
+      "id": "17973105348216509",
       "url": "",
-      "reason": "فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): {} [مجدول لإعادة المحاولة — محاولة 1/3]",
-      "retry_attempts": 1,
-      "next_retry_ts": 1797801910,
-      "updated_at": 1797801730
+      "reason": "",
+      "updated_at": 1797845823
     },
     "fb": {
       "status": "confirmed_failed",
@@ -423,5 +421,6 @@
       "updated_at": 1797801730
     }
   },
-  "review_status": "pending_review"
+  "review_status": "partial_retry",
+  "ig_published_at": 1797845823
 }

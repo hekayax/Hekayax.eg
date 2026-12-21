@@ -231,12 +231,12 @@
       "updated_at": 1797786600
     },
     "fb": {
-      "status": "uncertain",
+      "status": "confirmed_failed",
       "id": "",
       "url": "",
-      "reason": "تعذر التحقق الثانوي بعد رد خطأ من FB (تعذر التحقق من ريلز فيسبوك (/video_reels HTTP 400 — صلاحية ناقصة أو مرفوضة)) — تم الإبقاء على القفل كـ uncertain منعاً للتكرار.",
-      "updated_at": 1797786600
+      "reason": "تحقق تلقائي بعد استعادة المنصة: المنشور غير موجود على فيسبوك — الإعادة متاحة.",
+      "updated_at": 1797845798
     }
   },
-  "review_status": "uncertain_hold"
+  "review_status": "pending_review"
 }
