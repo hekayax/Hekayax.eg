@@ -212,9 +212,9 @@
   ],
   "audio_file_id": "CQACAgQAAxkDAAICWWsoCwELkQKj7ppGoilH0L5PSVxOAAIqIAACDh9AUXgIbtPJxg-1PQQ",
   "cover_file_id": "",
-  "published_state": "",
+  "published_state": "fb",
   "ig_media_id": "",
-  "fb_post_id": "",
+  "fb_post_id": "1067675023023409",
   "generated_content_hash": "1194485ac1719334b69ce703",
   "reviewed_content_hash": "1194485ac1719334b69ce703",
   "content_version_hash": "1194485ac1719334b69ce703",
@@ -231,12 +231,13 @@
       "updated_at": 1797786600
     },
     "fb": {
-      "status": "confirmed_failed",
-      "id": "",
-      "url": "",
-      "reason": "تحقق تلقائي بعد استعادة المنصة: المنشور غير موجود على فيسبوك — الإعادة متاحة.",
-      "updated_at": 1797845798
+      "status": "published",
+      "id": "1067675023023409",
+      "url": "https://www.facebook.com/1067675023023409",
+      "reason": "",
+      "updated_at": 1797887485
     }
   },
-  "review_status": "pending_review"
+  "review_status": "partial_retry",
+  "fb_published_at": 1797887485
 }

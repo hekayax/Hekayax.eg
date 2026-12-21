@@ -486,10 +486,10 @@
     ],
     "pillar": "facts",
     "format": "reel",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797786370,
-    "updated_at": 1797786370
+    "updated_at": 1797887485
   },
   {
     "pkg_id": "18771f02",
