@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updated_at": 1797878648,
+  "updated_at": 1797883255,
   "definition_70_20_10": {
     "70_value": "70% محتوى قيمة عميقة متنوعة (حكم، معلومات، جغرافيا، تاريخ، اجتماعيات، قصص)",
     "20_engagement": "20% محتوى تفاعل وحوار (أسئلة ذكية، حكاية في صورة، ومفارقات اجتماعية)",
@@ -23,7 +23,7 @@
     "ig": 0,
     "fb": 0
   },
-  "consecutive_llm_failures": 2,
+  "consecutive_llm_failures": 0,
   "pillar_weights": {
     "wisdom": 0.18,
     "facts": 0.17,
@@ -49,5 +49,5 @@
   "living_archive_due": false,
   "weekly_notes": "بداية التأسيس — V4.2.",
   "clock_guard_reset_hist_ts": 1797845823,
-  "clock_guard_reset_at": 1797878431
+  "clock_guard_reset_at": 1797883255
 }
