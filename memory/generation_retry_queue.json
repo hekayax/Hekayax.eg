@@ -1,22 +1,35 @@
 {
   "retry_1797878549_1": {
     "pkg_id": "retry_1797878549_1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1797878549,
     "format": "reel",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، ",
-    "next_at": 1797878849,
-    "updated_at": 1797878549
+    "next_at": 1797884855,
+    "updated_at": 1797883955,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 8.82ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 1"
   },
   "retry_1797878649_1": {
     "pkg_id": "retry_1797878649_1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1797878649,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، ",
-    "next_at": 1797878949,
-    "updated_at": 1797878649
+    "next_at": 1797885197,
+    "updated_at": 1797884297,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 10.5ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 1"
+  },
+  "retry_1797883487_1": {
+    "pkg_id": "retry_1797883487_1",
+    "attempts": 1,
+    "created_at": 1797883487,
+    "format": "reel",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.45ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 8",
+    "next_at": 1797885661,
+    "updated_at": 1797884761,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   }
 }
