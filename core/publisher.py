@@ -4116,6 +4116,16 @@ def execute_publish_package(
         return "paused"
 
     pkg = load_package(pkg_id)
+    # V4.62: حزمة مصدرها/اقتباسها غير متحقق أو كابشنها مخالف لقاعدة الهاشتاجات — ممنوع النشر من أي مسار.
+    if pkg.get("publish_blocked"):
+        _reason = str(pkg.get("publish_block_reason") or "مصدر غير متحقق")
+        notify(
+            f"🛑 تم منع نشر الحزمة #{pkg_id}: {_reason}\n"
+            f"الحزمة دي مش قابلة للنشر — اعمل «إعادة توليد بلا اقتباس» أو ارفضها.",
+            chat_id=chat_id or pkg.get("chat_id", ""), silent=False,
+        )
+        append_audit_log({"action": "publish_blocked_unverified_source", "pkg_id": pkg_id, "reason": _reason[:300]})
+        return "blocked"
     fmt = pkg["format"]
     # V4.49 (بند 6): الأربعة أصوات المعتمدة فقط — أي صوت تاني ممنوع ينشر.
     _pkg_voice_pre = str(pkg.get("voice_name") or "").strip()
@@ -5690,6 +5700,21 @@ def check_system_health(chat_id: str = "", alert_only_if_warning: bool = False):
             lines.append(exp_msg)
             if "🚨" in exp_msg:
                 has_warning = True
+
+    # V4.62 (بند 2): أرقام المزوّدين من **نفس مصدر** سجل التدقيق — البانل مايقولش 0/4 واللوج فيه 30.
+    try:
+        from core import health_check as _hc
+        _counters = _hc.provider_audit_counters(hours=24)
+        _per = " | ".join(
+            f"{name}: نجاح {_counters['used'].get(name, 0)}/فشل {_counters['failed'].get(name, 0)}"
+            for name in ("gemini", "groq", "openrouter", "pollinations")
+        )
+        lines.append(f"🤖 المزوّدين آخر 24 ساعة (من سجل التدقيق): {_per}")
+        if _counters["total_failed"] and not _counters["total_used"]:
+            lines.append("🚨 كل نداءات الـAI في آخر 24 ساعة فشلت — راجع المفاتيح والحصص فوراً.")
+            has_warning = True
+    except Exception as _hc_exc:  # noqa: BLE001
+        log_warning("publisher", "health provider counters", _hc_exc)
 
     ai_ok, ai_lines, ai_net_errs = check_ai_models_availability()
     lines.extend(ai_lines)

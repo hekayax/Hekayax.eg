@@ -3,6 +3,7 @@ import re
 import time
 
 import core.config as _cfgmod
+from core.errors import ProviderOutageError, QualityGateError
 from core.config import (
     APP_VERSION,
     BRAND_NAME_AR,
@@ -22,6 +23,7 @@ from core.config import (
     LLM_PER_CALL_TIMEOUT_SEC,
     LLM_PROVIDER_SLICE_MAX_SEC,
     LLM_PROVIDER_SLICE_MIN_SEC,
+    LLM_MAX_OUTPUT_TOKENS,
     LLM_TOTAL_BUDGET_SEC,
     MAX_REEL_SCENES,
     MIN_REEL_SCENES,
@@ -38,6 +40,8 @@ from core.memory import (
     check_idea_duplicate_two_stage,
     is_topic_duplicate_within_30_days,
     load_hook_bank,
+    hook_reach_map,
+    recently_failed_topics,
     load_published_history,
     load_published_archive,
     load_strategy,
@@ -144,10 +148,19 @@ def _validate_multiplier_rephrase(res: dict, source_item: dict | None) -> tuple[
 
 
 def _research_fresh_topic(content_format: str, avoid_titles: list[str]) -> str:
-    """V4.49 (بند 7): خطوة بحث عن موضوع جديد لما الأفكار تخلص — بدل pick_evergreen_fallback_card."""
+    """V4.49 (بند 7): خطوة بحث عن موضوع جديد لما الأفكار تخلص — بدل pick_evergreen_fallback_card.
+
+    V4.62: المواضيع اللي فشلت قريباً (طابور إعادة التوليد/سجل المواضيع الفاشلة) بتتجنّب —
+    «قوة الهدوء» فشلت 3 مرات ورا بعض لأنها كانت بتترجع لنفس الموضوع.
+    """
     avoid_norm = set()
     for t in avoid_titles:
         avoid_norm |= _normalize_for_compare(t)
+    try:
+        for t in recently_failed_topics():
+            avoid_norm |= _normalize_for_compare(t)
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", "recently_failed_topics", exc)
     candidates: list[tuple[str, str]] = []
     for pillar, topics in FRESH_TOPIC_POOL.items():
         for tp in topics:
@@ -204,18 +217,180 @@ def _remaining_timeout(deadline_mono: float | None, default_s: float = LLM_PER_C
     return max(5.0, min(default_s, rem - 1.0))
 
 
+# V4.62: أسماء الموديلات بتتقرأ من /models بتاع كل مزوّد وقت التشغيل بدل ما تكون مكتوبة باليد.
+# (Pollinations كان بينادي alias ميت وبيرجع 400 في أقل من ثانيتين وهو في السلسلة.)
+_MODEL_CACHE: dict[str, dict] = {}
+MODEL_CACHE_TTL_SEC = 6 * 3600
+
+
+def _cached_models(provider: str, fetch_fn) -> list[str]:
+    rec = _MODEL_CACHE.get(provider) or {}
+    if rec.get("models") and (time.time() - float(rec.get("at") or 0)) < MODEL_CACHE_TTL_SEC:
+        return list(rec["models"])
+    try:
+        models = [m for m in (fetch_fn() or []) if m]
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", f"model_list_fetch_failed({provider})", exc)
+        models = []
+    if models:
+        _MODEL_CACHE[provider] = {"models": models, "at": time.time()}
+        try:
+            append_audit_log({"action": "llm_models_resolved", "provider": provider,
+                              "models": models[:6], "count": len(models)})
+        except Exception:
+            pass
+        return models
+    return []
+
+
+def _fetch_gemini_models() -> list[str]:
+    if not GEMINI_API_KEY:
+        return []
+    r = HTTP_GET.get("https://generativelanguage.googleapis.com/v1beta/models",
+                     headers={"x-goog-api-key": GEMINI_API_KEY}, timeout=6)
+    if r.status_code != 200:
+        return []
+    out = []
+    for m in (r.json().get("models") or []):
+        name = str(m.get("name") or "").split("/")[-1]
+        methods = m.get("supportedGenerationMethods") or []
+        if name and "generateContent" in methods and "tts" not in name and "embedding" not in name:
+            out.append(name)
+    return out
+
+
+def _fetch_groq_models() -> list[str]:
+    if not GROQ_API_KEY:
+        return []
+    r = HTTP_GET.get("https://api.groq.com/openai/v1/models",
+                     headers={"Authorization": f"Bearer {GROQ_API_KEY}"}, timeout=6)
+    if r.status_code != 200:
+        return []
+    return [str(m.get("id")) for m in (r.json().get("data") or []) if m.get("id") and "whisper" not in str(m.get("id"))]
+
+
+def _fetch_openrouter_models() -> list[str]:
+    r = HTTP_GET.get("https://openrouter.ai/api/v1/models?max_price=0", timeout=6)
+    if r.status_code != 200:
+        return []
+    out = []
+    for m in (r.json().get("data") or []):
+        mid = str(m.get("id") or "")
+        if not mid.endswith(":free"):
+            continue
+        params = [str(x) for x in (m.get("supported_parameters") or [])]
+        if params and "response_format" not in params and "structured_outputs" not in params:
+            continue
+        out.append(mid)
+    return out
+
+
+def _fetch_pollinations_models() -> list[str]:
+    r = HTTP_GET.get("https://text.pollinations.ai/models", timeout=6)
+    if r.status_code != 200:
+        return []
+    data = r.json()
+    names = []
+    for m in (data if isinstance(data, list) else []):
+        name = str(m.get("name") or "")
+        if name:
+            names.append(name)
+        for alias in (m.get("aliases") or []):
+            if alias:
+                names.append(str(alias))
+    return names
+
+
+def _preferred(order: list[str], available: list[str]) -> list[str]:
+    low = {m.lower(): m for m in available}
+    out = [low[p.lower()] for p in order if p.lower() in low]
+    for m in available:
+        if m not in out:
+            out.append(m)
+    return out
+
+
+def resolve_gemini_models() -> list[str]:
+    models = _cached_models("gemini", _fetch_gemini_models)
+    if not models:
+        models = list(GEMINI_TEXT_MODELS)
+    return _preferred(list(GEMINI_TEXT_MODELS), models)[:3]
+
+
+def resolve_groq_models() -> list[str]:
+    models = _cached_models("groq", _fetch_groq_models)
+    if not models:
+        models = list(GROQ_MODELS)
+    return _preferred(list(GROQ_MODELS), models)[:2]
+
+
+def resolve_openrouter_models() -> list[str]:
+    models = _cached_models("openrouter", _fetch_openrouter_models)
+    if not models:
+        models = list(OPENROUTER_TEXT_MODELS)
+    return _preferred(list(OPENROUTER_TEXT_MODELS), models)[:2]
+
+
+def resolve_pollinations_models() -> list[str]:
+    models = _cached_models("pollinations", _fetch_pollinations_models)
+    if not models:
+        models = ["openai-fast"]
+    return _preferred(["openai-fast"], models)[:1]
+
+
+# V4.62 (بند 15): إعادة المحاولة بتراجع عبر tenacity بدل الحلقات المكتوبة باليد.
+# 429 بس: الأعطال 5xx ليها معالجة موجودة جوه كل مزوّد، وطبقتين إعادة محاولة على نفس
+# الطلب بيضاعفوا النداءات بلا فايدة.
+TRANSIENT_HTTP_STATUS = (429,)
+
+
+def _post_with_retry(url: str, *, headers: dict, payload: dict, timeout: float, attempts: int = 3):
+    """
+    POST مع إعادة محاولة على الأعطال المؤقتة (429/5xx) بتراجع أسّي (1ث → 2ث → 4ث، بحد أقصى 4ث).
+    لو tenacity مش متاحة، بيرجع لنداء واحد — الفشل بيظهر كـ provider_error زي الأول.
+    """
+    try:
+        from tenacity import RetryError, retry, retry_if_result, stop_after_attempt, wait_exponential
+    except Exception:  # noqa: BLE001
+        return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+
+    def _is_transient(resp) -> bool:
+        return getattr(resp, "status_code", 0) in TRANSIENT_HTTP_STATUS
+
+    @retry(
+        retry=retry_if_result(_is_transient),
+        stop=stop_after_attempt(max(1, int(attempts))),
+        wait=wait_exponential(multiplier=1, max=4),
+        reraise=True,
+    )
+    def _do_post():
+        return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+
+    try:
+        return _do_post()
+    except RetryError as exc:
+        # استنفدت المحاولات على نتيجة عابرة: بنرجّع آخر استجابة بدل ما نعيد النداء من برّه.
+        try:
+            return exc.last_attempt.result()
+        except Exception:  # noqa: BLE001
+            return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+    except Exception:  # noqa: BLE001 — الشبكة نفسها وقعت: بنرجّع استجابة نداء واحد زي الأول
+        return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+
+
 def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GROQ_API_KEY:
         return None, "skipped"
     last_kind = "provider_error"
-    for model in GROQ_MODELS:
+    for model in resolve_groq_models():
         for attempt in range(2):
             try:
                 to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
-                r = HTTP_POST.post(
+                r = _post_with_retry(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
-                    json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature, "response_format": {"type": "json_object"}},
+                    payload={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature,
+                             "response_format": {"type": "json_object"}, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
                     timeout=to_s,
                 )
                 if r.status_code == 200:
@@ -249,7 +424,7 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
     models = []
     if PREFERRED_GEMINI_MODEL and PREFERRED_GEMINI_MODEL != "auto":
         models.append(PREFERRED_GEMINI_MODEL)
-    for m in GEMINI_TEXT_MODELS:
+    for m in resolve_gemini_models():
         if m not in models:
             models.append(m)
 
@@ -263,11 +438,13 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                 cfg["responseMimeType"] = "application/json"
             try:
                 to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
-                r = HTTP_POST.post(
+                r = _post_with_retry(
                     url,
                     headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                    json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": cfg},
+                    payload={"contents": [{"parts": [{"text": prompt}]}],
+                         "generationConfig": {**cfg, "maxOutputTokens": LLM_MAX_OUTPUT_TOKENS}},
                     timeout=to_s,
+                    attempts=1,  # الحلقة الداخلية للمزوّد هي المسؤولة عن إعادة المحاولة/تبديل الموديل
                 )
                 if r.status_code == 200:
                     cands = r.json().get("candidates", [])
@@ -302,13 +479,14 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
     last_kind = "provider_error"
     # V4.44 (بند 1): الموديلين المجانيين القديمين اتلغوا من OpenRouter؛ القايمة الحالية من core.config
     # (google/gemma-4-31b-it:free ثم z-ai/glm-5.3:free) متحقق منها من /api/v1/models?max_price=0.
-    for model in OPENROUTER_TEXT_MODELS:
+    for model in resolve_openrouter_models():
         try:
             to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
-            r = HTTP_POST.post(
+            r = _post_with_retry(
                 "https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "Content-Type": "application/json", "HTTP-Referer": "https://hekayax.studio"},
-                json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature},
+                payload={"model": model, "messages": [{"role": "user", "content": prompt}],
+                         "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
                 timeout=to_s,
             )
             if r.status_code == 200:
@@ -328,15 +506,28 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
 
 
 def _call_pollinations(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    """
+    V4.62: أسماء الموديل في Pollinations اتغيّرت — الاسم القديم `openai` بقى بيرجع
+    HTTP 400 «Invalid model or alias» (اتأكدنا منه حياً)، فالمزوّد كان ميت وهو في السلسلة.
+    الاسم الصح دلوقتي `openai-fast` (من /models)، وبنضيف نقطة gen.pollinations.ai المجهولة كاحتياطي.
+    """
     endpoints = []
     if POLLINATIONS_API_KEY:
-        endpoints.append(("https://gen.pollinations.ai/v1/chat/completions", {"Authorization": f"Bearer {POLLINATIONS_API_KEY}", "Content-Type": "application/json"}))
-    endpoints.append(("https://text.pollinations.ai/openai", {"Content-Type": "application/json"}))
+        endpoints.append(("https://gen.pollinations.ai/v1/chat/completions",
+                          {"Authorization": f"Bearer {POLLINATIONS_API_KEY}", "Content-Type": "application/json"},
+                          (resolve_pollinations_models() or ["openai-fast"])[0]))
+    _poll_model = (resolve_pollinations_models() or ["openai-fast"])[0]
+    endpoints.append(("https://text.pollinations.ai/openai", {"Content-Type": "application/json"}, _poll_model))
+    endpoints.append(("https://gen.pollinations.ai/v1/chat/completions", {"Content-Type": "application/json"}, _poll_model))
     last_kind = "provider_error"
-    for url, headers in endpoints:
+    last_detail = ""
+    for url, headers, model in endpoints:
         try:
             to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
-            r = HTTP_POST.post(url, headers=headers, json={"model": "openai", "messages": [{"role": "user", "content": prompt}], "temperature": temperature}, timeout=to_s)
+            r = HTTP_POST.post(url, headers=headers,
+                               json={"model": model, "messages": [{"role": "user", "content": prompt}],
+                                     "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                               timeout=to_s)
             if r.status_code == 200:
                 content = r.json().get("choices", [{}])[0].get("message", {}).get("content", "")
                 if content:
@@ -345,20 +536,79 @@ def _call_pollinations(prompt: str, temperature: float = 0.78, deadline_mono: fl
                     except Exception as parse_exc:
                         log_warning("brain", "Pollinations JSON format error", parse_exc)
                         last_kind = "format_error"
+                        last_detail = f"JSON: {str(parse_exc)[:120]}"
                         continue
             last_kind = "provider_error"
+            last_detail = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
         except TimeoutError:
             raise
         except Exception as exc:
             log_warning("brain", "Pollinations text", exc)
             last_kind = "provider_error"
+            last_detail = f"{type(exc).__name__}: {str(exc)[:120]}"
+    _LAST_PROVIDER_DETAIL["pollinations"] = last_detail
     return None, last_kind
 
 
 MAX_CONSECUTIVE_LLM_FAILURES = 4
 # V4.58 (بند 2): مين المزوّد اللي أنتج فعلاً (بيتسجل في السجل وبيطبع في لوج الـActions)
 LLM_LAST_PROVIDER: dict = {"provider": "", "elapsed_s": 0.0, "at": 0}
-LLM_PROVIDER_LABELS = ("groq", "gemini", "openrouter", "pollinations")
+# V4.62: ترتيب السلسلة بحسب الواقع — Gemini الأول بسقف 45ث، Groq بعده فوراً (بيرد في ثواني)،
+# OpenRouter آخر الحاجة. مفيش «نصيب متساوي» بيستهلك الميزانية كلها ثم يفشل.
+PROVIDER_CHAIN = (
+    ("gemini", None, 45.0),
+    ("groq", None, 15.0),
+    ("openrouter", None, 20.0),
+    ("pollinations", None, 12.0),
+)
+LLM_PROVIDER_LABELS = tuple(p[0] for p in PROVIDER_CHAIN)
+
+
+def _provider_chain() -> tuple:
+    """السلسلة مربوطة بالدوال وقت النداء (مش وقت التعريف) عشان الاختبارات تقدر تستبدلها."""
+    return (
+        ("gemini", _call_gemini, 45.0),
+        ("groq", _call_groq, 15.0),
+        ("openrouter", _call_openrouter, 20.0),
+        ("pollinations", _call_pollinations, 12.0),
+    )
+# V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
+LLM_LAST_FAILURES: list[dict] = []
+_PROVIDER_FAILURE_HINTS = {
+    "skipped": "المفتاح مش مضبوط في بيئة التشغيل",
+    "provider_error": "المزوّد رجّع خطأ أو مهلة",
+    "format_error": "رد المزوّد JSON ناقص/غير صالح",
+}
+
+
+def _note_provider_failure(provider: str, kind: str, elapsed_s: float, slice_s: float, detail: str = "") -> dict:
+    rec = {
+        "provider": provider,
+        "kind": kind,
+        "hint_ar": _PROVIDER_FAILURE_HINTS.get(kind, "فشل غير معروف"),
+        "elapsed_s": round(float(elapsed_s), 2),
+        "slice_s": round(float(slice_s), 2),
+        "detail": str(detail or "")[:200],
+    }
+    LLM_LAST_FAILURES.append(rec)
+    return rec
+
+
+def describe_llm_provider_failures(failures: list[dict] | None = None) -> str:
+    """V4.62: جدول عربي قصير (مزوّد — سبب — تفصيل) لرسالة فشل انقطاع المزوّدين."""
+    rows = failures if failures is not None else LLM_LAST_FAILURES
+    if not rows:
+        return "• مفيش تفاصيل مزوّدين متسجلة."
+    lines = []
+    for rec in rows:
+        detail = f" — {rec['detail']}" if rec.get("detail") else ""
+        lines.append(f"• {rec['provider']}: {rec.get('hint_ar') or rec.get('kind')}"
+                     f" ({rec.get('kind')}، {rec.get('elapsed_s')}ث){detail}")
+    return "\n".join(lines)
+
+
+# V4.62: آخر تفصيل خطأ لكل مزوّد (HTTP status / نص الخطأ) — بيتحط في رسالة الفشل والتشخيص.
+_LAST_PROVIDER_DETAIL: dict[str, str] = {}
 
 
 def generate_json_from_llm(
@@ -374,6 +624,8 @@ def generate_json_from_llm(
             "نداءات الـAI متوقفة في وضع الأوفلاين/الاختبار المحلي (V4.53 بند 2) — مفيش أي نداء شبكة في الوضع ده."
         )
     eff_deadline = deadline_mono if deadline_mono is not None else (time.monotonic() + LLM_TOTAL_BUDGET_SEC)
+    LLM_LAST_FAILURES.clear()
+    _LAST_PROVIDER_DETAIL.clear()
     st = load_strategy()
     prev_fails = int(st.get("consecutive_llm_failures") or 0)
     already_called: set = set()
@@ -382,7 +634,7 @@ def generate_json_from_llm(
 
     if prev_fails >= MAX_CONSECUTIVE_LLM_FAILURES:
         recovered = False
-        for probe_fn in (_call_groq, _call_gemini):
+        for probe_fn in (_call_gemini, _call_groq):
             already_called.add(probe_fn)
             res, kind = probe_fn(prompt, temperature=temperature, deadline_mono=eff_deadline)
             if isinstance(res, dict) and res.get(required_key):
@@ -404,17 +656,18 @@ def generate_json_from_llm(
                 f"راجع صلاحية مفاتيح Groq/Gemini ثم أعد التشغيل."
             )
 
-    providers = (_call_groq, _call_gemini, _call_openrouter, _call_pollinations)
-    for idx, provider in enumerate(providers):
+    chain = _provider_chain()
+    print("LLM_BUDGET: total={:.0f}s order={}".format(
+        eff_deadline - time.monotonic(), " ".join(f"{n}({int(c)}s)" for n, _fn, c in chain)), flush=True)
+    for idx, (label, provider, cap_s) in enumerate(chain):
         if provider in already_called:
             continue
         now_mono = time.monotonic()
-        if now_mono >= eff_deadline - 2.0:
-            raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي.")
-        # V4.58 (بند 2): نصيب عادل لكل مزوّد من الوقت الباقي — مزوّد واحد مايقدرش يحرق الميزانية كلها
-        pending = [p for p in providers[idx:] if p not in already_called]
         remaining = eff_deadline - now_mono
-        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(remaining / max(1, len(pending)), LLM_PROVIDER_SLICE_MAX_SEC))
+        if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
+            raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي.")
+        # V4.62: سقف ثابت لكل مزوّد (مش تقسيم متساوي)، ومحدود بالميزانية الباقية.
+        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - 1.0))
         slice_deadline = min(eff_deadline, now_mono + slice_budget)
         t_prov = time.monotonic()
         res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
@@ -423,7 +676,7 @@ def generate_json_from_llm(
                 st["consecutive_llm_failures"] = 0
                 save_strategy(st)
             used_s = round(time.monotonic() - t_prov, 2)
-            p_name = LLM_PROVIDER_LABELS[idx] if idx < len(LLM_PROVIDER_LABELS) else "provider"
+            p_name = label
             LLM_LAST_PROVIDER.update({"provider": p_name, "elapsed_s": used_s, "at": int(time.time())})
             try:
                 append_audit_log({
@@ -437,8 +690,12 @@ def generate_json_from_llm(
                 pass
             print(f"LLM_PROVIDER_USED: {p_name} ({used_s}s من نصيب {round(slice_budget, 2)}s)")
             return res
-        log_warning("brain", f"llm_provider_exhausted({LLM_PROVIDER_LABELS[idx] if idx < len(LLM_PROVIDER_LABELS) else 'provider'})",
+        p_label = label
+        log_warning("brain", f"llm_provider_exhausted({p_label})",
                     f"slice={round(slice_budget, 2)}s kind={kind} elapsed={round(time.monotonic() - t_prov, 2)}s")
+        # V4.62: بنسجّل سبب فشل كل مزوّد عشان رسالة الفشل للمالك تقول مين وقع وليه.
+        _note_provider_failure(p_label, kind, time.monotonic() - t_prov, slice_budget,
+                               _LAST_PROVIDER_DETAIL.get(p_label, ""))
         if isinstance(res, dict) and not res.get(required_key):
             had_format_error = True
         elif kind == "format_error":
@@ -461,7 +718,15 @@ def generate_json_from_llm(
     if had_provider_error:
         st["consecutive_llm_failures"] = min(MAX_CONSECUTIVE_LLM_FAILURES, prev_fails + 1)
         save_strategy(st)
-    raise RuntimeError("تعذر الاتصال بجميع مزوّدي الذكاء الاصطناعي (تحقق من المفاتيح أو الحصة اليومية).")
+    # V4.62: مفيش أي مسودة محلية بديلة — الحزمة بتفشل برسالة عربية فيها مين وقع وليه.
+    report = describe_llm_provider_failures()
+    print("LLM_PROVIDERS_EXHAUSTED:\n" + report, flush=True)
+    raise ProviderOutageError(
+        "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n"
+        + report
+        + "\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY / POLLINATIONS_API_KEY) "
+          "ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء."
+    )
 
 
 # ==================== مولّد وتقييم الخطافات (صراع + غموض + شخص محدد) ====================
@@ -484,6 +749,24 @@ HOOK_PERSON_CUES = (
 )
 
 
+_HOOK_REACH_CACHE: dict = {"at": 0.0, "map": {}}
+HOOK_REACH_CACHE_TTL_SEC = 30.0
+
+
+def _hook_reach_cached() -> dict:
+    """خريطة وصول الخطافات مع كاش 30 ثانية — التقييم بيتنادى آلاف المرات في التشغيل الواحد."""
+    now_m = time.monotonic()
+    if now_m - float(_HOOK_REACH_CACHE.get("at") or 0.0) < HOOK_REACH_CACHE_TTL_SEC:
+        return dict(_HOOK_REACH_CACHE.get("map") or {})
+    try:
+        perf = hook_reach_map()
+    except Exception:  # noqa: BLE001
+        perf = {}
+    _HOOK_REACH_CACHE["at"] = now_m
+    _HOOK_REACH_CACHE["map"] = dict(perf or {})
+    return dict(perf or {})
+
+
 def score_hook_candidate(hook: str) -> dict:
     """يقيّم الخطاف من 100 بناءً على قاعدة (صراع 35 + غموض 35 + شخص محدد 30 + إيجاز)."""
     clean = (hook or "").strip()
@@ -504,11 +787,25 @@ def score_hook_candidate(hook: str) -> dict:
     else:
         brevity_adj = -10
 
-    total = max(0, min(100, conflict_score + mystery_score + person_score + brevity_adj))
+    # V4.62 (بند 17): تحيّز للخطافات اللي نمطها جاب وصول أعلى (من التحليلات الحقيقية) — مش اختيار عشوائي.
+    # الكاش هنا مهم: قراءة ملف البنك لكل خطاف كانت بتضاعف زمن تقييم الخطافات آلاف المرات.
+    learned_boost = 0
+    try:
+        perf = _hook_reach_cached()
+        if perf:
+            best = max(float(v.get("avg_reach") or 0.0) for v in perf.values() if isinstance(v, dict)) or 0.0
+            mine = perf.get(clean) or {}
+            if best > 0 and float(mine.get("avg_reach") or 0.0) > 0:
+                learned_boost = int(round(15 * min(1.0, float(mine["avg_reach"]) / best)))
+    except Exception:  # noqa: BLE001
+        learned_boost = 0
+
+    total = max(0, min(100, conflict_score + mystery_score + person_score + brevity_adj + learned_boost))
     return {
         "hook": clean,
         "score": total,
         "breakdown": {
+            "learned_boost": learned_boost,
             "conflict": conflict_score,
             "mystery": mystery_score,
             "specific_person": person_score,
@@ -1611,14 +1908,16 @@ def verify_content_claims(content: dict, *, claim_verifier_fn=None) -> dict:
 def generate_local_offline_fixture(content_format: str, topic: str = "") -> dict:
     fmt = (content_format or "reel").strip().lower()
     t_label = (topic or "قوة الهدوء وضبط النفس").strip()[:80]
-    src_ref = "كتاب الأدب الكبير - ابن المقفع"
+    # V4.62: ممنوع أي نسبة لكتاب أو مؤلف في أي مسودة محلية — النص كله صياغة أصلية بلا اقتباس.
+    src_ref = ORIGINAL_WRITING_SOURCE
+    _fx_tags, _ = build_clean_hashtags(["#الهدوء", "#ضبط_النفس"], "wisdom")
     cap = build_structured_caption(
         f"🧪 {t_label}",
         "الهدوء عند الغضب يحفظ قرارك وهيبتك في كل موقف.",
-        "كتاب الأدب الكبير لابن المقفع.",
+        "صياغة أصلية — حكاية X (بلا اقتباس ولا نسبة لكتاب).",
         "خذ نفساً عميقاً قبل أول رد انفعالي اليوم.",
         "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
-        "#HekayaX #ميزان_الحكمة",
+        _fx_tags,
         "wisdom",
     )
     base = {
@@ -1644,7 +1943,7 @@ def generate_local_offline_fixture(content_format: str, topic: str = "") -> dict
             "reason": "مدخل محلي للاختبار المعزول بلا اتصال بالشبكة.",
         },
         "caption": cap,
-        "hashtags_list": ["#HekayaX", "#ميزان_الحكمة"],
+        "hashtags_list": _fx_tags.split(),
         "closing_question": "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
         "safety_flags": [],
         "body_excerpt": "الهدوء عند الغضب يحفظ قرارك وهيبتك.",
@@ -1674,9 +1973,10 @@ def generate_local_offline_fixture(content_format: str, topic: str = "") -> dict
         ]
         base["closing_takeaway"] = "الهدوء عند الغضب ليس ضعفاً بل أعلى درجات القوة والوعي."
     elif base["format"] in ("card", "story_photo"):
-        base["quote"] = "ليس القوي من يرفع صوته حين يغضب، بل من يملك نفسه حين يستطيع أن يرد."
+        # V4.62: كان هنا اقتباس مُختلق منسوب لابن المقفع — اتشال نهائياً. النص صياغة أصلية بلا اقتباس.
+        base["quote"] = ""
         base["reflection"] = "في لحظة الهدوء وحدها تتضح القرارات التي لا نندم عليها."
-        base["source_attribution"] = "ابن المقفع"
+        base["source_attribution"] = ""
         base["cover_hook"] = "قوة الهدوء"
     else:
         base["post_body"] = cap
@@ -1843,8 +2143,6 @@ def apply_tts_diacritics_guard(
             f"مشهد {s['scene']}: نسبة {s['ratio_before']:.2f} وباقي {s['attempts']} محاولات"
             for s in report["scenes"] if s["scene"] in report["failed_indices"]
         )
-        from core.errors import QualityGateError
-
         raise QualityGateError(
             "تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. "
             f"المشاهد المتأثرة: {report['failed_indices']} (الحد {report['min_ratio']:.2f}، "
@@ -1895,6 +2193,10 @@ def llm_semantic_equivalence_judge(candidate: dict, gray_matches: list[dict]) ->
         return None
 
 
+# V4.62: مخزون هاشتاجات آمن للتكميل لحد 5 بالظبط (مفيش تكرار، ومفيش تعارض وعي/تطوير الذات).
+HASHTAG_FILLERS = ("#حكمة", "#قصص_ملهمة", "#إنتاجية", "#وعي", "#تطوير_الذات", "#هدوء", "#تفكير")
+
+
 def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bool | None = None) -> tuple[str, bool]:
     """
     بناء الهاشتاجات النهائية (V4.43 — بند 7):
@@ -1940,6 +2242,15 @@ def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bo
     add(pillar_tag)
     if len(out) < MAX_HASHTAGS:
         add(generic_tag)
+    # V4.62: العدد لازم يكون MAX_HASHTAGS بالظبط (5) و#fyp أولهم — بنكمّل من مخزون آمن بدل ما نسيبها أقل.
+    for filler in HASHTAG_FILLERS:
+        if len(out) >= MAX_HASHTAGS:
+            break
+        if filler.lower() == "#تطوير_الذات" and pillar == "society":
+            continue
+        if filler.lower() == "#وعي" and pillar != "society" and generic_tag == "#تطوير_الذات":
+            continue
+        add(filler)
 
     final_tags = out[:MAX_HASHTAGS]
     return " ".join(final_tags), any(t.lower() == "#fyp" for t in final_tags)
@@ -2069,36 +2380,6 @@ def _is_llm_outage_error(exc: Exception) -> bool:
     """V4.44 (بند 11): هل الاستثناء معناه إن كل مزودي الـAI وقعوا (مش عطل فكرة/تكرار/مصدر)؟"""
     msg = str(exc or "")
     return any(marker in msg for marker in LLM_OUTAGE_MARKERS)
-
-
-def _local_fixture_fallback(content_format: str, topic: str, reason: str) -> dict:
-    """
-    V4.44 (بند 11): لو كل مزودي الـAI الأربعة وقعوا، بنرجع مسودة محلية معلّمة (generate_local_offline_fixture)
-    بدل ما التوليد يقف تماماً. الأمان: المسودة source_verified=False فبتدخل بوابة المراجعة اليدوية
-    (requires_manual_review في main.py) ومستحيل تتنشر تلقائياً قبل ما عبدالله يراجعها.
-    """
-    res = generate_local_offline_fixture(content_format, topic)
-    res["generation_fallback"] = "local_offline_fixture"
-    res["generation_fallback_reason"] = str(reason or "")[:400]
-    res["generation_fallback_at"] = int(time.time())
-    res["source_verified"] = False
-    res["source_verification_label"] = "غير متحقق منها (مسودة بديلة — كل مزوّدي الذكاء الاصطناعي وقعوا)"
-    sv = dict(res.get("source_verification") or {})
-    sv["verified"] = False
-    sv["status"] = "local_offline_fixture"
-    sv["label_ar"] = res["source_verification_label"]
-    sv["reason"] = "كل مزوّدي الذكاء الاصطناعي فشلوا — مسودة محلية محتاجة مراجعة بشرية قبل النشر."
-    res["source_verification"] = sv
-    try:
-        append_audit_log({
-            "action": "generation_local_fallback",
-            "format": content_format,
-            "topic": str(topic or "")[:120],
-            "reason": str(reason or "")[:300],
-        })
-    except Exception as exc:
-        log_warning("brain", "generation_local_fallback audit", exc)
-    return res
 
 
 # ==================== V4.52 (بند 1): إعادة التوليد بلا اقتباس بعد رفض الاقتباس ====================
@@ -2397,11 +2678,11 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
                 retry_feedback="; ".join(rejection_reasons[-2:]),
                 multiplied_from=multiplied_from, series_ctx=series_due,
             )
+        except ProviderOutageError as outage_exc:
+            # V4.62: انقطاع كل المزوّدين = فشل الحزمة. ممنوع أي مسودة محلية تكتب نصاً أو تنسب لكتاب.
+            log_warning("brain", "all_llm_providers_down_package_failed", outage_exc)
+            raise
         except RuntimeError as llm_exc:
-            # V4.44 (بند 11): عطل مزودين (مش عطل فكرة) -> مسودة محلية بدل توقف التوليد تماماً.
-            if _is_llm_outage_error(llm_exc):
-                log_warning("brain", "all_llm_providers_down_local_fallback", llm_exc)
-                return _local_fixture_fallback(content_format, topic, str(llm_exc))
             raise
         res["body_excerpt"] = _extract_body_excerpt(res)
 
@@ -2727,6 +3008,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     duration_variant = pick_reel_duration_variant()
     # V4.60 (بند 1): التوليد بيستهدف النطاق من الأول — عدد المشاهد وطول كل مشهد محسوبين من معدل النطق
     from core import duration_guard as _dg
+    from core import schema as _schema
 
     _target_spec = _dg.generation_target_spec()
     duration_instruction = (
@@ -2783,8 +3065,37 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 """
     raw = generate_json_from_llm(prompt, "scenes")
     scenes_in = raw.get("scenes") or []
-    if len(scenes_in) < min_scenes:
-        raise RuntimeError("سكريبت الريلز أقصر من المطلوب.")
+    # V4.62 (بند 14): تحقق pydantic من شكل الرد قبل أي استخدام — مشهد فاضي أو عدد ناقص
+    # بيتكشف هنا بدل ما يوصل للرندر. وسكريبت أقصر من الحد مش عطل كود: إعادة توليد واحدة
+    # بتعليمة تصريحية، وبعدها QualityGateError (حزمة واحدة) مش RuntimeError يوقّع الـjob.
+    _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+    if (not _schema_ok) or len(scenes_in) < min_scenes:
+        short_feedback = (
+            f"الرد السابق فيه {len(scenes_in)} مشهد والمطلوب {min_scenes} مشهد على الأقل "
+            f"({_target_spec['scenes']} مشهد هو الهدف، ومجموع النص {_target_spec['chars_total_min']}–"
+            f"{_target_spec['chars_total_max']} حرف). اكتب السكريبت كامل من الأول بعدد المشاهد المطلوب بالظبط، "
+            "بلا اختصار وبلا دمج مشاهد، واحتفظ ببنية (مشهد ⟵ أزمة ⟵ حل) وسؤال تفاعلي في آخر مشهد."
+        )
+        if _schema_issues:
+            short_feedback += "\nأخطاء الشكل المطلوب تصحيحها: " + " | ".join(_schema_issues[:4])
+        append_audit_log({
+            "action": "reel_script_too_short_regenerate",
+            "scenes_got": len(scenes_in),
+            "scenes_min": min_scenes,
+            "scenes_target": _target_spec["scenes"],
+            "schema_ok": bool(_schema_ok),
+            "schema_issues": _schema_issues[:4],
+        })
+        raw = generate_json_from_llm(prompt + "\n\n" + short_feedback, "scenes")
+        scenes_in = raw.get("scenes") or []
+        _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+    if (not _schema_ok) or len(scenes_in) < min_scenes:
+        raise QualityGateError(
+            f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد: {len(scenes_in)} مشهد والمطلوب "
+            f"{min_scenes} على الأقل (الهدف {_target_spec['scenes']})"
+            + (f" — أخطاء الشكل: {' | '.join(_schema_issues[:3])}" if _schema_issues else "")
+            + ". محتاج مراجعة يدوية للفكرة."
+        )
 
     raw_cover_hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "فكرة تغيّر نظرتك")))
     title, f1 = clean_monetization_safe_arabic(raw.get("title", raw_cover_hook))

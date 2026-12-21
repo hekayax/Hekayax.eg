@@ -72,6 +72,10 @@ from core.config import (
     QUEUE_DIR,
     REEL_DURATION_MODE,
     RETRY_QUEUE_FILE,
+    GENERATION_RETRY_FILE,
+    FAILED_TOPICS_FILE,
+    FAILED_TOPIC_COOLDOWN_DAYS,
+    GENERATION_RETRY_BACKOFF_SEC,
     REVENUE_FILE,
     SCHEDULE_STATE_FILE,
     SEASON_NAMES,
@@ -1251,6 +1255,32 @@ def load_hook_bank() -> dict:
         }
         _write_json(HOOK_BANK_FILE, bank)
     return bank
+
+
+# V4.62 (بند 17): أداء الخطافات من التحليلات — عشان اختيار الخطاف الجديد يتحيّز للنمط اللي جاب وصول.
+def record_hook_reach(hook_text: str, reach: float) -> dict:
+    """تسجيل وصول حقيقي لخطاف (EMA) — الخطاف هو النص الفائز المحفوظ في البنك."""
+    key = str(hook_text or "").strip()
+    if not key:
+        return {}
+    bank = load_hook_bank()
+    perf = bank.get("hook_reach")
+    if not isinstance(perf, dict):
+        perf = {}
+    rec = perf.get(key) or {"samples": 0, "avg_reach": 0.0}
+    samples = int(rec.get("samples") or 0)
+    prev = float(rec.get("avg_reach") or 0.0)
+    avg = float(reach) if samples <= 0 else round(0.7 * prev + 0.3 * float(reach), 2)
+    perf[key] = {"samples": samples + 1, "avg_reach": avg, "ts": int(time.time())}
+    bank["hook_reach"] = perf
+    _write_json(HOOK_BANK_FILE, bank)
+    return perf[key]
+
+
+def hook_reach_map() -> dict:
+    bank = load_hook_bank()
+    perf = bank.get("hook_reach")
+    return perf if isinstance(perf, dict) else {}
 
 
 def add_learned_hook(title: str, score: float):
@@ -2846,6 +2876,108 @@ def load_publish_retry_queue() -> dict:
     """كل مدخلات retry_queue.json (V4.42) — تُستخدم في الملخص اليومي وWatchdog فقط، وقراءة غير قاتلة."""
     q = _read_json(RETRY_QUEUE_FILE, {}, critical=False)
     return q if isinstance(q, dict) else {}
+
+
+# ==================== V4.62: طابور إعادة توليد الحزم + المواضيع الفاشلة ====================
+def _generation_retry_file() -> Path:
+    """المسار بيتحسب وقت النداء من MEMORY_DIR الحالي — عشان أي عزل في الاختبارات يشتغل عليه."""
+    return Path(MEMORY_DIR) / "generation_retry_queue.json"
+
+
+def _failed_topics_file() -> Path:
+    return Path(MEMORY_DIR) / "failed_topics.json"
+
+
+def load_generation_retry_queue() -> dict:
+    q = _read_json(_generation_retry_file(), {}, critical=False)
+    return q if isinstance(q, dict) else {}
+
+
+def generation_retry_delay(attempts: int) -> int:
+    """5 دقائق → 15 → 30 (وبعد كده فشل حقيقي)."""
+    delays = tuple(GENERATION_RETRY_BACKOFF_SEC) or (300, 900, 1800)
+    idx = max(0, min(int(attempts or 0), len(delays) - 1))
+    return int(delays[idx])
+
+
+def enqueue_generation_retry(pkg_id: str, fmt: str, topic: str, reason: str) -> dict:
+    with _state_lock(_generation_retry_file().with_suffix(".lock")):
+        q = load_generation_retry_queue()
+        entry = q.get(pkg_id) or {"pkg_id": pkg_id, "attempts": 0, "created_at": int(time.time())}
+        entry.update({
+            "format": str(fmt or ""),
+            "topic": str(topic or "")[:200],
+            "reason": str(reason or "")[:400],
+            "attempts": int(entry.get("attempts") or 0),
+            "next_at": int(time.time()) + generation_retry_delay(int(entry.get("attempts") or 0)),
+            "updated_at": int(time.time()),
+        })
+        q[pkg_id] = entry
+        _write_json(_generation_retry_file(), q)
+    append_audit_log({"action": "generation_retry_enqueued", "pkg_id": pkg_id, "attempts": entry["attempts"],
+                      "next_at": entry["next_at"], "reason": entry["reason"][:200]})
+    return entry
+
+
+def due_generation_retries(now_ts: int | None = None) -> list[dict]:
+    now_ts = int(now_ts or time.time())
+    return [e for e in load_generation_retry_queue().values()
+            if isinstance(e, dict) and int(e.get("next_at") or 0) <= now_ts]
+
+
+def record_generation_retry_attempt(pkg_id: str, reason: str = "") -> dict | None:
+    with _state_lock(_generation_retry_file().with_suffix(".lock")):
+        q = load_generation_retry_queue()
+        entry = q.get(pkg_id)
+        if not isinstance(entry, dict):
+            return None
+        entry["attempts"] = int(entry.get("attempts") or 0) + 1
+        entry["last_reason"] = str(reason or "")[:400]
+        entry["next_at"] = int(time.time()) + generation_retry_delay(entry["attempts"])
+        entry["updated_at"] = int(time.time())
+        q[pkg_id] = entry
+        _write_json(_generation_retry_file(), q)
+    append_audit_log({"action": "generation_retry_attempt", "pkg_id": pkg_id,
+                      "attempts": entry["attempts"], "next_at": entry["next_at"]})
+    return entry
+
+
+def drop_generation_retry(pkg_id: str, reason: str = "") -> None:
+    with _state_lock(_generation_retry_file().with_suffix(".lock")):
+        q = load_generation_retry_queue()
+        if q.pop(pkg_id, None) is not None:
+            _write_json(_generation_retry_file(), q)
+    append_audit_log({"action": "generation_retry_dropped", "pkg_id": pkg_id, "reason": str(reason or "")[:200]})
+
+
+def record_failed_topic(topic: str, fmt: str = "", reason: str = "") -> None:
+    """V4.62: المواضيع اللي فشلت بتتسجل عشان المحاولة الجاية ماتكررهاش (قوة الهدوء فشلت 3 مرات)."""
+    key = _normalize_ar_for_dedup(str(topic or ""))[:120]
+    if not key:
+        return
+    with _state_lock(_failed_topics_file().with_suffix(".lock")):
+        data = _read_json(_failed_topics_file(), {}, critical=False)
+        data = data if isinstance(data, dict) else {}
+        rec = data.get(key) or {"topic": str(topic or "")[:200], "count": 0}
+        rec["count"] = int(rec.get("count") or 0) + 1
+        rec["last_at"] = int(time.time())
+        rec["format"] = str(fmt or rec.get("format") or "")
+        rec["reason"] = str(reason or "")[:300]
+        data[key] = rec
+        _write_json(_failed_topics_file(), data)
+
+
+def recently_failed_topics(days: int | None = None) -> list[str]:
+    data = _read_json(_failed_topics_file(), {}, critical=False)
+    if not isinstance(data, dict):
+        return []
+    days = int(days or FAILED_TOPIC_COOLDOWN_DAYS)
+    cutoff = int(time.time()) - days * 86400
+    out = []
+    for key, rec in data.items():
+        if isinstance(rec, dict) and int(rec.get("last_at") or 0) >= cutoff:
+            out.append(_normalize_ar_for_dedup(str(rec.get("topic") or key)))
+    return [t for t in out if t]
 
 
 def load_audit_log_entries(limit: int = 500) -> list[dict]:

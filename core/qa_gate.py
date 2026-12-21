@@ -80,6 +80,30 @@ def validate_caption_quality(caption: str, hashtags_list: list[str] | None = Non
     return len(issues) == 0, issues
 
 
+EXACT_HASHTAG_COUNT = 5
+
+
+def hashtag_rule_issues(caption: str) -> list[str]:
+    """
+    V4.62: خمسة هاشتاجات بالظبط، و#fyp أولهم، بلا تكرار — وإلا الكابشن مش قابل للنشر.
+    """
+    tags = re.findall(r"#[\w\u0600-\u06FF]+", caption or "")
+    issues: list[str] = []
+    if not tags:
+        return [f"الكابشن مافيهوش هاشتاجات — المطلوب {EXACT_HASHTAG_COUNT} و#fyp أولهم."]
+    uniq: list[str] = []
+    for t in tags:
+        if t.lower() not in [u.lower() for u in uniq]:
+            uniq.append(t)
+    if len(tags) != EXACT_HASHTAG_COUNT:
+        issues.append(f"عدد الهاشتاجات لازم يكون {EXACT_HASHTAG_COUNT} بالظبط — الموجود {len(tags)}.")
+    if len(uniq) != len(tags):
+        issues.append("فيه هاشتاج متكرر في الكابشن — لازم 5 مختلفين.")
+    if uniq and uniq[0].lower() != "#fyp":
+        issues.append(f"أول هاشتاج لازم يكون #fyp — الموجود {uniq[0]}.")
+    return issues
+
+
 def inspect_image_quality_gate(image_path: Path, expected_size: tuple[int, int] = (CARD_W, CARD_H)) -> tuple[bool, list[str]]:
     issues: list[str] = []
     if not image_path.exists():

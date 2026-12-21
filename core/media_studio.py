@@ -33,7 +33,7 @@ from core.config import (
     PIXABAY_API_KEY,
     USED_CLIPS_FILE,
 )
-from core.memory import _read_json, _write_json, log_warning
+from core.memory import MEMORY_DIR, _read_json, _write_json, log_warning
 
 assert ALLOW_SOLID_BG is False, "Solid fallback backgrounds are permanently banned in HekayaX V4.1."
 
@@ -209,6 +209,76 @@ def record_reel_clips(clip_entries: list[dict], reel_number: int):
             "ts": now,
         })
     save_clip_history(records)
+
+
+# ==================== V4.62 (بند 16): بصمة بصرية للكليب ====================
+# نفس اللقطة كانت بترجع تاني باسم/مصدر مختلف لأن التتبّع كان بالـclip_id بس. البصمة هنا من
+# أول فريم للفيديو (أو الصورة نفسها) بـimagehash.phash، والمقارنة بمسافة هامنغ.
+FINGERPRINT_FILE_NAME = "media_fingerprints.json"
+FINGERPRINT_KEEP = 400
+FINGERPRINT_MAX_DISTANCE = 6
+
+
+def _fingerprint_path() -> Path:
+    return Path(MEMORY_DIR) / FINGERPRINT_FILE_NAME
+
+
+def load_clip_fingerprints() -> list[dict]:
+    data = _read_json(_fingerprint_path(), [], critical=False)
+    return data if isinstance(data, list) else []
+
+
+def save_clip_fingerprints(records: list[dict]) -> None:
+    try:
+        _write_json(_fingerprint_path(), records[-FINGERPRINT_KEEP:])
+    except Exception as exc:  # noqa: BLE001
+        log_warning("media_studio", "save_clip_fingerprints", exc)
+
+
+def clip_visual_fingerprint(path: Path, *, is_video: bool = True) -> str:
+    """
+    بصمة بصرية hex (phash) لأول فريم. أي فشل (مفيش ffmpeg/ملف تالف/مكتبة ناقصة) بيرجّع "" —
+    الفحص بيعدّي ويسجّل، وممنوع الفحص ده يوقف الرندر.
+    """
+    try:
+        import imagehash
+        from PIL import Image
+    except Exception as exc:  # noqa: BLE001
+        log_warning("media_studio", "imagehash unavailable", exc)
+        return ""
+    try:
+        if is_video:
+            frame = path.with_suffix(".fp.jpg")
+            cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-frames:v", "1", "-vf", "scale=256:-1", str(frame)]
+            subprocess.run(cmd, capture_output=True, timeout=30, check=False)
+            if not frame.exists():
+                return ""
+            with Image.open(frame) as im:
+                h = str(imagehash.phash(im.convert("RGB")))
+            frame.unlink(missing_ok=True)
+            return h
+        with Image.open(path) as im:
+            return str(imagehash.phash(im.convert("RGB")))
+    except Exception as exc:  # noqa: BLE001
+        log_warning("media_studio", "clip_visual_fingerprint", exc)
+        return ""
+
+
+def fingerprint_distance(fp_a: str, fp_b: str) -> int:
+    """مسافة هامنغ بين بصمتين hex — 999 لو أي واحدة مش صالحة."""
+    try:
+        import imagehash
+
+        return int(imagehash.hex_to_hash(fp_a) - imagehash.hex_to_hash(fp_b))
+    except Exception:  # noqa: BLE001
+        return 999
+
+
+def is_duplicate_footage(fp: str, known: list[str], *, max_distance: int = FINGERPRINT_MAX_DISTANCE) -> bool:
+    """نفس اللقطة؟ (بصمة قريبة جداً من أي بصمة معروفة)"""
+    if not fp:
+        return False
+    return any(fingerprint_distance(fp, other) <= int(max_distance) for other in known if other)
 
 
 def _api_search_pexels(query: str, media_kind: str, reel_req_counter: dict) -> tuple[list[dict], bool]:
@@ -596,6 +666,13 @@ def acquire_reel_media_assets(
                     seen_cids.add(c)
                     candidate_queue.append(it)
 
+        # V4.62 (بند 16): بصمات بصرية معروفة (آخر 400 لقطة) + اللي اتقبل في الريل الحالي.
+        try:
+            known_fps = [str(r.get("fp") or "") for r in load_clip_fingerprints() if isinstance(r, dict)]
+        except Exception:  # noqa: BLE001
+            known_fps = []
+        reel_fps: list[str] = []
+
         def _try_download_from_queue() -> tuple[dict | None, Path | None]:
             while candidate_queue:
                 cand = candidate_queue.pop(0)
@@ -621,10 +698,24 @@ def acquire_reel_media_assets(
                     )
                     c_out.unlink(missing_ok=True)
                     continue
+                # V4.62 (بند 16): نفس اللقطة بترجع تاني باسم/مصدر مختلف — البصمة البصرية هي اللي تكشفها.
+                fp = clip_visual_fingerprint(c_out, is_video=(cand["media_kind"] == "video"))
+                if is_duplicate_footage(fp, reel_fps + known_fps):
+                    log_warning(
+                        "media_studio",
+                        f"duplicate footage rejected by visual fingerprint: {c_id} (scene {idx + 1}) — trying fallback clip",
+                        {"clip_id": c_id, "source": cand.get("source"), "fp": fp},
+                    )
+                    c_out.unlink(missing_ok=True)
+                    continue
+                if fp:
+                    reel_fps.append(fp)
                 local_dl_cache[c_id] = c_out
                 if isinstance(probe, dict):
                     cand = dict(cand)
                     cand["brightness_probe"] = probe
+                cand = dict(cand)
+                cand["visual_fingerprint"] = fp
                 return cand, c_out
             return None, None
 
@@ -700,6 +791,15 @@ def acquire_reel_media_assets(
 
     if commit_clips:
         record_reel_clips(acquired, reel_number=current_reel_number)
+        # V4.62 (بند 16): نحفظ البصمات عشان أي لقطة متكررة تترفض في الريلز الجاية.
+        try:
+            _fps = [{"fp": str(c.get("visual_fingerprint") or ""), "clip_id": c.get("clip_id"),
+                     "source": c.get("source"), "reel": int(current_reel_number or 0), "ts": int(time.time())}
+                    for c in acquired if c.get("visual_fingerprint")]
+            if _fps:
+                save_clip_fingerprints(load_clip_fingerprints() + _fps)
+        except Exception as _fp_exc:  # noqa: BLE001
+            log_warning("media_studio", "save fingerprints", _fp_exc)
 
     stats = {
         "stock_clips_used": stock_videos_count + stock_photos_count,

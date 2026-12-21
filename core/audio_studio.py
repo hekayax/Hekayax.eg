@@ -115,12 +115,28 @@ def rephrase_ambiguous_tts_phrases(text: str) -> tuple[str, list[str]]:
     return out, applied
 
 
+def strip_tashkeel_pyarabic(text: str) -> str:
+    """V4.62 (بند 13): تجريد التشكيل بـPyArabic (أدق من regex في الحالات المركّبة)، مع fallback."""
+    raw = str(text or "")
+    try:
+        import pyarabic.araby as araby
+
+        return araby.strip_tashkeel(raw)
+    except Exception:  # noqa: BLE001
+        return _AR_DIACRITICS_RE.sub("", raw)
+
+
 def compute_arabic_diacritics_ratio(text: str) -> float:
+    """
+    نسبة التشكيل = علامات التشكيل ÷ الحروف العربية بعد تجريد التشكيل.
+    V4.62: العدّ بقى على النص المجرّد من PyArabic (الحروف المركّبة زي «أ» كانت بتتحسب غلط).
+    """
     clean = (text or "").strip()
     if not clean:
         return 0.0
     diac_marks = len(_AR_DIACRITICS_RE.findall(clean))
-    ar_letters = len(_AR_LETTER_RE.findall(clean))
+    stripped = strip_tashkeel_pyarabic(clean)
+    ar_letters = len(_AR_LETTER_RE.findall(stripped))
     if ar_letters == 0:
         return 1.0
     return round(min(1.0, diac_marks / float(ar_letters)), 3)

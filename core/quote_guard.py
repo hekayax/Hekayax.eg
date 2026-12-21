@@ -164,6 +164,53 @@ def extract_literal_quotes(content: dict) -> list[dict]:
     return found
 
 
+# V4.62 (بند 12): مطابقة الاقتباس بالنص المصدر باستخدام rapidfuzz — التشكيل وعلامات الترقيم
+# وترتيب الكلمات كانت بتخلي «مطابقة حرفية» تفشل رغم إن النص موجود فعلاً. الحد عالي (92/100)
+# عشان مايبقاش باباً لاقتباس مش موجود، والنتيجة بتسجّل نوع المطابقة (exact/fuzzy) ودرجتها.
+QUOTE_FUZZY_MIN_SCORE = 92.0
+
+
+def _pyarabic_normalize(text: str) -> str:
+    """
+    V4.62 (بند 13): تطبيع أوسع بـPyArabic (تشكيل + ألف + همزة + تاء مربوطة) — **للمطابقة التقريبية فقط**.
+    المطابقة الحرفية (quote_match_key) بتفضل تشكيل-فقط زي ما هي، لأن توحيد الهمزات فيها كان
+    هيخلط كلمات مختلفة ببعضها.
+    """
+    raw = str(text or "")
+    try:
+        import pyarabic.araby as araby
+
+        out = araby.strip_tashkeel(raw)
+        out = araby.normalize_alef(out)
+        out = araby.normalize_hamza(out)
+        return re.sub(r"\s+", " ", _NON_WORD_RE.sub(" ", out)).strip().lower()
+    except Exception:  # noqa: BLE001
+        return raw
+
+
+def fuzzy_quote_score(quote_text: str, doc_text: str) -> float:
+    """درجة تشابه 0-100 بين اقتباس ونص مصدر بعد التطبيع (100 = النص موجود حرفياً بعد التطبيع)."""
+    a = quote_match_key(quote_text)
+    b = quote_match_key(doc_text)
+    if not a or not b:
+        return 0.0
+    if a in b:
+        return 100.0
+    try:
+        from rapidfuzz import fuzz
+
+        score = float(fuzz.partial_ratio(a, b))
+        # محاولة تانية بتطبيع أوسع (همزات/تاء مربوطة) — بناخد الأعلى، والمطابقة الحرفية تفضل زي ما هي.
+        na, nb = _pyarabic_normalize(quote_text), _pyarabic_normalize(doc_text)
+        if na and nb:
+            if na in nb:
+                return 100.0
+            score = max(score, float(fuzz.partial_ratio(na, nb)))
+        return score
+    except Exception:  # noqa: BLE001 — لو المكتبة مش موجودة، السلوك القديم (مطابقة حرفية بس)
+        return 0.0
+
+
 def content_has_literal_quote(content: dict) -> bool:
     return bool(extract_literal_quotes(content))
 
@@ -448,10 +495,17 @@ def verify_content_quotes(content: dict, *, enabled: bool | None = None) -> dict
     for q in quotes:
         qkey = quote_match_key(q["text"])
         match_doc = None
+        best_score = 0.0
         for doc in docs:
             if qkey and qkey in quote_match_key(doc.get("text", "")):
                 match_doc = doc
+                best_score = 100.0
                 break
+            score = fuzzy_quote_score(q["text"], doc.get("text", ""))
+            if score > best_score:
+                best_score = score
+                if score >= QUOTE_FUZZY_MIN_SCORE:
+                    match_doc = doc
         matched = match_doc is not None
         all_matched = all_matched and matched
         quote_records.append({
@@ -459,6 +513,8 @@ def verify_content_quotes(content: dict, *, enabled: bool | None = None) -> dict
             "field": q["field"],
             "attribution": q.get("attribution", ""),
             "verbatim_match": matched,
+            "match_kind": "exact" if best_score >= 100.0 else ("fuzzy" if matched else "none"),
+            "match_score": round(best_score, 1),
             "source_url": str(match_doc.get("url") or "") if match_doc else str(q.get("source_url") or ""),
             "provider": str(match_doc.get("provider") or "") if match_doc else "",
             "source_title": str(match_doc.get("title") or "") if match_doc else "",

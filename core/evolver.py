@@ -18,6 +18,8 @@ from core.config import (
 )
 from core.memory import (
     add_learned_hook,
+    load_hook_bank,
+    record_hook_reach,
     append_analytics_snapshot,
     load_analytics_history,
     load_published_history,
@@ -536,6 +538,24 @@ def evolve_strategy_from_scores(strategy: dict, scored_items: list[dict]) -> tup
     new_hw = {hk: round(0.60 * h_band[i] + 0.40 * float(strategy.get("hook_weights", {}).get(hk, 0.25)), 3) for i, hk in enumerate(ranked_hooks)}
     hs_sum = sum(new_hw.values()) or 1.0
     strategy["hook_weights"] = {k: round(v / hs_sum, 3) for k, v in new_hw.items()}
+
+    # V4.62 (بند 17): ربط الوصول الحقيقي بالخطاف الفائز — أساس تحيّز اختيار الخطافات الجديدة.
+    try:
+        _bank = load_hook_bank()
+        _winners = {str(w.get("title") or "").strip(): str(w.get("hook") or "").strip()
+                    for w in (_bank.get("recent_winning_hooks") or []) if isinstance(w, dict)}
+        _recorded = 0
+        for _it in scored_items:
+            _t = str(_it.get("title") or "").strip()
+            _hook = _winners.get(_t) or ""
+            _reach = float(_it.get("reach") or _it.get("views") or 0.0)
+            if _hook and _reach > 0:
+                record_hook_reach(_hook, _reach)
+                _recorded += 1
+        if _recorded:
+            append_audit_log({"action": "hook_reach_recorded", "count": _recorded})
+    except Exception as _hr_exc:  # noqa: BLE001
+        log_warning("evolver", "record_hook_reach", _hr_exc)
 
     sorted_all = sorted(scored_items, key=lambda x: float(x.get("last_score") or 0.0), reverse=True)
     for top in sorted_all[:2]:

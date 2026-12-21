@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.61"
+APP_VERSION = "4.62"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -251,6 +251,7 @@ ANALYTICS_HISTORY_FILE = MEMORY_DIR / "analytics_history.json"
 REVENUE_FILE = MEMORY_DIR / "revenue.json"
 PUBLISH_INFLIGHT_FILE = MEMORY_DIR / "publish_inflight.json"
 RETRY_QUEUE_FILE = MEMORY_DIR / "retry_queue.json"
+
 PENDING_VOICE_REELS_FILE = MEMORY_DIR / "pending_voice_reels.json"  # ريلز محفوظة بنفس معرّفها بانتظار توفّر صوت مؤهّل
 VOICE_ROTATION_STATE_FILE = MEMORY_DIR / "voice_rotation_state.json"  # حالة التدوير بين الأصوات الأربعة وسجل آخر راوٍ منشور فعلياً لكل منصة
 STATE_LOCK_FILE = MEMORY_DIR / ".state.lock"
@@ -292,6 +293,20 @@ def env_float(name: str, default: float, min_val: float, max_val: float) -> floa
         print(f"[config] Invalid float for {name}={raw!r} — falling back to default {default}")
         val = float(default)
     return max(min_val, min(max_val, val))
+
+
+# V4.62: طابور إعادة توليد الحزم الفاشلة (5 دقائق → 15 → 30 وبعدها فشل حقيقي)، وسجل المواضيع الفاشلة.
+GENERATION_RETRY_FILE = MEMORY_DIR / "generation_retry_queue.json"
+FAILED_TOPICS_FILE = MEMORY_DIR / "failed_topics.json"
+# 0 في الاختبارات (بلا انتظار حقيقي) — القيم بالثواني زي ما طلب صاحب المشروع.
+GENERATION_RETRY_BACKOFF_SEC = tuple(
+    int(x) for x in env_str("GENERATION_RETRY_BACKOFF_SEC", "300,900,1800").split(",") if x.strip().isdigit()
+) or (300, 900, 1800)
+GENERATION_RETRY_MAX_ATTEMPTS = env_int("GENERATION_RETRY_MAX_ATTEMPTS", 3, 1, 5)
+FAILED_TOPIC_COOLDOWN_DAYS = env_int("FAILED_TOPIC_COOLDOWN_DAYS", 7, 1, 60)
+# V4.62: سقف مخرجات صريح لكل نداء LLM. كان مفيش max_tokens خالص في V4.61، فالموديل كان ممكن
+# يقطع الرد (10 خطافات + 12 مشهد + الكابشن) ويطلع «سكريبت أقصر من المطلوب» أو JSON ناقص.
+LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 4096, 512, 16384)
 
 
 # ==================== V4.53 (بند 2): وضع الأوفلاين/الاختبار المحلي ====================

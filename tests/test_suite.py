@@ -8973,7 +8973,8 @@ def test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume
             jump_8d_g = now_t + 8 * 86400
             gh_gen_p = tmp / "gh_gen_cg.txt"
             gh_gen_p.write_text("", encoding="utf-8")
-            gen_cap = "✨ فكرة فريدة تماماً لاختبار حارس الساعة في التوليد التلقائي.\n\n• الفكرة: ضبط الساعة.\n• الدليل والمصدر: كتاب الأدب الكبير.\n• التطبيق العملي: راجع التوقيت.\n\n#حكاية_وفكرة"
+            # V4.62: الكابشن لازم 5 هاشتاجات و#fyp أولهم، وإلا الحزمة مش قابلة للنشر ومش بتوصل لحارس الساعة أصلاً.
+            gen_cap = "✨ فكرة فريدة تماماً لاختبار حارس الساعة في التوليد التلقائي.\n\n• الفكرة: ضبط الساعة.\n• الدليل والمصدر: كتاب الأدب الكبير.\n• التطبيق العملي: راجع التوقيت.\n\n#fyp #حكاية_وفكرة #حكمة #وعي #إنتاجية"
             fake_text_c = {
                 "format": "text_post", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
                 "evo_tag": "value_70", "theme": "navy", "title": "توليد تلقائي مع حارس الساعة",
@@ -12148,7 +12149,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.61", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.62", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12809,7 +12810,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.61", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.62", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13076,7 +13077,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.61"' in js and 'version: "4.60"' not in js
+    assert 'version: "4.62"' in js and 'version: "4.61"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13359,10 +13360,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.61", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.62", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in js and 'version: "4.60"' not in js
-    assert "V4.61" in js
+    assert 'version: "4.62"' in js and 'version: "4.61"' not in js
+    assert "V4.62" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13733,14 +13734,20 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in js and "V4.61" in js and 'version: "4.60"' not in js
+    assert 'version: "4.62"' in js and "V4.62" in js and 'version: "4.61"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
 def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
-    """V4.44 (بند 11): لو كل مزودي الـAI الأربعة وقعوا -> مسودة محلية معلّمة بتدخل المراجعة اليدوية؛ وعطل الفكرة/التكرار مايتحولش لمسودة."""
+    """V4.44(11) + V4.62: لو كل مزوّدي الـAI وقعوا، مفيش أي محتوى بديل خالص.
+
+    القرار (21/12): المسودة المحلية كانت بتكتب نصاً وتنسبه لكتاب (اقتباس مختلق منسوب لابن المقفع)،
+    فاتشالت بالكامل. السلوك الجديد: `ProviderOutageError` برسالة عربية فيها اسم كل مزوّد وسبب فشله،
+    والحزمة بتفشل والـjob بيفضل أخضر — و`generate_local_offline_fixture` بقى أداة اختبار معزول فقط
+    بلا أي نسبة لمصدر.
+    """
     from contextlib import ExitStack
 
     with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
@@ -13749,16 +13756,34 @@ def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
         for prov in ("_call_groq", "_call_gemini", "_call_openrouter", "_call_pollinations"):
             stack.enter_context(patch.object(brain, prov, return_value=(None, "provider_error")))
 
-        res = brain.generate_content("card", topic="اختبار وقوع كل المزودين")
-        assert res.get("generation_fallback") == "local_offline_fixture", res.get("generation_fallback")
-        assert res.get("source_verified") is False, "المسودة البديلة ممنوع تبقى موثّقة"
-        assert res["source_verification"]["status"] == "local_offline_fixture"
-        assert "كل مزوّدي" in res.get("source_verification_label", ""), res.get("source_verification_label")
-        assert res.get("title") and res.get("caption"), "المسودة لازم تكون حزمة كاملة قابلة للمراجعة"
-        audit = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
-        assert sum(1 for a in audit if a.get("action") == "generation_local_fallback") == 1, audit
+        outage_msg = ""
+        outage_type = ""
+        try:
+            brain.generate_content("card", topic="اختبار وقوع كل المزودين")
+        except RuntimeError as exc:
+            outage_msg = str(exc)
+            outage_type = type(exc).__name__
+        # (1) النوع: خطأ على مستوى الحزمة (job أخضر) مش عطل كود
+        from core.errors import PackageLevelError, ProviderOutageError
+        assert outage_type == "ProviderOutageError", outage_type
+        assert isinstance(ProviderOutageError("x"), PackageLevelError)
+        # (2) الرسالة بتقول مين وقع وليه — أسماء المزوّدين الأربعة موجودة
+        for prov_name in ("groq", "gemini", "openrouter", "pollinations"):
+            assert prov_name in outage_msg, (prov_name, outage_msg[:300])
+        assert "مفيش أي مسودة محلية" in outage_msg, outage_msg[:300]
+        # (3) مفيش أي محتوى اترجع ومفيش مسودة بديلة في الكود
+        assert "generation_fallback" not in outage_msg
+        src_brain = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+        assert "_local_fixture_fallback" not in src_brain, "المسودة المحلية البديلة ممنوعة ترجع"
+        assert "generation_local_fallback" not in src_brain, "ممنوع تسجيل مسودة بديلة"
+        # (4) ولا نسبة لمصدر في المسودة المعزولة
+        fx = brain.generate_local_offline_fixture("card", topic="اختبار")
+        assert fx.get("quote") == "", fx.get("quote")
+        assert fx.get("source_attribution") == "", fx.get("source_attribution")
+        assert "كتاب" not in str(fx.get("source_reference") or ""), fx.get("source_reference")
+        assert len(fx.get("hashtags_list") or []) == 5 and fx["hashtags_list"][0].lower() == "#fyp", fx.get("hashtags_list")
 
-        # عطل فكرة/تكرار (GeneratorFaultError) ممنوع يتحول لمسودة بديلة
+        # (5) عطل الفكرة/التكرار (GeneratorFaultError) لسه بيطلع زي ما هو
         with patch.object(brain, "_generate_single_attempt", side_effect=brain.GeneratorFaultError("فشل المولّد 5 مرات")):
             raised_fault = False
             try:
@@ -13767,7 +13792,7 @@ def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
                 raised_fault = True
         assert raised_fault is True, "GeneratorFaultError لازم يطلع زي ما هو"
 
-        # انتهاء ميزانية الوقت برضه بيطلع زي ما هو
+        # (6) انتهاء ميزانية الوقت برضه بيطلع زي ما هو
         with patch.object(brain, "_generate_single_attempt", side_effect=TimeoutError("انتهت الميزانية")):
             raised_timeout = False
             try:
@@ -13776,10 +13801,14 @@ def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
                 raised_timeout = True
         assert raised_timeout is True
 
-    # بوابة الأمان: source_verified=False معناها مراجعة يدوية إلزامية في main.py
+    # (7) الحزمة اللي بتفشل على مستوى الحزمة مايفشّلش الـjob، والحزمة مش قابلة للنشر
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "requires_manual_review = (not source_verified)" in main_src, "بوابة المراجعة اليدوية للحزم غير الموثّقة اتغيرت"
-    print("[PASS] 113. V4.44(11) all four AI providers down -> labelled local fixture (source_verified=False, audit entry, still a manual-review package), while GeneratorFaultError/TimeoutError still propagate")
+    assert "isinstance(gen_exc, PackageLevelError)" in main_src
+    assert "record_quality_gate_failure" in main_src
+    print("[PASS] 113. V4.44(11)+V4.62: every AI provider down -> ProviderOutageError naming each provider and its "
+          "failure kind, the package fails while the job stays green, no local/fallback draft exists anywhere in "
+          "brain (no invented quote, no book attribution), the isolated fixture carries no source attribution and "
+          "exactly five hashtags with #fyp first, and GeneratorFaultError/TimeoutError still propagate")
 
 
 def test_114_v445_a_voice_fallback_chain_gemini_then_piper_with_owner_alert():
@@ -14817,6 +14846,12 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         "python-bidi": "0.6.12",
         "pyyaml": "6.0.5",
         "urllib3": "2.8.1",
+        # V4.62 (بنود 12-16): المكتبات الخمسة الجديدة — كل نسخة = أحدث إصدار على PyPI وقت الإصدار.
+        "rapidfuzz": "4.0.1",
+        "pyarabic": "0.6.15",
+        "pydantic": "2.14.4",
+        "tenacity": "9.2.1",
+        "imagehash": "5.0.3",
     }
     assert req == expected, req
 
@@ -14824,6 +14859,8 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     pkg_to_module = {
         "requests": "requests", "edge-tts": "edge_tts", "pillow": "PIL", "numpy": "numpy",
         "arabic-reshaper": "arabic_reshaper", "python-bidi": "bidi", "pyyaml": "yaml", "urllib3": "urllib3",
+        "rapidfuzz": "rapidfuzz", "pyarabic": "pyarabic", "pydantic": "pydantic",
+        "tenacity": "tenacity", "imagehash": "imagehash",
     }
     prod_files = [ROOT / "main.py"] + sorted((ROOT / "core").glob("*.py")) + sorted((ROOT / "scripts").glob("*.py"))
     stdlib = set(_sys.stdlib_module_names)
@@ -14870,9 +14907,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in js and "V4.61" in js and 'version: "4.60"' not in js
+    assert 'version: "4.62"' in js and "V4.62" in js and 'version: "4.61"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15462,7 +15499,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16530,7 +16567,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.61"' in wk_src
+    assert 'version: "4.62"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -16694,7 +16731,7 @@ def test_139_v455_c_duration_out_of_range_one_retry():
     assert regen_calls[0]["min_s"] == 44.5 and regen_calls[0]["max_s"] == 60.5, regen_calls
     assert calls[1]["scenes"] == 9, calls  # السكريبت الجديد هو اللي اتبني بيه، مش القديم
     assert calls[1]["voice_speed"] is None, calls  # ممنوع تعديل سرعة صامت
-    assert not hasattr(brain, "extend_reel_script"), "V4.61: ممنوع وجود مسار تطويل بعد الرندر"
+    assert not hasattr(brain, "extend_reel_script"), "V4.62: ممنوع وجود مسار تطويل بعد الرندر"
     assert "extend_reel_script" not in (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     attempts_139 = out[4]["duration_retry"]["attempts"]
     assert attempts_139 and attempts_139[0]["duration_s"] == 42.71, attempts_139
@@ -17127,9 +17164,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
+    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17427,9 +17464,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.61", config.APP_VERSION
+        assert config.APP_VERSION == "4.62", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
+        assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17530,12 +17567,19 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert res_146 == {"ok": True}, res_146
     assert br.LLM_LAST_PROVIDER["provider"] == "pollinations", br.LLM_LAST_PROVIDER
     names_146 = [n for n, _ in seen]
-    assert names_146 == ["_call_groq", "_call_gemini", "_call_openrouter", "_call_pollinations"], names_146
-    # كل مزوّد خد نصيب محدود من الوقت الباقي (مش الميزانية كلها)
-    for name, slice_left in seen[:3]:
-        assert slice_left is not None and slice_left <= config.LLM_PROVIDER_SLICE_MAX_SEC + 1, (name, slice_left)
+    # V4.62: الترتيب بقى Gemini (سقف 45ث) → Groq فوراً → OpenRouter → Pollinations،
+    # بسقف ثابت لكل مزوّد بدل التقسيم المتساوي اللي كان بيستهلك الميزانية كلها ثم يفشل.
+    assert names_146 == ["_call_gemini", "_call_groq", "_call_openrouter", "_call_pollinations"], names_146
+    caps_146 = {"_call_gemini": 45.0, "_call_groq": 15.0, "_call_openrouter": 20.0, "_call_pollinations": 12.0}
+    for name, slice_left in seen:
+        assert slice_left is not None, (name, slice_left)
+        assert slice_left <= caps_146[name] + 1.0, (name, slice_left, caps_146[name])
+        assert slice_left >= 0, (name, slice_left)
     # المزوّد الأخير لسه عنده وقت كافي (المزوّدين اللي فشلوا ما استنزفوش الميزانية)
     assert seen[-1][1] > 5, seen[-1]
+    # سقوف السلسلة معرّفة في مكان واحد والترتيب مطابق للقرار
+    assert [n for n, _fn, _c in br._provider_chain()] == ["gemini", "groq", "openrouter", "pollinations"]
+    assert [c for _n, _fn, c in br._provider_chain()] == [45.0, 15.0, 20.0, 12.0]
     assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "pollinations" for a in audit_146), audit_146
     # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
     assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
@@ -17566,9 +17610,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
+    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17672,9 +17716,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
+    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17801,13 +17845,312 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    assert config.APP_VERSION == "4.62", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
+    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
 
+
+# ==================== V4.62: فحص الصحة + منع النشر + قاعدة الهاشتاجات ====================
+def test_149_v462_health_preflight_live_providers_keys_and_audit_counters():
+    """V4.62(1,2): فحص صحة حقيقي قبل التوليد — مفاتيح بالاسم، نداء حي لكل مزوّد، توكن الصفحة،
+    توكن Cloudflare، worker /ping، وأرقام المزوّدين من **نفس** سجل التدقيق."""
+    from core import health_check as hc
+
+    # (1) المفاتيح: الناقص بيتسمى بالاسم
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=False):
+        keys = hc.provider_keys_report()
+    assert keys["missing"] == ["GROQ_API_KEY", "OPENROUTER_API_KEY"], keys
+    assert keys["required"]["gemini"] is True and keys["required"]["groq"] is False
+
+    # (2) النداء الحي: مزوّد بمفتاح فاضي = skipped من غير أي نداء
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=False), \
+         patch.object(brain, "_call_gemini", return_value=({"ok": True}, "none")) as gem, \
+         patch.object(brain, "_call_groq", side_effect=AssertionError("ممنوع نداء لمزوّد بلا مفتاح")) as groq:
+        probes = hc.probe_providers_live()
+    kinds = {p["provider"]: p["kind"] for p in probes}
+    assert kinds["gemini"] == "ok" and kinds["groq"] == "skipped", kinds
+    assert gem.called and not groq.called
+
+    # (3) أرقام المزوّدين من سجل التدقيق (نفس مصدر البانل)
+    now_ts = int(time.time())
+    entries = [
+        {"action": "llm_provider_used", "provider": "gemini", "ts": now_ts},
+        {"action": "llm_provider_used", "provider": "gemini", "ts": now_ts},
+        {"action": "warning", "context": "llm_provider_exhausted(groq)", "error": "kind=skipped", "ts": now_ts},
+        {"action": "warning", "context": "llm_provider_exhausted(pollinations)", "error": "kind=provider_error", "ts": now_ts},
+        {"action": "llm_provider_used", "provider": "gemini", "ts": now_ts - 3 * 86400},  # قديم — خارج النافذة
+    ]
+    with patch.object(memory, "load_audit_log_entries", return_value=entries):
+        counters = hc.provider_audit_counters(hours=24)
+    assert counters["used"] == {"gemini": 2}, counters
+    assert counters["failed"] == {"groq": 1, "pollinations": 1}, counters
+    assert counters["total_failed"] == 2 and counters["total_used"] == 2
+
+    # (4) التقرير الكامل + الرسالة الواحدة
+    rep = {
+        "ok": False, "problems": ["مفاتيح ناقصة: GROQ_API_KEY"],
+        "probes": [{"provider": "gemini", "ok": True, "elapsed_s": 1.2},
+                   {"provider": "groq", "ok": False, "kind": "skipped", "elapsed_s": 0.0}],
+        "audit": counters, "page_token": {"ok": True, "detail": "تمام"},
+        "cloudflare_token": {"ok": True, "detail": "مش مضبوط"}, "worker_ping": {"ok": True, "detail": "v4.62"},
+    }
+    txt = hc.format_report(rep)
+    assert "GROQ_API_KEY" in txt and "gemini" in txt and "groq" in txt and "نجاح 2" in txt, txt
+
+    # (5) main: الفحص بيتنادى قبل التوليد في الإنتاج بس، والرسالة بتتبعت عند وجود مشكلة
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "run_health_preflight()" in main_src and "GITHUB_ACTIONS" in main_src
+    sent_149: list = []
+    with patch.object(app_main, "notify", side_effect=lambda m, **kw: sent_149.append(m) or {"ok": True}), \
+         patch.object(app_main, "append_audit_log"), \
+         patch.object(hc, "build_report", return_value=dict(rep)):
+        app_main.run_health_preflight(chat_id="1")
+    assert sent_149 and "GROQ_API_KEY" in sent_149[0], sent_149
+
+    print("[PASS] 149. V4.62(1,2): pre-generation health check names every missing key, probes each provider live "
+          "(a keyless provider is 'skipped' with no call at all), reads provider success/failure counters from the "
+          "same audit log the panel uses, and sends exactly one Telegram message carrying what is missing")
+
+
+def test_150_v462_unverified_quote_or_fixture_never_offers_publish():
+    """V4.62(2): أي حزمة اقتباسها مش متطابق مع مصدرها — أو أصلها مسودة محلية — مفيش لها زر نشر خالص."""
+    from core import telegram_ui as ui
+
+    cap5 = "نص\n\n• الفكرة: أ\n• الدليل والمصدر: ب\n• التطبيق العملي: ج\n\n#fyp #حكمة #وعي #إنتاجية #هدوء"
+    bad = {
+        "format": "card", "title": "عنوان", "quote": "ليس القوي من يرفع صوته حين يغضب",
+        "source_reference": "كتاب الأدب الكبير - ابن المقفع", "source_attribution": "ابن المقفع",
+        "caption": cap5,
+        "quote_verification": {"ok": False, "status": "quote_mismatch", "reason": "النص مش موجود في المصدر"},
+    }
+    reason = app_main._publish_block_reason(bad)
+    assert "مش متحقق" in reason and "المصدر" in reason, reason
+
+    good = dict(bad, quote_verification={"ok": True, "status": "verified", "reason": ""})
+    assert app_main._publish_block_reason(good) == "", app_main._publish_block_reason(good)
+
+    fixture = {"format": "card", "title": "عنوان", "quote": "", "source_verification": {"status": "local_offline_fixture"},
+               "caption": cap5}
+    assert "مسودة محلية" in app_main._publish_block_reason(fixture)
+
+    kb = ui.build_blocked_keyboard("pkg_1", "الاقتباس مش متحقق")
+    flat = [b for row in kb["inline_keyboard"] for b in row]
+    cbs = [b.get("callback_data") for b in flat]
+    assert not any(str(c).startswith("pub") for c in cbs), cbs
+    assert "reject:pkg_1" in cbs and "rephrase:pkg_1" in cbs, cbs
+    assert "🚫" in flat[0]["text"]
+
+    edited_150: list = []
+    with patch.object(ui, "safe_edit_reply_markup", side_effect=lambda cid, mid, kb_, **kw: edited_150.append(kb_)):
+        ui.activate_package_buttons({"pkg_id": "pkg_1", "format": "card", "chat_id": "1", "control_message_id": 5,
+                                     "publish_blocked": True, "publish_block_reason": "اقتباس مش متحقق"})
+    assert edited_150 and not any(str(b.get("callback_data")).startswith("pub")
+                                  for row in edited_150[0]["inline_keyboard"] for b in row), edited_150
+
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert 'pkg.get("publish_blocked")' in pub_src and "publish_blocked_unverified_source" in pub_src
+    assert 'return "blocked"' in pub_src
+    print("[PASS] 150. V4.62(2): a package whose quote does not match its source, or that came from a local draft, "
+          "gets no publish button at all (reject/regenerate only), the keyboard guard is applied when buttons are "
+          "activated, and execute_publish_package refuses it from any other path")
+
+
+def test_151_v462_exactly_five_hashtags_fyp_first_everywhere():
+    """V4.62: 5 هاشتاجات بالظبط و#fyp أولهم — على كل كابشن قابل للنشر، وبانية الهاشتاجات بتضمن الرقم."""
+    from core import qa_gate as qg
+
+    for pillar in ("wisdom", "society", "facts", "history"):
+        for tags in ([], ["#تنظيم_الوقت"], ["#a", "#b", "#c", "#d", "#e", "#f"]):
+            built, has_fyp = brain.build_clean_hashtags(tags, pillar)
+            parts = built.split()
+            assert len(parts) == 5, (pillar, tags, built)
+            assert parts[0].lower() == "#fyp" and has_fyp, built
+            assert len({p.lower() for p in parts}) == 5, built
+
+    ok_cap = "نص\n\n#fyp #حكمة #وعي #إنتاجية #هدوء"
+    assert qg.hashtag_rule_issues(ok_cap) == []
+    assert any("5" in i for i in qg.hashtag_rule_issues("#fyp #حكمة"))
+    assert any("#fyp" in i for i in qg.hashtag_rule_issues("#حكمة #وعي #إنتاجية #هدوء #تفكير"))
+    assert any("متكرر" in i for i in qg.hashtag_rule_issues("#fyp #حكمة #حكمة #وعي #إنتاجية"))
+    assert qg.hashtag_rule_issues("") and "مافيهوش هاشتاجات" in qg.hashtag_rule_issues("")[0]
+
+    bad_content = {"format": "card", "title": "عنوان", "quote": "",
+                   "caption": "نص\n\n• الفكرة: أ\n\n#HekayaX #ميزان_الحكمة"}
+    reason = app_main._publish_block_reason(bad_content)
+    assert "الهاشتاجات" in reason and "5" in reason, reason
+
+    audits_151: list = []
+    with patch.object(app_main, "append_audit_log", side_effect=lambda d: audits_151.append(d)):
+        issues = app_main._enforce_hashtag_rule({"caption": "نص #fyp #حكمة"})
+    assert issues and audits_151 and audits_151[0]["action"] == "hashtag_rule_violation", audits_151
+
+    fx = brain.generate_local_offline_fixture("card", topic="اختبار")
+    assert len(fx["hashtags_list"]) == 5 and fx["hashtags_list"][0].lower() == "#fyp", fx["hashtags_list"]
+    print("[PASS] 151. V4.62: hashtag builder always yields exactly five unique tags with #fyp first, the rule "
+          "(exactly 5, #fyp first, no duplicates) is enforced on every publishable caption, a violating caption "
+          "blocks publishing with a named reason, and the violation is audited without failing the render")
+
+
+def test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory():
+    """V4.62(6,9): الحزمة الفاشلة بترجع لطابور (5د → 15د → 30د) وبعدها فشل حقيقي، والمواضيع الفاشلة بتتجنّب."""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        with patch.object(memory, "MEMORY_DIR", tmp):
+            assert [memory.generation_retry_delay(i) for i in range(4)] == [300, 900, 1800, 1800]
+            e1 = memory.enqueue_generation_retry("pkg_a", "card", "قوة الهدوء", "ProviderOutageError")
+            assert e1["attempts"] == 0 and e1["next_at"] - int(time.time()) >= 295, e1
+            assert memory.due_generation_retries() == [], "لسه مش وقته"
+            assert len(memory.due_generation_retries(now_ts=e1["next_at"] + 1)) == 1
+            e2 = memory.record_generation_retry_attempt("pkg_a", "لسه فاشلة")
+            assert e2["attempts"] == 1 and e2["next_at"] - int(time.time()) >= 895, e2
+            e3 = memory.record_generation_retry_attempt("pkg_a", "لسه فاشلة")
+            assert e3["next_at"] - int(time.time()) >= 1795, e3
+            memory.drop_generation_retry("pkg_a", "استنفد")
+            assert memory.load_generation_retry_queue() == {}
+
+            memory.record_failed_topic("قوة الهدوء وضبط النفس", fmt="card", reason="provider outage")
+            failed = memory.recently_failed_topics()
+            assert any("الهدوء" in t for t in failed), failed
+
+    batch_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "enqueue_generation_retry(" in batch_src and "record_failed_topic(" in batch_src
+    assert "_drain_generation_retries(" in batch_src
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "recently_failed_topics()" in brain_src
+    print("[PASS] 152. V4.62(6,9): a package-level failure enters a durable retry queue with 5/15/30-minute "
+          "backoff and a real final failure after the last attempt, the pipeline keeps running and drains the queue, "
+          "and failed topics are remembered so the next attempt cannot repeat the same idea")
+
+
+def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
+    """V4.62(7,10): Gemini بسقف 45ث → Groq → OpenRouter، أسماء الموديلات من /models وقت التشغيل،
+    وسقف مخرجات صريح في كل نداء (مافيش max_tokens كان سبب «سكريبت أقصر من المطلوب»)."""
+    chain = brain._provider_chain()
+    assert [c[0] for c in chain] == ["gemini", "groq", "openrouter", "pollinations"], chain
+    assert [c[2] for c in chain] == [45.0, 15.0, 20.0, 12.0], chain
+
+    payloads_153: list = []
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": "{\"ok\": true}"}}],
+                    "candidates": [{"content": {"parts": [{"text": "{\"ok\": true}"}]}}]}
+
+    def _capture(url, **kw):
+        payloads_153.append(kw.get("json") or {})
+        return _Resp()
+
+    with patch.object(brain.HTTP_POST, "post", side_effect=_capture), \
+         patch.object(brain, "GROQ_API_KEY", "k"), patch.object(brain, "GEMINI_API_KEY", "k"), \
+         patch.object(brain, "OPENROUTER_API_KEY", "k"), patch.object(brain, "POLLINATIONS_API_KEY", "k"), \
+         patch.object(brain, "resolve_gemini_models", return_value=["gemini-3.8-flash"]), \
+         patch.object(brain, "resolve_groq_models", return_value=["openai/gpt-oss-120b"]), \
+         patch.object(brain, "resolve_openrouter_models", return_value=["google/gemma-4-31b-it:free"]), \
+         patch.object(brain, "resolve_pollinations_models", return_value=["openai-fast"]), \
+         patch.object(brain, "append_audit_log"):
+        brain._call_groq("p", deadline_mono=time.monotonic() + 10)
+        brain._call_gemini("p", deadline_mono=time.monotonic() + 10)
+        brain._call_openrouter("p", deadline_mono=time.monotonic() + 10)
+        brain._call_pollinations("p", deadline_mono=time.monotonic() + 10)
+    assert len(payloads_153) >= 4, payloads_153
+    assert payloads_153[0].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[0]
+    assert payloads_153[1].get("generationConfig", {}).get("maxOutputTokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[1]
+    assert payloads_153[2].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[2]
+    assert payloads_153[3].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[3]
+
+    brain._MODEL_CACHE.clear()
+    with patch.object(brain, "_fetch_pollinations_models", return_value=["openai-fast", "nova"]):
+        got = brain.resolve_pollinations_models()
+    assert got and got[0] == "openai-fast", got
+    brain._MODEL_CACHE.clear()
+    with patch.object(brain, "_fetch_pollinations_models", side_effect=RuntimeError("net down")):
+        fallback = brain.resolve_pollinations_models()
+    assert fallback == ["openai-fast"], fallback
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "llm_models_resolved" in src
+    print("[PASS] 153. V4.62(7,10): the chain is Gemini (hard 45s cap) then Groq then OpenRouter then Pollinations "
+          "with fixed per-provider caps inside one per-package budget, every provider call carries an explicit output "
+          "cap, and model names are resolved from each provider's /models at runtime with a cached local fallback")
+
+
+def test_154_v462_libraries_rapidfuzz_pyarabic_pydantic_tenacity_imagehash():
+    """V4.62(11-16): المكتبات الخمسة مستخدمة فعلاً في مسارات حقيقية، ومثبتة في requirements بأحدث إصدار."""
+    req = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    for pkg in ("rapidfuzz==", "pyarabic==", "pydantic==", "tenacity==", "imagehash=="):
+        assert pkg in req, (pkg, req)
+
+    from core import quote_guard as qg
+    same = qg.fuzzy_quote_score("الصبر مفتاح الفرج", "قال الحكيم: الصَّبْرُ مِفْتَاحُ الْفَرَجِ في كل أمر")
+    other = qg.fuzzy_quote_score("ليس القوي من يرفع صوته حين يغضب", "ولا تشك في أن الغلبة والقوة للحليم أبدا")
+    assert same >= 92.0 and same > other, (same, other)
+    assert qg.QUOTE_FUZZY_MIN_SCORE >= 90
+
+    from core import audio_studio as aud
+    assert aud.strip_tashkeel_pyarabic("الصَّبْرُ") == "الصبر"
+    assert aud.compute_arabic_diacritics_ratio("الصَّبْرُ مِفْتَاحُ الْفَرَجِ") >= 0.48
+    assert aud.compute_arabic_diacritics_ratio("الصبر مفتاح الفرج") == 0.0
+
+    from core import schema as sch
+    ok, issues = sch.validate_reel_script({"scenes": [{"narration": "نص"} for _ in range(6)]})
+    assert ok and issues == [], (ok, issues)
+    ok_bad, issues_bad = sch.validate_reel_script({"scenes": []})
+    assert not ok_bad and issues_bad, (ok_bad, issues_bad)
+    ok_card, _ = sch.validate_card({"title": "عنوان"})
+    assert ok_card
+
+    calls_154: list = []
+
+    class _R:
+        def __init__(self, code):
+            self.status_code = code
+            self.text = ""
+
+        def json(self):
+            return {}
+
+    def _flaky(url, **kw):
+        calls_154.append(1)
+        return _R(429 if len(calls_154) == 1 else 200)
+
+    with patch.object(brain.HTTP_POST, "post", side_effect=_flaky):
+        resp = brain._post_with_retry("https://x", headers={}, payload={}, timeout=5, attempts=3)
+    assert resp.status_code == 200 and len(calls_154) == 2, (resp.status_code, calls_154)
+
+    from PIL import Image, ImageFilter
+    import numpy as np
+    from core import media_studio as ms
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        rng = np.random.default_rng(3)
+        photo = Image.fromarray(rng.integers(0, 255, (64, 64, 3), dtype="uint8")).filter(ImageFilter.GaussianBlur(3))
+        a = tmp / "a.jpg"
+        photo.save(a)
+        fp_a = ms.clip_visual_fingerprint(a, is_video=False)
+        fp_a2 = ms.clip_visual_fingerprint(a, is_video=False)
+        # نفس اللقطة بأبعاد/ضغط مختلفين (زي إعادة الرفع باسم ومصدر تاني) — لازم تتكشف كتكرار
+        b = tmp / "b.jpg"
+        photo.resize((128, 128)).save(b, quality=60)
+        fp_b = ms.clip_visual_fingerprint(b, is_video=False)
+        c = tmp / "c.jpg"
+        Image.fromarray(rng.integers(0, 255, (64, 64, 3), dtype="uint8")).filter(ImageFilter.GaussianBlur(3)).save(c)
+        fp_c = ms.clip_visual_fingerprint(c, is_video=False)
+    assert fp_a and fp_a2 and fp_a == fp_a2
+    assert ms.is_duplicate_footage(fp_a, [fp_a2]) is True
+    assert ms.is_duplicate_footage(fp_a, [fp_b]) is True, "نفس الصورة بأبعاد/ضغط مختلفين = نفس اللقطة"
+    assert ms.is_duplicate_footage(fp_a, [fp_c]) is False, "لقطة مختلفة لازم تعدي"
+    assert ms.is_duplicate_footage("", [fp_a]) is False
+    ms_src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert "is_duplicate_footage(" in ms_src and "save_clip_fingerprints(" in ms_src
+    print("[PASS] 154. V4.62(11-16): the five libraries are pinned at their latest versions and wired into real "
+          "paths — rapidfuzz for quote-vs-source matching, PyArabic for tashkeel normalisation, pydantic for "
+          "validating the model JSON before the renderer, tenacity for transient-HTTP retries with backoff, and "
+          "imagehash so the same footage cannot return under a different name or source")
 
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
@@ -17966,6 +18309,12 @@ if __name__ == "__main__":
         test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume,
         test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_green,
         test_148_v460_extension_diacritics_guard_fallback_and_job_green,
+        test_149_v462_health_preflight_live_providers_keys_and_audit_counters,
+        test_150_v462_unverified_quote_or_fixture_never_offers_publish,
+        test_151_v462_exactly_five_hashtags_fyp_first_everywhere,
+        test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory,
+        test_153_v462_provider_chain_caps_runtime_models_and_output_cap,
+        test_154_v462_libraries_rapidfuzz_pyarabic_pydantic_tenacity_imagehash,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -17988,7 +18337,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.61 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.62 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

@@ -19,6 +19,8 @@ on:
     - cron: "0 19 * * *"
     # 5. اختبار صوت وخطوط ولوجو شهري (Smoke Test) يوم 1 من كل شهر:
     - cron: "0 8 1 * *"
+    # 6. فحص الاعتماديات الأسبوعي (V4.62 بند 11) — كل يوم اثنين 06:00 UTC:
+    - cron: "0 6 * * 1"
   repository_dispatch:
     types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest]
   workflow_dispatch:
@@ -40,6 +42,7 @@ on:
           - archive_published
           - sync_analytics
           - check_tokens
+          - deps_check
           - status_report
           - purge_masters
           - pause
@@ -305,6 +308,12 @@ jobs:
         if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
         run: |
           bash scripts/safe_git_push.sh "chore(studio): save package, build report and state [skip ci]"
+
+      # V4.62 (بند 3): نسخة memory-backup بتتحدّث من كل تشغيل (حتى الفاشل) — مش من evolve بس.
+      - name: Refresh memory-backup snapshot (always)
+        if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
+        run: |
+          bash scripts/snapshot_memory_backup.sh || echo "WARN memory backup refresh failed — main still has the audit log"
 
       - name: Activate Telegram Publish Buttons for Entire Batch (Race-Free)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.auto_publish != 'true' && steps.plan.outputs.dry_run != 'true'
@@ -707,6 +716,9 @@ jobs:
           elif [ "$ACTION_NAME" = "purge_masters" ]; then
             # V4.44 (بند 6): تشغيل يدوي لسياسة الاحتفاظ بماستر الدرايف
             python main.py --mode purge_masters
+          elif [ "$ACTION_NAME" = "deps_check" ]; then
+            # V4.62 (بند 11): فحص أسبوعي — بيبلّغ بس عند وجود إصدار أحدث أو حزمة مسحوبة.
+            python main.py --mode deps_check
           elif [ "$ACTION_NAME" = "check_tokens" ]; then
             # V4.43 (بند 4): heartbeat الـdead-man's switch بيبعت alert_only=true — فحص صامت بيبلّغ بس عند وجود مشكلة
             if [ "$ALERT_ONLY" = "true" ]; then
@@ -714,6 +726,9 @@ jobs:
             else
               python main.py --mode check_tokens
             fi
+          elif [ "$EVENT_NAME" = "schedule" ] && [ "$SCHEDULE_CRON" = "0 6 * * 1" ]; then
+            # V4.62 (بند 11): الفحص الأسبوعي للاعتماديات.
+            python main.py --mode deps_check
           elif [ "$EVENT_NAME" = "schedule" ] && [ "$SCHEDULE_CRON" = "0 19 * * *" ]; then
             python main.py --mode daily_summary
             # V4.44 (بند 6): نفس الـjob اليومي — تنظيف ماستر الدرايف بعد الأرشيف (بلا وظيفة جديدة)

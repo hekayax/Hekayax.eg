@@ -319,6 +319,26 @@ def build_publish_keyboard(
     }
 
 
+def build_blocked_keyboard(pkg_id: str, reason: str = "") -> dict:
+    """
+    V4.62: حزمة فيها اقتباس/نسبة غير متحققة أو كابشن مخالف لقاعدة الهاشتاجات — مفيش زر نشر خالص.
+    المتاح: رفض الحزمة، أو إعادة توليد نفس الفكرة بلا اقتباس.
+    """
+    short = (reason or "").strip()
+    if len(short) > 60:
+        short = short[:57].rstrip() + "…"
+    label = f"🚫 النشر مقفول — {short}" if short else "🚫 النشر مقفول (مصدر غير متحقق)"
+    return {
+        "inline_keyboard": [
+            [{"text": label, "callback_data": "noop"}],
+            [
+                {"text": "♻️ إعادة توليد بلا اقتباس", "callback_data": f"rephrase:{pkg_id}"},
+                {"text": "🗑️ رفض", "callback_data": f"reject:{pkg_id}"},
+            ],
+        ]
+    }
+
+
 def _pending_keyboard() -> dict:
     return {"inline_keyboard": [[{"text": "⏳ جاري حفظ الحزمة في GitHub وتفعيل أزرار النشر...", "callback_data": "noop"}]]}
 
@@ -549,7 +569,11 @@ def activate_package_buttons(pkg: dict):
     msg_id = pkg.get("control_message_id")
     if not chat_id or not msg_id:
         return
-    kb = build_publish_keyboard(pkg["format"], pkg["pkg_id"], already_published=pkg.get("published_state", ""), platform_statuses=pkg.get("platform_statuses"), tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""))
+    if pkg.get("publish_blocked"):
+        # V4.62: ممنوع أي زر نشر لحزمة مصدرها غير متحقق — الأزرار تبقى رفض/إعادة توليد بس.
+        kb = build_blocked_keyboard(pkg["pkg_id"], str(pkg.get("publish_block_reason") or ""))
+    else:
+        kb = build_publish_keyboard(pkg["format"], pkg["pkg_id"], already_published=pkg.get("published_state", ""), platform_statuses=pkg.get("platform_statuses"), tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""))
     safe_edit_reply_markup(chat_id, msg_id, kb, context=f"activate_package_buttons({pkg.get('pkg_id', '')})")
 
 

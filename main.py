@@ -128,7 +128,7 @@ from core.publisher import (
     send_package_publish_status,
     send_rich_status_report,
 )
-from core.qa_gate import inspect_image_quality_gate, validate_caption_quality
+from core.qa_gate import hashtag_rule_issues, inspect_image_quality_gate, validate_caption_quality
 from core.safety import has_ambiguous_review_flags
 from core.telegram_ui import (
     activate_package_buttons,
@@ -139,6 +139,16 @@ from core.telegram_ui import (
     build_voice_resume_keyboard,
     send_text_post_preview,
     tg_call,
+)
+from core.errors import PackageLevelError, ProviderOutageError
+from core.config import GENERATION_RETRY_MAX_ATTEMPTS
+from core.memory import (
+    due_generation_retries,
+    drop_generation_retry,
+    enqueue_generation_retry,
+    generation_retry_delay,
+    record_failed_topic,
+    record_generation_retry_attempt,
 )
 from core.video_studio import QualityGateError, build_editorial_reel
 
@@ -230,6 +240,87 @@ def _safe_auto_publish(pkg_id: str, *, target: str, chat_id: str, message_id: st
         return "publish_exception"
 
 
+def run_health_preflight(*, chat_id: str = "", send_always: bool = False) -> dict:
+    """
+    V4.62 (بند 1): فحص صحة حقيقي قبل التوليد — مفاتيح المزوّدين بالاسم، نداء حي لكل مزوّد،
+    توكن الصفحة، توكن Cloudflare، وworker /ping. رسالة واحدة: كله تمام أو الناقص بالظبط.
+    لو كله تمام مابيبعتش إلا لو send_always=True (عشان الرسالة اليومية تبقى واحدة في اليوم).
+    """
+    from core import health_check
+
+    rep = health_check.build_report(live_probe=True)
+    text = health_check.format_report(rep)
+    print(text, flush=True)
+    try:
+        append_audit_log({
+            "action": "health_preflight",
+            "ok": bool(rep.get("ok")),
+            "problems": rep.get("problems") or [],
+            "live_providers": rep.get("live_providers") or [],
+            "audit_counters": rep.get("audit") or {},
+        })
+    except Exception as exc:  # noqa: BLE001
+        log_warning("main", "health_preflight_audit", exc)
+    if (not rep.get("ok")) or send_always:
+        try:
+            notify(text, chat_id=chat_id or CHAT_ID, silent=False)
+        except Exception as exc:  # noqa: BLE001
+            log_warning("main", "health_preflight_notify", exc)
+    return rep
+
+
+async def _drain_generation_retries(**kwargs) -> list[str]:
+    """
+    V4.62: معالجة طابور إعادة توليد الحزم الفاشلة — 5 دقائق ثم 15 ثم 30، وبعدها فشل حقيقي برسالة واضحة.
+    الانتظار بيتنفّذ داخل نفس التشغيل (asyncio.sleep)، ولو التشغيل مات الطابور بيفضل على القرص
+    والتشغيل اللي بعده بيكمّله. خط الأنابيب مابيقفش في الحالتين.
+    """
+    recovered: list[str] = []
+    for _guard in range(int(GENERATION_RETRY_MAX_ATTEMPTS) + 2):
+        due = due_generation_retries()
+        if not due:
+            break
+        entry = sorted(due, key=lambda e: int(e.get("next_at") or 0))[0]
+        pid = str(entry.get("pkg_id") or "")
+        attempts = int(entry.get("attempts") or 0)
+        if attempts >= int(GENERATION_RETRY_MAX_ATTEMPTS):
+            drop_generation_retry(pid, "استنفد كل محاولات الإعادة")
+            notify(
+                f"❌ الحزمة #{pid} فشلت نهائياً بعد {attempts} محاولات إعادة "
+                f"(الموضوع: «{entry.get('topic') or '؟'}»).\n• آخر سبب: {entry.get('last_reason') or entry.get('reason') or '؟'}\n"
+                "الحزمة اتشالت من طابور الإعادة — محتاجة مراجعة يدوية أو موضوع تاني.",
+                chat_id=CHAT_ID, silent=False,
+            )
+            continue
+        delay = int(generation_retry_delay(attempts))
+        if delay > 0:
+            print(f"[generate] retry {pid}: انتظار {delay}ث (محاولة {attempts + 1}/{GENERATION_RETRY_MAX_ATTEMPTS})")
+            await asyncio.sleep(delay)
+        try:
+            new_pid = await run_generate_one(
+                content_format=str(entry.get("format") or kwargs.get("content_format") or "card"),
+                topic=str(entry.get("topic") or ""),
+                theme_pref=kwargs.get("theme_pref", "auto"),
+                auto_publish=bool(kwargs.get("auto_publish")),
+                defer_buttons=bool(kwargs.get("defer_buttons", True)),
+                dry_run=bool(kwargs.get("dry_run")),
+                is_scheduled=bool(kwargs.get("is_scheduled")),
+                scheduled_slot_name=str(kwargs.get("scheduled_slot_name") or ""),
+                active_slot_cfg=kwargs.get("active_slot_cfg"),
+                local_test=bool(kwargs.get("dry_run")),
+                local_out_dir=kwargs.get("local_out_dir"),
+            )
+        except Exception as retry_exc:  # noqa: BLE001
+            record_generation_retry_attempt(pid, f"{type(retry_exc).__name__}: {redact_secrets(str(retry_exc))[:200]}")
+            continue
+        if new_pid:
+            drop_generation_retry(pid, "نجحت إعادة المحاولة")
+            recovered.append(new_pid)
+        else:
+            record_generation_retry_attempt(pid, "إعادة المحاولة ماأنتجتش حزمة")
+    return recovered
+
+
 async def _run_generate_batch(
     count: int,
     *,
@@ -266,11 +357,31 @@ async def _run_generate_batch(
             )
         except Exception as gen_exc:
             _RUN_BATCH_STATS["failed"] = int(_RUN_BATCH_STATS.get("failed") or 0) + 1
-            if isinstance(gen_exc, QualityGateError):
-                # V4.59 (بند 4): الحزمة فشلت بوابة جودتها (المدة مثلًا) — اتسجلت واتبلّغ عنها المالك،
-                # والـjob بيفضل أخضر. الأعطال الحقيقية (كود/بنية) لسه بتفشّل الـjob.
+            if isinstance(gen_exc, PackageLevelError):
+                # V4.59 (بند 4) + V4.62: فشل على مستوى الحزمة (بوابة جودة أو انقطاع كل مزوّدي الـAI) —
+                # بيتسجل واتبلّغ عنه المالك، والـjob بيفضل أخضر. الأعطال الحقيقية (كود/بنية) لسه بتفشّل الـjob.
                 record_quality_gate_failure("", content_format, gen_exc, stage=f"generate_loop[{i + 1}/{total}]", chat_id=CHAT_ID)
-                print(f"[generate] Quality gate failed on item {i + 1}/{total} (job stays green): {redact_secrets(str(gen_exc))[:200]}")
+                if isinstance(gen_exc, ProviderOutageError):
+                    try:
+                        notify(
+                            "🛑 الحزمة اتلغت: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n"
+                            + redact_secrets(str(gen_exc))[:1200],
+                            chat_id=CHAT_ID, silent=False,
+                        )
+                    except Exception as outage_notify_exc:  # noqa: BLE001
+                        log_warning("main", "provider_outage_notify_failed", outage_notify_exc)
+                print(f"[generate] Package-level failure on item {i + 1}/{total} (job stays green): "
+                      f"{type(gen_exc).__name__}: {redact_secrets(str(gen_exc))[:300]}")
+                # V4.62: الحزمة الفاشلة بتدخل طابور إعادة المحاولة (5د → 15د → 30د) والموضوع بيتسجل
+                # عشان المحاولة الجاية ماتكرّرهوش. خط الأنابيب مابيقفش.
+                try:
+                    enqueue_generation_retry(
+                        f"retry_{int(time.time())}_{i + 1}", content_format, topic or "",
+                        f"{type(gen_exc).__name__}: {redact_secrets(str(gen_exc))[:200]}",
+                    )
+                    record_failed_topic(topic or "", fmt=content_format, reason=str(gen_exc)[:200])
+                except Exception as retry_exc:  # noqa: BLE001
+                    log_warning("main", "generation_retry_enqueue_failed", retry_exc)
                 continue
             record_unexpected_package_exception("", content_format, gen_exc, stage=f"generate_loop[{i + 1}/{total}]", chat_id=CHAT_ID)
             print(f"[generate] Unexpected exception on item {i + 1}/{total}: {type(gen_exc).__name__} — continuing with the next package.")
@@ -459,6 +570,49 @@ def send_series_overdue_alerts(chat_id: str = "") -> list[dict]:
         return []
 
 
+# ==================== V4.62: مين مسموح له يوصّل لزر نشر ====================
+FIXTURE_STATUSES = ("local_fixture_skipped", "local_offline_fixture")
+
+
+def _publish_block_reason(content: dict) -> str:
+    """
+    V4.62: سبب منع النشر (أو "" لو الحزمة قابلة للنشر):
+      1. اقتباس حرفي مش متطابق مع المصدر المذكور، أو مصدره غير متحقق.
+      2. الحزمة أصلها مسودة محلية (زمن انقطاع المزوّدين) — ممنوع تنشر أبداً.
+      3. الكابشن ما بيحققش قاعدة الهاشتاجات (5 بالظبط و#fyp أولهم).
+    """
+    qv = content.get("quote_verification") or {}
+    src_ver = content.get("source_verification") or {}
+    status = str(qv.get("status") or src_ver.get("status") or "")
+    if status in FIXTURE_STATUSES or content.get("generation_fallback") == "local_offline_fixture" \
+            or content.get("offline_fixture") is True:
+        return "الحزمة دي مسودة محلية وقت انقطاع كل مزوّدي الـAI — ممنوع النشر."
+    if content_has_literal_quote(content):
+        if not qv.get("ok"):
+            return f"الاقتباس مش متحقق من مصدره: {qv.get('reason') or describe_quote_verification(qv)}"
+    caption = str(content.get("caption") or "")
+    if caption.strip():
+        tag_issues = hashtag_rule_issues(caption)
+        if tag_issues:
+            return "قاعدة الهاشتاجات: " + " | ".join(tag_issues)
+    return ""
+
+
+def _enforce_hashtag_rule(content: dict) -> list[str]:
+    """V4.62: تسجيل مخالفة قاعدة الهاشتاجات (5 بالظبط و#fyp أولهم) — والمخالفة معناها نشر مقفول."""
+    issues = hashtag_rule_issues(str(content.get("caption") or ""))
+    if issues:
+        flags = content.setdefault("safety_flags", [])
+        if "publish_blocked:hashtag_rule" not in flags:
+            flags.append("publish_blocked:hashtag_rule")
+        append_audit_log({
+            "action": "hashtag_rule_violation",
+            "issues": issues[:4],
+            "caption_tail": str(content.get("caption") or "")[-120:],
+        })
+    return issues
+
+
 # ==================== V4.52: بوابات النص المولّد قبل الرندر/النشر ====================
 def _enforce_generation_guards(content: dict) -> dict:
     """
@@ -472,7 +626,8 @@ def _enforce_generation_guards(content: dict) -> dict:
     content["word_integrity"] = (det_review.get("engines") or {}).get("words") or {}
     content["grammar_guard"] = (det_review.get("engines") or {}).get("grammar") or {}
     qv = content.get("quote_verification") or {}
-    verified_status = qv.get("status") in ("verified", "regenerated_without_quote", "local_fixture_skipped", "no_quote")
+    # V4.62: «local_fixture_skipped» اتشالت من القائمة — مسودة محلية مالهاش أي تحقق، وممنوع تعدّي كأنها متحققة.
+    verified_status = qv.get("status") in ("verified", "regenerated_without_quote", "no_quote")
     if content_has_literal_quote(content) and not (verified_status and qv.get("ok")):
         qv = verify_content_quotes(content)
         content["quote_verification"] = qv
@@ -485,6 +640,8 @@ def _enforce_generation_guards(content: dict) -> dict:
             "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n"
             f"• السبب: {qv.get('reason', '')}\n• {describe_quote_verification(qv)}"
         )
+    # V4.62: قاعدة الهاشتاجات على الكابشن النهائي — المخالفة بتقفل النشر (مش بتفشّل الرندر).
+    hashtag_issues = _enforce_hashtag_rule(content)
     ed_review = _text_review.editorial_review(content, deterministic=det_review)
     review = _text_review.combine_reports(det_review, ed_review)
     content["text_review"] = review
@@ -515,7 +672,7 @@ def _enforce_generation_guards(content: dict) -> dict:
         })
     return {"text_integrity": content["text_integrity"], "word_integrity": content["word_integrity"],
             "grammar_guard": content["grammar_guard"], "quote_verification": qv,
-            "text_review": review, "source_grounding": ground}
+            "text_review": review, "source_grounding": ground, "hashtag_issues": hashtag_issues}
 
 
 async def run_smoke_test():
@@ -833,6 +990,8 @@ async def _run_generate_one_impl(
             # V4.55 (بند 6د): ادعاء واقعي بلا مصدر متحقق يوقف النشر للمراجعة اليدوية حتى لو بوابة المصدر القديمة عدّت.
             grounding_review_needed = bool(content.get("source_grounding_manual_review"))
             requires_manual_review = (not source_verified) or ambiguous_review_needed or grounding_review_needed
+            # V4.62: سبب منع النشر (اقتباس غير متحقق / مسودة محلية / هاشتاجات) — مرة واحدة لكل حزمة.
+            publish_block_reason = _publish_block_reason(content)
 
             source_unverified_forced_review = False
             if requires_manual_review and effective_auto_pub:
@@ -1071,6 +1230,8 @@ async def _run_generate_one_impl(
                         amb_list = [f for f in (content.get("safety_flags") or []) if str(f).startswith("review_required:")]
                         warn_lines.append(f"⚠️ صياغة عربية ملتبسة تحتاج مراجعة بشرية: {', '.join(amb_list)}")
                     warn_lines.append("🛡️ تم إيقاف النشر التلقائي — راجع النص ثم اضغط زر النشر لتسجيل موافقتك اليدوية الصريحة على هذه النسخة.")
+                    if publish_block_reason:
+                        warn_lines.append(f"🚫 النشر مقفول على الحزمة دي: {publish_block_reason}")
                     w_res = notify("\n".join(warn_lines), chat_id=CHAT_ID, silent=False)
                     review_warning_shown = bool(isinstance(w_res, dict) and w_res.get("ok") is True)
                 elif auto_publish and not effective_auto_pub:
@@ -1135,6 +1296,8 @@ async def _run_generate_one_impl(
                 "evidence_url": str(src_ver.get("evidence_url") or ""),
                 "evidence_excerpt": str(src_ver.get("evidence_excerpt") or ""),
                 "review_warning_shown": review_warning_shown,
+                "publish_blocked": bool(publish_block_reason),
+                "publish_block_reason": publish_block_reason,
                 "manual_approval": None,
                 "has_fyp": bool(content.get("has_fyp", False)),
                 "idea_embedding": content.get("idea_embedding"),
@@ -1380,6 +1543,8 @@ async def resume_pending_voice_reel(
         ambiguous_review_needed = has_ambiguous_review_flags(content.get("safety_flags") or [])
         grounding_review_needed = bool(content.get("source_grounding_manual_review"))
         requires_manual_review = (not source_verified) or ambiguous_review_needed or grounding_review_needed
+        # V4.62: سبب منع النشر (اقتباس غير متحقق / مسودة محلية / هاشتاجات) — مرة واحدة لكل حزمة.
+        publish_block_reason = _publish_block_reason(content)
 
         paused, _ = is_system_paused()
         need_first5, _ = is_first_posts_approval_required()
@@ -1446,6 +1611,8 @@ async def resume_pending_voice_reel(
             "evidence_url": str(src_ver.get("evidence_url") or ""),
             "evidence_excerpt": str(src_ver.get("evidence_excerpt") or ""),
             "review_warning_shown": review_warning_shown,
+            "publish_blocked": bool(publish_block_reason),
+            "publish_block_reason": publish_block_reason,
             "manual_approval": None,
             "has_fyp": bool(content.get("has_fyp", False)),
             "idea_embedding": content.get("idea_embedding"),
@@ -1831,6 +1998,15 @@ async def main():
             if args.part2_of and not resolved_topic:
                 resolved_topic = resolve_part2_topic(args.part2_of)
 
+            # V4.62 (بند 1): فحص الصحة الحقيقي قبل أي توليد — ده اللي كان هيكشف سلسلة المزوّدين الفاضية.
+            if not dry_run and os.environ.get("GITHUB_ACTIONS", "").lower() == "true":
+                try:
+                    _health = run_health_preflight()
+                    if not _health.get("ok"):
+                        print(f"[health] تحذير قبل التوليد: {' | '.join(_health.get('problems') or [])}")
+                except Exception as health_exc:  # noqa: BLE001
+                    log_warning("main", "health_preflight_failed", health_exc)
+
             generated_ids: list[str] = await _run_generate_batch(
                 count,
                 content_format=args.format,
@@ -1844,6 +2020,21 @@ async def main():
                 active_slot_cfg=active_slot_cfg,
                 local_out_dir=args.local_out_dir,
             )
+
+            # V4.62: بعد الدفعة بنجرّب الحزم اللي فشلت من طابور الإعادة (5د → 15د → 30د).
+            try:
+                _recovered = await _drain_generation_retries(
+                    content_format=args.format, theme_pref=args.theme, auto_publish=auto_pub,
+                    defer_buttons=args.defer_buttons, dry_run=dry_run,
+                    is_scheduled=(args.scheduled or bool(args.scheduled_slot)),
+                    scheduled_slot_name=resolved_slot_name, active_slot_cfg=active_slot_cfg,
+                    local_out_dir=args.local_out_dir,
+                )
+                if _recovered:
+                    generated_ids = list(generated_ids) + list(_recovered)
+                    _RUN_BATCH_STATS["succeeded"] = int(_RUN_BATCH_STATS.get("succeeded") or 0) + len(_recovered)
+            except Exception as drain_exc:  # noqa: BLE001
+                log_warning("main", "generation_retry_drain_failed", drain_exc)
 
             if generated_ids and not dry_run:
                 record_batch_pkg_ids(generated_ids)
@@ -1932,6 +2123,19 @@ async def main():
 
         elif args.mode == "sync_analytics":
             sync_post_and_account_analytics(chat_id=CHAT_ID, check_viral=True, notify_summary=args.notify_summary)
+
+        elif args.mode == "deps_check":
+            # V4.62 (بند 11): فحص أسبوعي للاعتماديات — إصدارات أحدث أو حزم مسحوبة من PyPI.
+            sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+            import check_dependencies as _deps  # type: ignore
+            _rep = _deps.build_report(Path(__file__).resolve().parent / "requirements.txt")
+            _txt = _deps.format_report(_rep)
+            print(_txt)
+            append_audit_log({"action": "deps_check", "ok": bool(_rep["ok"]),
+                              "outdated": [r["name"] for r in _rep.get("outdated") or []],
+                              "yanked": [r["name"] for r in _rep.get("yanked") or []]})
+            if not _rep["ok"]:
+                notify(_txt, chat_id=CHAT_ID, silent=False)
 
         elif args.mode == "check_tokens":
             check_system_health(chat_id=CHAT_ID, alert_only_if_warning=args.alert_only)
