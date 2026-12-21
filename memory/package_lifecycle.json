@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797884761,
+ "updated_at": 1797886219,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -284,6 +284,21 @@
    "reason": "مولد الأفكار فشل: فشل المولّد 5 مرات متتالية في إنتاج فكرة غير مكررة بمصدر حقيقي: محاولة 4: حرف غريب غير قابل للتصحيح في «caption»: «ℹ» (U+2139 INFORMATION SOURCE) جوه كلمة «ℹ️» موضع 542 — الحزمة اتلغت. | محاولة 5: حرف غريب غير قابل للتصحيح في «caption»: «ℹ» (U+2139 INFORMATION SOURCE) جوه كلمة «ℹ️» موضع 504 — الحزمة",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-21 22:26"
+  },
+  {
+   "pkg_id": "d4afacdc",
+   "started_at": 1797885466,
+   "started_at_cairo": "2026-12-21 22:37",
+   "status": "preview_sent",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_08_night_reel",
+   "finished_at": 1797886219,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-21 22:50"
   }
  ]
 }

@@ -1,13 +1,668 @@
 {
-  "pkg_id": "727a9d82",
   "app_version": "4.62",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "generate_content",
   "format": "reel",
-  "title": "",
-  "source_reference": "",
-  "error_type": "ProviderOutageError",
-  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 10.5ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.43ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.95ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.04ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY / POLLINATIONS_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنت",
-  "generated_at": 1797884297
+  "pillar": "facts",
+  "title": "كيف رد الوزير على غضب المأمون بحكمة أذهلت الجميع؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 31,
+    "corrections": [
+      {
+        "type": "grammar",
+        "field": "caption",
+        "before": "وهوء",
+        "after": "وهدوء",
+        "position": 25,
+        "reason": "حكم لغوي",
+        "method": "llm"
+      }
+    ],
+    "issues": [],
+    "claims_flagged": [
+      {
+        "type": "accuracy",
+        "field": "body_excerpt",
+        "text": "وزير أهان الخليفة المأمون أمام الجميع.. فكيف رد بذكاء حاد؟",
+        "suggestion": "قصة تراثية تروى عن حكمة التعامل مع غضب الخلفاء",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "القصة التاريخية تحتاج صياغة أدق تفيد بأنها من التراث الأدبي وليس خبراً موثقاً بمرجع تاريخي محدد"
+      }
+    ],
+    "unverified": [
+      "السلطوي",
+      "جمر"
+    ],
+    "llm": {
+      "status": "ok",
+      "reason": "",
+      "applied": 0,
+      "rejected": 2
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 31,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "السلطوي",
+        "جمر"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 31,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 31,
+          "words_checked": 490,
+          "unknown_words": 2,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "السلطوي",
+            "جمر"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          }
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 29,
+          "chars_checked": 3429,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 19,
+      "issues": [],
+      "corrections": [
+        {
+          "type": "grammar",
+          "field": "caption",
+          "before": "وهوء",
+          "after": "وهدوء",
+          "position": 25,
+          "reason": "حكم لغوي",
+          "method": "llm"
+        }
+      ],
+      "unverified": [
+        "السلطوي",
+        "جمر"
+      ],
+      "claims_flagged": [
+        {
+          "type": "accuracy",
+          "field": "body_excerpt",
+          "text": "وزير أهان الخليفة المأمون أمام الجميع.. فكيف رد بذكاء حاد؟",
+          "suggestion": "قصة تراثية تروى عن حكمة التعامل مع غضب الخلفاء",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "القصة التاريخية تحتاج صياغة أدق تفيد بأنها من التراث الأدبي وليس خبراً موثقاً بمرجع تاريخي محدد"
+        }
+      ],
+      "llm": {
+        "status": "ok",
+        "reason": "",
+        "applied": 0,
+        "rejected": 2
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 31,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 31,
+      "words_checked": 490,
+      "unknown_words": 2,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "السلطوي",
+        "جمر"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      }
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 29,
+      "chars_checked": 3429,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 31 | تصحيحات: 1 («وهوء» ← «وهدوء») | غير متحقق منه: 2 | المراجعة التحريرية: ok",
+  "source_grounding": {
+    "status": "no_factual_claim",
+    "checked": true,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
+    "at": 1797885509
+  },
+  "source_grounding_line": "🔎 المصدر: مفيش ادعاء واقعي (تأمل/نصيحة) — مش محتاج مصدر",
+  "text_integrity": {
+    "fields_checked": 31,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 31,
+    "words_checked": 490,
+    "unknown_words": 2,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "السلطوي",
+      "جمر"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 490 | تصحيحات: 0 | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 29,
+    "chars_checked": 3429,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 29 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_08_night_reel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 26,
+      "remaining_day": 574,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8228,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "video_qa": true
+  },
+  "duration_s": 47.62,
+  "measured_lufs": -16.0,
+  "pause_stats": {
+    "leading_silence_ms": 0.0,
+    "trailing_silence_ms": 0.0,
+    "max_internal_pause_ms": 120.0,
+    "pause_variance_ms": 30.1,
+    "peak_linear": 0.3246,
+    "peak_dbfs": -9.77,
+    "pure_noise_or_silent": false,
+    "shared_speech_ref_db": -20.14,
+    "internal_pause_caps": [
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 126.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 6.0,
+        "scene": 1,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 124.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 4.0,
+        "scene": 2,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 140.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 20.0,
+        "scene": 4,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 124.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 4.0,
+        "scene": 5,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 136.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 16.0,
+        "scene": 7,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 2,
+        "max_pause_before_ms": 136.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 28.0,
+        "scene": 8,
+        "attempt": 1
+      }
+    ],
+    "boundary_adjustments": [
+      {
+        "boundary": 1,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 2,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 3,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 4,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 5,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 6,
+        "trail_silence_ms": 12.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 108.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 7,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      }
+    ],
+    "max_boundary_pause_ms": 120.0,
+    "boundary_pause_tolerance_ms": 6.0
+  },
+  "qa_metrics": {
+    "duration_s": 47.625,
+    "nb_frames": 1143,
+    "video_profile": "Main",
+    "pix_fmt": "yuv420p",
+    "start_drift_ms": 0.0,
+    "end_diff_ms": 31.0,
+    "measured_lufs": -16.01,
+    "max_keyframe_interval_s": 2.0,
+    "delivered_audio": {
+      "leading_silence_ms": 0.0,
+      "trailing_silence_ms": 0.0,
+      "max_internal_pause_ms": 120.0,
+      "pause_variance_ms": 30.1,
+      "peak_linear": 0.6899,
+      "peak_dbfs": -3.22,
+      "pure_noise_or_silent": false
+    },
+    "size_mb": 25.62,
+    "passed": true,
+    "issues": [],
+    "preview_qa": {
+      "duration_s": 47.625,
+      "nb_frames": 1143,
+      "video_profile": "Main",
+      "pix_fmt": "yuv420p",
+      "start_drift_ms": 0.0,
+      "end_diff_ms": 31.0,
+      "measured_lufs": -16.03,
+      "max_keyframe_interval_s": 2.0,
+      "delivered_audio": {
+        "leading_silence_ms": 0.0,
+        "trailing_silence_ms": 0.0,
+        "max_internal_pause_ms": 120.0,
+        "pause_variance_ms": 30.3,
+        "peak_linear": 0.6864,
+        "peak_dbfs": -3.27,
+        "pure_noise_or_silent": false
+      },
+      "size_mb": 13.43,
+      "passed": true,
+      "issues": []
+    }
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "clip_id": "pixabay:v:374346",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 0.0,
+      "audio_end_s": 5.13,
+      "trimmed_audio_dur_s": 5.142,
+      "trim_rel_silence_db": 27.85,
+      "video_frames": 127,
+      "video_dur_s": 5.292,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 32.133,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.0,
+      "subtitle_window_end_s": 5.105,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 2,
+      "clip_id": "pixabay:v:214946",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 5.25,
+      "audio_end_s": 10.392,
+      "trimmed_audio_dur_s": 5.162,
+      "trim_rel_silence_db": 27.48,
+      "video_frames": 130,
+      "video_dur_s": 5.417,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 27.527,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 5.23,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 3,
+      "clip_id": "pixabay:v:369508",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 10.512,
+      "audio_end_s": 16.372,
+      "trimmed_audio_dur_s": 5.86,
+      "trim_rel_silence_db": 28.0,
+      "video_frames": 147,
+      "video_dur_s": 6.125,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 10.0,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 5.938,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 4,
+      "clip_id": "pixabay:v:191338",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 16.492,
+      "audio_end_s": 22.312,
+      "trimmed_audio_dur_s": 5.844,
+      "trim_rel_silence_db": 27.49,
+      "video_frames": 147,
+      "video_dur_s": 6.125,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 7.033,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 5.938,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 5,
+      "clip_id": "pixabay:v:202753",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 22.432,
+      "audio_end_s": 28.362,
+      "trimmed_audio_dur_s": 5.94,
+      "trim_rel_silence_db": 27.74,
+      "video_frames": 149,
+      "video_dur_s": 6.208,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 26.112,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 6.022,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 6,
+      "clip_id": "pixabay:v:253998",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 28.482,
+      "audio_end_s": 35.084,
+      "trimmed_audio_dur_s": 6.602,
+      "trim_rel_silence_db": 27.48,
+      "video_frames": 166,
+      "video_dur_s": 6.917,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 9.86,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 6.73,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 7,
+      "clip_id": "pixabay:v:272633",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 35.192,
+      "audio_end_s": 40.986,
+      "trimmed_audio_dur_s": 5.814,
+      "trim_rel_silence_db": 27.4,
+      "video_frames": 145,
+      "video_dur_s": 6.042,
+      "xfade_overlap_frames": 4,
+      "source_clip_dur_s": 10.01,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 5.855,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 8,
+      "clip_id": "pixabay:v:298643",
+      "source": "pixabay",
+      "media_kind": "video",
+      "audio_start_s": 41.106,
+      "audio_end_s": 47.594,
+      "trimmed_audio_dur_s": 6.52,
+      "trim_rel_silence_db": 27.55,
+      "video_frames": 160,
+      "video_dur_s": 6.667,
+      "xfade_overlap_frames": 0,
+      "source_clip_dur_s": 20.967,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 6.667,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    }
+  ],
+  "media_api_requests": 7,
+  "stock_clips_used": 8,
+  "voice_name": "ar-QA-MoazNeural",
+  "voice_speed": 1.0,
+  "voice_attempts": [
+    {
+      "voice": "ar-QA-MoazNeural",
+      "status": "ok",
+      "scenes_completed": 8
+    }
+  ],
+  "voice_provider": "edge-tts:ar-QA-MoazNeural",
+  "voice_fallback_used": false,
+  "tts_providers": [
+    "edge-tts:ar-QA-MoazNeural"
+  ],
+  "karaoke_estimated_warning": false,
+  "master_gdrive_id": "",
+  "master_upload_failed": false,
+  "generated_content_hash": "8311c69ea85cfbc16d7d2e54",
+  "reviewed_content_hash": "8311c69ea85cfbc16d7d2e54",
+  "content_version_hash": "8311c69ea85cfbc16d7d2e54",
+  "media_sha256": "d5d469180c8739121e5fe910",
+  "pkg_id": "d4afacdc",
+  "generated_at": 1797886219
 }

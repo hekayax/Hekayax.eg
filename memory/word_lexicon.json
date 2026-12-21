@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797857032,
+ "updated_at": 1797885509,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -61,14 +61,26 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1797857032
+  },
+  "السلطوي": {
+   "word": "السلطوي",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797885509
+  },
+  "جمر": {
+   "word": "جمر",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797885509
   }
  },
  "corrections": {},
  "stats": {
-  "checks": 7,
+  "checks": 9,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 7
+  "unverified": 9
  }
 }
