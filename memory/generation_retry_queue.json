@@ -8,5 +8,15 @@
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، ",
     "next_at": 1797878849,
     "updated_at": 1797878549
+  },
+  "retry_1797878649_1": {
+    "pkg_id": "retry_1797878649_1",
+    "attempts": 0,
+    "created_at": 1797878649,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، ",
+    "next_at": 1797878949,
+    "updated_at": 1797878649
   }
 }
