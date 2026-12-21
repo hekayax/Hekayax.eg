@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797847170,
+ "updated_at": 1797847681,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -94,6 +94,22 @@
    "reason": "RuntimeError: فشل الريل بعد محاولة تعديل واحدة: المدة الأولى 33.12ث، وبعد narration_speed بقت 43.96ث — لسه خارج 44.5–60.5ث. محتاج تعديل نص المشاهد يدوياً.",
    "alerted_at": 1797847170,
    "finished_at_cairo": "2026-12-21 11:59",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "c4a81c1b",
+   "started_at": 1797847319,
+   "started_at_cairo": "2026-12-21 12:01",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "قوة الهدوء وضبط النفس",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797847680,
+   "reason": "RuntimeError: فشل الريل بعد محاولة تعديل واحدة: المدة الأولى 33.12ث، وبعد narration_speed بقت 43.92ث — لسه خارج 44.5–60.5ث. محتاج تعديل نص المشاهد يدوياً.",
+   "alerted_at": 1797847681,
+   "finished_at_cairo": "2026-12-21 12:08",
    "alert_sent": true
   }
  ]
