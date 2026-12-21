@@ -1,1 +1,0 @@
-خطأ مصادقة/صلاحية دائمة على FB: فشل رفع صورة ستوري فيسبوك (403): {'error': {'message': '(#200) Unpublished posts must be posted to a page as the page itself.', 'type': 'OAuthException', 'code': 200, 'fbtrace_id':
