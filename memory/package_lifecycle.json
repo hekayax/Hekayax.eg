@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797878549,
+ "updated_at": 1797878648,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -204,6 +204,22 @@
    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.0ث)\n• openrouter: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.0ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.17ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is",
    "alerted_at": 1797878549,
    "finished_at_cairo": "2026-12-21 20:42",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "d0e026da",
+   "started_at": 1797878639,
+   "started_at_cairo": "2026-12-21 20:43",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_07_prime_reel",
+   "finished_at": 1797878648,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.0ث)\n• openrouter: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.0ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.17ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is",
+   "alerted_at": 1797878648,
+   "finished_at_cairo": "2026-12-21 20:44",
    "alert_sent": true
   }
  ]
