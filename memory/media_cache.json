@@ -50818,5 +50818,3635 @@
         "tags": "desert, offroad, sand, adventure, travel, 4x4, vehicles, dunes, exploration, outdoors, tourism, expedition, wilderness, rugged, landscape, remote, journey, unspoiled, nature, driving"
       }
     ]
+  },
+  "pixabay:video:calm desk 1": {
+    "cached_at": 1797846876,
+    "items": [
+      {
+        "clip_id": "pixabay:v:337459",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2026/03/02/337459_medium.mp4",
+        "tags": "seoul, hangang, yeouido, national assembly, ifc, parc1, night, time-lapse, aerial, drone, cityscape, urban, korea, financial district, landmark, skyline, traffic, light trails, skyscrapers, vibrant"
+      },
+      {
+        "clip_id": "pixabay:v:336755",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 22.0,
+        "url": "https://cdn.pixabay.com/video/2026/02/26/336755_medium.mp4",
+        "tags": "seoul, hangang, yeouido, national assembly, ifc, parc1, night view, timelapse, aerial, drone, cityscape, urban, south korea, financial district, landmark, skyline, traffic, lights, bustling, metropolis"
+      },
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "anime, student, study, desk, desk lamp, laptop, rain, window, night, bedroom, bookshelf, solitude, cozy, illustration, lofi, indoor, warm light, blue light, rainy night, cinematic lighting"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, typing, hand, computer, mouse, notebook, pen, writing, espresso, coffee, glass, desk, workspace, office, work, study, productivity, technology, business, wooden surface, close-up, home office"
+      },
+      {
+        "clip_id": "pixabay:v:1028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1028-142624363_medium.mp4",
+        "tags": "woman, student, laptop, typing, study, homework, education, learning, home, interior, table, armchair, electric fan, concentration, computer, window, daylight, work, remote work, vintage, green, sitting"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:4952",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4952-181538531_medium.mp4",
+        "tags": "writing, notebook, pen, girl, hands, diary, journal, bear, soft-toy, striped-shirt, red-nail-polish, orange-pen, paper, creative, desk, notes, study, personal, expression, child"
+      },
+      {
+        "clip_id": "pixabay:v:133319",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133319-756469375_medium.mp4",
+        "tags": "coffee, coffee mug, office, desk"
+      },
+      {
+        "clip_id": "pixabay:v:217850",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/23/217850_medium.mp4",
+        "tags": "rock, sea, sunset, water, shore, wave, coast, stone, reflection, ripple, seascape, landscape, tranquility, nature, foreground, orange, pink, dusk, evening, calm"
+      },
+      {
+        "clip_id": "pixabay:v:237249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/20/237249_medium.mp4",
+        "tags": "ship, vessel, sea, boat, ocean, water, port, transport, sunset, calm, silence, evening, bay, calmness, nature, landscape, drone, sky, horizon, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:201676",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/23/201676-916080496_medium.mp4",
+        "tags": "podcast studio, radio studio, microphone, boom arm, pop filter, recording, broadcasting, on air, desk, laptop, desk lamp, chair, acoustic foam, soundproofing, audio, livestream, empty studio, blue lighting, warm light, broadcast equipment"
+      },
+      {
+        "clip_id": "pixabay:v:142370",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/10/142370-779996457_medium.mp4",
+        "tags": "coffee, beverage, mug, cup, laptop, computer, keyboard, desk, wood, workspace, work, caffeine, black-coffee, hot-drink, close-up, still-life, technology, productivity, liquid, gray, wooden-desk"
+      },
+      {
+        "clip_id": "pixabay:v:214500",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 63.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/30/214500_medium.mp4",
+        "tags": "girl, study, relaxing, alone, anime, peaceful, loop, desk, lamp, night, cityscape, window, books, writing, bedroom, cozy, focus, quiet, academic, animation"
+      },
+      {
+        "clip_id": "pixabay:v:337470",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 26.0,
+        "url": "https://cdn.pixabay.com/video/2026/03/02/337470_medium.mp4",
+        "tags": "seoul, south-korea, yeouido, national-assembly, dome, hangang-river, marina, park, drone, aerial, skyline, skyscraper, cityscape, landmark, greenery, highway, mountain, blue-sky, architecture, urban"
+      },
+      {
+        "clip_id": "pixabay:v:150883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/16/150883-799711528_medium.mp4",
+        "tags": "computer, office, workstation, desk, monitor, chair, window, rain, puddle, neon, futuristic, cyberpunk, technology, interior, empty, night, cityscape, cyan, anime, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:133318",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133318-756469373_medium.mp4",
+        "tags": "teacup, green tea, drink, beverage, desk, computer"
+      },
+      {
+        "clip_id": "pixabay:v:33194",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2020/03/03/33194-396036988_medium.mp4",
+        "tags": "sea, iceland, ocean, water, sky, panorama, clouds, reflections, blue, drone, nature, serene, coastline, waves, horizon, tranquil, aerial, outdoor, calm, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:135658",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/19/135658-764361528_medium.mp4",
+        "tags": "ocean, beach, sunset, sea, atmosphere, relaxing, relaxation, waves, destination, golden, nature, reflection, serene, tranquil, water, horizon, scenic, calm, evening, travel"
+      },
+      {
+        "clip_id": "pixabay:v:227567",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/20/227567_medium.mp4",
+        "tags": "beach, sea, waves, sunrise, reflections, light, sand, calm, summer, vacation, morning, peaceful, shoreline, sunlight, ripples, serene, golden, atmosphere, tranquil, coast"
+      },
+      {
+        "clip_id": "pixabay:v:74888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 36.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/22/74888-553838564_medium.mp4",
+        "tags": "ocean, birds, waves, beach, sunset, sea, wildlife, horizon, seagulls, nature, sky, coast, relaxation, sunrise, reflection, landscape, serene, tranquil, sundown, calm"
+      },
+      {
+        "clip_id": "pixabay:v:153976",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/09/153976-817104245_medium.mp4",
+        "tags": "sunset, sea, sun, evening, nature, landscape, clouds, sky, dusk, twilight, horizon, scenic, tranquil, beautiful, sunset glow, serene, outdoor, natural, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:138588",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/11/138588-770315514_medium.mp4",
+        "tags": "sea, ocean, beach, wave, sun, sunset, nature, relaxation, meditation, twilight, horizon, water, surf, calm, evening, dusk, reflection, orange, outdoor, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:83875",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/04/83875-584870588_medium.mp4",
+        "tags": "woman, office, workplace, sitting, thoughtful, worried, stress, anxiety, tired, professional, work, concentration, contemplation, hands, chin, chair, curtain, blue, indoors, portrait, sadness"
+      },
+      {
+        "clip_id": "pixabay:v:130878",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/11/130878-748595919_medium.mp4",
+        "tags": "antique, writing-desk, study, candle, window, winter, forest, bare-tree, clock, wooden-chest, paper, writing-tool, inkwell, glass-bottle, rustic, cabin, interior, still-life, dim-light, peaceful, vintage"
+      },
+      {
+        "clip_id": "pixabay:v:62249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/18/62249-503297067_medium.mp4",
+        "tags": "ocean, sunset, sea, beach, coast, colorful, fantasy, magical, meditation, spiritual, mystical, sky, clouds, dream, nature, atmosphere, water, peaceful, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:204565",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/18/204565-924698132_medium.mp4",
+        "tags": "ocean, waves, beach, aerial, water, foam, coastline, shore, surf, tide, nature, landscape, blue, sea, rocky, scenic, drone, peaceful, calm, serene"
+      },
+      {
+        "clip_id": "pixabay:v:22183",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2019/03/21/22183-712840599_medium.mp4",
+        "tags": "waves, water, sea, ocean, landscape, nature, sunset, coast, peaceful, calm, scenic, horizon, seascape, tranquil, dusk, evening, twilight, shore, relaxation, serenity"
+      },
+      {
+        "clip_id": "pixabay:v:216134",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/10/216134_medium.mp4",
+        "tags": "waterfall, stream, forest, lush, green, nature, relaxing, calm, peaceful, serene, natural, foliage, water, trickle, hidden, tranquil, scenic, environment, outdoors, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:203260",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203260-920602949_medium.mp4",
+        "tags": "woman, computer, laptop, typing, work, desk, business, marketing, communication, texting, cup, espresso, coffee, professional, internet, writing, technology, productivity, casual, focus"
+      },
+      {
+        "clip_id": "pixabay:v:152740",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/01/152740-803732906_medium.mp4",
+        "tags": "reeds, grass, wind, golden, sunshine, afternoon, nature, outdoors, wild, landscape, meadow, field, sunlit, calm, peaceful, serene, gentle, waving, natural, grassland"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:2119",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 25.0,
+        "url": "https://cdn.pixabay.com/video/2016/02/11/2119-155244112_medium.mp4",
+        "tags": "islands, ocean, sunrise, landscape, woods, sunlight, morning, trees, sea, forest, aerial, nature, scenic, horizon, dawn, tranquil, serene, sky, calm, wilderness"
+      },
+      {
+        "clip_id": "pixabay:v:199001",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 54.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/199001-909564581_medium.mp4",
+        "tags": "sunrise, sea, ocean, waves, beach, morning, early, sun, summer, beautiful, peaceful, calm, serene, horizon, reflection, nature, light, sky, tranquil, water"
+      },
+      {
+        "clip_id": "pixabay:v:326081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2026/01/05/326081_medium.mp4",
+        "tags": "nature, autumn, river, water, stream, forest, landscape, fall, leaves, rocks, flowing, peaceful, relaxing, scenic, outdoors, wild, serenity, calm, trees, running"
+      },
+      {
+        "clip_id": "pixabay:v:61037",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/03/61037-497754241_medium.mp4",
+        "tags": "laptop, typing, hand, keyboard, desk, overhead-view, animation, computer, notebook, smartphone, pen, coffee, document, workspace, remote-work, business, office, technology, blue, illustration"
+      },
+      {
+        "clip_id": "pixabay:v:73847",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/11/73847-549547533_medium.mp4",
+        "tags": "sand, hand, beach, desert, sea, grainy, texture, close-up, nature, relaxation, calm, soft, movement, flowing, sunlight, outdoors, minimal, natural, tranquil, gesture"
+      },
+      {
+        "clip_id": "pixabay:v:111101",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/18/111101-689925384_medium.mp4",
+        "tags": "forest, nature, fog, mist, morning, daylight, netherlands, trees, path, tranquil, scenic, atmospheric, drenthe, serene, woodland, outdoors, peaceful, landscape, calm, ambiance"
+      },
+      {
+        "clip_id": "pixabay:v:198488",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/01/29/198488-907576442_medium.mp4",
+        "tags": "beach, coast, ocean, waves, sand, sea, shore, horizon, sunset, calm, scenic, shoreline, tranquil, water, dusk, nature, reflection, landscape, blue, serene"
+      },
+      {
+        "clip_id": "pixabay:v:203196",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 49.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203196-920181430_medium.mp4",
+        "tags": "sunset, seagulls, birds, silhouette, sky, sun, wildlife, seabirds, couple, nature, orange, dusk, twilight, peaceful, romantic, evening, sundown, coast, calm"
+      },
+      {
+        "clip_id": "pixabay:v:233867",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 23.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/29/233867_medium.mp4",
+        "tags": "ocean, sea, wave, water, sunset, reflection, golden, shiny, splashing, rippled, flowing, water surface, seascape, sunlit, glowing, nature, tranquil, serene, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:188595",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/10/188595-883402169_medium.mp4",
+        "tags": "mountains, lake, autumn, leaves, reflection, water, morning, light, serenity, togakushi, japan, landscape, nature, foliage, stillness, tranquil, majestic, sunrise, calm, scenery"
+      },
+      {
+        "clip_id": "pixabay:v:148597",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 26.0,
+        "url": "https://cdn.pixabay.com/video/2023/01/30/148597-794221559_medium.mp4",
+        "tags": "woman, sea, rocks, beach, island, holiday, nature, sunset, shoreline, ocean, white-dress, waves, calm, serene, solitude, twilight, outdoors, romantic, peaceful, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:46637",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 24.0,
+        "url": "https://cdn.pixabay.com/video/2020/08/07/46637-448480646_medium.mp4",
+        "tags": "silhouette, bridge, guitar, music, night, cityscape, twilight, lights, reflection, outdoor, serenity, evening, performance, urban, calm, skyline, solitude, silence, peaceful, artistic"
+      },
+      {
+        "clip_id": "pixabay:v:186405",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/25/186405-877993676_medium.mp4",
+        "tags": "trees, lake, autumn, reflection, water, idyllic, autumnal, lakeside, sunlight, nature, landscape, schwarzensee, austria, serene, colorful, forest, tranquil, scenic, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:23879",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2019/05/22/23879-337972820_medium.mp4",
+        "tags": "bible, book, reading, page-turning, hand, scripture, christianity, faith, religion, bible study, devotion, prayer, wooden table, open book, text, close-up, indoors, learning, worship, spirituality"
+      },
+      {
+        "clip_id": "pixabay:v:8252",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2017/03/08/8252-207598592_medium.mp4",
+        "tags": "meeting, office, team, discussion, workplace, business, colleague, collaboration, communication, teamwork, table, laptop, silhouette, foreground, walking, blur, window, corporate, desk, backlit"
+      },
+      {
+        "clip_id": "pixabay:v:306155",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2025/09/24/306155_medium.mp4",
+        "tags": "seascape, sunset, ocean, horizon, tranquil, calm, peaceful, reflection, red, water, serene, dusk, nature, scenic, sun, waves, evening, relaxing, scenery, bliss"
+      },
+      {
+        "clip_id": "pixabay:v:17013",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 37.0,
+        "url": "https://cdn.pixabay.com/video/2018/07/02/17013-278400948_medium.mp4",
+        "tags": "rain, water, wet, drops, drip, raindrop, droplets, puddle, reflections, storm, splash, nature, liquid, surface, texture, outdoors, weather, serene, calm, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:213616",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/25/213616_medium.mp4",
+        "tags": "jellyfish, aquarium, underwater, marine, ocean, pink, graceful, silhouettes, sea, ethereal, aquatic, habitat, glowing, phosphorescent, delicate, floating, flowing, exhibit, beauty, calm"
+      },
+      {
+        "clip_id": "pixabay:v:365737",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2026/07/23/365737_medium.mp4",
+        "tags": "sunset, ocean, waves, beach, shore, sand, sea, sun, foam, coast, horizon, sunlight, golden, reflection, seascape, water, ripples, tide, twilight, calm"
+      },
+      {
+        "clip_id": "pixabay:v:367164",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2026/07/29/367164_medium.mp4",
+        "tags": "landscape, sunset, river, railway, bridge, suburb, japan, train, bat, twilight, reflection, sky, clouds, architecture, evening, nature, steel, water, calm, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:71122",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/15/71122-537102350_medium.mp4",
+        "tags": "waves, ocean, water, nature, sea, tide, horizon, storm, dark, 4k, background, texture, wallpaper, loop, ambient, live wallpaper, serene, earth day, calm, vast"
+      },
+      {
+        "clip_id": "pixabay:v:7269",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/12/7269-199224765_medium.mp4",
+        "tags": "office, secretary, business, work, woman, businesswoman, professional, worker, desk, corporate, workplace, computer, female, manager, employee, technology, modern, busy, success, assistant"
+      },
+      {
+        "clip_id": "pixabay:v:9584",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 118.0,
+        "url": "https://cdn.pixabay.com/video/2017/06/05/9584-220312371_medium.mp4",
+        "tags": "forest, mist, fog, trees, clouds, nature, wilderness, serene, tranquil, landscape, mysterious, scenic, peaceful, calm, morning, atmospheric, dense, ethereal, woodland, majestic"
+      },
+      {
+        "clip_id": "pixabay:v:27092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2019/09/20/27092-361827484_medium.mp4",
+        "tags": "office, woman, computer, work, business, laptop, professional, female, company, project, workspace, colleagues, document, typing, desk, window, daytime, technology, indoor, meeting"
+      },
+      {
+        "clip_id": "pixabay:v:24540",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2019/06/19/24540-343454476_medium.mp4",
+        "tags": "tree, forest, woodland, park, nature, landscape, ivy, trunk, branch, canopy, sunlight, shadow, grass, green, leaf, foliage, old-growth, tranquil, scenic, outdoors"
+      },
+      {
+        "clip_id": "pixabay:v:286278",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2025/06/17/286278_medium.mp4",
+        "tags": "water, wave, sea, ocean, horizon, calm, tranquil, water surface, serene, liquid, gentle, relaxing, sunset, natural, smooth, ripples, golden, nature, peaceful, soothing"
+      },
+      {
+        "clip_id": "pixabay:v:185092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185092-874643408_medium.mp4",
+        "tags": "book, page, wind, beach, sand, sunset, sunlight, literature, reading, paper, page-turning, breeze, coast, outdoors, golden-hour, warm-light, tranquility, close-up, storytelling, knowledge"
+      },
+      {
+        "clip_id": "pixabay:v:330898",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2026/01/28/330898_medium.mp4",
+        "tags": "winter, river, forest, landscape, nature, snow, water, trees, rocks, calm, scenery, flowing, tranquil, serene, wilderness, peaceful, cool, icy, woodland, stream"
+      },
+      {
+        "clip_id": "pixabay:v:12127",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2017/09/20/12127-235051444_medium.mp4",
+        "tags": "night, cityscape, moonlight, reflection, skyline, nightscape, urban, sky, lights, water, river, calm, serene, dusk, horizon, peaceful, twilight, moon, evening, dark"
+      }
+    ]
+  },
+  "pixabay:video:calm desk 2": {
+    "cached_at": 1797846878,
+    "items": [
+      {
+        "clip_id": "pixabay:v:92718",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2021/10/21/92718-637669246_medium.mp4",
+        "tags": "autumn, landscape, forest, beautiful wallpaper, tree, bird, flock, flight, sun, sunrise, hill, meadow, leaf, orange sky, animation, vector art, 2d animation, nature, peaceful, background, golden hour"
+      },
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "anime, student, study, desk, desk lamp, laptop, rain, window, night, bedroom, bookshelf, solitude, cozy, illustration, lofi, indoor, warm light, blue light, rainy night, cinematic lighting"
+      },
+      {
+        "clip_id": "pixabay:v:212710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 1840,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/20/212710_medium.mp4",
+        "tags": "blue flame, fire, flame, animated, 2d animation, cartoon, illustration, hand-drawn, black background, isolated, flicker, spark, magic, fantasy, spell, wizard, energy, glow, burning, supernatural"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, typing, hand, computer, mouse, notebook, pen, writing, espresso, coffee, glass, desk, workspace, office, work, study, productivity, technology, business, wooden surface, close-up, home office"
+      },
+      {
+        "clip_id": "pixabay:v:1028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1028-142624363_medium.mp4",
+        "tags": "woman, student, laptop, typing, study, homework, education, learning, home, interior, table, armchair, electric fan, concentration, computer, window, daylight, work, remote work, vintage, green, sitting"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:4952",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4952-181538531_medium.mp4",
+        "tags": "writing, notebook, pen, girl, hands, diary, journal, bear, soft-toy, striped-shirt, red-nail-polish, orange-pen, paper, creative, desk, notes, study, personal, expression, child"
+      },
+      {
+        "clip_id": "pixabay:v:122823",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/01/122823-726391920_medium.mp4",
+        "tags": "buildings, cityscape, car, skyscrapers, cartoon, 2d, travel, sun, clouds, birds"
+      },
+      {
+        "clip_id": "pixabay:v:140644",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/27/140644-775595919_medium.mp4",
+        "tags": "dance, dancer, cartoon, two-dimensional, illustration, character, dancing pose, movement, purple sweatshirt, casual clothing, white background, isolated, full body, raised arm, bent leg, hand over face, faceless, line art, minimalism, animation"
+      },
+      {
+        "clip_id": "pixabay:v:1408",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2015/11/27/1408-147169812_medium.mp4",
+        "tags": "mountaineer, mountaineering, himalaya, mountain, snow, glacier, summit, peak, trekking, hiking, expedition, climber, glove, backpack, trekking-pole, alpine, cloud, sunrise, landscape, adventure, high-altitude, snowfield, team"
+      },
+      {
+        "clip_id": "pixabay:v:1407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2015/11/27/1407-147169809_medium.mp4",
+        "tags": "k2, mountain, karakoram, summit, snow, glacier, night, sky, star, milky way, galaxy, astronomy, landscape, wilderness, tent, base camp, mountaineering, time-lapse, stargazing, celestial"
+      },
+      {
+        "clip_id": "pixabay:v:131723",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 35.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/18/131723-751029884_medium.mp4",
+        "tags": "halloween, spooky, animation, two-dimensional, silhouette, full moon, bat, bare tree, zombie hand, graveyard, wooden sign, happy halloween, orange, night, horror, haunted, flight, motion graphic, autumn, grass"
+      },
+      {
+        "clip_id": "pixabay:v:140637",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/27/140637-775595899_medium.mp4",
+        "tags": "man, person, dance, dancer, ball, red ball, kick, footwork, cartoon, 2d animation, illustration, character, hoodie, shorts, cap, sport, freestyle, white background, isolated, streetwear"
+      },
+      {
+        "clip_id": "pixabay:v:147470",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 27.0,
+        "url": "https://cdn.pixabay.com/video/2023/01/22/147470-791696705_medium.mp4",
+        "tags": "child, boy, girl, cartoon, animation, 2d, smiling, happy, friend, friendship, park, outdoor, tree, grass, cloud, sky, baseball cap, green shirt, purple dress, playful"
+      },
+      {
+        "clip_id": "pixabay:v:31611",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 55.0,
+        "url": "https://cdn.pixabay.com/video/2020/01/26/31611-387688517_medium.mp4",
+        "tags": "bubble, air-bubble, underwater, water, rising, bubble-stream, bubbling, black-background, darkness, abstract, aquatic, oxygen, liquid, microbubble, motion, vertical, texture, pattern, monochrome, close-up"
+      },
+      {
+        "clip_id": "pixabay:v:133319",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133319-756469375_medium.mp4",
+        "tags": "coffee, coffee mug, office, desk"
+      },
+      {
+        "clip_id": "pixabay:v:130787",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/10/130787-748398315_medium.mp4",
+        "tags": "male character, cartoon, animation, walking, walk cycle, green background, chroma key, green screen, character, glasses, eyeglasses, sneaker, jeans, white shirt, black hair, full body, isolated, 2d animation, digital animation, smiling"
+      },
+      {
+        "clip_id": "pixabay:v:245751",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2024/12/09/245751_medium.mp4",
+        "tags": "christmas, living room, christmas tree, fireplace, gift, winter, snow, window, mountain, night, wreath, stocking, decoration, festive, interior, illustration, animation, fire, rug, holiday"
+      },
+      {
+        "clip_id": "pixabay:v:378720",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2026/09/25/378720_medium.mp4",
+        "tags": "nature, history, heritage, kanchanaburi, thailand, bridge, river, architecture, monastery, railway, train, rails, tropical, forest, peace, kwai, ww2, war, railroad, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:245755",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/12/09/245755_medium.mp4",
+        "tags": "christmas, santa claus, christmas tree, snowman, winter, snowy village, holiday, festive, illustration, 2d animation, night, full moon, star, ornament, gift, red house, snow, christmas background, mountain, celebration"
+      },
+      {
+        "clip_id": "pixabay:v:34824",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2020/04/02/34824-403432731_medium.mp4",
+        "tags": "coronavirus, covid-19, corona, virus, cell, virus cell, 3d illustration, 3d, 3d animation, mask, quarantine, pandemic, infection, epidemic, disease, hygiene, medical, protection, sars-cov-2, outbreak, health, doctor, transmission, covid, flu"
+      },
+      {
+        "clip_id": "pixabay:v:41612",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 6.0,
+        "url": "https://cdn.pixabay.com/video/2020/06/10/41612-430008505_medium.mp4",
+        "tags": "man, face-mask, thumbs-up, coronavirus, covid-19, health, protection, prevention, medical, pandemic, 3d-animation, cartoon, character, striped-shirt, blue-mask, white-background, positivity, safety, respiratory, infection, healthcare, isolation, smile"
+      },
+      {
+        "clip_id": "pixabay:v:217850",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/23/217850_medium.mp4",
+        "tags": "rock, sea, sunset, water, shore, wave, coast, stone, reflection, ripple, seascape, landscape, tranquility, nature, foreground, orange, pink, dusk, evening, calm"
+      },
+      {
+        "clip_id": "pixabay:v:70752",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/11/70752-538962326_medium.mp4",
+        "tags": "virus, coronavirus, outbreak, pandemic, covid-19, quarantine, pathogen, healthcare, transmission, sars-cov-2, disease, infection, epidemic"
+      },
+      {
+        "clip_id": "pixabay:v:140642",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/27/140642-775595913_medium.mp4",
+        "tags": "woman, dancer, dance, cartoon, animation, illustration, 2d, hand-drawn, character, full-body, pose, movement, ponytail, yellow-shirt, purple-trousers, turquoise-background, colorful, playful, isolated, digital-art"
+      },
+      {
+        "clip_id": "pixabay:v:201676",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/23/201676-916080496_medium.mp4",
+        "tags": "podcast studio, radio studio, microphone, boom arm, pop filter, recording, broadcasting, on air, desk, laptop, desk lamp, chair, acoustic foam, soundproofing, audio, livestream, empty studio, blue lighting, warm light, broadcast equipment"
+      },
+      {
+        "clip_id": "pixabay:v:237249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/20/237249_medium.mp4",
+        "tags": "ship, vessel, sea, boat, ocean, water, port, transport, sunset, calm, silence, evening, bay, calmness, nature, landscape, drone, sky, horizon, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:142370",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/10/142370-779996457_medium.mp4",
+        "tags": "coffee, beverage, mug, cup, laptop, computer, keyboard, desk, wood, workspace, work, caffeine, black-coffee, hot-drink, close-up, still-life, technology, productivity, liquid, gray, wooden-desk"
+      },
+      {
+        "clip_id": "pixabay:v:245754",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 39.0,
+        "url": "https://cdn.pixabay.com/video/2024/12/09/245754_medium.mp4",
+        "tags": "christmas, christmas tree, snowman, winter, holiday, illustration, two-dimensional animation, snowfall, snowflake, christmas ornament, christmas light, star, scarf, winter hat, mountain, frozen lake, night sky, festive background, twinkling, digital art"
+      },
+      {
+        "clip_id": "pixabay:v:140631",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/27/140631-775595881_medium.mp4",
+        "tags": "woman, dancer, dance, illustration, 2d animation, line art, hand-drawn, monochrome, black-and-white, character, movement, walking, fashion, jacket, shorts, cap, full-body, minimalism, isolated, white-background"
+      },
+      {
+        "clip_id": "pixabay:v:214500",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 63.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/30/214500_medium.mp4",
+        "tags": "girl, study, relaxing, alone, anime, peaceful, loop, desk, lamp, night, cityscape, window, books, writing, bedroom, cozy, focus, quiet, academic, animation"
+      },
+      {
+        "clip_id": "pixabay:v:83237",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 56.0,
+        "url": "https://cdn.pixabay.com/video/2021/07/30/83237-581349067_medium.mp4",
+        "tags": "coronavirus, virus, red blood cell, bloodstream, infection, pathogen, spike protein, microscopic, 3d animation, medical illustration, disease, biology, healthcare, blood cell, floating, viral particle, immune system, contagion, pandemic, pink background"
+      },
+      {
+        "clip_id": "pixabay:v:150883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/16/150883-799711528_medium.mp4",
+        "tags": "computer, office, workstation, desk, monitor, chair, window, rain, puddle, neon, futuristic, cyberpunk, technology, interior, empty, night, cityscape, cyan, anime, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:245752",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 39.0,
+        "url": "https://cdn.pixabay.com/video/2024/12/09/245752_medium.mp4",
+        "tags": "santa claus, christmas, winter, snow, snowfall, evergreen, fir tree, snow-covered, illustration, animation, cartoon, waving, red suit, beard, holiday, festive, blue sky, white snow, winter background, copy space, two-dimensional"
+      },
+      {
+        "clip_id": "pixabay:v:133318",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133318-756469373_medium.mp4",
+        "tags": "teacup, green tea, drink, beverage, desk, computer"
+      },
+      {
+        "clip_id": "pixabay:v:70749",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1366,
+        "height": 604,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/11/70749-538962325_medium.mp4",
+        "tags": "virus, coronavirus, outbreak, pandemic, covid-19, quarantine, pathogen, healthcare, transmission, sars-cov-2, disease, infection, epidemic"
+      },
+      {
+        "clip_id": "pixabay:v:93836",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 22.0,
+        "url": "https://cdn.pixabay.com/video/2021/10/29/93836-641767488_medium.mp4",
+        "tags": "bat, flying, cartoon, animation, halloween, orange, beautiful wallpaper, black, background, spooky, cute, wing, swarm, motion, illustration, flat design, festive, autumn, seasonal, halloween decoration, children's animation, 2d animation, graphic"
+      },
+      {
+        "clip_id": "pixabay:v:245753",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 39.0,
+        "url": "https://cdn.pixabay.com/video/2024/12/09/245753_medium.mp4",
+        "tags": "christmas, winter, snow, snowy landscape, cottage, beautiful wallpaper, full moon, night, snowflake, evergreen, pine tree, forest, christmas lights, window, warm glow, illustration, 2d animation, background, holiday, blue, red, chimney, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:131722",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/18/131722-751029883_medium.mp4",
+        "tags": "social-media, icon, animation, 2d, illustration, blue-background, like, thumbs-up, heart, hashtag, speech-bubble, notification, engagement, sharing, megaphone, comment, digital, network, infographic, graphic-design, internet"
+      },
+      {
+        "clip_id": "pixabay:v:33194",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2020/03/03/33194-396036988_medium.mp4",
+        "tags": "sea, iceland, ocean, water, sky, panorama, clouds, reflections, blue, drone, nature, serene, coastline, waves, horizon, tranquil, aerial, outdoor, calm, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:135658",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/19/135658-764361528_medium.mp4",
+        "tags": "ocean, beach, sunset, sea, atmosphere, relaxing, relaxation, waves, destination, golden, nature, reflection, serene, tranquil, water, horizon, scenic, calm, evening, travel"
+      },
+      {
+        "clip_id": "pixabay:v:153976",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/09/153976-817104245_medium.mp4",
+        "tags": "sunset, sea, sun, evening, nature, landscape, clouds, sky, dusk, twilight, horizon, scenic, tranquil, beautiful, sunset glow, serene, outdoor, natural, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:74888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 36.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/22/74888-553838564_medium.mp4",
+        "tags": "ocean, birds, waves, beach, sunset, sea, wildlife, horizon, seagulls, nature, sky, coast, relaxation, sunrise, reflection, landscape, serene, tranquil, sundown, calm"
+      },
+      {
+        "clip_id": "pixabay:v:138588",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/11/138588-770315514_medium.mp4",
+        "tags": "sea, ocean, beach, wave, sun, sunset, nature, relaxation, meditation, twilight, horizon, water, surf, calm, evening, dusk, reflection, orange, outdoor, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:130878",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/11/130878-748595919_medium.mp4",
+        "tags": "antique, writing-desk, study, candle, window, winter, forest, bare-tree, clock, wooden-chest, paper, writing-tool, inkwell, glass-bottle, rustic, cabin, interior, still-life, dim-light, peaceful, vintage"
+      },
+      {
+        "clip_id": "pixabay:v:83875",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/04/83875-584870588_medium.mp4",
+        "tags": "woman, office, workplace, sitting, thoughtful, worried, stress, anxiety, tired, professional, work, concentration, contemplation, hands, chin, chair, curtain, blue, indoors, portrait, sadness"
+      },
+      {
+        "clip_id": "pixabay:v:227567",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/20/227567_medium.mp4",
+        "tags": "beach, sea, waves, sunrise, reflections, light, sand, calm, summer, vacation, morning, peaceful, shoreline, sunlight, ripples, serene, golden, atmosphere, tranquil, coast"
+      },
+      {
+        "clip_id": "pixabay:v:12719",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2017/11/02/12719-241674195_medium.mp4",
+        "tags": "decorative flourish, ornament, filigree, scrollwork, swirl, curl, vine, floral, abstract, animation, 2d animation, motion graphic, line art, ornamental design, copper, red, black background, isolated, elegant, baroque, decorative element, flowing line, vector style"
+      },
+      {
+        "clip_id": "pixabay:v:22183",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2019/03/21/22183-712840599_medium.mp4",
+        "tags": "waves, water, sea, ocean, landscape, nature, sunset, coast, peaceful, calm, scenic, horizon, seascape, tranquil, dusk, evening, twilight, shore, relaxation, serenity"
+      },
+      {
+        "clip_id": "pixabay:v:204565",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/18/204565-924698132_medium.mp4",
+        "tags": "ocean, waves, beach, aerial, water, foam, coastline, shore, surf, tide, nature, landscape, blue, sea, rocky, scenic, drone, peaceful, calm, serene"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:62249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/18/62249-503297067_medium.mp4",
+        "tags": "ocean, sunset, sea, beach, coast, colorful, fantasy, magical, meditation, spiritual, mystical, sky, clouds, dream, nature, atmosphere, water, peaceful, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:216134",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/10/216134_medium.mp4",
+        "tags": "waterfall, stream, forest, lush, green, nature, relaxing, calm, peaceful, serene, natural, foliage, water, trickle, hidden, tranquil, scenic, environment, outdoors, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:47100",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2020/08/13/47100-450995462_medium.mp4",
+        "tags": "corona virus, covid-19, coronavirus, virus, pandemic, outbreak, medical, transmission, healthcare, disease, sars-cov-2, corona, biology, epidemic"
+      },
+      {
+        "clip_id": "pixabay:v:203260",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203260-920602949_medium.mp4",
+        "tags": "woman, computer, laptop, typing, work, desk, business, marketing, communication, texting, cup, espresso, coffee, professional, internet, writing, technology, productivity, casual, focus"
+      },
+      {
+        "clip_id": "pixabay:v:152740",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/01/152740-803732906_medium.mp4",
+        "tags": "reeds, grass, wind, golden, sunshine, afternoon, nature, outdoors, wild, landscape, meadow, field, sunlit, calm, peaceful, serene, gentle, waving, natural, grassland"
+      },
+      {
+        "clip_id": "pixabay:v:2119",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 25.0,
+        "url": "https://cdn.pixabay.com/video/2016/02/11/2119-155244112_medium.mp4",
+        "tags": "islands, ocean, sunrise, landscape, woods, sunlight, morning, trees, sea, forest, aerial, nature, scenic, horizon, dawn, tranquil, serene, sky, calm, wilderness"
+      },
+      {
+        "clip_id": "pixabay:v:61037",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/03/61037-497754241_medium.mp4",
+        "tags": "laptop, typing, hand, keyboard, desk, overhead-view, animation, computer, notebook, smartphone, pen, coffee, document, workspace, remote-work, business, office, technology, blue, illustration"
+      },
+      {
+        "clip_id": "pixabay:v:199001",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 54.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/199001-909564581_medium.mp4",
+        "tags": "sunrise, sea, ocean, waves, beach, morning, early, sun, summer, beautiful, peaceful, calm, serene, horizon, reflection, nature, light, sky, tranquil, water"
+      },
+      {
+        "clip_id": "pixabay:v:111101",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/18/111101-689925384_medium.mp4",
+        "tags": "forest, nature, fog, mist, morning, daylight, netherlands, trees, path, tranquil, scenic, atmospheric, drenthe, serene, woodland, outdoors, peaceful, landscape, calm, ambiance"
+      }
+    ]
+  },
+  "pixabay:video:calm desk 3": {
+    "cached_at": 1797846883,
+    "items": [
+      {
+        "clip_id": "pixabay:v:213814",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/26/213814_medium.mp4",
+        "tags": "spacecraft, spaceship, science fiction, outer space, alien planet, ocean, sunset, twilight, horizon, planetary ring, reflection, flight, flying, futuristic, 3d animation, digital art, cinematic, sky, space travel, calm sea"
+      },
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "anime, student, study, desk, desk lamp, laptop, rain, window, night, bedroom, bookshelf, solitude, cozy, illustration, lofi, indoor, warm light, blue light, rainy night, cinematic lighting"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, typing, hand, computer, mouse, notebook, pen, writing, espresso, coffee, glass, desk, workspace, office, work, study, productivity, technology, business, wooden surface, close-up, home office"
+      },
+      {
+        "clip_id": "pixabay:v:110962",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/16/110962-689949692_medium.mp4",
+        "tags": "pool, water, calm, quiet, sky, render, 3d"
+      },
+      {
+        "clip_id": "pixabay:v:1028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1028-142624363_medium.mp4",
+        "tags": "woman, student, laptop, typing, study, homework, education, learning, home, interior, table, armchair, electric fan, concentration, computer, window, daylight, work, remote work, vintage, green, sitting"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:4952",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4952-181538531_medium.mp4",
+        "tags": "writing, notebook, pen, girl, hands, diary, journal, bear, soft-toy, striped-shirt, red-nail-polish, orange-pen, paper, creative, desk, notes, study, personal, expression, child"
+      },
+      {
+        "clip_id": "pixabay:v:1992",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2016/01/29/1992-153555258_medium.mp4",
+        "tags": "world, globe, international, global, 3d, space, planet, earth, news, digital, modern, technology, atmosphere, rotation, rotating, translucent, lights, animation, network, visual"
+      },
+      {
+        "clip_id": "pixabay:v:188288",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/07/188288-882243044_medium.mp4",
+        "tags": "abstract, 3d animation, geometric shape, cube, sphere, ring, circular platform, pastel color, mint green, peach, minimalism, loop, floating, rotation, symmetry, animated background, 3d render, calm, motion, decorative, modern design"
+      },
+      {
+        "clip_id": "pixabay:v:4788",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2016/08/24/4788-180289892_medium.mp4",
+        "tags": "earth, animation, rotation, planet, world, globe, space, day, rendering, 3d, model, atmosphere, clouds, ocean, continents, blue, sphere, night, orbit"
+      },
+      {
+        "clip_id": "pixabay:v:13232",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2017/12/05/13232-246463976_medium.mp4",
+        "tags": "atom, electrons, animation, logo, intro, advertisement, 3d-animation, atom-model, glow, light, technology, science, motion, sphere, blue, design, graphic, energy, particles, branding"
+      },
+      {
+        "clip_id": "pixabay:v:5001",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/07/5001-181785134_medium.mp4",
+        "tags": "robot, lamp, desk lamp, robotic arm, motion, animation, 3d rendering, malfunction, erratic movement, mechanism, technology, electronics, automation, spotlight, metal, articulated arm, light, base, simulation, dark background"
+      },
+      {
+        "clip_id": "pixabay:v:1393",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1920,
+        "height": 1080,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2015/11/26/1393-147055573_medium.mp4",
+        "tags": "earth, globe, planet, rotation, space, continent, africa, asia, europe, north america, south america, australia, ocean, cloud, 3d-animation, digital-rendering, blue, black-background, global, view-from-space, day-and-night"
+      },
+      {
+        "clip_id": "pixabay:v:7374",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/15/7374-199627560_medium.mp4",
+        "tags": "abstract, 3d animation, motion graphics, rotation, metallic object, blue light, dark background, geometric shape, mechanical, technology, cinematic intro, countdown, timer, start sequence, glowing edge, reflection, dramatic lighting, digital animation, abstract structure, glowing, abstract animation"
+      },
+      {
+        "clip_id": "pixabay:v:6840",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2016/12/20/6840-196573698_medium.mp4",
+        "tags": "brain, education, science, mind, intelligence, human, medical, health, organ, medicine, memory, intellect, head, knowledge, learning, idea, genius, mental, cerebrum, cerebellum, psychology, creative, think, imagination, intellectual, cerebral, innovation, solution, anatomy, healthcare, 3d, body, pharmaceutical, doctor, medic, biology, scientific, research"
+      },
+      {
+        "clip_id": "pixabay:v:6973",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/01/6973-197914400_medium.mp4",
+        "tags": "dna, helix, desoxyribonucleic-acid, science, biology, genetics, research, spiral, double-helix, 3d, microscopic, close-up, technology, medical, biotechnology, molecular, structure, cell, abstract, laboratory"
+      },
+      {
+        "clip_id": "pixabay:v:5095",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/13/5095-182666948_medium.mp4",
+        "tags": "music notes, abstract, orange, yellow, musical, wavy, energetic, vibrant, background, melody, soundwave, dynamic, flow, harmony, conceptual, 3d, digital art, colorful, artistic, rhythm"
+      },
+      {
+        "clip_id": "pixabay:v:11051",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2017/07/31/11051-227807749_medium.mp4",
+        "tags": "wind turbine, shadow, aerial view, farmland, field, crop, landscape, road, green, sunlight, renewable energy, wind energy, agriculture, drone, top-down, countryside, tree, wind farm, geometric pattern, wind turbine shadow, field and road, drone footage"
+      },
+      {
+        "clip_id": "pixabay:v:129788",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 37.0,
+        "url": "https://cdn.pixabay.com/video/2022/08/31/129788-745538224_medium.mp4",
+        "tags": "ocean, sea, wave, sunrise, sun, horizon, sky, water, seascape, nature, calm, dawn, sunlight, reflection, blue, orange, 3d-rendering, animation, rolling-wave, digital-art"
+      },
+      {
+        "clip_id": "pixabay:v:8947",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2017/05/03/8947-215890483_medium.mp4",
+        "tags": "earth, rotation, planet, space, 3d, universe, solar-system, blue, cosmos, orbit, nasa, galaxy, earth-view, global, earth-from-space, planetary, atmosphere, celestial, astronomy, space-exploration"
+      },
+      {
+        "clip_id": "pixabay:v:12922",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2017/11/13/12922-242538643_medium.mp4",
+        "tags": "piggy bank, golden, dollar sign, finance, saving, wealth, investment, currency, 3d animation, financial, money, banking, economy, business, illustration, loop, animated, design, pig, shiny"
+      },
+      {
+        "clip_id": "pixabay:v:200978",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/18/200978-914542837_medium.mp4",
+        "tags": "tree, branch, heart-shaped-leaf, falling-leaf, moonlight, night, fog, mist, cloud, wind, fantasy, surrealism, animation, 3d-render, blue, purple, pink, silhouette, bird, calm"
+      },
+      {
+        "clip_id": "pixabay:v:7251",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1366,
+        "height": 537,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/12/7251-199191069_medium.mp4",
+        "tags": "bicycle, cyclist, cycling, rider, pedaling, motion, speed, light-trail, glowing, wireframe, abstract, animation, digital-art, black-background, orange-light, sports, exercise, road-bike, side-view, futuristic"
+      },
+      {
+        "clip_id": "pixabay:v:133319",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133319-756469375_medium.mp4",
+        "tags": "coffee, coffee mug, office, desk"
+      },
+      {
+        "clip_id": "pixabay:v:217850",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/23/217850_medium.mp4",
+        "tags": "rock, sea, sunset, water, shore, wave, coast, stone, reflection, ripple, seascape, landscape, tranquility, nature, foreground, orange, pink, dusk, evening, calm"
+      },
+      {
+        "clip_id": "pixabay:v:201676",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/23/201676-916080496_medium.mp4",
+        "tags": "podcast studio, radio studio, microphone, boom arm, pop filter, recording, broadcasting, on air, desk, laptop, desk lamp, chair, acoustic foam, soundproofing, audio, livestream, empty studio, blue lighting, warm light, broadcast equipment"
+      },
+      {
+        "clip_id": "pixabay:v:237249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/20/237249_medium.mp4",
+        "tags": "ship, vessel, sea, boat, ocean, water, port, transport, sunset, calm, silence, evening, bay, calmness, nature, landscape, drone, sky, horizon, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:142370",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/10/142370-779996457_medium.mp4",
+        "tags": "coffee, beverage, mug, cup, laptop, computer, keyboard, desk, wood, workspace, work, caffeine, black-coffee, hot-drink, close-up, still-life, technology, productivity, liquid, gray, wooden-desk"
+      },
+      {
+        "clip_id": "pixabay:v:214500",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 63.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/30/214500_medium.mp4",
+        "tags": "girl, study, relaxing, alone, anime, peaceful, loop, desk, lamp, night, cityscape, window, books, writing, bedroom, cozy, focus, quiet, academic, animation"
+      },
+      {
+        "clip_id": "pixabay:v:134469",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/12/134469-759723601_medium.mp4",
+        "tags": "woman, yoga, meditation, lotus-position, cross-legged, seated, mudra, mindfulness, relaxation, wellness, breathing, calm, profile, black-clothing, white-background, isolated, 3d-render, animation, fitness, spiritual-practice"
+      },
+      {
+        "clip_id": "pixabay:v:150883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/16/150883-799711528_medium.mp4",
+        "tags": "computer, office, workstation, desk, monitor, chair, window, rain, puddle, neon, futuristic, cyberpunk, technology, interior, empty, night, cityscape, cyan, anime, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:120994",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/20/120994-724685433_medium.mp4",
+        "tags": "water, underwater, water surface, ripple, wave, water caustic, light reflection, blue, beautiful wallpaper, turquoise, abstract, animation, aquatic, liquid, shimmer, pool water, background, texture, calm, light pattern, 3d render"
+      },
+      {
+        "clip_id": "pixabay:v:133318",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133318-756469373_medium.mp4",
+        "tags": "teacup, green tea, drink, beverage, desk, computer"
+      },
+      {
+        "clip_id": "pixabay:v:27438",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2019/10/01/27438-363642440_medium.mp4",
+        "tags": "tunnel, futuristic, scifi, loop, vj loop, club visual, motion background, motion design, 3d illustration, 3d rendering, design, corridor, reflection, reflective, science-fiction, blue, orange, light, abstract, digital"
+      },
+      {
+        "clip_id": "pixabay:v:26041",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2019/08/14/26041-355469036_medium.mp4",
+        "tags": "design, art, wallpaper, background, wireframe, 3d illustration, 3d rendering, rendering, shine, glow, dark, high contrast, black, reflection, triangle, wireframe triangle, reflective, glowing, green, neon"
+      },
+      {
+        "clip_id": "pixabay:v:132961",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/29/132961-755379352_medium.mp4",
+        "tags": "skull, skeleton, scanner, technology, digital, 3d"
+      },
+      {
+        "clip_id": "pixabay:v:33194",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2020/03/03/33194-396036988_medium.mp4",
+        "tags": "sea, iceland, ocean, water, sky, panorama, clouds, reflections, blue, drone, nature, serene, coastline, waves, horizon, tranquil, aerial, outdoor, calm, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:49076",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2020/09/05/49076-459223256_medium.mp4",
+        "tags": "subscribe, subscription, button, three-dimensional, animation, red, banner, text, call-to-action, social-media, video, online, channel, follow, creator, digital, graphic, motion, typography, white"
+      },
+      {
+        "clip_id": "pixabay:v:135658",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/19/135658-764361528_medium.mp4",
+        "tags": "ocean, beach, sunset, sea, atmosphere, relaxing, relaxation, waves, destination, golden, nature, reflection, serene, tranquil, water, horizon, scenic, calm, evening, travel"
+      },
+      {
+        "clip_id": "pixabay:v:153976",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/09/153976-817104245_medium.mp4",
+        "tags": "sunset, sea, sun, evening, nature, landscape, clouds, sky, dusk, twilight, horizon, scenic, tranquil, beautiful, sunset glow, serene, outdoor, natural, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:138588",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/11/138588-770315514_medium.mp4",
+        "tags": "sea, ocean, beach, wave, sun, sunset, nature, relaxation, meditation, twilight, horizon, water, surf, calm, evening, dusk, reflection, orange, outdoor, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:74888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 36.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/22/74888-553838564_medium.mp4",
+        "tags": "ocean, birds, waves, beach, sunset, sea, wildlife, horizon, seagulls, nature, sky, coast, relaxation, sunrise, reflection, landscape, serene, tranquil, sundown, calm"
+      },
+      {
+        "clip_id": "pixabay:v:83875",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/04/83875-584870588_medium.mp4",
+        "tags": "woman, office, workplace, sitting, thoughtful, worried, stress, anxiety, tired, professional, work, concentration, contemplation, hands, chin, chair, curtain, blue, indoors, portrait, sadness"
+      },
+      {
+        "clip_id": "pixabay:v:130878",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/11/130878-748595919_medium.mp4",
+        "tags": "antique, writing-desk, study, candle, window, winter, forest, bare-tree, clock, wooden-chest, paper, writing-tool, inkwell, glass-bottle, rustic, cabin, interior, still-life, dim-light, peaceful, vintage"
+      },
+      {
+        "clip_id": "pixabay:v:227567",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/20/227567_medium.mp4",
+        "tags": "beach, sea, waves, sunrise, reflections, light, sand, calm, summer, vacation, morning, peaceful, shoreline, sunlight, ripples, serene, golden, atmosphere, tranquil, coast"
+      },
+      {
+        "clip_id": "pixabay:v:204565",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/18/204565-924698132_medium.mp4",
+        "tags": "ocean, waves, beach, aerial, water, foam, coastline, shore, surf, tide, nature, landscape, blue, sea, rocky, scenic, drone, peaceful, calm, serene"
+      },
+      {
+        "clip_id": "pixabay:v:22183",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2019/03/21/22183-712840599_medium.mp4",
+        "tags": "waves, water, sea, ocean, landscape, nature, sunset, coast, peaceful, calm, scenic, horizon, seascape, tranquil, dusk, evening, twilight, shore, relaxation, serenity"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:62249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/18/62249-503297067_medium.mp4",
+        "tags": "ocean, sunset, sea, beach, coast, colorful, fantasy, magical, meditation, spiritual, mystical, sky, clouds, dream, nature, atmosphere, water, peaceful, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:203260",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203260-920602949_medium.mp4",
+        "tags": "woman, computer, laptop, typing, work, desk, business, marketing, communication, texting, cup, espresso, coffee, professional, internet, writing, technology, productivity, casual, focus"
+      },
+      {
+        "clip_id": "pixabay:v:199001",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 54.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/199001-909564581_medium.mp4",
+        "tags": "sunrise, sea, ocean, waves, beach, morning, early, sun, summer, beautiful, peaceful, calm, serene, horizon, reflection, nature, light, sky, tranquil, water"
+      },
+      {
+        "clip_id": "pixabay:v:216134",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/10/216134_medium.mp4",
+        "tags": "waterfall, stream, forest, lush, green, nature, relaxing, calm, peaceful, serene, natural, foliage, water, trickle, hidden, tranquil, scenic, environment, outdoors, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:152740",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/01/152740-803732906_medium.mp4",
+        "tags": "reeds, grass, wind, golden, sunshine, afternoon, nature, outdoors, wild, landscape, meadow, field, sunlit, calm, peaceful, serene, gentle, waving, natural, grassland"
+      },
+      {
+        "clip_id": "pixabay:v:2119",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 25.0,
+        "url": "https://cdn.pixabay.com/video/2016/02/11/2119-155244112_medium.mp4",
+        "tags": "islands, ocean, sunrise, landscape, woods, sunlight, morning, trees, sea, forest, aerial, nature, scenic, horizon, dawn, tranquil, serene, sky, calm, wilderness"
+      },
+      {
+        "clip_id": "pixabay:v:326081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2026/01/05/326081_medium.mp4",
+        "tags": "nature, autumn, river, water, stream, forest, landscape, fall, leaves, rocks, flowing, peaceful, relaxing, scenic, outdoors, wild, serenity, calm, trees, running"
+      },
+      {
+        "clip_id": "pixabay:v:61037",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/03/61037-497754241_medium.mp4",
+        "tags": "laptop, typing, hand, keyboard, desk, overhead-view, animation, computer, notebook, smartphone, pen, coffee, document, workspace, remote-work, business, office, technology, blue, illustration"
+      },
+      {
+        "clip_id": "pixabay:v:73847",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/11/73847-549547533_medium.mp4",
+        "tags": "sand, hand, beach, desert, sea, grainy, texture, close-up, nature, relaxation, calm, soft, movement, flowing, sunlight, outdoors, minimal, natural, tranquil, gesture"
+      },
+      {
+        "clip_id": "pixabay:v:111101",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/18/111101-689925384_medium.mp4",
+        "tags": "forest, nature, fog, mist, morning, daylight, netherlands, trees, path, tranquil, scenic, atmospheric, drenthe, serene, woodland, outdoors, peaceful, landscape, calm, ambiance"
+      },
+      {
+        "clip_id": "pixabay:v:203196",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 49.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203196-920181430_medium.mp4",
+        "tags": "sunset, seagulls, birds, silhouette, sky, sun, wildlife, seabirds, couple, nature, orange, dusk, twilight, peaceful, romantic, evening, sundown, coast, calm"
+      },
+      {
+        "clip_id": "pixabay:v:198488",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/01/29/198488-907576442_medium.mp4",
+        "tags": "beach, coast, ocean, waves, sand, sea, shore, horizon, sunset, calm, scenic, shoreline, tranquil, water, dusk, nature, reflection, landscape, blue, serene"
+      }
+    ]
+  },
+  "pixabay:video:calm desk 4": {
+    "cached_at": 1797846886,
+    "items": [
+      {
+        "clip_id": "pixabay:v:71122",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/15/71122-537102350_medium.mp4",
+        "tags": "waves, ocean, water, nature, sea, tide, horizon, storm, dark, 4k, background, texture, wallpaper, loop, ambient, live wallpaper, serene, earth day, calm, vast"
+      },
+      {
+        "clip_id": "pixabay:v:146169",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 56.0,
+        "url": "https://cdn.pixabay.com/video/2023/01/11/146169-788789382_medium.mp4",
+        "tags": "cloud, sky, cloudscape, sunset, sunlight, golden hour, evening, twilight, cloud cover, overcast, stratocumulus, cirrus, contrail, airplane trail, atmosphere, weather, nature, serene, pastel, cloud movement, soft light"
+      },
+      {
+        "clip_id": "pixabay:v:1406",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2015/11/27/1406-147169807_medium.mp4",
+        "tags": "car, suv, crossover, driving, test drive, vehicle, automotive, transport, gray, modern, design, road, test track, obstacle course, maneuver, grass, coastal, aerial, drone, motion"
+      },
+      {
+        "clip_id": "pixabay:v:197898",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2024/01/23/197898-905833761_medium.mp4",
+        "tags": "desert, offroad, sand, adventure, travel, 4x4, vehicles, dunes, exploration, outdoors, tourism, expedition, wilderness, rugged, landscape, remote, journey, unspoiled, nature, driving"
+      },
+      {
+        "clip_id": "pixabay:v:203678",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/10/203678-922748476_medium.mp4",
+        "tags": "sunrise, trees, forest, national park dwingelderveld, national park, dwingelderveld, drone, 4k, aerial, water, pond, sun, netherlands, drenthe"
+      },
+      {
+        "clip_id": "pixabay:v:384849",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2026/10/24/384849_medium.mp4",
+        "tags": "sunset, sun, sunspots, astronomy, silhouette, trees, clouds, evening, orange, nature, dusk, forest, dramatic, horizon, solar, 4k, space, sky, moody, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:185726",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 52.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/19/185726-876210695_medium.mp4",
+        "tags": "trees, forest, autumn, scenic, 4k, sunlight, nature, landscape, woodland, tranquil, outdoors, greenery, sunshine, serene, picturesque, foliage, environment, natural, peaceful, eco-friendly"
+      },
+      {
+        "clip_id": "pixabay:v:203449",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/08/203449-921267347_medium.mp4",
+        "tags": "forest, trees, sunlight, old-forest, dark, woods, moss, pacific-northwest, light, rays, green, morning, nature, beautiful, 4k-video, sun, mysterious, serene, shadow, natural"
+      },
+      {
+        "clip_id": "pixabay:v:63970",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2021/02/03/63970-509068415_medium.mp4",
+        "tags": "snowfall, winter, night, city-street, pedestrian-street, shop, storefront, streetlight, decorative-light, tree, cobblestone, wet-pavement, reflection, pedestrian, walking, quiet, urban, city-center, forward-motion, evening"
+      },
+      {
+        "clip_id": "pixabay:v:173340",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2556,
+        "height": 1440,
+        "duration": 42.0,
+        "url": "https://cdn.pixabay.com/video/2023/07/26/173340-849202542_medium.mp4",
+        "tags": "cross, silhouette, sky, clouds, rainbow, hill, religion, landscape, 4k, scenery, spiritual, outdoors, calm, nature, background, peaceful, symbolism, heaven, hope, worship"
+      },
+      {
+        "clip_id": "pixabay:v:12866",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2017/11/09/12866-242215707_medium.mp4",
+        "tags": "dubrovnik, sunset, sea, city, timelapse, summer, croatia, europe, waterfront, lighting, artificial-light, harbor, landscape, bay, ocean, hills, islands, seaside, fast-motion, clouds, colorful-clouds, orange-clouds, darkness, dusk, fading-light, view, boats, ships, high-rise, houses, cars, dark, mood, vacation, relaxation, evening, late, calm, happiness, contentment, scenic, colorful-sky, sky, golden-light, twilight, 4k, 25fps, film"
+      },
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "anime, student, study, desk, desk lamp, laptop, rain, window, night, bedroom, bookshelf, solitude, cozy, illustration, lofi, indoor, warm light, blue light, rainy night, cinematic lighting"
+      },
+      {
+        "clip_id": "pixabay:v:372912",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2026/08/27/372912_medium.mp4",
+        "tags": "stream, brook, water, nature, calm, relaxing, 4k, waterfall, gentle, flow, moss, mountain, fresh, tranquil, forest, green, landscape, serene, outdoor, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:86697",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/28/86697-594416768_medium.mp4",
+        "tags": "field, grain, wheat, crop, dirt path, sunset, dusk, evening, sky, cloud, landscape, hill, horizon, golden hour, countryside, nature, agriculture, orange, purple, golden, tranquility, panoramic"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, typing, hand, computer, mouse, notebook, pen, writing, espresso, coffee, glass, desk, workspace, office, work, study, productivity, technology, business, wooden surface, close-up, home office"
+      },
+      {
+        "clip_id": "pixabay:v:127993",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2022/08/15/127993-739777109_medium.mp4",
+        "tags": "fog, sunrise, lake, morning, water, calm, peaceful, netherlands, drenthe, mist, drone, 4k, aerial, nature"
+      },
+      {
+        "clip_id": "pixabay:v:285782",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2025/06/14/285782_medium.mp4",
+        "tags": "kangaroo, male, marsupial, wildlife, australian-wildlife, animal, mammal, close-up, standing, turning, looking-at-camera, russet-fur, gray-fur, ear, hind-leg, animal-enclosure, nature, calm, animal-portrait, wild-animal, nature-video"
+      },
+      {
+        "clip_id": "pixabay:v:127185",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2022/08/08/127185-738456799_medium.mp4",
+        "tags": "sea, rocks, stones, adriatic, adriatic sea, croatia, rab island, relaxation, calm, 4k"
+      },
+      {
+        "clip_id": "pixabay:v:1028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1028-142624363_medium.mp4",
+        "tags": "woman, student, laptop, typing, study, homework, education, learning, home, interior, table, armchair, electric fan, concentration, computer, window, daylight, work, remote work, vintage, green, sitting"
+      },
+      {
+        "clip_id": "pixabay:v:122802",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 43.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/01/122802-726391883_medium.mp4",
+        "tags": "leaves, forest, jungle, 4k, nature"
+      },
+      {
+        "clip_id": "pixabay:v:232267",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/20/232267_medium.mp4",
+        "tags": "sea, wave, 4k, rock, france, nature"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:122028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1920,
+        "height": 1080,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/25/122028-724732317_medium.mp4",
+        "tags": "butterfly, insect, flying, green, screen, worm, 4k"
+      },
+      {
+        "clip_id": "pixabay:v:141675",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/05/141675-778335011_medium.mp4",
+        "tags": "game over, videogame, 4k, the end, gamer, pc, arcade"
+      },
+      {
+        "clip_id": "pixabay:v:70795",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/12/70795-538857799_medium.mp4",
+        "tags": "waves, ocean, sea, beach, byron bay, 4k, australia"
+      },
+      {
+        "clip_id": "pixabay:v:4952",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4952-181538531_medium.mp4",
+        "tags": "writing, notebook, pen, girl, hands, diary, journal, bear, soft-toy, striped-shirt, red-nail-polish, orange-pen, paper, creative, desk, notes, study, personal, expression, child"
+      },
+      {
+        "clip_id": "pixabay:v:268562",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2025/03/29/268562_medium.mp4",
+        "tags": "aerial view, beach, shoreline, ocean, wave, sea foam, sand, turquoise water, drone, overhead, coast, fuerteventura, canary islands, spain, beach walker, shadow, surf, shore break, summer, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:261193",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2025/02/26/261193_medium.mp4",
+        "tags": "lake, sunset, aerial, drone, water, sky, horizon, cloud, reflection, shoreline, nature, landscape, twilight, dusk, scenic, travel, orange, blue, calm, oklahoma"
+      },
+      {
+        "clip_id": "pixabay:v:372983",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2026/08/28/372983_medium.mp4",
+        "tags": "turtle, shield, water, nature, wet, wild, animal, wilderness, fauna, 4k, calm, afternoon, pond, pool, serene, relaxing, wildlife, reptile, natural"
+      },
+      {
+        "clip_id": "pixabay:v:127181",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 49.0,
+        "url": "https://cdn.pixabay.com/video/2022/08/08/127181-738456794_medium.mp4",
+        "tags": "highway, cars, traffic, city, drone, aerial, 4k video, panoramic"
+      },
+      {
+        "clip_id": "pixabay:v:150019",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/10/150019-797862662_medium.mp4",
+        "tags": "ocean, ocean waves, sunset, beach, sea, atmosphere, relaxing, relaxation, 4k, golden sunset, nature"
+      },
+      {
+        "clip_id": "pixabay:v:162821",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 43.0,
+        "url": "https://cdn.pixabay.com/video/2023/05/13/162821-826740506_medium.mp4",
+        "tags": "campfire, fire, firepit, river, stream, flame, log, stone, forest, night, outdoors, camping, nature, water, rocky-shore, ember, smoke, fire-ring, warmth, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:235026",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/06/235026_medium.mp4",
+        "tags": "sunset, clouds, light, colorful, multicoloured, evening atmosphere, 4k"
+      },
+      {
+        "clip_id": "pixabay:v:100317",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 43.0,
+        "url": "https://cdn.pixabay.com/video/2021/12/11/100317-656497399_medium.mp4",
+        "tags": "christmas, tree, fireplace, twinkle, blinking, lights, particles, 4k, fire, mantle, sparkles, relaxing, background, texture, festive, holiday, decorations, warmth, cozy, glow"
+      },
+      {
+        "clip_id": "pixabay:v:221546",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2024/07/16/221546_medium.mp4",
+        "tags": "sky, clouds, eve, evening atmosphere, cloudy, 4k"
+      },
+      {
+        "clip_id": "pixabay:v:31851",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2020/02/01/31851-389009390_medium.mp4",
+        "tags": "television, test pattern, color bar, no signal, screen, broadcast, signal, static, analog, calibration, test card, television signal, interference, noise, glitch, color, vintage, monitor, video, transmission"
+      },
+      {
+        "clip_id": "pixabay:v:99498",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 42.0,
+        "url": "https://cdn.pixabay.com/video/2021/12/01/99498-653120261_medium.mp4",
+        "tags": "winter, snow, forest, landscape, tree, conifer, snowfall, snowflake, particle, twilight, sunrise, pink sky, purple, serene, nature, wilderness, snowdrift, screensaver, loop, snow-covered forest, relaxing"
+      },
+      {
+        "clip_id": "pixabay:v:171085",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 44.0,
+        "url": "https://cdn.pixabay.com/video/2023/07/11/171085-844787846_medium.mp4",
+        "tags": "woman, field, raised hands, windy, sunlight, sunrays, sky, clouds, 4k, praise, happy, faith, nature, landscape, screensaver, background, freedom, serenity, joyful, outdoors"
+      },
+      {
+        "clip_id": "pixabay:v:190666",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/25/190666-888333546_medium.mp4",
+        "tags": "beach, waves, ocean, sunset, seascape, nature, travel, outdoor, dusk, horizon, sky, clouds, tide, serene, landscape, 4k, tranquil, coast, scenic, vibrant"
+      },
+      {
+        "clip_id": "pixabay:v:204664",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/18/204664-925250924_medium.mp4",
+        "tags": "ocean, island, nature, lanzarote, la graciosa, 4k, holiday, travel"
+      },
+      {
+        "clip_id": "pixabay:v:152499",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/27/152499-803144007_medium.mp4",
+        "tags": "heart, light, heartbeat, neon, animation, loop, red, romantic, love, 4k, graphic, motion, background, design, glow, video, artistic, visual, symmetry, creative"
+      },
+      {
+        "clip_id": "pixabay:v:80310",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2021/07/05/80310-572838324_medium.mp4",
+        "tags": "abstract, particle, glitter, sparkle, glowing, orange, golden, bokeh, light, background, animation, swirl, vortex, tunnel, floating, dust, energy, celebration, motion, beautiful wallpaper, black"
+      },
+      {
+        "clip_id": "pixabay:v:142493",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/11/142493-780232123_medium.mp4",
+        "tags": "house, village, farm, forest, nature, indonesia, aerial, rural, agriculture, 4k, drone"
+      },
+      {
+        "clip_id": "pixabay:v:190444",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/23/190444-888131647_medium.mp4",
+        "tags": "trees, forest, leaves, wood, panorama, mountain, drone, travel, outdoor, sky, wildlife, 4k, nature, landscape, aerial, scenic, wilderness, adventure, foliage, serenity"
+      },
+      {
+        "clip_id": "pixabay:v:181537",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2023/09/21/181537-866999852_medium.mp4",
+        "tags": "car, automobile, luxury, front-view, headlight, led, turn-signal, indicator-light, dark, black-background, studio, spotlight, dramatic-lighting, silhouette, vehicle, futuristic, parked, symmetrical, cinematic, automotive"
+      },
+      {
+        "clip_id": "pixabay:v:131642",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 35.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/17/131642-750742464_medium.mp4",
+        "tags": "lorry, construction, pit, quarry, industrial, afternoon, 4k"
+      },
+      {
+        "clip_id": "pixabay:v:65495",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2021/02/17/65495-514501835_medium.mp4",
+        "tags": "tunnel, science fiction, abstract, animation, motion graphics, loop, kaleidoscope, symmetry, neon, beautiful wallpaper, cyan, magenta, blue, purple, glowing, geometric, futuristic, digital art, music visualizer, radial, background"
+      },
+      {
+        "clip_id": "pixabay:v:207974",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 25.0,
+        "url": "https://cdn.pixabay.com/video/2024/04/14/207974_medium.mp4",
+        "tags": "windmills, energy, electricity, wind, renewable, technology, aerial, 4k, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:217454",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/20/217454_medium.mp4",
+        "tags": "frog, pond, plants, water, animal, amphibian, 4k, nature"
+      },
+      {
+        "clip_id": "pixabay:v:70464",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/09/70464-538463759_medium.mp4",
+        "tags": "mountain, glacier, clouds, scenic, nature, sky, outdoor, travel, scenery, peak, water, tour tourism, 4k, weather, china, fog, lijiang, tourist, trekking, adventure, australia, panorama, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:106087",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 44.0,
+        "url": "https://cdn.pixabay.com/video/2022/01/30/106087-672186045_medium.mp4",
+        "tags": "window, silhouette, person, gaze, snow, snowfall, winter, evening, sunset, backlight, indoors, glass, reflection, solitude, melancholy, light, shadow, person silhouette, winter window, warm light, cinematic"
+      },
+      {
+        "clip_id": "pixabay:v:217452",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/20/217452_medium.mp4",
+        "tags": "frog, pond, plants, water, amphibian, nature, jump, 4k, animal"
+      },
+      {
+        "clip_id": "pixabay:v:101790",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 43.0,
+        "url": "https://cdn.pixabay.com/video/2021/12/17/101790-658820220_medium.mp4",
+        "tags": "winter, snowy landscape, cabin, lake, reflection, mountain, forest, evergreen, snow, frozen lake, alpine, dusk, night, light, warm light, blue, red, water reflection, bridge, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:31174",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2020/01/12/31174-384523296_medium.mp4",
+        "tags": "mountain, snow, landscape, nature, cold, peak, summit, cloud, fog, mist, alpine, winter, rock, high-altitude, wilderness, rugged, dramatic, blue, weather, mountain-range, drifting-cloud"
+      },
+      {
+        "clip_id": "pixabay:v:109043",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 43.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/27/109043-683077197_medium.mp4",
+        "tags": "space, stars, nebula, galaxy, universe, sky, cosmos, night, astronomy, celestial, 4k, particles, sparkles, relaxing, screensaver, nature, background, glitter, expanse, darkness"
+      },
+      {
+        "clip_id": "pixabay:v:63977",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2021/02/03/63977-509068423_medium.mp4",
+        "tags": "snow, cold, winter, dark, night, 4k, evening, snowing, city, urban, street, church, tower, trees"
+      },
+      {
+        "clip_id": "pixabay:v:136081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/22/136081-764371377_medium.mp4",
+        "tags": "open book, reading, tea, teacup, candle, candlelight, macaron, baby's-breath, flower, flat-lay, top-view, wooden-tray, dessert, relaxation, cozy, still-life, literature, white-fabric, tea-time, romantic"
+      },
+      {
+        "clip_id": "pixabay:v:127073",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/08/08/127073-737747499_medium.mp4",
+        "tags": "pipes, neon, vj, vjloop, motion, design, dj, wallpaper, 4k, uhd, hd, abstract, glow, pattern, electronic, visual, art, technology, trendy, futuristic"
+      },
+      {
+        "clip_id": "pixabay:v:207754",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2024/04/12/207754_medium.mp4",
+        "tags": "sea, ocean, waves, water, sky, sunset, travel, vacation, beach, summer, 4k, landscape, sun, nature, coastline, shoreline, sand, reflection, marine, horizon"
+      },
+      {
+        "clip_id": "pixabay:v:203665",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 720,
+        "height": 1280,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/10/203665-922659144_medium.mp4",
+        "tags": "man, walking, trees, forest, sunrise, netherlands, drenthe, national park dwingelderveld, national park, dwingelderveld, 4k, water, pond, sun"
+      }
+    ]
+  },
+  "pixabay:video:calm desk 5": {
+    "cached_at": 1797846889,
+    "items": [
+      {
+        "clip_id": "pixabay:v:126212",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/31/126212-735676463_medium.mp4",
+        "tags": "elephant, african elephant, herd, wildlife, safari, waterhole, drinking, walking, mammal, savanna, grassland, bushveld, nature, outdoor, landscape, water, reflection, family, conservation, animal"
+      },
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "anime, student, study, desk, desk lamp, laptop, rain, window, night, bedroom, bookshelf, solitude, cozy, illustration, lofi, indoor, warm light, blue light, rainy night, cinematic lighting"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, typing, hand, computer, mouse, notebook, pen, writing, espresso, coffee, glass, desk, workspace, office, work, study, productivity, technology, business, wooden surface, close-up, home office"
+      },
+      {
+        "clip_id": "pixabay:v:1028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1028-142624363_medium.mp4",
+        "tags": "woman, student, laptop, typing, study, homework, education, learning, home, interior, table, armchair, electric fan, concentration, computer, window, daylight, work, remote work, vintage, green, sitting"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:85358",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1152,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/16/85358-590730590_medium.mp4",
+        "tags": "steampunk, clock, gear, clockwork, time, time-travel, machine, mechanism, antique, brass, metal, industrial, fantasy, retro, glowing, dial, cogwheel, machinery, animation, ornate"
+      },
+      {
+        "clip_id": "pixabay:v:4952",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4952-181538531_medium.mp4",
+        "tags": "writing, notebook, pen, girl, hands, diary, journal, bear, soft-toy, striped-shirt, red-nail-polish, orange-pen, paper, creative, desk, notes, study, personal, expression, child"
+      },
+      {
+        "clip_id": "pixabay:v:133319",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133319-756469375_medium.mp4",
+        "tags": "coffee, coffee mug, office, desk"
+      },
+      {
+        "clip_id": "pixabay:v:217850",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/23/217850_medium.mp4",
+        "tags": "rock, sea, sunset, water, shore, wave, coast, stone, reflection, ripple, seascape, landscape, tranquility, nature, foreground, orange, pink, dusk, evening, calm"
+      },
+      {
+        "clip_id": "pixabay:v:201676",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/23/201676-916080496_medium.mp4",
+        "tags": "podcast studio, radio studio, microphone, boom arm, pop filter, recording, broadcasting, on air, desk, laptop, desk lamp, chair, acoustic foam, soundproofing, audio, livestream, empty studio, blue lighting, warm light, broadcast equipment"
+      },
+      {
+        "clip_id": "pixabay:v:237249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/20/237249_medium.mp4",
+        "tags": "ship, vessel, sea, boat, ocean, water, port, transport, sunset, calm, silence, evening, bay, calmness, nature, landscape, drone, sky, horizon, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:142370",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/10/142370-779996457_medium.mp4",
+        "tags": "coffee, beverage, mug, cup, laptop, computer, keyboard, desk, wood, workspace, work, caffeine, black-coffee, hot-drink, close-up, still-life, technology, productivity, liquid, gray, wooden-desk"
+      },
+      {
+        "clip_id": "pixabay:v:214500",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 63.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/30/214500_medium.mp4",
+        "tags": "girl, study, relaxing, alone, anime, peaceful, loop, desk, lamp, night, cityscape, window, books, writing, bedroom, cozy, focus, quiet, academic, animation"
+      },
+      {
+        "clip_id": "pixabay:v:150883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/16/150883-799711528_medium.mp4",
+        "tags": "computer, office, workstation, desk, monitor, chair, window, rain, puddle, neon, futuristic, cyberpunk, technology, interior, empty, night, cityscape, cyan, anime, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:133318",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133318-756469373_medium.mp4",
+        "tags": "teacup, green tea, drink, beverage, desk, computer"
+      },
+      {
+        "clip_id": "pixabay:v:33194",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2020/03/03/33194-396036988_medium.mp4",
+        "tags": "sea, iceland, ocean, water, sky, panorama, clouds, reflections, blue, drone, nature, serene, coastline, waves, horizon, tranquil, aerial, outdoor, calm, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:135658",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/19/135658-764361528_medium.mp4",
+        "tags": "ocean, beach, sunset, sea, atmosphere, relaxing, relaxation, waves, destination, golden, nature, reflection, serene, tranquil, water, horizon, scenic, calm, evening, travel"
+      },
+      {
+        "clip_id": "pixabay:v:153976",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/09/153976-817104245_medium.mp4",
+        "tags": "sunset, sea, sun, evening, nature, landscape, clouds, sky, dusk, twilight, horizon, scenic, tranquil, beautiful, sunset glow, serene, outdoor, natural, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:138588",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/11/138588-770315514_medium.mp4",
+        "tags": "sea, ocean, beach, wave, sun, sunset, nature, relaxation, meditation, twilight, horizon, water, surf, calm, evening, dusk, reflection, orange, outdoor, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:227567",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/20/227567_medium.mp4",
+        "tags": "beach, sea, waves, sunrise, reflections, light, sand, calm, summer, vacation, morning, peaceful, shoreline, sunlight, ripples, serene, golden, atmosphere, tranquil, coast"
+      },
+      {
+        "clip_id": "pixabay:v:83875",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/04/83875-584870588_medium.mp4",
+        "tags": "woman, office, workplace, sitting, thoughtful, worried, stress, anxiety, tired, professional, work, concentration, contemplation, hands, chin, chair, curtain, blue, indoors, portrait, sadness"
+      },
+      {
+        "clip_id": "pixabay:v:74888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 36.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/22/74888-553838564_medium.mp4",
+        "tags": "ocean, birds, waves, beach, sunset, sea, wildlife, horizon, seagulls, nature, sky, coast, relaxation, sunrise, reflection, landscape, serene, tranquil, sundown, calm"
+      },
+      {
+        "clip_id": "pixabay:v:62249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/18/62249-503297067_medium.mp4",
+        "tags": "ocean, sunset, sea, beach, coast, colorful, fantasy, magical, meditation, spiritual, mystical, sky, clouds, dream, nature, atmosphere, water, peaceful, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:204565",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/18/204565-924698132_medium.mp4",
+        "tags": "ocean, waves, beach, aerial, water, foam, coastline, shore, surf, tide, nature, landscape, blue, sea, rocky, scenic, drone, peaceful, calm, serene"
+      },
+      {
+        "clip_id": "pixabay:v:130878",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/11/130878-748595919_medium.mp4",
+        "tags": "antique, writing-desk, study, candle, window, winter, forest, bare-tree, clock, wooden-chest, paper, writing-tool, inkwell, glass-bottle, rustic, cabin, interior, still-life, dim-light, peaceful, vintage"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:22183",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2019/03/21/22183-712840599_medium.mp4",
+        "tags": "waves, water, sea, ocean, landscape, nature, sunset, coast, peaceful, calm, scenic, horizon, seascape, tranquil, dusk, evening, twilight, shore, relaxation, serenity"
+      },
+      {
+        "clip_id": "pixabay:v:203260",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203260-920602949_medium.mp4",
+        "tags": "woman, computer, laptop, typing, work, desk, business, marketing, communication, texting, cup, espresso, coffee, professional, internet, writing, technology, productivity, casual, focus"
+      },
+      {
+        "clip_id": "pixabay:v:199001",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 54.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/199001-909564581_medium.mp4",
+        "tags": "sunrise, sea, ocean, waves, beach, morning, early, sun, summer, beautiful, peaceful, calm, serene, horizon, reflection, nature, light, sky, tranquil, water"
+      },
+      {
+        "clip_id": "pixabay:v:152740",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/01/152740-803732906_medium.mp4",
+        "tags": "reeds, grass, wind, golden, sunshine, afternoon, nature, outdoors, wild, landscape, meadow, field, sunlit, calm, peaceful, serene, gentle, waving, natural, grassland"
+      },
+      {
+        "clip_id": "pixabay:v:216134",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/10/216134_medium.mp4",
+        "tags": "waterfall, stream, forest, lush, green, nature, relaxing, calm, peaceful, serene, natural, foliage, water, trickle, hidden, tranquil, scenic, environment, outdoors, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:2119",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 25.0,
+        "url": "https://cdn.pixabay.com/video/2016/02/11/2119-155244112_medium.mp4",
+        "tags": "islands, ocean, sunrise, landscape, woods, sunlight, morning, trees, sea, forest, aerial, nature, scenic, horizon, dawn, tranquil, serene, sky, calm, wilderness"
+      },
+      {
+        "clip_id": "pixabay:v:61037",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/03/61037-497754241_medium.mp4",
+        "tags": "laptop, typing, hand, keyboard, desk, overhead-view, animation, computer, notebook, smartphone, pen, coffee, document, workspace, remote-work, business, office, technology, blue, illustration"
+      },
+      {
+        "clip_id": "pixabay:v:326081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2026/01/05/326081_medium.mp4",
+        "tags": "nature, autumn, river, water, stream, forest, landscape, fall, leaves, rocks, flowing, peaceful, relaxing, scenic, outdoors, wild, serenity, calm, trees, running"
+      },
+      {
+        "clip_id": "pixabay:v:73847",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/11/73847-549547533_medium.mp4",
+        "tags": "sand, hand, beach, desert, sea, grainy, texture, close-up, nature, relaxation, calm, soft, movement, flowing, sunlight, outdoors, minimal, natural, tranquil, gesture"
+      },
+      {
+        "clip_id": "pixabay:v:203196",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 49.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203196-920181430_medium.mp4",
+        "tags": "sunset, seagulls, birds, silhouette, sky, sun, wildlife, seabirds, couple, nature, orange, dusk, twilight, peaceful, romantic, evening, sundown, coast, calm"
+      },
+      {
+        "clip_id": "pixabay:v:198488",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/01/29/198488-907576442_medium.mp4",
+        "tags": "beach, coast, ocean, waves, sand, sea, shore, horizon, sunset, calm, scenic, shoreline, tranquil, water, dusk, nature, reflection, landscape, blue, serene"
+      },
+      {
+        "clip_id": "pixabay:v:111101",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/18/111101-689925384_medium.mp4",
+        "tags": "forest, nature, fog, mist, morning, daylight, netherlands, trees, path, tranquil, scenic, atmospheric, drenthe, serene, woodland, outdoors, peaceful, landscape, calm, ambiance"
+      },
+      {
+        "clip_id": "pixabay:v:188595",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/10/188595-883402169_medium.mp4",
+        "tags": "mountains, lake, autumn, leaves, reflection, water, morning, light, serenity, togakushi, japan, landscape, nature, foliage, stillness, tranquil, majestic, sunrise, calm, scenery"
+      },
+      {
+        "clip_id": "pixabay:v:46637",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 24.0,
+        "url": "https://cdn.pixabay.com/video/2020/08/07/46637-448480646_medium.mp4",
+        "tags": "silhouette, bridge, guitar, music, night, cityscape, twilight, lights, reflection, outdoor, serenity, evening, performance, urban, calm, skyline, solitude, silence, peaceful, artistic"
+      },
+      {
+        "clip_id": "pixabay:v:233867",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 23.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/29/233867_medium.mp4",
+        "tags": "ocean, sea, wave, water, sunset, reflection, golden, shiny, splashing, rippled, flowing, water surface, seascape, sunlit, glowing, nature, tranquil, serene, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:148597",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 26.0,
+        "url": "https://cdn.pixabay.com/video/2023/01/30/148597-794221559_medium.mp4",
+        "tags": "woman, sea, rocks, beach, island, holiday, nature, sunset, shoreline, ocean, white-dress, waves, calm, serene, solitude, twilight, outdoors, romantic, peaceful, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:8252",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2017/03/08/8252-207598592_medium.mp4",
+        "tags": "meeting, office, team, discussion, workplace, business, colleague, collaboration, communication, teamwork, table, laptop, silhouette, foreground, walking, blur, window, corporate, desk, backlit"
+      },
+      {
+        "clip_id": "pixabay:v:186405",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/25/186405-877993676_medium.mp4",
+        "tags": "trees, lake, autumn, reflection, water, idyllic, autumnal, lakeside, sunlight, nature, landscape, schwarzensee, austria, serene, colorful, forest, tranquil, scenic, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:23879",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2019/05/22/23879-337972820_medium.mp4",
+        "tags": "bible, book, reading, page-turning, hand, scripture, christianity, faith, religion, bible study, devotion, prayer, wooden table, open book, text, close-up, indoors, learning, worship, spirituality"
+      },
+      {
+        "clip_id": "pixabay:v:306155",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2025/09/24/306155_medium.mp4",
+        "tags": "seascape, sunset, ocean, horizon, tranquil, calm, peaceful, reflection, red, water, serene, dusk, nature, scenic, sun, waves, evening, relaxing, scenery, bliss"
+      },
+      {
+        "clip_id": "pixabay:v:17013",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 37.0,
+        "url": "https://cdn.pixabay.com/video/2018/07/02/17013-278400948_medium.mp4",
+        "tags": "rain, water, wet, drops, drip, raindrop, droplets, puddle, reflections, storm, splash, nature, liquid, surface, texture, outdoors, weather, serene, calm, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:365737",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2026/07/23/365737_medium.mp4",
+        "tags": "sunset, ocean, waves, beach, shore, sand, sea, sun, foam, coast, horizon, sunlight, golden, reflection, seascape, water, ripples, tide, twilight, calm"
+      },
+      {
+        "clip_id": "pixabay:v:213616",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/25/213616_medium.mp4",
+        "tags": "jellyfish, aquarium, underwater, marine, ocean, pink, graceful, silhouettes, sea, ethereal, aquatic, habitat, glowing, phosphorescent, delicate, floating, flowing, exhibit, beauty, calm"
+      },
+      {
+        "clip_id": "pixabay:v:367164",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2026/07/29/367164_medium.mp4",
+        "tags": "landscape, sunset, river, railway, bridge, suburb, japan, train, bat, twilight, reflection, sky, clouds, architecture, evening, nature, steel, water, calm, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:24540",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2019/06/19/24540-343454476_medium.mp4",
+        "tags": "tree, forest, woodland, park, nature, landscape, ivy, trunk, branch, canopy, sunlight, shadow, grass, green, leaf, foliage, old-growth, tranquil, scenic, outdoors"
+      },
+      {
+        "clip_id": "pixabay:v:185092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185092-874643408_medium.mp4",
+        "tags": "book, page, wind, beach, sand, sunset, sunlight, literature, reading, paper, page-turning, breeze, coast, outdoors, golden-hour, warm-light, tranquility, close-up, storytelling, knowledge"
+      },
+      {
+        "clip_id": "pixabay:v:19609",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2018/11/28/19609-303404131_medium.mp4",
+        "tags": "ocean, wave, sea-foam, spray, coastline, seafront, railing, promenade, sunset, cloud, horizon, seawater, coastal-landscape, seascape, nature, scenic, tide, surf, golden-hour, turbulent"
+      },
+      {
+        "clip_id": "pixabay:v:74719",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/21/74719-553617848_medium.mp4",
+        "tags": "santa claus, christmas, christmas tree, computer, typing, keyboard, desk, costume, white beard, glove, evergreen, christmas light, festive, holiday, winter, indoors, decoration, red, white, computer mouse, writing desk, string light"
+      },
+      {
+        "clip_id": "pixabay:v:27092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2019/09/20/27092-361827484_medium.mp4",
+        "tags": "office, woman, computer, work, business, laptop, professional, female, company, project, workspace, colleagues, document, typing, desk, window, daytime, technology, indoor, meeting"
+      },
+      {
+        "clip_id": "pixabay:v:7269",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/12/7269-199224765_medium.mp4",
+        "tags": "office, secretary, business, work, woman, businesswoman, professional, worker, desk, corporate, workplace, computer, female, manager, employee, technology, modern, busy, success, assistant"
+      },
+      {
+        "clip_id": "pixabay:v:65560",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 23.0,
+        "url": "https://cdn.pixabay.com/video/2021/02/18/65560-515098344_medium.mp4",
+        "tags": "ocean, waves, water, shore, florida, sea, beach, nature, travel, summer, seascape, tropical, vacation, sand, paradise, coast, exotic, relaxation, calm, peace"
+      },
+      {
+        "clip_id": "pixabay:v:262215",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 39.0,
+        "url": "https://cdn.pixabay.com/video/2025/03/03/262215_medium.mp4",
+        "tags": "coastline, ocean, seashore, aerial, drone, sunset, sand, dunes, horizon, tranquil, peaceful, expansive, sunrise, natural, calm, seaside, vista, scenic, outdoors, emptybeach"
+      },
+      {
+        "clip_id": "pixabay:v:71122",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/15/71122-537102350_medium.mp4",
+        "tags": "waves, ocean, water, nature, sea, tide, horizon, storm, dark, 4k, background, texture, wallpaper, loop, ambient, live wallpaper, serene, earth day, calm, vast"
+      },
+      {
+        "clip_id": "pixabay:v:168572",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 50.0,
+        "url": "https://cdn.pixabay.com/video/2023/06/24/168572-839370257_medium.mp4",
+        "tags": "snowball, flower, white, spherical, shrub, bush, nature, blossom, blooming, slow-motion, viburnum, garden, foliage, landscape, outdoors, spring, plant, peaceful, calm, floral"
+      }
+    ]
+  },
+  "pixabay:video:calm desk 6": {
+    "cached_at": 1797846889,
+    "items": [
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "anime, student, study, desk, desk lamp, laptop, rain, window, night, bedroom, bookshelf, solitude, cozy, illustration, lofi, indoor, warm light, blue light, rainy night, cinematic lighting"
+      },
+      {
+        "clip_id": "pixabay:v:142363",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 26.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/10/142363-780562112_medium.mp4",
+        "tags": "computer screen, surveillance, location tracking, digital interface, user interface, data visualization, target identification, personal profile, geolocation, digital map, radar, monitoring, security, futuristic interface, technology, database, cybersecurity, tactical display, camera feed, digital world map, teal"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, typing, hand, computer, mouse, notebook, pen, writing, espresso, coffee, glass, desk, workspace, office, work, study, productivity, technology, business, wooden surface, close-up, home office"
+      },
+      {
+        "clip_id": "pixabay:v:1028",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1028-142624363_medium.mp4",
+        "tags": "woman, student, laptop, typing, study, homework, education, learning, home, interior, table, armchair, electric fan, concentration, computer, window, daylight, work, remote work, vintage, green, sitting"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:4952",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4952-181538531_medium.mp4",
+        "tags": "writing, notebook, pen, girl, hands, diary, journal, bear, soft-toy, striped-shirt, red-nail-polish, orange-pen, paper, creative, desk, notes, study, personal, expression, child"
+      },
+      {
+        "clip_id": "pixabay:v:133319",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133319-756469375_medium.mp4",
+        "tags": "coffee, coffee mug, office, desk"
+      },
+      {
+        "clip_id": "pixabay:v:217850",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/23/217850_medium.mp4",
+        "tags": "rock, sea, sunset, water, shore, wave, coast, stone, reflection, ripple, seascape, landscape, tranquility, nature, foreground, orange, pink, dusk, evening, calm"
+      },
+      {
+        "clip_id": "pixabay:v:201676",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/23/201676-916080496_medium.mp4",
+        "tags": "podcast studio, radio studio, microphone, boom arm, pop filter, recording, broadcasting, on air, desk, laptop, desk lamp, chair, acoustic foam, soundproofing, audio, livestream, empty studio, blue lighting, warm light, broadcast equipment"
+      },
+      {
+        "clip_id": "pixabay:v:237249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/20/237249_medium.mp4",
+        "tags": "ship, vessel, sea, boat, ocean, water, port, transport, sunset, calm, silence, evening, bay, calmness, nature, landscape, drone, sky, horizon, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:142370",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/10/142370-779996457_medium.mp4",
+        "tags": "coffee, beverage, mug, cup, laptop, computer, keyboard, desk, wood, workspace, work, caffeine, black-coffee, hot-drink, close-up, still-life, technology, productivity, liquid, gray, wooden-desk"
+      },
+      {
+        "clip_id": "pixabay:v:214500",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 63.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/30/214500_medium.mp4",
+        "tags": "girl, study, relaxing, alone, anime, peaceful, loop, desk, lamp, night, cityscape, window, books, writing, bedroom, cozy, focus, quiet, academic, animation"
+      },
+      {
+        "clip_id": "pixabay:v:150883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/02/16/150883-799711528_medium.mp4",
+        "tags": "computer, office, workstation, desk, monitor, chair, window, rain, puddle, neon, futuristic, cyberpunk, technology, interior, empty, night, cityscape, cyan, anime, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:133318",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/03/133318-756469373_medium.mp4",
+        "tags": "teacup, green tea, drink, beverage, desk, computer"
+      },
+      {
+        "clip_id": "pixabay:v:33194",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2020/03/03/33194-396036988_medium.mp4",
+        "tags": "sea, iceland, ocean, water, sky, panorama, clouds, reflections, blue, drone, nature, serene, coastline, waves, horizon, tranquil, aerial, outdoor, calm, landscape"
+      },
+      {
+        "clip_id": "pixabay:v:135658",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/19/135658-764361528_medium.mp4",
+        "tags": "ocean, beach, sunset, sea, atmosphere, relaxing, relaxation, waves, destination, golden, nature, reflection, serene, tranquil, water, horizon, scenic, calm, evening, travel"
+      },
+      {
+        "clip_id": "pixabay:v:153976",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/09/153976-817104245_medium.mp4",
+        "tags": "sunset, sea, sun, evening, nature, landscape, clouds, sky, dusk, twilight, horizon, scenic, tranquil, beautiful, sunset glow, serene, outdoor, natural, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:227567",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/20/227567_medium.mp4",
+        "tags": "beach, sea, waves, sunrise, reflections, light, sand, calm, summer, vacation, morning, peaceful, shoreline, sunlight, ripples, serene, golden, atmosphere, tranquil, coast"
+      },
+      {
+        "clip_id": "pixabay:v:138588",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/11/138588-770315514_medium.mp4",
+        "tags": "sea, ocean, beach, wave, sun, sunset, nature, relaxation, meditation, twilight, horizon, water, surf, calm, evening, dusk, reflection, orange, outdoor, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:74888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 36.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/22/74888-553838564_medium.mp4",
+        "tags": "ocean, birds, waves, beach, sunset, sea, wildlife, horizon, seagulls, nature, sky, coast, relaxation, sunrise, reflection, landscape, serene, tranquil, sundown, calm"
+      },
+      {
+        "clip_id": "pixabay:v:130878",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/09/11/130878-748595919_medium.mp4",
+        "tags": "antique, writing-desk, study, candle, window, winter, forest, bare-tree, clock, wooden-chest, paper, writing-tool, inkwell, glass-bottle, rustic, cabin, interior, still-life, dim-light, peaceful, vintage"
+      },
+      {
+        "clip_id": "pixabay:v:83875",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/04/83875-584870588_medium.mp4",
+        "tags": "woman, office, workplace, sitting, thoughtful, worried, stress, anxiety, tired, professional, work, concentration, contemplation, hands, chin, chair, curtain, blue, indoors, portrait, sadness"
+      },
+      {
+        "clip_id": "pixabay:v:204565",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/18/204565-924698132_medium.mp4",
+        "tags": "ocean, waves, beach, aerial, water, foam, coastline, shore, surf, tide, nature, landscape, blue, sea, rocky, scenic, drone, peaceful, calm, serene"
+      },
+      {
+        "clip_id": "pixabay:v:22183",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 31.0,
+        "url": "https://cdn.pixabay.com/video/2019/03/21/22183-712840599_medium.mp4",
+        "tags": "waves, water, sea, ocean, landscape, nature, sunset, coast, peaceful, calm, scenic, horizon, seascape, tranquil, dusk, evening, twilight, shore, relaxation, serenity"
+      },
+      {
+        "clip_id": "pixabay:v:62249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/18/62249-503297067_medium.mp4",
+        "tags": "ocean, sunset, sea, beach, coast, colorful, fantasy, magical, meditation, spiritual, mystical, sky, clouds, dream, nature, atmosphere, water, peaceful, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:203260",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 5.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203260-920602949_medium.mp4",
+        "tags": "woman, computer, laptop, typing, work, desk, business, marketing, communication, texting, cup, espresso, coffee, professional, internet, writing, technology, productivity, casual, focus"
+      },
+      {
+        "clip_id": "pixabay:v:199001",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 54.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/199001-909564581_medium.mp4",
+        "tags": "sunrise, sea, ocean, waves, beach, morning, early, sun, summer, beautiful, peaceful, calm, serene, horizon, reflection, nature, light, sky, tranquil, water"
+      },
+      {
+        "clip_id": "pixabay:v:216134",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/10/216134_medium.mp4",
+        "tags": "waterfall, stream, forest, lush, green, nature, relaxing, calm, peaceful, serene, natural, foliage, water, trickle, hidden, tranquil, scenic, environment, outdoors, tranquility"
+      },
+      {
+        "clip_id": "pixabay:v:152740",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/01/152740-803732906_medium.mp4",
+        "tags": "reeds, grass, wind, golden, sunshine, afternoon, nature, outdoors, wild, landscape, meadow, field, sunlit, calm, peaceful, serene, gentle, waving, natural, grassland"
+      },
+      {
+        "clip_id": "pixabay:v:2119",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 25.0,
+        "url": "https://cdn.pixabay.com/video/2016/02/11/2119-155244112_medium.mp4",
+        "tags": "islands, ocean, sunrise, landscape, woods, sunlight, morning, trees, sea, forest, aerial, nature, scenic, horizon, dawn, tranquil, serene, sky, calm, wilderness"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:61037",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2021/01/03/61037-497754241_medium.mp4",
+        "tags": "laptop, typing, hand, keyboard, desk, overhead-view, animation, computer, notebook, smartphone, pen, coffee, document, workspace, remote-work, business, office, technology, blue, illustration"
+      },
+      {
+        "clip_id": "pixabay:v:326081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2026/01/05/326081_medium.mp4",
+        "tags": "nature, autumn, river, water, stream, forest, landscape, fall, leaves, rocks, flowing, peaceful, relaxing, scenic, outdoors, wild, serenity, calm, trees, running"
+      },
+      {
+        "clip_id": "pixabay:v:73847",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2021/05/11/73847-549547533_medium.mp4",
+        "tags": "sand, hand, beach, desert, sea, grainy, texture, close-up, nature, relaxation, calm, soft, movement, flowing, sunlight, outdoors, minimal, natural, tranquil, gesture"
+      },
+      {
+        "clip_id": "pixabay:v:198488",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/01/29/198488-907576442_medium.mp4",
+        "tags": "beach, coast, ocean, waves, sand, sea, shore, horizon, sunset, calm, scenic, shoreline, tranquil, water, dusk, nature, reflection, landscape, blue, serene"
+      },
+      {
+        "clip_id": "pixabay:v:111101",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/18/111101-689925384_medium.mp4",
+        "tags": "forest, nature, fog, mist, morning, daylight, netherlands, trees, path, tranquil, scenic, atmospheric, drenthe, serene, woodland, outdoors, peaceful, landscape, calm, ambiance"
+      },
+      {
+        "clip_id": "pixabay:v:188595",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/10/188595-883402169_medium.mp4",
+        "tags": "mountains, lake, autumn, leaves, reflection, water, morning, light, serenity, togakushi, japan, landscape, nature, foliage, stillness, tranquil, majestic, sunrise, calm, scenery"
+      },
+      {
+        "clip_id": "pixabay:v:203196",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 49.0,
+        "url": "https://cdn.pixabay.com/video/2024/03/06/203196-920181430_medium.mp4",
+        "tags": "sunset, seagulls, birds, silhouette, sky, sun, wildlife, seabirds, couple, nature, orange, dusk, twilight, peaceful, romantic, evening, sundown, coast, calm"
+      },
+      {
+        "clip_id": "pixabay:v:233867",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 23.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/29/233867_medium.mp4",
+        "tags": "ocean, sea, wave, water, sunset, reflection, golden, shiny, splashing, rippled, flowing, water surface, seascape, sunlit, glowing, nature, tranquil, serene, calm, dusk"
+      },
+      {
+        "clip_id": "pixabay:v:46637",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 24.0,
+        "url": "https://cdn.pixabay.com/video/2020/08/07/46637-448480646_medium.mp4",
+        "tags": "silhouette, bridge, guitar, music, night, cityscape, twilight, lights, reflection, outdoor, serenity, evening, performance, urban, calm, skyline, solitude, silence, peaceful, artistic"
+      },
+      {
+        "clip_id": "pixabay:v:148597",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 26.0,
+        "url": "https://cdn.pixabay.com/video/2023/01/30/148597-794221559_medium.mp4",
+        "tags": "woman, sea, rocks, beach, island, holiday, nature, sunset, shoreline, ocean, white-dress, waves, calm, serene, solitude, twilight, outdoors, romantic, peaceful, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:186405",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/25/186405-877993676_medium.mp4",
+        "tags": "trees, lake, autumn, reflection, water, idyllic, autumnal, lakeside, sunlight, nature, landscape, schwarzensee, austria, serene, colorful, forest, tranquil, scenic, calm, peaceful"
+      },
+      {
+        "clip_id": "pixabay:v:8252",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2017/03/08/8252-207598592_medium.mp4",
+        "tags": "meeting, office, team, discussion, workplace, business, colleague, collaboration, communication, teamwork, table, laptop, silhouette, foreground, walking, blur, window, corporate, desk, backlit"
+      },
+      {
+        "clip_id": "pixabay:v:23879",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2019/05/22/23879-337972820_medium.mp4",
+        "tags": "bible, book, reading, page-turning, hand, scripture, christianity, faith, religion, bible study, devotion, prayer, wooden table, open book, text, close-up, indoors, learning, worship, spirituality"
+      },
+      {
+        "clip_id": "pixabay:v:306155",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2025/09/24/306155_medium.mp4",
+        "tags": "seascape, sunset, ocean, horizon, tranquil, calm, peaceful, reflection, red, water, serene, dusk, nature, scenic, sun, waves, evening, relaxing, scenery, bliss"
+      },
+      {
+        "clip_id": "pixabay:v:213616",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/25/213616_medium.mp4",
+        "tags": "jellyfish, aquarium, underwater, marine, ocean, pink, graceful, silhouettes, sea, ethereal, aquatic, habitat, glowing, phosphorescent, delicate, floating, flowing, exhibit, beauty, calm"
+      },
+      {
+        "clip_id": "pixabay:v:365737",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2026/07/23/365737_medium.mp4",
+        "tags": "sunset, ocean, waves, beach, shore, sand, sea, sun, foam, coast, horizon, sunlight, golden, reflection, seascape, water, ripples, tide, twilight, calm"
+      },
+      {
+        "clip_id": "pixabay:v:367164",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2026/07/29/367164_medium.mp4",
+        "tags": "landscape, sunset, river, railway, bridge, suburb, japan, train, bat, twilight, reflection, sky, clouds, architecture, evening, nature, steel, water, calm, scenic"
+      },
+      {
+        "clip_id": "pixabay:v:19609",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2018/11/28/19609-303404131_medium.mp4",
+        "tags": "ocean, wave, sea-foam, spray, coastline, seafront, railing, promenade, sunset, cloud, horizon, seawater, coastal-landscape, seascape, nature, scenic, tide, surf, golden-hour, turbulent"
+      },
+      {
+        "clip_id": "pixabay:v:17013",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 37.0,
+        "url": "https://cdn.pixabay.com/video/2018/07/02/17013-278400948_medium.mp4",
+        "tags": "rain, water, wet, drops, drip, raindrop, droplets, puddle, reflections, storm, splash, nature, liquid, surface, texture, outdoors, weather, serene, calm, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:24540",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2019/06/19/24540-343454476_medium.mp4",
+        "tags": "tree, forest, woodland, park, nature, landscape, ivy, trunk, branch, canopy, sunlight, shadow, grass, green, leaf, foliage, old-growth, tranquil, scenic, outdoors"
+      },
+      {
+        "clip_id": "pixabay:v:185092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185092-874643408_medium.mp4",
+        "tags": "book, page, wind, beach, sand, sunset, sunlight, literature, reading, paper, page-turning, breeze, coast, outdoors, golden-hour, warm-light, tranquility, close-up, storytelling, knowledge"
+      },
+      {
+        "clip_id": "pixabay:v:71122",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2021/04/15/71122-537102350_medium.mp4",
+        "tags": "waves, ocean, water, nature, sea, tide, horizon, storm, dark, 4k, background, texture, wallpaper, loop, ambient, live wallpaper, serene, earth day, calm, vast"
+      },
+      {
+        "clip_id": "pixabay:v:7269",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/12/7269-199224765_medium.mp4",
+        "tags": "office, secretary, business, work, woman, businesswoman, professional, worker, desk, corporate, workplace, computer, female, manager, employee, technology, modern, busy, success, assistant"
+      },
+      {
+        "clip_id": "pixabay:v:27092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2019/09/20/27092-361827484_medium.mp4",
+        "tags": "office, woman, computer, work, business, laptop, professional, female, company, project, workspace, colleagues, document, typing, desk, window, daytime, technology, indoor, meeting"
+      },
+      {
+        "clip_id": "pixabay:v:168572",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 50.0,
+        "url": "https://cdn.pixabay.com/video/2023/06/24/168572-839370257_medium.mp4",
+        "tags": "snowball, flower, white, spherical, shrub, bush, nature, blossom, blooming, slow-motion, viburnum, garden, foliage, landscape, outdoors, spring, plant, peaceful, calm, floral"
+      },
+      {
+        "clip_id": "pixabay:v:286278",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2025/06/17/286278_medium.mp4",
+        "tags": "water, wave, sea, ocean, horizon, calm, tranquil, water surface, serene, liquid, gentle, relaxing, sunset, natural, smooth, ripples, golden, nature, peaceful, soothing"
+      },
+      {
+        "clip_id": "pixabay:v:330898",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2026/01/28/330898_medium.mp4",
+        "tags": "winter, river, forest, landscape, nature, snow, water, trees, rocks, calm, scenery, flowing, tranquil, serene, wilderness, peaceful, cool, icy, woodland, stream"
+      },
+      {
+        "clip_id": "pixabay:v:12687",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2017/10/30/12687-241236784_medium.mp4",
+        "tags": "forest, tree, tree trunk, bark, woodland, nature, sunlight, sunbeam, backlight, bokeh, shallow-focus, camera movement, foliage, moss, green, forest floor, fern, peaceful, landscape, dappled light"
+      },
+      {
+        "clip_id": "pixabay:v:12127",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2017/09/20/12127-235051444_medium.mp4",
+        "tags": "night, cityscape, moonlight, reflection, skyline, nightscape, urban, sky, lights, water, river, calm, serene, dusk, horizon, peaceful, twilight, moon, evening, dark"
+      }
+    ]
   }
 }
