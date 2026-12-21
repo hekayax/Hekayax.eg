@@ -2,13 +2,14 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 0,
-  "reserved_episode_number": 3,
+  "reserved_episode_number": 4,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
     "d83bf986": 2,
     "7a6df882": 1,
-    "18771f02": 3
+    "18771f02": 3,
+    "10b15551": 4
   },
   "total_published_ever": 0,
   "last_archive_at_count": 0,
@@ -66,6 +67,13 @@
           "title": "كيف يغسل دماغك نفسه في أعمق ساعات الليل؟",
           "status": "reserved",
           "reserved_at": 1797801029,
+          "published_at": 0
+        },
+        "4": {
+          "pkg_id": "10b15551",
+          "title": "لماذا يفقرك المال كلما زاد في جيبك؟",
+          "status": "reserved",
+          "reserved_at": 1797844445,
           "published_at": 0
         }
       },

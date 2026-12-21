@@ -520,5 +520,33 @@
     "reason": "",
     "created_at": 1797801426,
     "updated_at": 1797801426
+  },
+  {
+    "pkg_id": "10b15551",
+    "title": "لماذا يفقرك المال كلما زاد في جيبك؟",
+    "core_concept": "التضخم الصامت يلتهم القوة الشرائية للبيت",
+    "full_hash": "1695a7c7c5d32e1c9d0f209a",
+    "title_hash": "2646c7fc0ca7ab05f55cb6fc",
+    "concept_hash": "6cfc26c4eee6d9c6194124b0",
+    "toks": [
+      "التضخم",
+      "الشرائيه",
+      "الصامت",
+      "القوه",
+      "المال",
+      "جيبك؟",
+      "زاد",
+      "كلما",
+      "للبيت",
+      "لماذا",
+      "يفقرك",
+      "يلتهم"
+    ],
+    "pillar": "facts",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797844899,
+    "updated_at": 1797844899
   }
 ]
