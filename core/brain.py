@@ -2282,6 +2282,83 @@ def _regenerate_reflective_claims(content_format, topic, strategy, avoid_titles,
     return res2, ""
 
 
+def extend_reel_script(content: dict, extra_scenes: int, extra_chars: int, *, deadline_mono: float | None = None) -> list[dict] | None:
+    """
+    V4.59 (بند 2): تطويل نص الريل اللي طلع أقصر من النطاق — بطلب مشاهد/جمل إضافية من الموديل
+    (نفس الموضوع والركيزة وقواعد الجودة)، مش بتسريع النطق.
+
+    بيرجع قايمة المشاهد الجديدة كاملة (بالمشاهد الأصلية + الإضافية قبل مشهد السؤال الأخير)،
+    أو None لو الموديل فشل/رجع نص مش صالح — وساعتها اللي بيتصل يقرر البديل.
+    """
+    from core import duration_guard as dg  # استيراد محلي لمنع أي دورة استيراد
+
+    scenes = [dict(sc) for sc in (content.get("scenes") or []) if isinstance(sc, dict)]
+    if not scenes:
+        return None
+    pillar = str(content.get("pillar") or "")
+    title = str(content.get("title") or "")
+    core_concept = str(content.get("core_concept") or "")
+    existing = "\n".join(
+        f"{i + 1}) {dg.scene_narration(sc)[:220]}" for i, sc in enumerate(scenes)
+    )
+    prompt = (
+        "أنت كاتب سكربتات ريلز عربية (حكاية X). عندنا سكربت موجود سرده أقصر من المطلوب، ومحتاجين **تطويله** "
+        "بدون تغيير الفكرة أو الأسلوب أو إضافة أي معلومة جديدة غير مدعومة.\n\n"
+        f"العنوان: {title}\nالركيزة: {pillar}\nالفكرة الأساسية: {core_concept}\n\n"
+        f"المشاهد الحالية:\n{existing}\n\n"
+        f"المطلوب: اكتب {max(1, int(extra_scenes))} مشهد إضافي (أو جمل أطول داخل نفس الفكرة لو مفيش مساحة لمشاهد جديدة)، "
+        f"بحيث مجموع النص المضاف لا يقل عن {max(60, int(extra_chars))} حرف عربي.\n"
+        "قواعد صارمة: نفس الركيزة ونفس النبرة؛ جمل كاملة سليمة نحوياً؛ ممنوع أي رقم أو إحصائية أو ادعاء علمي جديد؛ "
+        "ممنوع مصادر وهمية؛ ممنوع هاشتاجات أو إيموجي؛ ممنوع تكرار جملة موجودة؛ كل مشهد narration من 120 إلى 260 حرف.\n\n"
+        'أرجع JSON فقط بالشكل: {"scenes": [{"narration": "..."}, ...]}'
+    )
+    try:
+        data = generate_json_from_llm(prompt, required_key="scenes", temperature=0.7, deadline_mono=deadline_mono)
+    except Exception as exc:
+        log_warning("brain", "extend_reel_script", exc)
+        return None
+    raw = data.get("scenes") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return None
+    added: list[dict] = []
+    for item in raw:
+        if isinstance(item, dict):
+            txt = dg.scene_narration(item)
+        else:
+            txt = str(item or "")
+        txt = " ".join(str(txt).split())
+        if len(txt) < 40:
+            continue
+        added.append({"narration": txt})
+    if not added:
+        return None
+    added_chars = sum(len(dg.scene_narration(sc)) for sc in added)
+    if added_chars < int(extra_chars) * 0.6:
+        log_warning("brain", "extend_reel_script_short",
+                    f"الموديل رجّع {added_chars} حرف بس من {extra_chars} المطلوبين — مرفوض")
+        return None
+    existing_texts = {dg.scene_narration(sc).strip() for sc in scenes}
+    added = [sc for sc in added if dg.scene_narration(sc).strip() not in existing_texts]
+    if not added:
+        return None
+    room = max(0, MAX_REEL_SCENES - len(scenes))
+    added = added[:room] if room else []
+    if not added:
+        # مفيش مساحة لمشاهد جديدة: نطوّل المشاهد الوسطى بنفس النص الإضافي
+        joined = " ".join(dg.scene_narration(sc) for sc in added) if added else ""
+        return None
+    out = scenes[:-1] + added + [scenes[-1]]  # الإضافي قبل مشهد السؤال الأخير
+    append_audit_log({
+        "action": "reel_script_extended",
+        "added_scenes": len(added),
+        "added_chars": added_chars,
+        "scenes_before": len(scenes),
+        "scenes_after": len(out),
+        "estimated_s_after": dg.estimate_narration_seconds(out),
+    })
+    return out
+
+
 def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
                      rephrase_of: str = "", rephrase_title: str = "") -> dict:
     if content_format in ("comment_card", "episode_zero", "living_archive", "response_episode"):

@@ -1,10 +1,12 @@
 import asyncio
 import math
+import time
 import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from core import brain  # V4.59: تطويل نص الريل عند خروجه من نطاق المدة
 from core.audio_studio import (
     assemble_continuous_reel_audio,
     build_karaoke_subtitle_steps,
@@ -343,6 +345,17 @@ def _create_telegram_preview_copy(
     return preview_mp4
 
 
+# V4.59: ميزانية نداء تطويل النص (مش نداء توليد كامل) — عشان التعديل ماياكلش وقت الـjob
+EXTEND_SCRIPT_BUDGET_SEC = 75.0
+
+
+class QualityGateError(RuntimeError):
+    """
+    V4.59 (بند 4): فشل بوابة جودة **داخل حزمة واحدة** (زي المدة بره النطاق) — بيتسجل ويتبعت للمالك،
+    لكنه مايفشّلش الـjob كله. أخطاء البنية والكود لسه بتفشّل الـjob.
+    """
+
+
 class DurationOutOfRangeError(RuntimeError):
     """
     V4.55 (بند 3): المدة بره النطاق المعتمد — استثناء خاص عشان التشغيل يعمل **محاولة تعديل واحدة**
@@ -410,42 +423,135 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     """
     يبني ريلز متكامل. أولوية سرعة الصوت: وسيط `voice_speed` الصريح -> `content["voice_speed"]` -> `1.0` في `offline_fixture` -> المتغير البيئي `VOICE_SPEED`.
 
-    V4.55 (بند 3): المدة بره النطاق ما بتفشلش من أول مرة — محاولة تعديل واحدة (نطق أو مشاهد)
-    وبعدها بس الفشل برسالة واضحة.
+    V4.59 (بند 1-3): المدة بقت بتتحرس في مكانين:
+      (أ) **قبل** الـTTS والرندر: تقدير مدة السرد من النص (`core/duration_guard`)، ولو النص قصير بشكل واضح
+          بيتطوّل بطلب مشاهد/جمل إضافية من الموديل — عشان ما نصرفش وقت على رندر ريل هيطلع قصير أصلاً.
+      (ب) **بعد** الرندر: لحد `MAX_DURATION_ATTEMPTS` محاولات — تطويل نص الأول، وبعدها قص مشهد للمدة الطويلة،
+          وسرعة النطق تفضل **تعديل دقيق** في نطاق 0.90–1.15× بس (مش حل لنص أقصر من النطاق بكتير).
+    الفشل النهائي برسالة عربية واضحة فيها مدة كل محاولة، ومبيحصلش غير بعد استهلاك المحاولات.
     """
-    try:
-        return await _build_editorial_reel_once(
-            content, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
-            voice_speed=voice_speed, candidate_voices=candidate_voices,
-        )
-    except DurationOutOfRangeError as first_err:
-        plan = plan_duration_retry(content, first_err, voice_speed=voice_speed)
-        if not plan.get("ok"):
-            raise RuntimeError(
-                f"فشل الريل: المدة بره النطاق بعد محاولة تعديل واحدة — {first_err} | {plan.get('reason')}"
-            ) from first_err
-        content2 = dict(content)
-        content2["scenes"] = plan["scenes"]
-        content2["duration_retry"] = {
-            "attempt": 1, "first_duration_s": round(first_err.duration_s, 2),
-            "adjust": plan.get("adjust"), "voice_speed": plan.get("voice_speed"),
-            "reason": plan.get("reason"),
-        }
+    from core import duration_guard as dg
+
+    base_speed = get_voice_speed(voice_speed if voice_speed is not None else content.get("voice_speed"))
+    cur_content = dict(content)
+    cur_speed = voice_speed
+    attempts: list[dict] = []
+    preflight: dict = {}
+
+    # ---------- (أ) حراسة قبل الرندر ----------
+    report = dg.duration_report(cur_content.get("scenes") or [], base_speed)
+    preflight["estimated_s"] = report["estimated_s"]
+    preflight["status"] = report["status"]
+    if report["status"] == "short":
+        target_s = min(dg.MAX_REEL_SEC - 1.5, dg.MIN_REEL_SEC + 3.0)
+        extra_chars = max(60, dg.chars_needed_for(cur_content.get("scenes") or [], target_s, base_speed))
+        avg = max(1, int(report["chars"] or 1) // max(1, int(report["scenes"] or 1)))
+        extra_scenes = max(1, min(dg.MAX_REEL_SCENES - int(report["scenes"] or 0) or 1, int(round(extra_chars / avg)) or 1))
+        try:
+            extended = await asyncio.to_thread(
+                brain.extend_reel_script, cur_content, extra_scenes, extra_chars,
+                deadline_mono=time.monotonic() + EXTEND_SCRIPT_BUDGET_SEC,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log_warning("video_studio", "preflight_extend_failed", exc)
+            extended = None
+        if extended:
+            cur_content = dict(cur_content)
+            cur_content["scenes"] = extended
+            preflight["extended_before_render"] = {
+                "estimated_before_s": report["estimated_s"],
+                "estimated_after_s": dg.estimate_narration_seconds(extended, base_speed),
+                "scenes_after": len(extended),
+            }
+            log_warning("video_studio", "preflight_script_extended",
+                        f"النص كان {report['estimated_s']}ث متوقع — اتطوّل لـ"
+                        f"{dg.estimate_narration_seconds(extended, base_speed)}ث قبل الرندر")
+
+    # ---------- (ب) رندر + محاولات تعديل ----------
+    last_err: DurationOutOfRangeError | None = None
+    out = None
+    for attempt_no in range(1, dg.MAX_DURATION_ATTEMPTS + 1):
         try:
             out = await _build_editorial_reel_once(
-                content2, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
-                voice_speed=plan.get("voice_speed"), candidate_voices=candidate_voices,
+                cur_content, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
+                voice_speed=cur_speed, candidate_voices=candidate_voices,
             )
-        except DurationOutOfRangeError as second_err:
-            raise RuntimeError(
-                f"فشل الريل بعد محاولة تعديل واحدة: المدة الأولى {first_err.duration_s:.2f}ث، "
-                f"وبعد {plan.get('adjust')} بقت {second_err.duration_s:.2f}ث — لسه خارج "
-                f"{second_err.min_dur}–{second_err.max_dur}ث. محتاج تعديل نص المشاهد يدوياً."
-            ) from second_err
-        meta = out[4] if len(out) > 4 and isinstance(out[4], dict) else {}
-        meta["duration_retry"] = dict(content2["duration_retry"])
-        meta["duration_retry"]["second_duration_s"] = round(float(meta.get("duration_s") or 0.0), 2)
-        return out
+            break
+        except DurationOutOfRangeError as err:
+            last_err = err
+            attempts.append({
+                "attempt": attempt_no,
+                "duration_s": round(err.duration_s, 2),
+                "scenes": len(cur_content.get("scenes") or []),
+                "voice_speed": cur_speed,
+            })
+            log_warning("video_studio", "duration_out_of_range",
+                        f"محاولة {attempt_no}/{dg.MAX_DURATION_ATTEMPTS}: {err.duration_s:.2f}ث")
+            if attempt_no >= dg.MAX_DURATION_ATTEMPTS:
+                break
+            too_short = err.duration_s < err.min_dur
+            adjust = ""
+            if too_short:
+                plan = dg.plan_extension(cur_content.get("scenes") or [], err.duration_s,
+                                         min_sec=err.min_dur, max_sec=err.max_dur)
+                if plan.get("ok"):
+                    try:
+                        extended = await asyncio.to_thread(
+                            brain.extend_reel_script, cur_content, plan["extra_scenes"], plan["extra_chars"],
+                            deadline_mono=time.monotonic() + EXTEND_SCRIPT_BUDGET_SEC,
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        log_warning("video_studio", "duration_extend_failed", exc)
+                        extended = None
+                    if extended:
+                        cur_content = dict(cur_content)
+                        cur_content["scenes"] = extended
+                        adjust = "script_extended"
+                        attempts[-1]["adjust"] = adjust
+                        attempts[-1]["reason"] = plan["reason"]
+                        continue
+                    attempts[-1]["reason"] = plan["reason"]
+            else:
+                trim = plan_duration_retry(cur_content, err, voice_speed=cur_speed)
+                if trim.get("ok") and trim.get("adjust") == "scene_removed":
+                    cur_content = dict(cur_content)
+                    cur_content["scenes"] = trim["scenes"]
+                    attempts[-1]["adjust"] = "scene_removed"
+                    attempts[-1]["reason"] = trim.get("reason")
+                    continue
+            # آخر حل: تعديل سرعة دقيق في نطاق ضيق
+            sp = dg.fine_speed_for(err.duration_s, min_sec=err.min_dur, max_sec=err.max_dur,
+                                   base_speed=get_voice_speed(cur_speed if cur_speed is not None else content.get("voice_speed")))
+            if sp is not None:
+                cur_speed = sp
+                attempts[-1]["adjust"] = "narration_speed_fine"
+                attempts[-1]["reason"] = f"تعديل سرعة دقيق إلى {sp}×"
+                continue
+            if too_short and attempt_no < dg.MAX_DURATION_ATTEMPTS:
+                # التطويل فشل (الموديل مش متاح/رجع نص مش صالح) — محاولة تانية بطلب جديد قبل الاستسلام
+                attempts[-1]["adjust"] = "retry_extend"
+                continue
+            break
+
+    if out is None:
+        tried = "، ".join(f"محاولة {a['attempt']}: {a['duration_s']}ث" for a in attempts) or "لا محاولات"
+        raise QualityGateError(
+            f"فشل الريل بعد {len(attempts)} محاولات تعديل: {tried} — لسه خارج "
+            f"{(last_err.min_dur if last_err else MIN_REEL_SEC)}–{(last_err.max_dur if last_err else MAX_REEL_SEC)}ث "
+            f"حتى بعد تطويل النص وتعديل سرعة النطق. محتاج تعديل نص المشاهد يدوياً."
+        ) from last_err
+
+    meta = out[4] if len(out) > 4 and isinstance(out[4], dict) else {}
+    if attempts or preflight.get("extended_before_render"):
+        meta["duration_retry"] = {
+            "attempts": attempts,
+            "attempts_used": len(attempts),
+            "preflight": preflight,
+            "final_duration_s": round(float(meta.get("duration_s") or 0.0), 2),
+        }
+    if preflight.get("extended_before_render"):
+        log_warning("video_studio", "reel_duration_preflight_applied", str(preflight["extended_before_render"]))
+    return out
 
 
 async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:

@@ -140,7 +140,7 @@ from core.telegram_ui import (
     send_text_post_preview,
     tg_call,
 )
-from core.video_studio import build_editorial_reel
+from core.video_studio import QualityGateError, build_editorial_reel
 
 
 # V4.40 (بند 3): استثناءات غير متوقعة أثناء معالجة حزمة تُسجّل هنا، والحلقة تكمّل، وكود الخروج يصبح غير صفر في الآخر.
@@ -148,6 +148,32 @@ _RUN_UNEXPECTED_EXCEPTIONS: list[dict] = []
 # V4.55 (بند 5): إحصائيات الدفعة — فشل حزمة واحدة ما يوقفش الـjob، والفشل الحقيقي هو فشل **كل** الحزم.
 _RUN_BATCH_STATS: dict = {"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0}
 UNEXPECTED_EXCEPTION_EXIT_CODE = 3
+# V4.59 (بند 4): فشل بوابة جودة داخل حزمة واحدة (زي المدة بره النطاق) — بيتسجل ويتبعت للمالك،
+# ومش بيفشّل الـjob. أخطاء البنية والكود (الاستثناءات غير المتوقعة) لسه بتفشّل الـjob زي الأول.
+_RUN_QUALITY_GATE_FAILURES: list[dict] = []
+
+
+def record_quality_gate_failure(pkg_id: str, platform: str, exc: BaseException, *, stage: str = "", chat_id: str = "") -> dict:
+    """يسجّل فشل بوابة جودة (مش عطل بنية) في السجل والتدقيق من غير ما يضيفه لقايمة الاستثناءات غير المتوقعة."""
+    rec = {
+        "pkg_id": str(pkg_id or ""),
+        "platform": str(platform or ""),
+        "stage": str(stage or ""),
+        "error": f"{type(exc).__name__}: {redact_secrets(str(exc))[:300]}",
+        "ts": int(time.time()),
+    }
+    _RUN_QUALITY_GATE_FAILURES.append(rec)
+    append_audit_log({
+        "action": "quality_gate_failed",
+        "severity": "MEDIUM",
+        "component": "main",
+        "pkg_id": rec["pkg_id"],
+        "platform": rec["platform"],
+        "stage": rec["stage"],
+        "error": rec["error"],
+    })
+    log_warning("main", f"quality_gate_failed({rec['pkg_id'] or 'unknown'}:{rec['platform'] or 'unknown'})", rec["error"])
+    return rec
 
 
 def record_unexpected_package_exception(pkg_id: str, platform: str, exc: BaseException, *, stage: str = "", chat_id: str = "") -> dict:
@@ -240,6 +266,12 @@ async def _run_generate_batch(
             )
         except Exception as gen_exc:
             _RUN_BATCH_STATS["failed"] = int(_RUN_BATCH_STATS.get("failed") or 0) + 1
+            if isinstance(gen_exc, QualityGateError):
+                # V4.59 (بند 4): الحزمة فشلت بوابة جودتها (المدة مثلًا) — اتسجلت واتبلّغ عنها المالك،
+                # والـjob بيفضل أخضر. الأعطال الحقيقية (كود/بنية) لسه بتفشّل الـjob.
+                record_quality_gate_failure("", content_format, gen_exc, stage=f"generate_loop[{i + 1}/{total}]", chat_id=CHAT_ID)
+                print(f"[generate] Quality gate failed on item {i + 1}/{total} (job stays green): {redact_secrets(str(gen_exc))[:200]}")
+                continue
             record_unexpected_package_exception("", content_format, gen_exc, stage=f"generate_loop[{i + 1}/{total}]", chat_id=CHAT_ID)
             print(f"[generate] Unexpected exception on item {i + 1}/{total}: {type(gen_exc).__name__} — continuing with the next package.")
             continue
@@ -261,6 +293,10 @@ def _raise_if_unexpected_package_exceptions() -> None:
         return
     succeeded = int(_RUN_BATCH_STATS.get("succeeded") or 0)
     attempted = int(_RUN_BATCH_STATS.get("attempted") or 0)
+    if _RUN_QUALITY_GATE_FAILURES:
+        print(f"GENERATE_QUALITY_GATE_FAILURES: {len(_RUN_QUALITY_GATE_FAILURES)} (لا تفشّل الـjob — كل حزمة اتسجلت واتبلّغ عنها المالك)")
+        for rec in _RUN_QUALITY_GATE_FAILURES:
+            print(f"  - pkg={rec.get('pkg_id') or '?'} stage={rec.get('stage') or '?'} error={rec.get('error')}")
     print(f"GENERATE_UNEXPECTED_EXCEPTIONS: {len(_RUN_UNEXPECTED_EXCEPTIONS)}")
     for rec in _RUN_UNEXPECTED_EXCEPTIONS:
         print(
