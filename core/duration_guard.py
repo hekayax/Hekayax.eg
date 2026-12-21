@@ -143,3 +143,42 @@ def fine_speed_for(rendered_s: float, *, min_sec: float | None = None, max_sec: 
     if not (lo <= projected <= hi):
         return None
     return round(clamped, 3)
+
+
+def generation_target_spec(scene_count: int | None = None) -> dict:
+    """
+    V4.60 (بند 1): مواصفات التوليد المشتقة من نطاق المدة — عدد المشاهد وطول كل مشهد بالحروف
+    (محسوبة من معدل النطق المقاس 15 حرف/ثانية). الهدف: النص يطلع داخل 44.5–60.5ث **من التوليد**،
+    والتطويل يبقى احتياطي بس.
+    """
+    lo, hi = float(MIN_REEL_SEC), float(MAX_REEL_SEC)
+    total_min = int(round(lo * ARABIC_CHARS_PER_SEC))
+    total_max = int(round(hi * ARABIC_CHARS_PER_SEC))
+    n = int(scene_count or MIN_REEL_SCENES)
+    n = max(MIN_REEL_SCENES, min(MAX_REEL_SCENES, n))
+    per_min = int(round(total_min / n))
+    per_max = int(round(total_max / n))
+    return {
+        "scenes_min": MIN_REEL_SCENES,
+        "scenes_max": MAX_REEL_SCENES,
+        "scenes": n,
+        "chars_total_min": total_min,
+        "chars_total_max": total_max,
+        "chars_per_scene_min": per_min,
+        "chars_per_scene_max": per_max,
+        "chars_per_sec": ARABIC_CHARS_PER_SEC,
+        "min_s": lo,
+        "max_s": hi,
+    }
+
+
+def describe_target_for_prompt(spec: dict | None = None) -> str:
+    """نص جاهز للبرومبت: عدد المشاهد + طول كل مشهد + مجموع الحروف المطلوب."""
+    sp = spec or generation_target_spec()
+    return (
+        f"مدته **{sp['min_s']:g} إلى {sp['max_s']:g} ثانية** عند سرعة نطق طبيعية "
+        f"(~{sp['chars_per_sec']:g} حرف/ثانية). لازم يكون عدد المشاهد **{sp['scenes_min']} إلى {sp['scenes_max']} مشهداً**، "
+        f"وكل مشهد نصه **{sp['chars_per_scene_min']} إلى {sp['chars_per_scene_max']} حرفاً** عربياً على الأقل، "
+        f"ومجموع نص المشاهد كلها **{sp['chars_total_min']} إلى {sp['chars_total_max']} حرفاً** — "
+        "السكربت الأقصر من كده بيترفض وبيتعاد توليده."
+    )

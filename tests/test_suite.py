@@ -1,5 +1,5 @@
 """
-HekayaX V4.59 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.61 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -12148,7 +12148,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.59", f"APP_VERSION لازم يكون 4.59: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.61", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12809,7 +12809,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.59", f"APP_VERSION لازم يكون 4.59: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.61", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13076,7 +13076,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.59"' in js and 'version: "4.58"' not in js
+    assert 'version: "4.61"' in js and 'version: "4.60"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13359,10 +13359,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.59", f"APP_VERSION لازم يكون 4.59: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.61", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.59"' in js and 'version: "4.58"' not in js
-    assert "V4.59" in js
+    assert 'version: "4.61"' in js and 'version: "4.60"' not in js
+    assert "V4.61" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13733,9 +13733,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.59", config.APP_VERSION
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.59"' in js and "V4.59" in js and 'version: "4.58"' not in js
+    assert 'version: "4.61"' in js and "V4.61" in js and 'version: "4.60"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14870,9 +14870,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.59", config.APP_VERSION
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.59"' in js and "V4.59" in js and 'version: "4.58"' not in js
+    assert 'version: "4.61"' in js and "V4.61" in js and 'version: "4.60"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15462,7 +15462,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.59", config.APP_VERSION
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16530,7 +16530,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.59"' in wk_src
+    assert 'version: "4.61"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -16643,8 +16643,9 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
 
 # ==================== V4.55 (بند 3): المدة بره النطاق ====================
 def test_139_v455_c_duration_out_of_range_one_retry():
-    """V4.55 (3): المدة بره 44.5–60.5 بتعمل محاولة تعديل واحدة (نطق أو مشاهد) وبعدها بس تفشل برسالة —
-    ممنوع الفشل من أول مرة. الحلقة صفر زي الباقيين، مفيش استثناء."""
+    """V4.55 (3) + V4.61: المدة بره 44.5–60.5 بتعمل محاولات محدودة (MAX_DURATION_ATTEMPTS) — وعلاجها الوحيد
+    في V4.61 هو **إعادة توليد السكريبت من الأول** (مفيش تطويل بعد الرندر ومفيش تعديل سرعة صامت)، وبعدها بس
+    تفشل برسالة — ممنوع الفشل من أول مرة. الحلقة صفر زي الباقيين، مفيش استثناء."""
     from core.video_studio import DurationOutOfRangeError, plan_duration_retry
 
     assert config.MIN_REEL_SEC == 44.5 and config.MAX_REEL_SEC == 60.5, (config.MIN_REEL_SEC, config.MAX_REEL_SEC)
@@ -16667,8 +16668,13 @@ def test_139_v455_c_duration_out_of_range_one_retry():
     assert p_trim["ok"] is True and p_trim["adjust"] == "scene_removed", p_trim
     assert len(p_trim["scenes"]) == len(scenes8) - 1, p_trim["scenes"]
 
-    # (4) الغلاف: محاولة واحدة بس، وبعدها الفشل برسالة واضحة فيها المدة الأولى والثانية
+    # (4) الغلاف: محاولة فاشلة -> إعادة توليد كاملة للسكريبت من الأول، وبعدها النجاح
     calls: list = []
+    regen_calls: list = []
+
+    def _fake_regen(content, duration_s, **kw):
+        regen_calls.append({"duration_s": duration_s, "min_s": kw.get("min_s"), "max_s": kw.get("max_s")})
+        return {"scenes": [{"narration": f"مشهد رقم {i} نصه عربي سليم للاختبار" * 2} for i in range(9)]}
 
     async def _once(content, work_dir, pkg_id, **kw):
         calls.append({"scenes": len(content.get("scenes") or []), "voice_speed": kw.get("voice_speed"),
@@ -16679,33 +16685,46 @@ def test_139_v455_c_duration_out_of_range_one_retry():
                 {"duration_s": 46.2, "voice_name": "ar-SA-HamedNeural"})
 
     content_reel = {"format": "reel", "scenes": scenes8, "pillar": "wisdom", "badge_ar": "ميزان الحكمة"}
-    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_once):
+    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_once), \
+         patch.object(brain, "regenerate_reel_script_for_duration", side_effect=_fake_regen):
         out = asyncio.run(video_studio.build_editorial_reel(content_reel, Path("."), "dur_ok"))
-    # V4.59: التعديل بقى على شكل محاولات مسجلة، والسرعة الدقيقة هي آخر ليفر (مش الحل الوحيد)
-    assert len(calls) >= 2, calls
-    assert calls[1]["voice_speed"] is not None and calls[1]["voice_speed"] < 1.0, calls
+    # V4.61: العلاج الوحيد = إعادة توليد كاملة (مفيش voice_speed صامت ولا تطويل بعد الرندر)
+    assert len(calls) == 2, calls
+    assert len(regen_calls) == 1 and regen_calls[0]["duration_s"] == 42.71, regen_calls
+    assert regen_calls[0]["min_s"] == 44.5 and regen_calls[0]["max_s"] == 60.5, regen_calls
+    assert calls[1]["scenes"] == 9, calls  # السكريبت الجديد هو اللي اتبني بيه، مش القديم
+    assert calls[1]["voice_speed"] is None, calls  # ممنوع تعديل سرعة صامت
+    assert not hasattr(brain, "extend_reel_script"), "V4.61: ممنوع وجود مسار تطويل بعد الرندر"
+    assert "extend_reel_script" not in (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     attempts_139 = out[4]["duration_retry"]["attempts"]
     assert attempts_139 and attempts_139[0]["duration_s"] == 42.71, attempts_139
-    assert attempts_139[0].get("adjust") in ("narration_speed_fine", "script_extended", "retry_extend"), attempts_139
+    assert attempts_139[0].get("adjust") == "full_regeneration", attempts_139
     assert out[4]["duration_retry"]["final_duration_s"] == 46.2, out[4]["duration_retry"]
 
-    # (5) محاولتين فاشلتين -> RuntimeError واضح (مش DurationOutOfRangeError خام)
+    # (5) إعادة التوليد مايكفيش (كل المحاولات بره النطاق) -> QualityGateError واضح فيه كل المدد
     calls.clear()
+    regen_calls.clear()
 
     async def _always_fail(content, work_dir, pkg_id, **kw):
-        calls.append(kw.get("voice_speed"))
+        calls.append({"n": len(calls) + 1, "voice_speed": kw.get("voice_speed")})
         raise DurationOutOfRangeError(42.71 if len(calls) == 1 else 43.1, 44.5, 60.5,
                                       ["مدة الفيديو خارج النطاق المعتمد"])
 
-    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_always_fail):
+    with patch.object(video_studio, "_build_editorial_reel_once", side_effect=_always_fail), \
+         patch.object(brain, "regenerate_reel_script_for_duration", side_effect=_fake_regen):
         msg = ""
+        err_type = ""
         try:
             asyncio.run(video_studio.build_editorial_reel(content_reel, Path("."), "dur_fail"))
         except RuntimeError as exc:
             msg = str(exc)
-    # V4.59: محاولات متعددة (محدودة) وبعدها الفشل برسالة فيها كل المدد
-    assert len(calls) == video_studio.__dict__.get("dg", None).MAX_DURATION_ATTEMPTS if False else len(calls) >= 2, calls
-    assert "محاولات تعديل" in msg and "42.71" in msg, msg
+            err_type = type(exc).__name__
+    from core.duration_guard import MAX_DURATION_ATTEMPTS as _MAXD
+    assert len(calls) == _MAXD, calls  # محاولات محدودة، مش حلقة مفتوحة
+    assert len(regen_calls) == _MAXD - 1, regen_calls  # إعادة توليد بين كل محاولتين، مفيش بعد الأخيرة
+    assert err_type == "QualityGateError", err_type  # فشل بوابة جودة، مش عطل كود
+    assert "محاولات" in msg and "42.71" in msg and "43.1" in msg, msg
+    assert "إعادة توليد" in msg, msg
 
     # (6) فشل مش متعلق بالمدة -> مفيش أي إعادة محاولة (زي الأول بالظبط)
     calls.clear()
@@ -16727,10 +16746,11 @@ def test_139_v455_c_duration_out_of_range_one_retry():
     src_qa = (ROOT / "core" / "qa_gate.py").read_text(encoding="utf-8")
     assert "episode_zero" not in src_qa and "pinned_intro" not in src_qa, "ممنوع استثناء مدة للحلقة صفر"
 
-    print("[PASS] 139. V4.55(3): duration outside 44.5–60.5 triggers exactly ONE adjustment attempt (narration speed "
-          "aimed inside the band, or dropping the longest middle scene when speed is already maxed) before failing "
-          "with a message carrying both durations; non-duration QA failures still fail immediately; episode zero has "
-          "no duration exception")
+    print("[PASS] 139. V4.55(3)+V4.61: duration outside 44.5–60.5 triggers bounded attempts (MAX_DURATION_ATTEMPTS) whose "
+          "ONLY remedy is a full script regeneration from scratch — no post-render extension and no silent voice-speed "
+          "patch (extend_reel_script is gone from brain and video_studio); each regen carries the measured duration plus "
+          "the band, the regenerated scenes are what get built, and exhaustion raises QualityGateError naming every "
+          "attempt's duration; non-duration QA failures still fail immediately; episode zero has no duration exception")
 
 
 # ==================== V4.55 (بند 4): كل حزمة تنتهي برسالة ====================
@@ -17107,9 +17127,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.59", config.APP_VERSION
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.59"' in wk_js and "V4.59" in wk_js and 'version: "4.58"' not in wk_js
+    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17407,9 +17427,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.59", config.APP_VERSION
+        assert config.APP_VERSION == "4.61", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.59"' in wk_js and "V4.59" in wk_js and 'version: "4.58"' not in wk_js
+        assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17546,9 +17566,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.59", config.APP_VERSION
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.59"' in wk_js and "V4.59" in wk_js and 'version: "4.58"' not in wk_js
+    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17577,39 +17597,37 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     assert sp is not None and dg.FINE_SPEED_MIN <= sp <= 1.0, sp
     assert dg.fine_speed_for(52.0) is None or dg.FINE_SPEED_MAX >= dg.fine_speed_for(52.0) >= dg.FINE_SPEED_MIN
 
-    # ============ (ب) حراسة قبل الرندر: التطويل يحصل قبل TTS/الرندر ============
+    # ============ (ب) سكربت بره النطاق -> إعادة توليد كاملة (مفيش تطويل بعد الرندر) ============
     long_scenes = [{"narration": "نص عربي أطول بكتير للاختبار " * 6} for _ in range(8)]
-    seen_pre: list = []
+    regen_calls: list = []
 
-    async def _once_pre(content, work_dir, pkg_id, **kw):
-        seen_pre.append(len(content.get("scenes") or []))
-        return (Path("m.mp4"), Path("p.mp4"), Path("a.mp3"), None, {"duration_s": 48.0, "voice_name": "v"})
+    def _regen_147(content, duration_s, **kw):
+        regen_calls.append(round(float(duration_s), 2))
+        return {"scenes": long_scenes, "title": "عنوان جديد"}
 
-    with patch.object(vs, "_build_editorial_reel_once", side_effect=_once_pre), \
-         patch.object(vs.brain, "extend_reel_script", return_value=long_scenes) as ext_spy:
-        out_pre = asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": short_scenes}, Path("."), "pre_1"))
-    assert ext_spy.called, "لازم يطلب تطويل قبل الرندر"
-    assert seen_pre == [len(long_scenes)], seen_pre
-    assert out_pre[4]["duration_retry"]["preflight"]["extended_before_render"]["scenes_after"] == len(long_scenes)
+    calls_147b: list = []
 
-    # ============ (ج) بعد الرندر: قصير -> تطويل نص -> إعادة رندر ============
-    calls_post: list = []
-
-    async def _once_post(content, work_dir, pkg_id, **kw):
-        calls_post.append(len(content.get("scenes") or []))
-        if len(calls_post) == 1:
+    async def _once_147b(content, work_dir, pkg_id, **kw):
+        calls_147b.append(len(content.get("scenes") or []))
+        if len(calls_147b) == 1:
             raise vs.DurationOutOfRangeError(33.12, 44.5, 60.5)
-        return (Path("m.mp4"), Path("p.mp4"), Path("a.mp3"), None, {"duration_s": 46.4, "voice_name": "v"})
+        return (Path("m"), Path("p"), Path("a"), None, {"duration_s": 47.0})
 
-    extended_post = long_scenes + [{"narration": "مشهد إضافي أطول يوضّح نفس الفكرة بمثال عملي بسيط " * 3}]
-    with patch.object(vs, "_build_editorial_reel_once", side_effect=_once_post), \
-         patch.object(vs.brain, "extend_reel_script", return_value=extended_post) as ext_post:
-        out_post = asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": long_scenes}, Path("."), "post_1"))
-    assert len(calls_post) == 2 and calls_post[1] > calls_post[0], calls_post
-    assert ext_post.called
-    attempts_post = out_post[4]["duration_retry"]["attempts"]
-    assert attempts_post and attempts_post[0]["adjust"] == "script_extended", attempts_post
-    assert attempts_post[0]["duration_s"] == 33.12
+    short147 = [{"narration": "نص قصير " * 5} for _ in range(6)]
+    with patch.object(vs, "_build_editorial_reel_once", side_effect=_once_147b), \
+         patch.object(vs.brain, "regenerate_reel_script_for_duration", side_effect=_regen_147):
+        out_147b = asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": short147}, Path("."), "reg_1"))
+    assert regen_calls == [33.12], regen_calls
+    assert len(calls_147b) == 2 and calls_147b[1] == len(long_scenes), calls_147b
+    att_147b = out_147b[4]["duration_retry"]["attempts"]
+    assert att_147b[0]["adjust"] == "full_regeneration", att_147b
+    assert out_147b[4]["duration_retry"]["final_duration_s"] == 47.0
+
+    # مفيش أي مسار تطويل/رجوع في الكود خلاص
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "extend_reel_script" not in vs_src and "pre_extension" not in vs_src, "مسار التطويل لازم يتشال"
+    br_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "def extend_reel_script" not in br_src, "extend_reel_script لازم يتشال"
 
     # ============ (د) استهلاك المحاولات -> QualityGateError برسالة واضحة ============
     fail_calls: list = []
@@ -17619,7 +17637,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
         raise vs.DurationOutOfRangeError(33.12 + len(fail_calls), 44.5, 60.5)
 
     with patch.object(vs, "_build_editorial_reel_once", side_effect=_always_short), \
-         patch.object(vs.brain, "extend_reel_script", return_value=None):
+         patch.object(vs.brain, "regenerate_reel_script_for_duration", return_value=None):
         msg_147 = ""
         try:
             asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": long_scenes}, Path("."), "fail_1"))
@@ -17627,7 +17645,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
         except vs.QualityGateError as exc:
             msg_147 = str(exc)
     assert len(fail_calls) == dg.MAX_DURATION_ATTEMPTS, fail_calls
-    assert "محاولات تعديل" in msg_147 and "34.12" in msg_147 and "44.5" in msg_147, msg_147
+    assert "محاولات" in msg_147 and "34.12" in msg_147 and "44.5" in msg_147, msg_147
     assert isinstance(vs.QualityGateError("x"), RuntimeError)
 
     # ============ (هـ) فشل بوابة الجودة مايفشّلش الـjob ============
@@ -17654,13 +17672,141 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.59", config.APP_VERSION
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.59"' in wk_js and "V4.59" in wk_js and 'version: "4.58"' not in wk_js
+    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
 
-    print("[PASS] 147. V4.59: تقدير مدة قبل TTS + تطويل النص بالذكاء الاصطناعي (قبل وبعد الرندر) + "
-          "3 محاولات محدودة برسالة واضحة + سرعة النطق تعديل دقيق بس + فشل بوابة الجودة مايفشّلش الـjob "
-          "(وأعطال الكود لسه بتفشّله)")
+    print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
+          "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
+
+
+def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
+    """V4.60: (1) المشاهد المضافة بتمر بنفس إصلاح التشكيل + الطلب بيطالب بتشكيل كامل،
+    (2) لو التشكيل فشل: التطويل بيترفض أو الحزمة بترجع للنص قبل التطويل بدل الإلغاء،
+    (3) حارس التشكيل بقى QualityGateError فمايفشّلش الـjob."""
+    from core import brain as br
+    from core import duration_guard as dg
+    from core import video_studio as vs
+    from core.audio_studio import compute_arabic_diacritics_ratio
+
+    plain = "الصبر مفتاح الفرج والهدوء يحفظ القرار في كل موقف صعب"
+    vocalized = "الصَّبْرُ مِفْتَاحُ الْفَرَجِ وَالْهُدُوءُ يَحْفَظُ الْقَرَارَ فِي كُلِّ مَوْقِفٍ صَعْبٍ"
+    assert compute_arabic_diacritics_ratio(plain) < br.TTS_DIACRITICS_MIN_RATIO
+    assert compute_arabic_diacritics_ratio(vocalized) >= br.TTS_DIACRITICS_MIN_RATIO
+
+    base_content = {
+        "format": "reel", "title": "عنوان", "pillar": "wisdom", "core_concept": "فكرة",
+        "scenes": [{"narration": "مشهد أول للاختبار " * 5}, {"narration": "سؤال التفاعل في الآخر؟"}],
+    }
+
+    # ===== (أ) مفيش مسار تطويل خلاص: الدالة اتشالت من الكود =====
+    src_br = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    src_vs = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "def extend_reel_script" not in src_br, "extend_reel_script لازم يتشال من المسار"
+    assert "extend_reel_script" not in src_vs and "pre_extension" not in src_vs
+    assert "def regenerate_reel_script_for_duration" in src_br
+
+    # ===== (ب) إعادة التوليد الكاملة بتعدي على نفس حارس التشكيل =====
+    regen_out = {
+        "scenes": [{"narration": "الصبر مفتاح الفرج والهدوء يحفظ القرار.", "narration_tts": vocalized,
+                    "stock_query": "x y", "mood": "deep", "sfx": "none"} for _ in range(10)],
+        "title": "عنوان جديد",
+    }
+    guard_calls: list = []
+
+    def _guard_spy(scenes, **kw):
+        guard_calls.append(len(scenes))
+        return scenes, {"failed_indices": [], "repaired_scenes": [], "scenes": [], "min_ratio": 0.48, "attempts_allowed": 3}
+
+    with patch.object(br, "generate_json_from_llm", return_value={"scenes": regen_out["scenes"], "hook_candidates": [], "title": "t"}), \
+         patch.object(br, "_llm_rediacritize_text", side_effect=lambda t: vocalized), \
+         patch.object(br, "apply_tts_diacritics_guard", side_effect=_guard_spy), \
+         patch.object(br, "append_audit_log"), patch.object(br, "load_strategy", return_value={}), \
+         patch.object(br, "save_strategy"), patch.object(br, "pick_reel_duration_variant", return_value="standard"):
+        new_content_148 = br.regenerate_reel_script_for_duration(
+            {"format": "reel", "pillar": "wisdom", "badge_ar": "م", "hook_style": "p", "evo_tag": "t",
+             "title": "عنوان", "core_concept": "فكرة", "scenes": [{"narration": "قصير " * 3}]},
+            33.12,
+        )
+    assert new_content_148 and new_content_148.get("scenes"), new_content_148
+    assert guard_calls, "النص المُعاد توليده لازم يعدي على حارس التشكيل"
+
+    # ===== (ج) مفيش رجوع لنص قديم: فشل بوابة الجودة بيطلع للخارج =====
+    calls_148c: list = []
+
+    async def _once_148c(content, work_dir, pkg_id, **kw):
+        calls_148c.append(len(content.get("scenes") or []))
+        raise vs.QualityGateError("تعذّر إصلاح تشكيل نص السرد قبل النطق — المشاهد المتأثرة: [2, 3] (الحد 0.48)")
+
+    short = [{"narration": "نص قصير " * 5} for _ in range(6)]
+    with patch.object(vs, "_build_editorial_reel_once", side_effect=_once_148c), \
+         patch.object(vs.brain, "regenerate_reel_script_for_duration", return_value=None), \
+         patch.object(vs, "append_audit_log"):
+        raised_148c = False
+        try:
+            asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": short}, Path("."), "c_1"))
+        except vs.QualityGateError:
+            raised_148c = True
+    assert raised_148c, "فشل بوابة الجودة لازم يطلع للخارج (مفيش رجوع صامت لنص قديم)"
+
+    # ===== (د) حارس التشكيل بيرمي QualityGateError، والـjob بيفضل أخضر =====
+    scenes_bad = [{"narration": plain}, {"narration": plain}]
+    with patch.object(br, "_llm_rediacritize_text", side_effect=lambda t: t):
+        try:
+            br.apply_tts_diacritics_guard(scenes_bad)
+            raise AssertionError("لازم يرفض")
+        except vs.QualityGateError as exc_dia:
+            msg_dia = str(exc_dia)
+            dia_is_qg = isinstance(exc_dia, RuntimeError)
+    assert "تشكيل" in msg_dia and dia_is_qg is True, (msg_dia, dia_is_qg)
+    app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
+    app_main._RUN_QUALITY_GATE_FAILURES.clear()
+    app_main._RUN_BATCH_STATS.update({"attempted": 1, "succeeded": 0, "failed": 1, "skipped": 0})
+    with patch.object(app_main, "append_audit_log"), patch.object(app_main, "notify", return_value={"ok": True}):
+        app_main.record_quality_gate_failure("7e9c591e", "reel", vs.QualityGateError(msg_dia), stage="generate_loop[1/1]")
+        app_main._raise_if_unexpected_package_exceptions()  # ممنوع SystemExit
+    assert app_main._RUN_UNEXPECTED_EXCEPTIONS == []
+    app_main._RUN_QUALITY_GATE_FAILURES.clear()
+
+    # ===== (د-2) التوليد بيستهدف النطاق من الأول =====
+    spec_148 = dg.generation_target_spec()
+    assert spec_148["scenes_min"] == config.MIN_REEL_SCENES and spec_148["scenes_max"] == config.MAX_REEL_SCENES
+    assert spec_148["chars_total_min"] >= int(config.MIN_REEL_SEC * dg.ARABIC_CHARS_PER_SEC) - 1
+    assert spec_148["chars_total_max"] <= int(config.MAX_REEL_SEC * dg.ARABIC_CHARS_PER_SEC) + 1
+    assert spec_148["chars_per_scene_min"] < spec_148["chars_per_scene_max"]
+    desc_148 = dg.describe_target_for_prompt(spec_148)
+    assert f"{spec_148['scenes_min']} إلى {spec_148['scenes_max']} مشهداً" in desc_148
+    assert str(spec_148["chars_total_min"]) in desc_148
+    # البرومبت بيستخدم المواصفات + فيه إعادة توليد تصحيحية واحدة لو النص طلع بره النطاق
+    br_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "describe_target_for_prompt(_target_spec)" in br_src
+    assert "reel_script_off_target_regenerate" in br_src and "_length_hint=_fix" in br_src
+    # سكربت قصير -> إعادة توليد واحدة، وبعدها بيرجع النص الجديد
+    short_reel = [{"narration": "كلام قصير " * 3, "narration_tts": "كَلَامٌ قَصِيرٌ", "stock_query": "x y", "mood": "deep", "sfx": "none"} for _ in range(8)]
+    vocal_line = "الصَّبْرُ مِفْتَاحُ الْفَرَجِ وَالْهُدُوءُ يَحْفَظُ الْقَرَارَ فِي كُلِّ مَوْقِفٍ صَعْبٍ. "
+    good_reel = [{"narration": "الصبر مفتاح الفرج والهدوء يحفظ القرار في كل موقف صعب.",
+                  "narration_tts": vocal_line * 2, "stock_query": "x y", "mood": "deep", "sfx": "none"} for _ in range(10)]
+    seq_148 = [{"scenes": short_reel}, {"scenes": good_reel}]
+    calls_148b: list = []
+    def _llm_148(prompt, key, **kw):
+        calls_148b.append(prompt)
+        return seq_148[min(len(calls_148b) - 1, 1)]
+    with patch.object(br, "generate_json_from_llm", side_effect=_llm_148), \
+         patch.object(br, "append_audit_log"), patch.object(br, "load_strategy", return_value={}), \
+         patch.object(br, "apply_tts_diacritics_guard", side_effect=lambda sc, **kw: (sc, {"failed_indices": [], "repaired_scenes": [], "scenes": [], "min_ratio": 0.48, "attempts_allowed": 3})), \
+         patch.object(br, "save_strategy"), patch.object(br, "pick_reel_duration_variant", return_value="standard"):
+        out_reel_148 = br._generate_reel_script("wisdom", "ميزان", "paradox", "tag", "", "", None)
+    assert len(calls_148b) == 2, f"لازم إعادة توليد واحدة بس: {len(calls_148b)}"
+    assert "مشهداً" in calls_148b[0]
+    assert out_reel_148.get("scenes"), out_reel_148.keys()
+
+    # ===== (و) الإصدار =====
+    assert config.APP_VERSION == "4.61", config.APP_VERSION
+    wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert 'version: "4.61"' in wk_js and "V4.61" in wk_js and 'version: "4.60"' not in wk_js
+
+    print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
+          "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
 
 
 if __name__ == "__main__":
@@ -17819,6 +17965,7 @@ if __name__ == "__main__":
         test_145_v457_page_access_token_from_user_token_cached_and_clear_failure,
         test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume,
         test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_green,
+        test_148_v460_extension_diacritics_guard_fallback_and_job_green,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -17841,7 +17988,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.59 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.61 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

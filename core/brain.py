@@ -1843,7 +1843,9 @@ def apply_tts_diacritics_guard(
             f"مشهد {s['scene']}: نسبة {s['ratio_before']:.2f} وباقي {s['attempts']} محاولات"
             for s in report["scenes"] if s["scene"] in report["failed_indices"]
         )
-        raise RuntimeError(
+        from core.errors import QualityGateError
+
+        raise QualityGateError(
             "تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. "
             f"المشاهد المتأثرة: {report['failed_indices']} (الحد {report['min_ratio']:.2f}، "
             f"{report['attempts_allowed']} محاولات لكل مشهد، وأي نص بيتغيّر كلامه بيترفض). {details}"
@@ -2282,81 +2284,62 @@ def _regenerate_reflective_claims(content_format, topic, strategy, avoid_titles,
     return res2, ""
 
 
-def extend_reel_script(content: dict, extra_scenes: int, extra_chars: int, *, deadline_mono: float | None = None) -> list[dict] | None:
+def regenerate_reel_script_for_duration(content: dict, duration_s: float, *, min_s: float | None = None,
+                                       max_s: float | None = None) -> dict | None:
     """
-    V4.59 (بند 2): تطويل نص الريل اللي طلع أقصر من النطاق — بطلب مشاهد/جمل إضافية من الموديل
-    (نفس الموضوع والركيزة وقواعد الجودة)، مش بتسريع النطق.
-
-    بيرجع قايمة المشاهد الجديدة كاملة (بالمشاهد الأصلية + الإضافية قبل مشهد السؤال الأخير)،
-    أو None لو الموديل فشل/رجع نص مش صالح — وساعتها اللي بيتصل يقرر البديل.
+    V4.61: لما سكريبت الريل يطلع بره نطاق المدة، العلاج الوحيد هو **إعادة توليد كاملة من الأول**
+    بتعليمة تصحيحية صريحة فيها الفرق بالثواني وبالحروف — مفيش «إضافة مشاهد بعد كده» في أي مسار.
     """
-    from core import duration_guard as dg  # استيراد محلي لمنع أي دورة استيراد
+    from core import duration_guard as dg
 
-    scenes = [dict(sc) for sc in (content.get("scenes") or []) if isinstance(sc, dict)]
-    if not scenes:
+    lo = float(min_s if min_s is not None else dg.MIN_REEL_SEC)
+    hi = float(max_s if max_s is not None else dg.MAX_REEL_SEC)
+    rendered = float(duration_s or 0.0)
+    if rendered <= 0:
         return None
-    pillar = str(content.get("pillar") or "")
-    title = str(content.get("title") or "")
-    core_concept = str(content.get("core_concept") or "")
-    existing = "\n".join(
-        f"{i + 1}) {dg.scene_narration(sc)[:220]}" for i, sc in enumerate(scenes)
-    )
-    prompt = (
-        "أنت كاتب سكربتات ريلز عربية (حكاية X). عندنا سكربت موجود سرده أقصر من المطلوب، ومحتاجين **تطويله** "
-        "بدون تغيير الفكرة أو الأسلوب أو إضافة أي معلومة جديدة غير مدعومة.\n\n"
-        f"العنوان: {title}\nالركيزة: {pillar}\nالفكرة الأساسية: {core_concept}\n\n"
-        f"المشاهد الحالية:\n{existing}\n\n"
-        f"المطلوب: اكتب {max(1, int(extra_scenes))} مشهد إضافي (أو جمل أطول داخل نفس الفكرة لو مفيش مساحة لمشاهد جديدة)، "
-        f"بحيث مجموع النص المضاف لا يقل عن {max(60, int(extra_chars))} حرف عربي.\n"
-        "قواعد صارمة: نفس الركيزة ونفس النبرة؛ جمل كاملة سليمة نحوياً؛ ممنوع أي رقم أو إحصائية أو ادعاء علمي جديد؛ "
-        "ممنوع مصادر وهمية؛ ممنوع هاشتاجات أو إيموجي؛ ممنوع تكرار جملة موجودة؛ كل مشهد narration من 120 إلى 260 حرف.\n\n"
-        'أرجع JSON فقط بالشكل: {"scenes": [{"narration": "..."}, ...]}'
-    )
+    target = min(hi - 1.5, lo + 3.0)
+    if rendered < lo:
+        need_chars = max(60, int(round((target - rendered) * dg.ARABIC_CHARS_PER_SEC)))
+        fix = (
+            f"السكربت السابق طلع {rendered:.2f}ث فقط (المطلوب {lo:g}–{hi:g}ث). أعد كتابة السكربت **من الأول** "
+            f"بحيث يكون أطول بحوالي {round(target - rendered, 1)} ثانية، أي **{need_chars} حرفاً عربياً إضافياً** "
+            "موزعة على المشاهد (نفس الفكرة والركيزة والأسلوب، بلا حشو ولا تكرار وبلا أي معلومة جديدة غير مدعومة)."
+        )
+    else:
+        need_chars = max(60, int(round((rendered - target) * dg.ARABIC_CHARS_PER_SEC)))
+        fix = (
+            f"السكربت السابق طلع {rendered:.2f}ث (المطلوب {lo:g}–{hi:g}ث). أعد كتابة السكربت **من الأول** "
+            f"بحيث يكون أقصر بحوالي {round(rendered - target, 1)} ثانية، أي **{need_chars} حرفاً عربياً أقل** "
+            "(نفس الفكرة والركيزة والأسلوب، مع الحفاظ على مشهد السؤال الأخير)."
+        )
+    topic_directive = ""
+    if content.get("title") or content.get("core_concept"):
+        topic_directive = (
+            f"الموضوع المطلوب (نفس الفكرة، إعادة كتابة كاملة): {content.get('title') or ''} — "
+            f"{content.get('core_concept') or ''}"
+        )
     try:
-        data = generate_json_from_llm(prompt, required_key="scenes", temperature=0.7, deadline_mono=deadline_mono)
-    except Exception as exc:
-        log_warning("brain", "extend_reel_script", exc)
+        new_content = _generate_reel_script(
+            str(content.get("pillar") or ""), str(content.get("badge_ar") or ""),
+            str(content.get("hook_style") or ""), str(content.get("evo_tag") or ""),
+            topic_directive, "", None, _length_hint=fix,
+        )
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", "reel_regenerate_for_duration_failed", exc)
         return None
-    raw = data.get("scenes") if isinstance(data, dict) else None
-    if not isinstance(raw, list):
+    if not isinstance(new_content, dict) or not new_content.get("scenes"):
         return None
-    added: list[dict] = []
-    for item in raw:
-        if isinstance(item, dict):
-            txt = dg.scene_narration(item)
-        else:
-            txt = str(item or "")
-        txt = " ".join(str(txt).split())
-        if len(txt) < 40:
-            continue
-        added.append({"narration": txt})
-    if not added:
-        return None
-    added_chars = sum(len(dg.scene_narration(sc)) for sc in added)
-    if added_chars < int(extra_chars) * 0.6:
-        log_warning("brain", "extend_reel_script_short",
-                    f"الموديل رجّع {added_chars} حرف بس من {extra_chars} المطلوبين — مرفوض")
-        return None
-    existing_texts = {dg.scene_narration(sc).strip() for sc in scenes}
-    added = [sc for sc in added if dg.scene_narration(sc).strip() not in existing_texts]
-    if not added:
-        return None
-    room = max(0, MAX_REEL_SCENES - len(scenes))
-    added = added[:room] if room else []
-    if not added:
-        # مفيش مساحة لمشاهد جديدة: نطوّل المشاهد الوسطى بنفس النص الإضافي
-        joined = " ".join(dg.scene_narration(sc) for sc in added) if added else ""
-        return None
-    out = scenes[:-1] + added + [scenes[-1]]  # الإضافي قبل مشهد السؤال الأخير
+    new_report = dg.duration_report(new_content.get("scenes") or [])
     append_audit_log({
-        "action": "reel_script_extended",
-        "added_scenes": len(added),
-        "added_chars": added_chars,
-        "scenes_before": len(scenes),
-        "scenes_after": len(out),
-        "estimated_s_after": dg.estimate_narration_seconds(out),
+        "action": "reel_script_regenerated_for_duration",
+        "previous_duration_s": round(rendered, 2),
+        "new_estimated_s": new_report["estimated_s"],
+        "new_status": new_report["status"],
+        "scenes": len(new_content.get("scenes") or []),
     })
-    return out
+    log_warning("brain", "reel_script_regenerated_for_duration",
+                f"إعادة توليد كاملة: {rendered:.2f}ث → تقدير {new_report['estimated_s']}ث ({new_report['status']})")
+    return new_content
 
 
 def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
@@ -2733,7 +2716,7 @@ def _generate_single_attempt(content_format: str, topic: str, strategy: dict, av
     raise ValueError(f"Unsupported format: {content_format}")
 
 
-def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None) -> dict:
+def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "") -> dict:
     sfx_list = ", ".join(SFX_CATALOG.keys())
     if ep_ctx:
         arc_short = (ep_ctx.get("arc_name") or "").strip()
@@ -2742,7 +2725,15 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         ep_label = ""
     # V4.49 (بند 4): مدة واحدة ثابتة 45–60 ثانية لكل الريلز — مفيش 25–35 ولا 60–85.
     duration_variant = pick_reel_duration_variant()
-    duration_instruction = f"المطلوب: سكريبت ريلز عميق ومشوق مدته **45 إلى 60 ثانية** (9 إلى {MAX_REEL_SCENES} مشهداً مترابطاً):"
+    # V4.60 (بند 1): التوليد بيستهدف النطاق من الأول — عدد المشاهد وطول كل مشهد محسوبين من معدل النطق
+    from core import duration_guard as _dg
+
+    _target_spec = _dg.generation_target_spec()
+    duration_instruction = (
+        f"المطلوب: سكريبت ريلز عميق ومشوق {_dg.describe_target_for_prompt(_target_spec)}"
+        + (f"\n{_length_hint}" if _length_hint else "")
+        + ":"
+    )
     max_scenes, min_scenes = MAX_REEL_SCENES, MIN_REEL_SCENES
 
     prompt = f"""
@@ -2839,6 +2830,29 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     if len(cleaned_scenes) < min_scenes:
         raise RuntimeError(
             f"نصوص المشاهد فارغة أو ناقصة بعد التنظيف: حُذف {empty_nar_count} مشاهد بلا نص وتبقّى {len(cleaned_scenes)} فقط (الحد الأدنى {min_scenes})."
+        )
+
+    # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
+    # صريحة، والتطويل في video_studio يبقى احتياطي بس.
+    _dur_report = _dg.duration_report(cleaned_scenes)
+    if _dur_report["status"] != "in_range" and not _length_hint:
+        _fix = (
+            f"السكربت السابق طلع {_dur_report['estimated_s']:g}ث تقديرياً (المطلوب {_target_spec['min_s']:g}–{_target_spec['max_s']:g}ث) — "
+            + (f"لازم تطوّل النص بحوالي {max(1, int(round(_dur_report['deficit_s'])))} ثانية إضافية "
+               f"(~{_dg.chars_needed_for(cleaned_scenes, min(_target_spec['max_s'] - 1.5, _target_spec['min_s'] + 3.0))} حرف زيادة)."
+               if _dur_report["status"] == "short"
+               else f"لازم تقصّر النص بحوالي {max(1, int(round(_dur_report['surplus_s'])))} ثانية.")
+        )
+        append_audit_log({
+            "action": "reel_script_off_target_regenerate",
+            "estimated_s": _dur_report["estimated_s"],
+            "status": _dur_report["status"],
+            "scenes": len(cleaned_scenes),
+        })
+        log_warning("brain", "reel_script_off_target",
+                    f"تقدير المدة {_dur_report['estimated_s']}ث ({_dur_report['status']}) — إعادة توليد واحدة مستهدفة")
+        return _generate_reel_script(
+            pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx, _length_hint=_fix,
         )
 
     # حقن الخطاف الفائز أولاً ثم تطبيق دالة القصّ الموحّدة _cap_scenes_preserving_ending مرة واحدة لجميع الأوضاع (short/standard/long)!

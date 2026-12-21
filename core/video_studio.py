@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from core import brain  # V4.59: تطويل نص الريل عند خروجه من نطاق المدة
+from core.errors import QualityGateError  # V4.60: فشل بوابة جودة = مش عطل كود
 from core.audio_studio import (
     assemble_continuous_reel_audio,
     build_karaoke_subtitle_steps,
@@ -57,7 +58,14 @@ from core.design_studio import (
     verify_all_editorial_fonts,
 )
 from core.media_studio import acquire_reel_media_assets, record_reel_clips
-from core.memory import get_eligible_voice_candidates, load_series_state, log_warning, record_voice_rotation_prepared
+from core.memory import (
+    append_audit_log,
+    get_eligible_voice_candidates,
+    load_series_state,
+    log_warning,
+    record_voice_rotation_prepared,
+    redact_secrets,
+)
 from core.qa_gate import inspect_subtitle_overlay_safe_zone, inspect_video_quality_gate
 from core.storage import is_gdrive_configured, upload_master_to_gdrive
 
@@ -349,13 +357,6 @@ def _create_telegram_preview_copy(
 EXTEND_SCRIPT_BUDGET_SEC = 75.0
 
 
-class QualityGateError(RuntimeError):
-    """
-    V4.59 (بند 4): فشل بوابة جودة **داخل حزمة واحدة** (زي المدة بره النطاق) — بيتسجل ويتبعت للمالك،
-    لكنه مايفشّلش الـjob كله. أخطاء البنية والكود لسه بتفشّل الـjob.
-    """
-
-
 class DurationOutOfRangeError(RuntimeError):
     """
     V4.55 (بند 3): المدة بره النطاق المعتمد — استثناء خاص عشان التشغيل يعمل **محاولة تعديل واحدة**
@@ -423,53 +424,19 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     """
     يبني ريلز متكامل. أولوية سرعة الصوت: وسيط `voice_speed` الصريح -> `content["voice_speed"]` -> `1.0` في `offline_fixture` -> المتغير البيئي `VOICE_SPEED`.
 
-    V4.59 (بند 1-3): المدة بقت بتتحرس في مكانين:
-      (أ) **قبل** الـTTS والرندر: تقدير مدة السرد من النص (`core/duration_guard`)، ولو النص قصير بشكل واضح
-          بيتطوّل بطلب مشاهد/جمل إضافية من الموديل — عشان ما نصرفش وقت على رندر ريل هيطلع قصير أصلاً.
-      (ب) **بعد** الرندر: لحد `MAX_DURATION_ATTEMPTS` محاولات — تطويل نص الأول، وبعدها قص مشهد للمدة الطويلة،
-          وسرعة النطق تفضل **تعديل دقيق** في نطاق 0.90–1.15× بس (مش حل لنص أقصر من النطاق بكتير).
-    الفشل النهائي برسالة عربية واضحة فيها مدة كل محاولة، ومبيحصلش غير بعد استهلاك المحاولات.
+    V4.61: مفيش أي «تطويل بعد الرندر». لو المدة طلعت بره النطاق، العلاج **إعادة توليد كاملة للسكريبت
+    من الأول** بتعليمة تصحيحية صريحة (كام ثانية وكام حرف ناقصين) — لحد `MAX_DURATION_ATTEMPTS` محاولات،
+    وبعدها الفشل برسالة فيها مدة كل محاولة. عدد المشاهد وطول كل مشهد بيتحددوا وقت التوليد نفسه
+    (`core.duration_guard.generation_target_spec`) عشان الحالة دي متحصلش من الأصل.
     """
     from core import duration_guard as dg
 
-    base_speed = get_voice_speed(voice_speed if voice_speed is not None else content.get("voice_speed"))
     cur_content = dict(content)
     cur_speed = voice_speed
     attempts: list[dict] = []
-    preflight: dict = {}
-
-    # ---------- (أ) حراسة قبل الرندر ----------
-    report = dg.duration_report(cur_content.get("scenes") or [], base_speed)
-    preflight["estimated_s"] = report["estimated_s"]
-    preflight["status"] = report["status"]
-    if report["status"] == "short":
-        target_s = min(dg.MAX_REEL_SEC - 1.5, dg.MIN_REEL_SEC + 3.0)
-        extra_chars = max(60, dg.chars_needed_for(cur_content.get("scenes") or [], target_s, base_speed))
-        avg = max(1, int(report["chars"] or 1) // max(1, int(report["scenes"] or 1)))
-        extra_scenes = max(1, min(dg.MAX_REEL_SCENES - int(report["scenes"] or 0) or 1, int(round(extra_chars / avg)) or 1))
-        try:
-            extended = await asyncio.to_thread(
-                brain.extend_reel_script, cur_content, extra_scenes, extra_chars,
-                deadline_mono=time.monotonic() + EXTEND_SCRIPT_BUDGET_SEC,
-            )
-        except Exception as exc:  # noqa: BLE001
-            log_warning("video_studio", "preflight_extend_failed", exc)
-            extended = None
-        if extended:
-            cur_content = dict(cur_content)
-            cur_content["scenes"] = extended
-            preflight["extended_before_render"] = {
-                "estimated_before_s": report["estimated_s"],
-                "estimated_after_s": dg.estimate_narration_seconds(extended, base_speed),
-                "scenes_after": len(extended),
-            }
-            log_warning("video_studio", "preflight_script_extended",
-                        f"النص كان {report['estimated_s']}ث متوقع — اتطوّل لـ"
-                        f"{dg.estimate_narration_seconds(extended, base_speed)}ث قبل الرندر")
-
-    # ---------- (ب) رندر + محاولات تعديل ----------
     last_err: DurationOutOfRangeError | None = None
     out = None
+
     for attempt_no in range(1, dg.MAX_DURATION_ATTEMPTS + 1):
         try:
             out = await _build_editorial_reel_once(
@@ -483,74 +450,49 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
                 "attempt": attempt_no,
                 "duration_s": round(err.duration_s, 2),
                 "scenes": len(cur_content.get("scenes") or []),
-                "voice_speed": cur_speed,
+                "estimated_s": dg.duration_report(cur_content.get("scenes") or [])["estimated_s"],
             })
             log_warning("video_studio", "duration_out_of_range",
                         f"محاولة {attempt_no}/{dg.MAX_DURATION_ATTEMPTS}: {err.duration_s:.2f}ث")
             if attempt_no >= dg.MAX_DURATION_ATTEMPTS:
                 break
-            too_short = err.duration_s < err.min_dur
-            adjust = ""
-            if too_short:
-                plan = dg.plan_extension(cur_content.get("scenes") or [], err.duration_s,
-                                         min_sec=err.min_dur, max_sec=err.max_dur)
-                if plan.get("ok"):
-                    try:
-                        extended = await asyncio.to_thread(
-                            brain.extend_reel_script, cur_content, plan["extra_scenes"], plan["extra_chars"],
-                            deadline_mono=time.monotonic() + EXTEND_SCRIPT_BUDGET_SEC,
-                        )
-                    except Exception as exc:  # noqa: BLE001
-                        log_warning("video_studio", "duration_extend_failed", exc)
-                        extended = None
-                    if extended:
-                        cur_content = dict(cur_content)
-                        cur_content["scenes"] = extended
-                        adjust = "script_extended"
-                        attempts[-1]["adjust"] = adjust
-                        attempts[-1]["reason"] = plan["reason"]
-                        continue
-                    attempts[-1]["reason"] = plan["reason"]
-            else:
-                trim = plan_duration_retry(cur_content, err, voice_speed=cur_speed)
-                if trim.get("ok") and trim.get("adjust") == "scene_removed":
-                    cur_content = dict(cur_content)
-                    cur_content["scenes"] = trim["scenes"]
-                    attempts[-1]["adjust"] = "scene_removed"
-                    attempts[-1]["reason"] = trim.get("reason")
-                    continue
-            # آخر حل: تعديل سرعة دقيق في نطاق ضيق
-            sp = dg.fine_speed_for(err.duration_s, min_sec=err.min_dur, max_sec=err.max_dur,
-                                   base_speed=get_voice_speed(cur_speed if cur_speed is not None else content.get("voice_speed")))
-            if sp is not None:
-                cur_speed = sp
-                attempts[-1]["adjust"] = "narration_speed_fine"
-                attempts[-1]["reason"] = f"تعديل سرعة دقيق إلى {sp}×"
+            # V4.61: العلاج الوحيد = إعادة توليد كاملة من الأول بتعليمة تصحيحية
+            try:
+                regenerated = await asyncio.to_thread(
+                    brain.regenerate_reel_script_for_duration, cur_content, err.duration_s,
+                    min_s=err.min_dur, max_s=err.max_dur,
+                )
+            except Exception as exc:  # noqa: BLE001
+                log_warning("video_studio", "duration_regeneration_failed", exc)
+                regenerated = None
+            if not regenerated:
+                # إعادة التوليد نفسها فشلت (مزوّد/شبكة) — محاولة تانية لحد ما المحاولات تخلص
+                attempts[-1]["adjust"] = "regeneration_failed"
                 continue
-            if too_short and attempt_no < dg.MAX_DURATION_ATTEMPTS:
-                # التطويل فشل (الموديل مش متاح/رجع نص مش صالح) — محاولة تانية بطلب جديد قبل الاستسلام
-                attempts[-1]["adjust"] = "retry_extend"
-                continue
-            break
+            new_content = dict(cur_content)
+            new_content.update({k: v for k, v in regenerated.items() if v not in (None, "", [], {})})
+            cur_content = new_content
+            attempts[-1]["adjust"] = "full_regeneration"
+            append_audit_log({"action": "reel_duration_full_regeneration", "pkg_id": pkg_id,
+                              "attempt": attempt_no, "previous_duration_s": round(err.duration_s, 2),
+                              "new_scenes": len(new_content.get("scenes") or [])})
+            continue
 
     if out is None:
         tried = "، ".join(f"محاولة {a['attempt']}: {a['duration_s']}ث" for a in attempts) or "لا محاولات"
         raise QualityGateError(
-            f"فشل الريل بعد {len(attempts)} محاولات تعديل: {tried} — لسه خارج "
+            f"فشل الريل بعد {len(attempts)} محاولات: {tried} — لسه خارج "
             f"{(last_err.min_dur if last_err else MIN_REEL_SEC)}–{(last_err.max_dur if last_err else MAX_REEL_SEC)}ث "
-            f"حتى بعد تطويل النص وتعديل سرعة النطق. محتاج تعديل نص المشاهد يدوياً."
+            "حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص."
         ) from last_err
 
     meta = out[4] if len(out) > 4 and isinstance(out[4], dict) else {}
-    if attempts or preflight.get("extended_before_render"):
+    if attempts:
         meta["duration_retry"] = {
             "attempts": attempts,
             "attempts_used": len(attempts),
-            "preflight": preflight,
             "final_duration_s": round(float(meta.get("duration_s") or 0.0), 2),
         }
-    if preflight.get("extended_before_render"):
-        log_warning("video_studio", "reel_duration_preflight_applied", str(preflight["extended_before_render"]))
     return out
 
 

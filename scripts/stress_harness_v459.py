@@ -3,8 +3,12 @@
 
   1) تقدير المدة وتخطيط التطويل: كل دورة تبني سكربت بطول عشوائي وتتأكد إن التصنيف (قصير/داخل/طويل)
      والاحتياج للتطويل والسرعة الدقيقة كلهم متسقين، وإن السرعة مش بتستخدم لنص بعيد عن النطاق.
-  2) حلقة المحاولات: كل دورة تحاكي رندر عشوائي (قصير/طويل/داخل) وتتأكد إن التطويل بيحصل قبل السرعة،
-     وإن المحاولات محدودة بـMAX_DURATION_ATTEMPTS، وإن الفشل النهائي QualityGateError برسالة فيها المدد.
+  2) حلقة المحاولات: كل دورة تحاكي رندر عشوائي بره النطاق وتتأكد إن العلاج الوحيد هو **إعادة توليد كاملة
+     للسكريبت** (V4.61: مفيش تطويل بعد الرندر ومفيش تعديل سرعة صامت)، وإن المحاولات محدودة
+     بـMAX_DURATION_ATTEMPTS، وإن الفشل النهائي QualityGateError برسالة فيها المدد.
+
+  ملاحظة: `duration_guard.plan_extension`/`fine_speed_for` لسه موجودين في الموديول ومختبرين في الدورة (1)،
+  بس خط إنتاج الريل مابقاش يستخدمهم من V4.61.
   3) بوابة الجودة: كل دورة تتأكد إن فشل بوابة جودة مايفشّلش الـjob وإن عطل الكود بيفشّله.
 
 الاستخدام:
@@ -74,55 +78,62 @@ def v459_estimator_cycles(cycles: int) -> dict:
 
 
 def v459_attempt_cycles(cycles: int) -> dict:
-    out = {"cycles": 0, "extended_then_ok": 0, "failed_after_max": 0, "speed_fine": 0, "trim": 0, "bad_messages": 0}
+    """V4.61: العلاج الوحيد عند الخروج من النطاق = إعادة توليد كاملة للسكريبت من الأول.
+
+    مفيش `extend_reel_script` خالص ومفيش تعديل سرعة صامت — ولو إعادة التوليد نفسها فشلت (مزوّد/شبكة)
+    المحاولة اللي بعدها بتكمل، والحلقة بتقف عند MAX_DURATION_ATTEMPTS.
+    """
+    out = {"cycles": 0, "regenerated_then_ok": 0, "failed_after_max": 0,
+           "regen_failed_continue": 0, "silent_speed": 0}
     rng = random.Random(4591)
     for _ in range(cycles):
-        mode = rng.choice(["extend_ok", "always_fail", "speed_fine", "long_trim"])
+        mode = rng.choice(["regen_ok", "always_fail", "regen_ok", "regen_failed"])
         calls: list = []
+        regens: list = []
         base_scenes = [{"narration": "نص عربي للاختبار " * 6} for _ in range(8)]
         longer = base_scenes + [{"narration": "مشهد إضافي يوضّح نفس الفكرة بمثال عملي " * 4}]
 
+        def _regen(content, duration_s, **kw):
+            regens.append({"duration_s": duration_s, "min_s": kw.get("min_s"), "max_s": kw.get("max_s")})
+            return None if mode == "regen_failed" else {"scenes": longer}
+
         async def _once(content, work_dir, pkg_id, **kw):
             calls.append({"n": len(content.get("scenes") or []), "speed": kw.get("voice_speed")})
-            if mode == "extend_ok":
-                if len(calls) == 1:
-                    raise vs.DurationOutOfRangeError(33.0, 44.5, 60.5)
+            if mode == "regen_ok" and len(calls) == 2:
                 return (Path("m"), Path("p"), Path("a"), None, {"duration_s": 46.0})
-            if mode == "always_fail":
-                raise vs.DurationOutOfRangeError(33.0, 44.5, 60.5)
-            if mode == "speed_fine":
-                if len(calls) == 1:
-                    raise vs.DurationOutOfRangeError(43.4, 44.5, 60.5)
-                return (Path("m"), Path("p"), Path("a"), None, {"duration_s": 46.0})
-            if len(calls) == 1:
-                raise vs.DurationOutOfRangeError(66.0, 44.5, 60.5)
-            return (Path("m"), Path("p"), Path("a"), None, {"duration_s": 58.0})
+            if mode == "regen_failed" and len(calls) == 2:
+                return (Path("m"), Path("p"), Path("a"), None, {"duration_s": 45.0})
+            raise vs.DurationOutOfRangeError(33.0, 44.5, 60.5)
 
-        ext_ret = (longer + [{"narration": "مشهد إضافي إضافي يطوّل النص " * 8}]) if mode == "extend_ok" else None
         with patch.object(vs, "_build_editorial_reel_once", side_effect=_once), \
-             patch.object(vs.brain, "extend_reel_script", return_value=ext_ret):
+             patch.object(vs.brain, "regenerate_reel_script_for_duration", side_effect=_regen):
             if mode == "always_fail":
                 try:
-                    asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": longer}, Path("."), f"p{rng.randint(1, 999)}"))
+                    asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": base_scenes},
+                                                        Path("."), f"p{rng.randint(1, 999)}"))
                     raise AssertionError("لازم يفشل")
                 except vs.QualityGateError as exc:
                     msg = str(exc)
-                assert "محاولات تعديل" in msg and "44.5" in msg, msg
+                assert "محاولات" in msg and "44.5" in msg, msg
                 assert len(calls) == dg.MAX_DURATION_ATTEMPTS, calls
+                assert len(regens) == dg.MAX_DURATION_ATTEMPTS - 1, regens
+                assert all(r["min_s"] == 44.5 and r["max_s"] == 60.5 for r in regens), regens
                 out["failed_after_max"] += 1
-            else:
-                start_scenes = base_scenes if mode == "extend_ok" else longer
-                res = asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": start_scenes}, Path("."), f"p{rng.randint(1, 999)}"))
-                assert res[4]["duration_s"] >= 0
-                if mode == "extend_ok":
-                    assert len(calls) == 2 and calls[1]["n"] > calls[0]["n"], calls
-                    out["extended_then_ok"] += 1
-                elif mode == "speed_fine":
-                    assert calls[1]["speed"] is not None, calls
-                    out["speed_fine"] += 1
-                else:
-                    assert calls[1]["n"] <= calls[0]["n"], calls
-                    out["trim"] += 1
+            elif mode == "regen_ok":
+                res = asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": base_scenes},
+                                                          Path("."), f"p{rng.randint(1, 999)}"))
+                assert len(calls) == 2 and calls[1]["n"] == len(longer) > calls[0]["n"], calls
+                assert res[4]["duration_retry"]["attempts"][0]["adjust"] == "full_regeneration", res[4]
+                assert res[4]["duration_retry"]["final_duration_s"] == 46.0, res[4]
+                assert all(c["speed"] is None for c in calls), calls
+                out["regenerated_then_ok"] += 1
+            else:  # إعادة التوليد فشلت -> المحاولة اللي بعدها بتحصل برضه
+                res = asyncio.run(vs.build_editorial_reel({"format": "reel", "scenes": base_scenes},
+                                                          Path("."), f"p{rng.randint(1, 999)}"))
+                assert len(regens) == 1 and len(calls) == 2, (regens, calls)
+                assert res[4]["duration_retry"]["attempts"][0]["adjust"] == "regeneration_failed", res[4]
+                assert all(c["speed"] is None for c in calls), calls
+                out["regen_failed_continue"] += 1
         out["cycles"] += 1
     return out
 
@@ -170,8 +181,8 @@ def main() -> int:
     print(json.dumps({"v459_estimator": est, "v459_attempts": att, "v459_quality_gate": qg, "elapsed_s": round(dt, 2)},
                      ensure_ascii=False, indent=2))
     print(f"STRESS_HARNESS_V459_OK estimator={est['cycles']} (short={est['short']} in_range={est['in_range']} "
-          f"long={est['long']}) attempts={att['cycles']} (extend_ok={att['extended_then_ok']} "
-          f"failed_after_max={att['failed_after_max']} speed_fine={att['speed_fine']} trim={att['trim']}) "
+          f"long={est['long']}) attempts={att['cycles']} (regenerated_ok={att['regenerated_then_ok']} "
+          f"regen_failed_continue={att['regen_failed_continue']} failed_after_max={att['failed_after_max']}) "
           f"quality_gate={qg['cycles']} (green={qg['quality_green']} code_fails={qg['code_fails_job']}) elapsed={dt:.2f}s")
     return 0
 
