@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.57"
+APP_VERSION = "4.58"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -186,7 +186,13 @@ CLIP_COOLDOWN_REELS = 40
 MAX_HASHTAGS = 5
 MAX_IDEA_RETRIES = 5
 LLM_TOTAL_BUDGET_SEC = 180.0
-LLM_PER_CALL_TIMEOUT_SEC = 40.0
+# V4.58 (بند 2): 40ث للمحاولة كان بيسمح لمزوّد واحد (Gemini) يحرق 160ث في 4 موديلات
+# ويوصل التشغيل للميزانية قبل ما يشوف Groq/OpenRouter/Pollinations. 25ث كافية لتوليد JSON،
+# وأي مزوّد محروق بيتقفل بنصيبه (LLM_PROVIDER_SLICE_MIN_SEC) عشان الباقي ياخد فرصة.
+LLM_PER_CALL_TIMEOUT_SEC = 25.0
+LLM_PROVIDER_SLICE_MIN_SEC = 8.0
+# وسقف كمان: مفيش مزوّد واحد ياخد أكتر من 60ث، فضمن 180ث فيه فرصة لثلاث مزوّدين على الأقل
+LLM_PROVIDER_SLICE_MAX_SEC = 60.0
 
 SAFE_TOP_Y = 235
 SAFE_BOTTOM_LIMIT_Y = 1400

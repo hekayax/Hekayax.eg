@@ -98,33 +98,34 @@ def v457_page_token_cycles(cycles: int) -> dict:
                 raise AssertionError(f"استثناء غير متوقع في سيناريو {scen}: {exc}")
 
         if scen == "ok":
-            assert raised is None and calls == ["USERTOK"] and derive == [], (calls, derive, raised)
+            # V4.58: الاستبدال بقى إجباري قبل أي نداء صفحة — النداء الأول بتوكن الصفحة
+            assert raised is None and calls == ["PAGE_NEW"] and len(derive) == 1, (calls, derive, raised)
             out["no_change_ok"] += 1
         elif scen == "page_token":
-            assert raised is None and calls == ["USERTOK", "PAGE_NEW"], (calls, raised)
+            assert raised is None and calls == ["PAGE_NEW"], (calls, raised)
             assert len(derive) == 1, derive
             assert publisher._PAGE_TOKEN_CACHE.get("P1") == "PAGE_NEW"
             # النداء اللي بعده بيستخدم المخزّن بلا استبدال تاني
             with patch.object(publisher, "FB_PAGE_ID", "P1"), patch.object(publisher, "FB_PAGE_TOKEN", "USERTOK"), \
                  patch.object(publisher.HTTP_GET, "get", side_effect=_get):
                 publisher._fb_with_page_token(_call)
-            assert calls == ["USERTOK", "PAGE_NEW", "PAGE_NEW"] and len(derive) == 1, (calls, derive)
+            assert calls == ["PAGE_NEW", "PAGE_NEW"] and len(derive) == 1, (calls, derive)
             out["derived_once"] += 1
         elif scen == "no_token":
             assert raised and "System User" in raised and "توكن الصفحة" in raised, raised
-            assert calls == ["USERTOK"], f"ممنوع إعادة بتوكن المستخدم بعد فشل الاستبدال: {calls}"
+            assert calls == [], f"ممنوع أي نداء صفحة بعد فشل الاستبدال: {calls}"
             assert publisher._PAGE_TOKEN_CACHE == {}
             out["no_token_error"] += 1
         elif scen == "403":
             assert raised and "HTTP 403" in raised and "System User" in raised, raised
-            assert calls == ["USERTOK"], calls
+            assert calls == [], calls
             out["derive_403_error"] += 1
         else:  # refresh
-            assert raised is None and calls == ["USERTOK", "PAGE_OLD", "PAGE_NEW"], (calls, raised)
+            assert raised is None and calls == ["PAGE_OLD", "PAGE_NEW"], (calls, raised)
             assert len(derive) == 2, derive
             assert publisher._PAGE_TOKEN_CACHE.get("P1") == "PAGE_NEW"
             out["refreshed_after_401"] += 1
-        if any(c == "USERTOK" for c in calls[1:]):
+        if any(c == "USERTOK" for c in calls):
             out["user_token_after_failure"] += 1
         out["cycles"] += 1
     publisher.invalidate_page_token_cache()

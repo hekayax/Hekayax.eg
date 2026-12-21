@@ -1574,6 +1574,30 @@ async def rephrase_package(pkg_id: str, *, defer_buttons: bool = True, chat_id: 
             "original_pkg_id": clean, "new_pkg_id": new_pid or "", "rolled_back_episode": rolled}
 
 
+def _reactivate_batch_buttons(chat_id: str = "") -> int:
+    """
+    V4.58 (بند 3): بعد الاستئناف، أزرار النشر بترجع تلقائياً لكل حزم آخر دفعة اللي لسه مستنية الموافقة.
+    (قبل كده: قاطع التوقف كان بيشيل الأزرار، والاستئناف ماكانش بيرجّعها، فالحزم تقعد معلّقة بلا زرار.)
+    """
+    activated = 0
+    for pid in [p for p in load_batch_pkg_ids() if p]:
+        try:
+            pkg = load_package(pid)
+            if not pkg:
+                continue
+            if str(pkg.get("published_state") or "").strip():
+                continue  # اتنشرت خلاص — مفيش داعي نرجّع أزرارها
+            if not pkg.get("control_message_id"):
+                continue
+            activate_package_buttons(pkg)
+            activated += 1
+        except Exception as exc:
+            log_warning("main", f"reactivate_batch_buttons({pid})", exc)
+    if activated:
+        append_audit_log({"action": "publish_buttons_reactivated", "count": activated, "chat_id": chat_id})
+    return activated
+
+
 async def main():
     parser = argparse.ArgumentParser(description=f"HekayaX | حكاية X V{APP_VERSION} — Audited Editorial Platform")
     parser.add_argument(
@@ -2048,6 +2072,14 @@ async def main():
                 chat_id=CHAT_ID,
                 silent=True,
             )
+            # V4.58 (بند 3): أزرار النشر ترجع تلقائياً بعد الاستئناف
+            reactivated_n = _reactivate_batch_buttons(CHAT_ID)
+            if reactivated_n:
+                notify(
+                    f"🔔 رجّعت أزرار النشر لـ {reactivated_n} حزمة من آخر دفعة كانت مستنية الموافقة.",
+                    chat_id=CHAT_ID,
+                    silent=True,
+                )
 
     except TelegramChannelPublishException as exc:
         record_unexpected_package_exception(args.pkg_id, exc.platform, exc, stage="publish", chat_id=CHAT_ID)

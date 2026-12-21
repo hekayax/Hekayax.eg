@@ -378,8 +378,9 @@ def get_page_access_token(force_refresh: bool = False) -> str:
     بيرمي `PageTokenUnavailableError` برسالة عربية واضحة لو الاستبدال فشل بشكل قاطع
     (خطأ من ميتا / 401 / 403 / كائن صفحة بلا `access_token`) — ومش بيرجع لتوكن المستخدم في العمليات دي.
 
-    الحالة الوحيدة اللي بيرجع فيها `None` هي رد «مش كائن صفحة خالص» (لا `id` ولا `access_token` ولا `error`)،
-    أو عطل شبكة/5xx: ساعتها مفيش دليل على فشل الاستبدال، فبنكمّل بتوكن المستخدم مع تحذير مسجّل (fail-open).
+    V4.58 (بند 1): **مفيش أي حالة بيرجع فيها None**. أي فشل (شبكة، 5xx، رد مش كائن صفحة، 401/403،
+    أو كائن صفحة بلا `access_token`) بيرفع `PageTokenUnavailableError` برسالة فيها اللي ميتا رجّعته بالظبط،
+    وممنوع تماماً الرجوع لتوكن المستخدم في عمليات الصفحة.
     """
     if not FB_PAGE_ID or not FB_PAGE_TOKEN:
         raise PageTokenUnavailableError("FB_PAGE_ID أو FB_PAGE_TOKEN غير مضبوط — مش ممكن نجيب توكن الصفحة.")
@@ -405,7 +406,9 @@ def get_page_access_token(force_refresh: bool = False) -> str:
             payload = {}
     except Exception as exc:
         log_warning("publisher", "page_token_lookup_failed", exc)
-        return None  # عطل شبكة — مفيش دليل على فشل الاستبدال
+        raise PageTokenUnavailableError(
+            f"تعذر الوصول لميتا لجلب توكن الصفحة ({type(exc).__name__}: {redact_secrets(str(exc))[:160]}) — " + _page_token_hint()
+        )
 
     tok = str(payload.get("access_token") or "")
     if 200 <= sc < 300 and tok:
@@ -425,11 +428,15 @@ def get_page_access_token(force_refresh: bool = False) -> str:
 
     if sc >= 500 or sc == 0:
         log_warning("publisher", "page_token_lookup_transient", f"HTTP {sc}")
-        return None  # عطل مؤقت — بنكمّل بتوكن المستخدم مع تحذير
+        raise PageTokenUnavailableError(
+            f"ميتا رجّعت خطأ مؤقت ({sc}) أثناء جلب توكن الصفحة — أعد المحاولة بعد قليل. " + _page_token_hint()
+        )
 
-    # رد مش كائن صفحة خالص (لا id ولا access_token ولا error) — مفيش دليل على فشل الاستبدال
+    # V4.58 (بند 1): أي رد مش كائن صفحة = فشل استبدال واضح. **ممنوع** الرجوع لتوكن المستخدم في عمليات الصفحة.
     log_warning("publisher", "page_token_lookup_inconclusive", f"HTTP {sc}: {redact_secrets(str(payload)[:140])}")
-    return None
+    raise PageTokenUnavailableError(
+        f"رد ميتا على جلب توكن الصفحة مش رد صفحة معروف (HTTP {sc}): {redact_secrets(str(payload)[:180])} — " + _page_token_hint()
+    )
 
 
 def _fb_read_token() -> str:
@@ -454,47 +461,22 @@ def is_page_identity_error(resp) -> bool:
 
 def _fb_with_page_token(call, *, retry_auth: bool = True):
     """
-    V4.57 (بند 1): بينفّذ `call(token)` بتوكن الصفحة.
-
-    - أول نداء في التشغيل بيمشي بتوكن المستخدم زي ما هو (صفر تغيير في السلوك القديم).
-    - لو ميتا ردّت برفض «لازم تكون باسم الصفحة نفسها» (#200 / HTTP 403) بيجيب توكن الصفحة **مرة واحدة**،
-      يخزنه في الذاكرة (وكاش على القرص)، ويعيد نفس النداء بتوكن الصفحة — وكل النداءات اللي بعده بتستخدمه.
-    - لو استبدال التوكن فشل بيرفع `PageTokenUnavailableError` برسالة عربية واضحة (مش بيرجع لتوكن المستخدم).
-    - لو رجع 401/403 على توكن صفحة مخزّن، الكاش بيتبطّل ويتجاب توكن جديد ويعيد مرة واحدة.
+    V4.58 (بند 1): كل نداء على endpoint صفحة (صور غير منشورة، /video_reels، /photo_stories، /videos، /feed)
+    بينفّذ بتوكن الصفحة **من أول مرة**:
+      - `get_page_access_token()` بيتنادى قبل النداء (من الكاش لو اتجاب قبل كده في نفس التشغيل).
+      - لو الاستبدال فشل → `PageTokenUnavailableError` بترمي قبل أي نداء، والرسالة بتقول اللي ميتا رجّعته بالظبط.
+      - **ممنوع** الرجوع لتوكن المستخدم على أي endpoint صفحة (ده كان سبب فشل 403 #200 الصامت في V4.57).
+      - 401/403 على توكن صفحة مخزّن → الكاش يتبطّل، توكن جديد، إعادة محاولة واحدة.
     """
-    cached = _PAGE_TOKEN_CACHE.get(FB_PAGE_ID)
-    tok = cached or FB_PAGE_TOKEN
+    tok = get_page_access_token()  # بيرفع PageTokenUnavailableError لو فشل — مفيش fallback
     resp = call(tok)
-    derived = False
-    refreshed = False
-    while True:
-        if is_page_identity_error(resp) and not derived:
-            derived = True
-            log_warning("publisher", "fb_page_identity_required",
-                        f"ميتا رفضت النداء بتوكن المستخدم (#200) — جاري جلب توكن الصفحة (HTTP {getattr(resp, 'status_code', 0)})")
-            invalidate_page_token_cache()
-            tok_page = get_page_access_token()  # بيرفع PageTokenUnavailableError لو فشل
-            if tok_page and tok_page != tok:
-                tok = tok_page
-                resp = call(tok)
-                continue
-            return resp
-
-        if (retry_auth and not refreshed and tok != FB_PAGE_TOKEN
-                and int(getattr(resp, "status_code", 0) or 0) in (401, 403)):
-            refreshed = True
-            invalidate_page_token_cache()
-            try:
-                tok2 = get_page_access_token()
-            except PageTokenUnavailableError:
-                return resp
-            if tok2 and tok2 != tok:
-                log_warning("publisher", "page_token_refreshed_after_auth_error", "إعادة المحاولة بتوكن صفحة جديد")
-                tok = tok2
-                resp = call(tok)
-                continue
-            return resp
-        return resp
+    if retry_auth and int(getattr(resp, "status_code", 0) or 0) in (401, 403):
+        invalidate_page_token_cache()
+        tok2 = get_page_access_token()
+        if tok2 and tok2 != tok:
+            log_warning("publisher", "page_token_refreshed_after_auth_error", "إعادة المحاولة بتوكن صفحة جديد")
+            resp = call(tok2)
+    return resp
 
 
 def _upload_fb_unpublished_photo(img_path: Path, *, mime_type: str = "image/png", alt_text_custom: str = "") -> tuple[str | None, str | None, str]:

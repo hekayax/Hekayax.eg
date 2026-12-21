@@ -1,8 +1,9 @@
 """
-HekayaX V4.57 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.58 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
+import contextlib
 import datetime
 import functools
 import importlib.util
@@ -72,6 +73,21 @@ for _key_mod in (config, brain, memory):
     for _key_name in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
         if hasattr(_key_mod, _key_name):
             setattr(_key_mod, _key_name, "")
+
+
+# ==================== V4.58: دبل توكن الصفحة ====================
+# بعد V4.58 كل نداء على endpoint صفحة بقى إلزامياً بتوكن صفحة (مفيش رجوع لتوكن المستخدم).
+# الاختبارات القديمة بتحاكي مزوّد فيسبوك، فبندوّب استبدال التوكن افتراضياً هنا؛ والاختبارات اللي
+# بتختبر الاستبدال نفسه (145، 146) بتستدعي `_real_page_token()` عشان تشتغل بالدالة الحقيقية.
+_REAL_GET_PAGE_TOKEN = publisher.get_page_access_token
+_PAGE_TOKEN_STUB = patch.object(publisher, "get_page_access_token", return_value="PAGE_TOK")
+_PAGE_TOKEN_STUB.start()
+
+
+@contextlib.contextmanager
+def _real_page_token():
+    with patch.object(publisher, "get_page_access_token", side_effect=_REAL_GET_PAGE_TOKEN):
+        yield
 
 
 class _FakeResp:
@@ -3298,7 +3314,8 @@ def test_40_v4_12_pstatus_full_route_persistent_uncertain_and_concurrent_publish
     yml_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert 'if (data.startsWith("pstatus:"))' in wk_src and 'dispatchGithub(env, "package_status"' in wk_src
     ctrl_sec = yml_src.split("control_and_check_job:")[1].split("restore_backup_job:")[0]
-    assert "PKG_ID: ${{ github.event.client_payload.pkg_id || '' }}" in ctrl_sec
+    # V4.58: PKG_ID بقى يقبل pkg_id من workflow_dispatch كمان (لـ activate_batch/publish لحزمة واحدة)
+    assert "PKG_ID: ${{ github.event.client_payload.pkg_id || github.event.inputs.pkg_id || '' }}" in ctrl_sec
     assert 'elif [ "$ACTION_NAME" = "package_status" ]; then' in ctrl_sec
     assert 'python main.py --mode package_status --pkg-id "$PKG_ID"' in ctrl_sec
     assert "github.event.action != 'package_status'" in ctrl_sec
@@ -12131,7 +12148,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.57", f"APP_VERSION لازم يكون 4.57: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.58", f"APP_VERSION لازم يكون 4.58: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12792,7 +12809,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.57", f"APP_VERSION لازم يكون 4.57: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.58", f"APP_VERSION لازم يكون 4.58: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13059,7 +13076,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.57"' in js and 'version: "4.56"' not in js
+    assert 'version: "4.58"' in js and 'version: "4.57"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13342,10 +13359,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.57", f"APP_VERSION لازم يكون 4.57: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.58", f"APP_VERSION لازم يكون 4.58: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.57"' in js and 'version: "4.56"' not in js
-    assert "V4.57" in js
+    assert 'version: "4.58"' in js and 'version: "4.57"' not in js
+    assert "V4.58" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13716,9 +13733,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.57", config.APP_VERSION
+    assert config.APP_VERSION == "4.58", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.57"' in js and "V4.57" in js and 'version: "4.56"' not in js
+    assert 'version: "4.58"' in js and "V4.58" in js and 'version: "4.57"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14853,9 +14870,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.57", config.APP_VERSION
+    assert config.APP_VERSION == "4.58", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.57"' in js and "V4.57" in js and 'version: "4.56"' not in js
+    assert 'version: "4.58"' in js and "V4.58" in js and 'version: "4.57"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15445,7 +15462,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.57", config.APP_VERSION
+    assert config.APP_VERSION == "4.58", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16513,7 +16530,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.57"' in wk_src
+    assert 'version: "4.58"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17032,6 +17049,8 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     from core import publisher as pub
     import datetime as _dt
 
+    pub.invalidate_page_token_cache()  # استقلال عن ترتيب تشغيل السويتات
+
     now_iso = _dt.datetime.fromtimestamp(int(time.time()) - 120, tz=_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
     cap = "ريل فيسبوك للتحقق من مسار posts فقط بلا video_reels."
     seen_urls: list[str] = []
@@ -17083,10 +17102,10 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert st_401 == "unverified"
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
-    # (ز) الإصدار: 4.57 في الكود والـworker
-    assert config.APP_VERSION == "4.57", config.APP_VERSION
+    # (ز) الإصدار: 4.58 في الكود والـworker
+    assert config.APP_VERSION == "4.58", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.57"' in wk_js and "V4.57" in wk_js and 'version: "4.56"' not in wk_js
+    assert 'version: "4.58"' in wk_js and "V4.58" in wk_js and 'version: "4.57"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17217,6 +17236,8 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
     مرة واحدة وبيتخزن في الذاكرة، ولو الاستبدال فشل مفيش إكمال بتوكن المستخدم — رسالة عربية واضحة بدل «صلاحية ناقصة»."""
     from core import publisher as pub
 
+    pub.invalidate_page_token_cache()  # استقلال عن ترتيب تشغيل السويتات
+
     page_msg = "(#200) Unpublished posts must be posted to a page as the page itself."
     err_200 = {"error": {"message": page_msg, "type": "OAuthException", "code": 200, "fbtrace_id": "AhC_uSLvXYzLV3zNcAlpr41"}}
 
@@ -17243,7 +17264,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
                 return _FakeResp(200, {"id": "1001"})
             return _FakeResp(403, err_200)
 
-        with patch.object(pub, "MEMORY_DIR", tmp), patch.object(pub, "FB_PAGE_ID", "P1"), \
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), \
              patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
              patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
              patch.object(pub.HTTP_GET, "get", side_effect=_get_ok), \
@@ -17253,10 +17274,12 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
 
         assert (pid1, url1, err1) == ("1001", "https://cdn.example/card.png", ""), (pid1, url1, err1)
         assert (pid2, url2, err2) == ("1001", "https://cdn.example/card.png", ""), (pid2, url2, err2)
-        assert [p.get("access_token") for p in posts] == ["USERTOK", "PAGETOK", "PAGETOK"], posts
+        # V4.58: من أول نداء بتوكن الصفحة — صفر نداء بتوكن المستخدم على endpoint صفحة
+        assert [p.get("access_token") for p in posts] == ["PAGETOK", "PAGETOK"], posts
+        assert "USERTOK" not in [p.get("access_token") for p in posts], posts
         assert len([c for c in tok_calls if c[1] == "access_token"]) == 1, tok_calls
         assert pub._PAGE_TOKEN_CACHE.get("P1") == "PAGETOK"
-        with patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"):
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"):
             assert pub._fb_read_token() == "PAGETOK"
 
         # (ب) الاستبدال رجع بلا access_token -> خطأ واضح، ومفيش إكمال بتوكن المستخدم
@@ -17272,7 +17295,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
             posts.append(dict(kw.get("data") or {}))
             return _FakeResp(403, err_200)
 
-        with patch.object(pub, "MEMORY_DIR", tmp), patch.object(pub, "FB_PAGE_ID", "P1"), \
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), \
              patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
              patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
              patch.object(pub.HTTP_GET, "get", side_effect=_get_no_token), \
@@ -17280,14 +17303,14 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
             pid_b, url_b, err_b = pub._upload_fb_unpublished_photo(img_p)
         assert pid_b is None and url_b is None
         assert "توكن الصفحة" in err_b and "System User" in err_b and "صلاحية ناقصة" not in err_b, err_b
-        assert len(posts) == 1, f"ممنوع إعادة النداء بتوكن المستخدم بعد فشل الاستبدال: {len(posts)}"
+        assert posts == [], f"ممنوع أي نداء على endpoint صفحة بتوكن المستخدم بعد فشل الاستبدال: {posts}"
         assert pub._PAGE_TOKEN_CACHE == {}
 
         # (ج) الاستبدال نفسه رجع 403 -> نفس الرسالة الواضحة، وpublish_fb_story بيرجع auth_permanent
         def _get_403(url, **kw):
             return _FakeResp(403, {"error": {"message": "Permissions error", "code": 200}})
 
-        with patch.object(pub, "MEMORY_DIR", tmp), patch.object(pub, "FB_PAGE_ID", "P1"), \
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), \
              patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
              patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
              patch.object(pub.HTTP_GET, "get", side_effect=_get_403), \
@@ -17319,7 +17342,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
                 return _FakeResp(401, {"error": {"message": "Invalid OAuth access token", "code": 190}})
             return _FakeResp(403, err_200)
 
-        with patch.object(pub, "MEMORY_DIR", tmp), patch.object(pub, "FB_PAGE_ID", "P1"), \
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), \
              patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
              patch.object(pub, "validate_media_before_publish", return_value=(True, [], {})), \
              patch.object(pub.HTTP_GET, "get", side_effect=_get_seq), \
@@ -17327,12 +17350,12 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
             pid_d, url_d, err_d = pub._upload_fb_unpublished_photo(img_p)
         assert (pid_d, err_d) == ("1001", ""), (pid_d, err_d)
         assert derive_count["n"] == 2, f"لازم استبدال تاني بعد 401: {derive_count}"
-        assert [p.get("access_token") for p in posts] == ["USERTOK", "PAGETOK_OLD", "PAGETOK_NEW"], posts
+        assert [p.get("access_token") for p in posts] == ["PAGETOK_OLD", "PAGETOK_NEW"], posts
         assert pub._PAGE_TOKEN_CACHE.get("P1") == "PAGETOK_NEW"
 
         # (هـ) القراءة /posts بتستخدم توكن الصفحة لو متاح، وإلا توكن المستخدم — بلا أي نداء استبدال
         pub.invalidate_page_token_cache()
-        with patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"):
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"):
             assert pub._fb_read_token() == "USERTOK"
             pub._PAGE_TOKEN_CACHE["P1"] = "PAGETOK"
             assert pub._fb_read_token() == "PAGETOK"
@@ -17380,14 +17403,152 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.57", config.APP_VERSION
+        assert config.APP_VERSION == "4.58", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.57"' in wk_js and "V4.57" in wk_js and 'version: "4.56"' not in wk_js
+        assert 'version: "4.58"' in wk_js and "V4.58" in wk_js and 'version: "4.57"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
           "بلا access_token أو 403 => رسالة عربية واضحة بلا إكمال بتوكن المستخدم، و401 على توكن مخزّن => تجديد وإعادة مرة، "
           "ومفيش أي ملف (ولا سجل تدقيق) فيه التوكن + الـtar بيستثنيه")
+
+
+def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
+    """V4.58 (ثلاث أعطال من الإنتاج):
+    (1) فشل استبدال توكن الصفحة بيوقف النشر برسالة عربية واضحة — ومفيش أي رجوع لتوكن المستخدم على endpoint صفحة.
+    (2) ميزانية الـAI: كل مزوّد بياخد نصيب محدود، فمزوّد بطيء مايقدرش يحرق الـ180 ثانية قبل الباقي، وبيتسجل مين أنتج فعلاً.
+    (3) أزرار النشر بترجع تلقائياً بعد الاستئناف + activate_batch متاح في اختيارات الـworkflow."""
+    from core import publisher as pub
+    from core import brain as br
+
+    pub.invalidate_page_token_cache()  # استقلال عن ترتيب تشغيل السويتات
+
+    # ================= (1) توكن الصفحة: صفر fallback =================
+    # (أ) أي فشل (شبكة/5xx/رد مش كائن صفحة) بيرفع استثناء واضح، مش None
+    for fake_get, expect in (
+        (lambda *a, **k: (_ for _ in ()).throw(ConnectionError("Connection reset by peer")), "Connection reset by peer"),
+        (lambda *a, **k: _FakeResp(500, {"error": {"message": "boom"}}), "500"),
+        (lambda *a, **k: _FakeResp(200, {"something": "else"}), "something"),
+    ):
+        with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
+             patch.object(pub.HTTP_GET, "get", side_effect=fake_get):
+            try:
+                pub.get_page_access_token(force_refresh=True)
+                raise AssertionError("لازم يرفع PageTokenUnavailableError")
+            except pub.PageTokenUnavailableError as exc:
+                msg_tok = str(exc)
+        assert "توكن الصفحة" in msg_tok and "System User" in msg_tok, msg_tok
+        assert expect in msg_tok, (expect, msg_tok)
+
+    # (ب) فشل الاستبدال -> صفر نداء POST على endpoint صفحة + رسالة auth_permanent واضحة
+    posts_146: list = []
+
+    def _post_never(url, **kw):
+        posts_146.append(url)
+        return _FakeResp(200, {"id": "1"})
+
+    with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
+         patch.object(pub.HTTP_GET, "get", return_value=_FakeResp(200, {"id": "P1"})), \
+         patch.object(pub.HTTP_POST, "post", side_effect=_post_never):
+        ok_146, msg_146, ek_146 = pub.publish_fb_text_post("نص اختبار")
+    assert ok_146 is False and ek_146 == "auth_permanent", (ok_146, ek_146)
+    assert posts_146 == [], f"ممنوع أي نداء صفحة بتوكن المستخدم: {posts_146}"
+    assert "توكن الصفحة" in msg_146 and "{'id': 'P1'}" in msg_146, msg_146
+
+    # (ج) نجاح الاستبدال -> من أول نداء بتوكن الصفحة (مفيش تجربة بتوكن المستخدم)
+    posts_ok: list = []
+
+    def _post_ok_146(url, **kw):
+        posts_ok.append(dict(kw.get("data") or {}))
+        return _FakeResp(200, {"id": "555"})
+
+    with _real_page_token(), patch.object(pub, "FB_PAGE_ID", "P1"), patch.object(pub, "FB_PAGE_TOKEN", "USERTOK"), \
+         patch.object(pub.HTTP_GET, "get", return_value=_FakeResp(200, {"id": "P1", "access_token": "PAGETOK"})), \
+         patch.object(pub.HTTP_POST, "post", side_effect=_post_ok_146):
+        ok_tok, mid_tok, ek_tok = pub.publish_fb_text_post("نص اختبار")
+    assert ok_tok is True and mid_tok == "555", (ok_tok, mid_tok, ek_tok)
+    assert [p.get("access_token") for p in posts_ok] == ["PAGETOK"], posts_ok
+
+    # (د) فحص على مستوى المصدر: مفيش أي `or FB_PAGE_TOKEN` جوه غلاف عمليات الصفحة
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    wrap_body = pub_src.split("def _fb_with_page_token")[1].split("def _upload_fb_unpublished_photo")[0]
+    assert "FB_PAGE_TOKEN" not in wrap_body, "غلاف عمليات الصفحة ممنوع يستخدم توكن المستخدم"
+    assert "get_page_access_token()" in wrap_body
+
+    # ================= (2) ميزانية الـAI ونصيب كل مزوّد =================
+    assert config.LLM_PER_CALL_TIMEOUT_SEC <= 25.0, config.LLM_PER_CALL_TIMEOUT_SEC
+    assert config.LLM_PROVIDER_SLICE_MIN_SEC >= 5.0
+    assert config.LLM_PROVIDER_SLICE_MAX_SEC <= 60.0
+
+    seen: list = []
+    audit_146: list = []
+
+    def _fake_fail(name):
+        def _fn(prompt, temperature=0.78, deadline_mono=None):
+            seen.append((name, deadline_mono - time.monotonic() if deadline_mono else None))
+            # المزوّد البطيء بيحرق نصيبه كله بالظبط (زي Gemini في التشغيل الحقيقي)
+            return None, "provider_error"
+        return _fn
+
+    def _fake_ok(prompt, temperature=0.78, deadline_mono=None):
+        seen.append(("_call_pollinations", deadline_mono - time.monotonic() if deadline_mono else None))
+        return {"ok": True}, "none"
+
+    t_budget0 = time.monotonic()
+    with patch.object(br, "_call_groq", side_effect=_fake_fail("_call_groq")), \
+         patch.object(br, "_call_gemini", side_effect=_fake_fail("_call_gemini")), \
+         patch.object(br, "_call_openrouter", side_effect=_fake_fail("_call_openrouter")), \
+         patch.object(br, "_call_pollinations", side_effect=_fake_ok), \
+         patch.object(br, "append_audit_log", side_effect=lambda d: audit_146.append(d)), \
+         patch.object(br, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+         patch.object(br, "save_strategy"):
+        res_146 = br.generate_json_from_llm("برومبت", required_key="ok", deadline_mono=t_budget0 + config.LLM_TOTAL_BUDGET_SEC)
+    assert res_146 == {"ok": True}, res_146
+    assert br.LLM_LAST_PROVIDER["provider"] == "pollinations", br.LLM_LAST_PROVIDER
+    names_146 = [n for n, _ in seen]
+    assert names_146 == ["_call_groq", "_call_gemini", "_call_openrouter", "_call_pollinations"], names_146
+    # كل مزوّد خد نصيب محدود من الوقت الباقي (مش الميزانية كلها)
+    for name, slice_left in seen[:3]:
+        assert slice_left is not None and slice_left <= config.LLM_PROVIDER_SLICE_MAX_SEC + 1, (name, slice_left)
+    # المزوّد الأخير لسه عنده وقت كافي (المزوّدين اللي فشلوا ما استنزفوش الميزانية)
+    assert seen[-1][1] > 5, seen[-1]
+    assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "pollinations" for a in audit_146), audit_146
+    # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
+    assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
+
+    # ================= (3) رجوع الأزرار + activate_batch في الـworkflow =================
+    wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "          - activate_batch\n" in wf_src, "activate_batch لازم يكون في اختيارات mode"
+    assert "github.event.inputs.mode == 'activate_batch'" in wf_src, "شرط الـjob لازم يشمل activate_batch"
+    assert 'python main.py --mode activate_batch' in wf_src
+    assert 'elif [ "$ACTION_NAME" = "activate_batch" ]' in wf_src
+
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "def _reactivate_batch_buttons(" in main_src
+    assert "_reactivate_batch_buttons(CHAT_ID)" in main_src, "الاستئناف لازم يرجّع الأزرار"
+
+    activated_146: list = []
+    pkgs_146 = {
+        "p_pending_1": {"pkg_id": "p_pending_1", "control_message_id": 11, "published_state": ""},
+        "p_pending_2": {"pkg_id": "p_pending_2", "control_message_id": 12, "published_state": ""},
+        "p_done": {"pkg_id": "p_done", "control_message_id": 13, "published_state": "ig:1"},
+        "p_no_msg": {"pkg_id": "p_no_msg", "control_message_id": 0, "published_state": ""},
+    }
+    with patch.object(app_main, "load_batch_pkg_ids", return_value=list(pkgs_146)), \
+         patch.object(app_main, "load_package", side_effect=lambda pid: pkgs_146.get(pid, {})), \
+         patch.object(app_main, "activate_package_buttons", side_effect=lambda pkg: activated_146.append(pkg["pkg_id"])), \
+         patch.object(app_main, "append_audit_log"):
+        n_act = app_main._reactivate_batch_buttons("1")
+    assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
+
+    # ================= الإصدار =================
+    assert config.APP_VERSION == "4.58", config.APP_VERSION
+    wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert 'version: "4.58"' in wk_js and "V4.58" in wk_js and 'version: "4.57"' not in wk_js
+
+    print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
+          "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
+          "(3) activate_batch في اختيارات الـworkflow + أزرار النشر بترجع تلقائياً بعد الاستئناف")
 
 
 if __name__ == "__main__":
@@ -17544,6 +17705,7 @@ if __name__ == "__main__":
         test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth,
         test_144_v456_b_ig_reel_upload_compat_normalization_and_fresh_container_retry,
         test_145_v457_page_access_token_from_user_token_cached_and_clear_failure,
+        test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -17566,7 +17728,7 @@ if __name__ == "__main__":
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
             raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.57 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.58 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

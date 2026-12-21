@@ -20,6 +20,8 @@ from core.config import (
     MAX_HASHTAGS,
     MAX_IDEA_RETRIES,
     LLM_PER_CALL_TIMEOUT_SEC,
+    LLM_PROVIDER_SLICE_MAX_SEC,
+    LLM_PROVIDER_SLICE_MIN_SEC,
     LLM_TOTAL_BUDGET_SEC,
     MAX_REEL_SCENES,
     MIN_REEL_SCENES,
@@ -354,6 +356,9 @@ def _call_pollinations(prompt: str, temperature: float = 0.78, deadline_mono: fl
 
 
 MAX_CONSECUTIVE_LLM_FAILURES = 4
+# V4.58 (بند 2): مين المزوّد اللي أنتج فعلاً (بيتسجل في السجل وبيطبع في لوج الـActions)
+LLM_LAST_PROVIDER: dict = {"provider": "", "elapsed_s": 0.0, "at": 0}
+LLM_PROVIDER_LABELS = ("groq", "gemini", "openrouter", "pollinations")
 
 
 def generate_json_from_llm(
@@ -399,17 +404,41 @@ def generate_json_from_llm(
                 f"راجع صلاحية مفاتيح Groq/Gemini ثم أعد التشغيل."
             )
 
-    for provider in (_call_groq, _call_gemini, _call_openrouter, _call_pollinations):
+    providers = (_call_groq, _call_gemini, _call_openrouter, _call_pollinations)
+    for idx, provider in enumerate(providers):
         if provider in already_called:
             continue
-        if time.monotonic() >= eff_deadline - 2.0:
+        now_mono = time.monotonic()
+        if now_mono >= eff_deadline - 2.0:
             raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي.")
-        res, kind = provider(prompt, temperature=temperature, deadline_mono=eff_deadline)
+        # V4.58 (بند 2): نصيب عادل لكل مزوّد من الوقت الباقي — مزوّد واحد مايقدرش يحرق الميزانية كلها
+        pending = [p for p in providers[idx:] if p not in already_called]
+        remaining = eff_deadline - now_mono
+        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(remaining / max(1, len(pending)), LLM_PROVIDER_SLICE_MAX_SEC))
+        slice_deadline = min(eff_deadline, now_mono + slice_budget)
+        t_prov = time.monotonic()
+        res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
         if isinstance(res, dict) and res.get(required_key):
             if prev_fails > 0:
                 st["consecutive_llm_failures"] = 0
                 save_strategy(st)
+            used_s = round(time.monotonic() - t_prov, 2)
+            p_name = LLM_PROVIDER_LABELS[idx] if idx < len(LLM_PROVIDER_LABELS) else "provider"
+            LLM_LAST_PROVIDER.update({"provider": p_name, "elapsed_s": used_s, "at": int(time.time())})
+            try:
+                append_audit_log({
+                    "action": "llm_provider_used",
+                    "provider": p_name,
+                    "elapsed_s": used_s,
+                    "slice_s": round(slice_budget, 2),
+                    "remaining_s": round(eff_deadline - time.monotonic(), 2),
+                })
+            except Exception:
+                pass
+            print(f"LLM_PROVIDER_USED: {p_name} ({used_s}s من نصيب {round(slice_budget, 2)}s)")
             return res
+        log_warning("brain", f"llm_provider_exhausted({LLM_PROVIDER_LABELS[idx] if idx < len(LLM_PROVIDER_LABELS) else 'provider'})",
+                    f"slice={round(slice_budget, 2)}s kind={kind} elapsed={round(time.monotonic() - t_prov, 2)}s")
         if isinstance(res, dict) and not res.get(required_key):
             had_format_error = True
         elif kind == "format_error":

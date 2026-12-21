@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.57 — Audited Production Engine
+name: HekayaX | حكاية X V4.58 — Audited Production Engine
 
 on:
   schedule:
@@ -44,7 +44,12 @@ on:
           - purge_masters
           - pause
           - resume
+          - activate_batch
           - restore_backup
+      pkg_id:
+        description: "معرّف الحزمة (اختياري — لـ activate_batch أو publish لحزمة واحدة)"
+        required: false
+        default: ""
       content_format:
         description: "نوع المحتوى (عند اختيار generate أو plan)"
         required: false
@@ -620,7 +625,7 @@ jobs:
     if: >-
       (github.event_name == 'schedule' && (github.event.schedule == '0 5 * * *' || github.event.schedule == '0 19 * * *')) ||
       (github.event_name == 'repository_dispatch' && (github.event.action == 'check_tokens' || github.event.action == 'status_report' || github.event.action == 'package_status' || github.event.action == 'resolve_uncertain' || github.event.action == 'toggle_pause' || github.event.action == 'monthly_harvest')) ||
-      (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'check_tokens' || github.event.inputs.mode == 'status_report' || github.event.inputs.mode == 'pause' || github.event.inputs.mode == 'resume' || github.event.inputs.mode == 'purge_masters'))
+      (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'check_tokens' || github.event.inputs.mode == 'status_report' || github.event.inputs.mode == 'pause' || github.event.inputs.mode == 'resume' || github.event.inputs.mode == 'activate_batch' || github.event.inputs.mode == 'purge_masters'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
@@ -651,7 +656,7 @@ jobs:
           ACTION_NAME: ${{ github.event.action || github.event.inputs.mode }}
           ALERT_ONLY: ${{ github.event.client_payload.alert_only || '' }}
           PAUSE_ACTION: ${{ github.event.client_payload.action || github.event.inputs.mode || '' }}
-          PKG_ID: ${{ github.event.client_payload.pkg_id || '' }}
+          PKG_ID: ${{ github.event.client_payload.pkg_id || github.event.inputs.pkg_id || '' }}
           RES_PLATFORM: ${{ github.event.client_payload.platform || '' }}
           RES_OUTCOME: ${{ github.event.client_payload.outcome || '' }}
           RES_MEDIA_ID: ${{ github.event.client_payload.media_id || '' }}
@@ -692,6 +697,13 @@ jobs:
           elif [ "$ACTION_NAME" = "monthly_harvest" ]; then
             # V4.50 (بند 4): زرار «تقرير حصاد الشهر» — تقرير تليجرام فوراً (مش منشور كاروسيل)
             python main.py --mode monthly_harvest
+          elif [ "$ACTION_NAME" = "activate_batch" ]; then
+            # V4.58 (بند 3): رجوع أزرار النشر — لآخر دفعة، أو لحزمة واحدة لو PKG_ID متحدد
+            if [ -n "$PKG_ID" ]; then
+              python main.py --mode activate_batch --pkg-id "$PKG_ID"
+            else
+              python main.py --mode activate_batch
+            fi
           elif [ "$ACTION_NAME" = "purge_masters" ]; then
             # V4.44 (بند 6): تشغيل يدوي لسياسة الاحتفاظ بماستر الدرايف
             python main.py --mode purge_masters
