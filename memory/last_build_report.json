@@ -1,5 +1,5 @@
 {
-  "pkg_id": "c4a81c1b",
+  "pkg_id": "3e46b03a",
   "app_version": "4.58",
   "mode": "production",
   "status": "failed",
@@ -9,5 +9,5 @@
   "source_reference": "كتاب الأدب الكبير - ابن المقفع",
   "error_type": "RuntimeError",
   "error": "فشل الريل بعد محاولة تعديل واحدة: المدة الأولى 33.12ث، وبعد narration_speed بقت 43.92ث — لسه خارج 44.5–60.5ث. محتاج تعديل نص المشاهد يدوياً.",
-  "generated_at": 1797847680
+  "generated_at": 1797850495
 }
