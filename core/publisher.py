@@ -343,6 +343,160 @@ def prepare_ig_jpeg(src: Path, out_dir: Path | None = None) -> tuple[Path | None
         return None, f"فشل تحويل الصورة إلى JPEG: {redact_secrets(str(exc))[:160]}"
 
 
+# ==================== V4.57 (بند 1): توكن الصفحة من توكن المستخدم ====================
+# أمان: توكن الصفحة سر — **ذاكرة العملية فقط**. ممنوع أي حفظ على القرص (لا ملف حالة ولا كاش)،
+# لأن الـworkflow بيعمل `tar -czf memory_latest.tar.gz memory/` وبيكوميت الأرشيف على فرع memory-backup،
+# فالملف كان هيبقى مقروء للكل. الكاش بيتفضّى مع نهاية التشغيل.
+
+
+class PageTokenUnavailableError(RuntimeError):
+    """توكن الصفحة ما اتجابش — ميتا بتطلب إن عمليات الصفحة تتنفّذ «باسم الصفحة نفسها» (#200)."""
+
+
+_PAGE_TOKEN_CACHE: dict[str, str] = {}
+
+
+def _page_token_hint() -> str:
+    return (
+        f"ده معناه غالباً إن حساب الصفحة ({FB_PAGE_ID or '؟'}) مش متعيّن للـSystem User في ميتا: "
+        "Business Settings → Users → System Users → (السيستم يوزر) → Add Assets → Pages → اختار الصفحة → Manage. "
+        "مش نقص صلاحية عام ومش محتاج تغيير أي secret: التوكن الحالي توكن مستخدم، وميتا بترفض بيه العمليات اللي لازم "
+        "تكون باسم الصفحة نفسها (#200 Unpublished posts must be posted to a page as the page itself)."
+    )
+
+
+def invalidate_page_token_cache() -> None:
+    """V4.57: يمسح توكن الصفحة من ذاكرة العملية عشان النداء الجاي يجيب توكن جديد بعد 401/403 (مفيش أي ملف على القرص)."""
+    _PAGE_TOKEN_CACHE.clear()
+
+
+def get_page_access_token(force_refresh: bool = False) -> str:
+    """
+    V4.57 (بند 1): توكن الصفحة بيتجاب من توكن المستخدم **مرة واحدة** لكل تشغيل ويُخزَّن في **ذاكرة العملية فقط**
+    (`_PAGE_TOKEN_CACHE`) — مفيش أي ملف على القرص، لأن مجلد `memory/` بيتعمله `tar` وبيتكوميت على فرع النسخ الاحتياطي.
+
+    بيرمي `PageTokenUnavailableError` برسالة عربية واضحة لو الاستبدال فشل بشكل قاطع
+    (خطأ من ميتا / 401 / 403 / كائن صفحة بلا `access_token`) — ومش بيرجع لتوكن المستخدم في العمليات دي.
+
+    الحالة الوحيدة اللي بيرجع فيها `None` هي رد «مش كائن صفحة خالص» (لا `id` ولا `access_token` ولا `error`)،
+    أو عطل شبكة/5xx: ساعتها مفيش دليل على فشل الاستبدال، فبنكمّل بتوكن المستخدم مع تحذير مسجّل (fail-open).
+    """
+    if not FB_PAGE_ID or not FB_PAGE_TOKEN:
+        raise PageTokenUnavailableError("FB_PAGE_ID أو FB_PAGE_TOKEN غير مضبوط — مش ممكن نجيب توكن الصفحة.")
+    if not force_refresh:
+        cached = _PAGE_TOKEN_CACHE.get(FB_PAGE_ID)
+        if cached:
+            return cached
+
+    sc = 0
+    payload: dict = {}
+    try:
+        r = HTTP_GET.get(
+            f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}",
+            params={"fields": "access_token", "access_token": FB_PAGE_TOKEN},
+            timeout=20,
+        )
+        sc = int(getattr(r, "status_code", 0) or 0)
+        try:
+            payload = r.json() if (r is not None and getattr(r, "text", "")) else {}
+        except Exception:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+    except Exception as exc:
+        log_warning("publisher", "page_token_lookup_failed", exc)
+        return None  # عطل شبكة — مفيش دليل على فشل الاستبدال
+
+    tok = str(payload.get("access_token") or "")
+    if 200 <= sc < 300 and tok:
+        # توكن الصفحة في الذاكرة فقط — ممنوع أي كتابة على القرص (شوف تعليق القسم فوق)
+        _PAGE_TOKEN_CACHE[FB_PAGE_ID] = tok
+        append_audit_log({"action": "page_token_acquired", "page_id": FB_PAGE_ID})
+        return tok
+
+    if sc in (401, 403) or sc == 400 or payload.get("error") or payload.get("id"):
+        detail = redact_secrets(str(payload)[:180])
+        msg = (
+            f"تعذر الحصول على توكن الصفحة من توكن المستخدم (HTTP {sc}): {detail} — "
+            + _page_token_hint()
+        )
+        log_warning("publisher", "page_token_unavailable", f"HTTP {sc}: {detail}")
+        raise PageTokenUnavailableError(msg)
+
+    if sc >= 500 or sc == 0:
+        log_warning("publisher", "page_token_lookup_transient", f"HTTP {sc}")
+        return None  # عطل مؤقت — بنكمّل بتوكن المستخدم مع تحذير
+
+    # رد مش كائن صفحة خالص (لا id ولا access_token ولا error) — مفيش دليل على فشل الاستبدال
+    log_warning("publisher", "page_token_lookup_inconclusive", f"HTTP {sc}: {redact_secrets(str(payload)[:140])}")
+    return None
+
+
+def _fb_read_token() -> str:
+    """للقراءات (مثل /posts): توكن الصفحة لو اتجاب قبل كده في نفس التشغيل، وإلا توكن المستخدم (بلا أي نداء شبكة)."""
+    return _PAGE_TOKEN_CACHE.get(FB_PAGE_ID) or FB_PAGE_TOKEN
+
+
+def is_page_identity_error(resp) -> bool:
+    """V4.57: هل الرد هو رفض ميتا الشهير «لازم تكون باسم الصفحة نفسها» (#200)؟"""
+    if resp is None or int(getattr(resp, "status_code", 0) or 0) != 403:
+        return False
+    try:
+        body = resp.json() if getattr(resp, "text", "") else {}
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        return False
+    err = body.get("error") if isinstance(body.get("error"), dict) else {}
+    msg = str(err.get("message") or "")
+    return (int(err.get("code") or 0) == 200) or ("as the page itself" in msg) or ("Unpublished posts" in msg)
+
+
+def _fb_with_page_token(call, *, retry_auth: bool = True):
+    """
+    V4.57 (بند 1): بينفّذ `call(token)` بتوكن الصفحة.
+
+    - أول نداء في التشغيل بيمشي بتوكن المستخدم زي ما هو (صفر تغيير في السلوك القديم).
+    - لو ميتا ردّت برفض «لازم تكون باسم الصفحة نفسها» (#200 / HTTP 403) بيجيب توكن الصفحة **مرة واحدة**،
+      يخزنه في الذاكرة (وكاش على القرص)، ويعيد نفس النداء بتوكن الصفحة — وكل النداءات اللي بعده بتستخدمه.
+    - لو استبدال التوكن فشل بيرفع `PageTokenUnavailableError` برسالة عربية واضحة (مش بيرجع لتوكن المستخدم).
+    - لو رجع 401/403 على توكن صفحة مخزّن، الكاش بيتبطّل ويتجاب توكن جديد ويعيد مرة واحدة.
+    """
+    cached = _PAGE_TOKEN_CACHE.get(FB_PAGE_ID)
+    tok = cached or FB_PAGE_TOKEN
+    resp = call(tok)
+    derived = False
+    refreshed = False
+    while True:
+        if is_page_identity_error(resp) and not derived:
+            derived = True
+            log_warning("publisher", "fb_page_identity_required",
+                        f"ميتا رفضت النداء بتوكن المستخدم (#200) — جاري جلب توكن الصفحة (HTTP {getattr(resp, 'status_code', 0)})")
+            invalidate_page_token_cache()
+            tok_page = get_page_access_token()  # بيرفع PageTokenUnavailableError لو فشل
+            if tok_page and tok_page != tok:
+                tok = tok_page
+                resp = call(tok)
+                continue
+            return resp
+
+        if (retry_auth and not refreshed and tok != FB_PAGE_TOKEN
+                and int(getattr(resp, "status_code", 0) or 0) in (401, 403)):
+            refreshed = True
+            invalidate_page_token_cache()
+            try:
+                tok2 = get_page_access_token()
+            except PageTokenUnavailableError:
+                return resp
+            if tok2 and tok2 != tok:
+                log_warning("publisher", "page_token_refreshed_after_auth_error", "إعادة المحاولة بتوكن صفحة جديد")
+                tok = tok2
+                resp = call(tok)
+                continue
+            return resp
+        return resp
+
+
 def _upload_fb_unpublished_photo(img_path: Path, *, mime_type: str = "image/png", alt_text_custom: str = "") -> tuple[str | None, str | None, str]:
     if not FB_PAGE_ID or not FB_PAGE_TOKEN:
         return None, None, "FB_PAGE_ID أو FB_PAGE_TOKEN غير مضبوط"
@@ -351,17 +505,21 @@ def _upload_fb_unpublished_photo(img_path: Path, *, mime_type: str = "image/png"
         if not ok_img_qa:
             return None, None, f"فشل فحص جودة الصورة قبل الرفع: {' | '.join(img_qa_issues)}"
         img_bytes = img_path.read_bytes()
-        up_data = {"published": "false", "access_token": FB_PAGE_TOKEN}
         alt_up = str(alt_text_custom or "").strip()[:IG_ALT_TEXT_MAX]
-        if alt_up:
-            up_data["alt_text_custom"] = alt_up
-        r = _post_with_transient_retry(
-            f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/photos",
-            data=up_data,
-            files={"source": (img_path.name, img_bytes, mime_type)},
-            timeout=90,
-            attempts=2,
-        )
+
+        def _up_photo(tok_page: str):
+            up_data = {"published": "false", "access_token": tok_page}
+            if alt_up:
+                up_data["alt_text_custom"] = alt_up
+            return _post_with_transient_retry(
+                f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/photos",
+                data=up_data,
+                files={"source": (img_path.name, img_bytes, mime_type)},
+                timeout=90,
+                attempts=2,
+            )
+
+        r = _fb_with_page_token(_up_photo)
         d = r.json() if r and r.text else {}
         raw_photo_id = d.get("id") if isinstance(d, dict) else None
         photo_id = _extract_valid_meta_media_id(raw_photo_id)
@@ -370,7 +528,7 @@ def _upload_fb_unpublished_photo(img_path: Path, *, mime_type: str = "image/png"
             return None, None, f"فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP {sc}): {redact_secrets(str(d)[:180])}"
         r2 = HTTP_GET.get(
             f"https://graph.facebook.com/{GRAPH_API_VERSION}/{photo_id}",
-            params={"fields": "images", "access_token": FB_PAGE_TOKEN},
+            params={"fields": "images", "access_token": _fb_read_token()},
             timeout=20,
         )
         d2 = r2.json() if r2.text else {}
@@ -378,6 +536,10 @@ def _upload_fb_unpublished_photo(img_path: Path, *, mime_type: str = "image/png"
         if not r2.ok or not imgs or not imgs[0].get("source"):
             return photo_id, None, f"تعذر جلب رابط Meta CDN للصورة ({photo_id}, HTTP {r2.status_code}): {redact_secrets(str(d2)[:160])}"
         return photo_id, imgs[0]["source"], ""
+    except PageTokenUnavailableError as pt_exc:
+        # V4.57: توكن الصفحة مش اتجاب — الرسالة واضحة وممنوع نكمل بتوكن المستخدم
+        log_warning("publisher", "upload_fb_unpublished_photo_page_token", str(pt_exc)[:180])
+        return None, None, str(pt_exc)
     except Exception as exc:
         err_str = redact_secrets(str(exc))
         log_warning("publisher", "upload_fb_unpublished_photo", err_str)
@@ -947,7 +1109,7 @@ def _verify_recent_duplicate_on_platform(
 
             r = HTTP_GET.get(
                 f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/posts",
-                params={"fields": "id,message,created_time,status_type,attachments{media_type,subattachments}", "limit": 50, "access_token": FB_PAGE_TOKEN},
+                params={"fields": "id,message,created_time,status_type,attachments{media_type,subattachments}", "limit": 50, "access_token": _fb_read_token()},
                 timeout=15,
             )
             if r and r.ok:
@@ -1574,11 +1736,11 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
         return False, f"فشل فحص جودة الفيديو قبل النشر: {' | '.join(vqa_issues)}", "payload_invalid"
     file_size = video_path.stat().st_size
     try:
-        st = _post_with_transient_retry(
+        st = _fb_with_page_token(lambda tok_page: _post_with_transient_retry(
             f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/video_reels",
-            data={"upload_phase": "start", "access_token": FB_PAGE_TOKEN},
+            data={"upload_phase": "start", "access_token": tok_page},
             timeout=30,
-        )
+        ))
         sd = st.json() if st and st.text else {}
         raw_vid = sd.get("video_id") if isinstance(sd, dict) else None
         vid = _extract_valid_meta_media_id(raw_vid)
@@ -1589,13 +1751,14 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
 
         # إذا أُنشئت جلسة رفع ريلز (`vid` + `up_url`) فممنوع السقوط التلقائي لـ `/videos` لتجنب النشر المزدوج!
         if st and st.ok and vid and up_url:
-            up = _post_with_transient_retry(
+            _video_bytes = video_path.read_bytes()
+            up = _fb_with_page_token(lambda tok_page: _post_with_transient_retry(
                 up_url,
-                headers={"Authorization": f"OAuth {FB_PAGE_TOKEN}", "Content-Type": "application/octet-stream", "offset": "0", "file_size": str(file_size)},
-                data=video_path.read_bytes(),
+                headers={"Authorization": f"OAuth {tok_page}", "Content-Type": "application/octet-stream", "offset": "0", "file_size": str(file_size)},
+                data=_video_bytes,
                 timeout=240,
                 attempts=2,
-            )
+            ))
             if not up or not up.ok:
                 up_sc = getattr(up, "status_code", 0)
                 up_ek = classify_meta_error(up_sc, up.json() if (up and up.text and up.text.strip().startswith("{")) else {})
@@ -1603,11 +1766,11 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
                     return False, f"انقطع رد رفع ريلز فيسبوك (video_id={vid}) — تم منع السقوط لـ /videos وإيقاف الإعادة لحين التحقق.", "uncertain"
                 return False, f"فشل رفع ملف ريلز فيسبوك ({up_sc}) للجلسة {vid} (تم منع السقوط لـ /videos لتجنب النشر المزدوج).", up_ek
 
-            fin = HTTP_POST.post(
+            fin = _fb_with_page_token(lambda tok_page: HTTP_POST.post(
                 f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/video_reels",
-                data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED", "description": caption[:2200], "access_token": FB_PAGE_TOKEN},
+                data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED", "description": caption[:2200], "access_token": tok_page},
                 timeout=60,
-            )
+            ))
             fd = fin.json() if fin.text else {}
             if fin.ok and fd.get("success") is True:
                 return True, vid, "none"
@@ -1618,7 +1781,7 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
             try:
                 chk = HTTP_GET.get(
                     f"https://graph.facebook.com/{GRAPH_API_VERSION}/{vid}",
-                    params={"fields": "id,status,published", "access_token": FB_PAGE_TOKEN},
+                    params={"fields": "id,status,published", "access_token": _fb_read_token()},
                     timeout=15,
                 )
                 cd = chk.json() if chk and chk.text else {}
@@ -1651,12 +1814,13 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
             return False, f"فشل بدء جلسة ريلز فيسبوك ({st_sc}): {sd} — تم منع السقوط التلقائي لـ /videos.", classify_meta_error(st_sc, sd)
 
         with open(video_path, "rb") as vf:
-            vr = HTTP_POST.post(
+            _vbytes = vf.read()
+            vr = _fb_with_page_token(lambda tok_page: HTTP_POST.post(
                 f"https://graph-video.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/videos",
-                data={"title": title[:250], "description": caption[:2200], "access_token": FB_PAGE_TOKEN},
-                files={"source": (video_path.name, vf, "video/mp4")},
+                data={"title": title[:250], "description": caption[:2200], "access_token": tok_page},
+                files={"source": (video_path.name, _vbytes, "video/mp4")},
                 timeout=240,
-            )
+            ))
         _capture_http_date_clock(vr)
         vd = vr.json() if vr.text else {}
         if vr.ok:
@@ -1665,6 +1829,8 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
                 return True, valid_vid, "none"
             return False, f"رد فيسبوك (/videos) بـ HTTP {vr.status_code} لكن بدون معرّف رقمي صالح ({vd}) — النتيجة غير مؤكدة.", "uncertain"
         return False, f"فشل نشر فيسبوك ({vr.status_code}): {vd}", classify_meta_error(vr.status_code, vd)
+    except PageTokenUnavailableError as pt_exc:
+        return False, str(pt_exc), "auth_permanent"
     except Exception as exc:
         log_warning("publisher", "publish_fb_reel", exc)
         return False, f"انقطع رد فيسبوك أو تعذر التحقق: {redact_secrets(str(exc))}", "uncertain"
@@ -1731,17 +1897,21 @@ def publish_fb_photo(image_path: Path, caption: str, alt_text_custom: str = "") 
     if not ok_iqa:
         return False, f"فشل فحص جودة الصورة قبل النشر: {' | '.join(iqa_issues)}", "payload_invalid"
     try:
-        data = {"message": caption[:2200], "published": "true", "access_token": FB_PAGE_TOKEN}
         alt_fb = str(alt_text_custom or "").strip()[:IG_ALT_TEXT_MAX]
-        if alt_fb:
-            data["alt_text_custom"] = alt_fb
-        with open(image_path, "rb") as pf:
-            r = HTTP_POST.post(
+        _pbytes = image_path.read_bytes()
+
+        def _post_photo(tok_page: str):
+            data = {"message": caption[:2200], "published": "true", "access_token": tok_page}
+            if alt_fb:
+                data["alt_text_custom"] = alt_fb
+            return HTTP_POST.post(
                 f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/photos",
                 data=data,
-                files={"source": (image_path.name, pf, "image/png")},
+                files={"source": (image_path.name, _pbytes, "image/png")},
                 timeout=90,
             )
+
+        r = _fb_with_page_token(_post_photo)
         _capture_http_date_clock(r)
         d = r.json() if r.text else {}
         if r.ok:
@@ -1751,6 +1921,8 @@ def publish_fb_photo(image_path: Path, caption: str, alt_text_custom: str = "") 
                 return True, valid_pid, "none"
             return False, f"رد فيسبوك (/photos) بـ HTTP {r.status_code} لكن بدون معرّف رقمي صالح ({d}) — النتيجة غير مؤكدة.", "uncertain"
         return False, f"فشل نشر الصورة على فيسبوك ({r.status_code}): {d}", classify_meta_error(r.status_code, d)
+    except PageTokenUnavailableError as pt_exc:
+        return False, str(pt_exc), "auth_permanent"
     except Exception as exc:
         log_warning("publisher", "publish_fb_photo", exc)
         return False, f"انقطع رد فيسبوك أو تعذر التحقق: {redact_secrets(str(exc))}", "uncertain"
@@ -1793,24 +1965,24 @@ def publish_fb_story(image_path: Path) -> tuple[bool, str, str]:
     if not ok_iqa:
         return False, f"فشل فحص جودة الصورة قبل النشر: {' | '.join(iqa_issues)}", "payload_invalid"
     try:
-        with open(image_path, "rb") as pf:
-            up = HTTP_POST.post(
-                f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/photos",
-                data={"published": "false", "access_token": FB_PAGE_TOKEN},
-                files={"source": (image_path.name, pf, "image/png")},
-                timeout=90,
-            )
+        _sbytes = image_path.read_bytes()
+        up = _fb_with_page_token(lambda tok_page: HTTP_POST.post(
+            f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/photos",
+            data={"published": "false", "access_token": tok_page},
+            files={"source": (image_path.name, _sbytes, "image/png")},
+            timeout=90,
+        ))
         _capture_http_date_clock(up)
         ud = up.json() if up.text else {}
         photo_id = _extract_valid_meta_media_id((ud.get("id") if isinstance(ud, dict) else "") or "")
         if not up.ok or not photo_id:
             sc = getattr(up, "status_code", 0)
             return False, f"فشل رفع صورة ستوري فيسبوك ({sc}): {ud}", classify_meta_error(sc, ud)
-        pub = HTTP_POST.post(
+        pub = _fb_with_page_token(lambda tok_page: HTTP_POST.post(
             f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/photo_stories",
-            data={"photo_id": photo_id, "access_token": FB_PAGE_TOKEN},
+            data={"photo_id": photo_id, "access_token": tok_page},
             timeout=60,
-        )
+        ))
         _capture_http_date_clock(pub)
         pd = pub.json() if pub.text else {}
         post_id = str((pd.get("post_id") if isinstance(pd, dict) else "") or "")
@@ -1818,6 +1990,8 @@ def publish_fb_story(image_path: Path) -> tuple[bool, str, str]:
             return True, post_id, "none"
         sc = getattr(pub, "status_code", 0)
         return False, f"فشل نشر ستوري فيسبوك ({sc}): {pd}", classify_meta_error(sc, pd)
+    except PageTokenUnavailableError as pt_exc:
+        return False, str(pt_exc), "auth_permanent"
     except Exception as exc:
         log_warning("publisher", "publish_fb_story", exc)
         return False, f"انقطع رد فيسبوك أو تعذر التحقق: {redact_secrets(str(exc))}", "uncertain"
@@ -1868,10 +2042,13 @@ def publish_fb_multi_photo(fb_photo_ids: list[str], caption: str) -> tuple[bool,
     if not FB_PAGE_ID or not FB_PAGE_TOKEN:
         return False, "FB_PAGE_ID أو FB_PAGE_TOKEN غير مضبوط", "auth_permanent"
     try:
-        data = {"message": caption[:2200], "access_token": FB_PAGE_TOKEN}
-        for i, pid in enumerate(fb_photo_ids):
-            data[f"attached_media[{i}]"] = json.dumps({"media_fbid": pid})
-        r = HTTP_POST.post(f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/feed", data=data, timeout=60)
+        def _post_album(tok_page: str):
+            data = {"message": caption[:2200], "access_token": tok_page}
+            for i, pid in enumerate(fb_photo_ids):
+                data[f"attached_media[{i}]"] = json.dumps({"media_fbid": pid})
+            return HTTP_POST.post(f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/feed", data=data, timeout=60)
+
+        r = _fb_with_page_token(_post_album)
         _capture_http_date_clock(r)
         d = r.json() if r.text else {}
         if r.ok:
@@ -1880,6 +2057,8 @@ def publish_fb_multi_photo(fb_photo_ids: list[str], caption: str) -> tuple[bool,
                 return True, valid_pid, "none"
             return False, f"رد فيسبوك (/feed ألبوم) بـ HTTP {r.status_code} لكن بدون معرّف رقمي صالح ({d}) — النتيجة غير مؤكدة.", "uncertain"
         return False, f"فشل نشر ألبوم فيسبوك ({r.status_code}): {d}", classify_meta_error(r.status_code, d)
+    except PageTokenUnavailableError as pt_exc:
+        return False, str(pt_exc), "auth_permanent"
     except Exception as exc:
         log_warning("publisher", "publish_fb_multi_photo", exc)
         return False, f"انقطع رد فيسبوك أو تعذر التحقق: {redact_secrets(str(exc))}", "uncertain"
@@ -1889,7 +2068,11 @@ def publish_fb_text_post(message: str) -> tuple[bool, str, str]:
     if not FB_PAGE_ID or not FB_PAGE_TOKEN:
         return False, "FB_PAGE_ID أو FB_PAGE_TOKEN غير مضبوط", "auth_permanent"
     try:
-        r = HTTP_POST.post(f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/feed", data={"message": message[:4000], "access_token": FB_PAGE_TOKEN}, timeout=45)
+        r = _fb_with_page_token(lambda tok_page: HTTP_POST.post(
+            f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/feed",
+            data={"message": message[:4000], "access_token": tok_page},
+            timeout=45,
+        ))
         _capture_http_date_clock(r)
         d = r.json() if r.text else {}
         if r.ok:
@@ -1898,6 +2081,8 @@ def publish_fb_text_post(message: str) -> tuple[bool, str, str]:
                 return True, valid_pid, "none"
             return False, f"رد فيسبوك (/feed نصي) بـ HTTP {r.status_code} لكن بدون معرّف رقمي صالح ({d}) — النتيجة غير مؤكدة.", "uncertain"
         return False, f"فشل نشر البوست النصي على فيسبوك ({r.status_code}): {d}", classify_meta_error(r.status_code, d)
+    except PageTokenUnavailableError as pt_exc:
+        return False, str(pt_exc), "auth_permanent"
     except Exception as exc:
         log_warning("publisher", "publish_fb_text_post", exc)
         return False, f"انقطع رد فيسبوك أو تعذر التحقق: {redact_secrets(str(exc))}", "uncertain"

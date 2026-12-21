@@ -19,3 +19,5 @@ memory/*.lock
 !memory/published_corrupt.lock
 memory/.clock_anchor.json
 queue/.*.lock
+# V4.57: كاش توكن الصفحة (سر) — عمره ما يتعمله commit
+memory/.fb_page_token.json

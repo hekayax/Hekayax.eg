@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.54 — Audited Production Engine
+name: HekayaX | حكاية X V4.57 — Audited Production Engine
 
 on:
   schedule:
@@ -20,7 +20,7 @@ on:
     # 5. اختبار صوت وخطوط ولوجو شهري (Smoke Test) يوم 1 من كل شهر:
     - cron: "0 8 1 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest]
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest]
   workflow_dispatch:
     inputs:
       mode:
@@ -153,7 +153,7 @@ jobs:
 
   generate_job:
     if: >-
-      (github.event_name == 'repository_dispatch' && ((github.event.action == 'generate_content' && github.event.client_payload.dry_run != 'true') || github.event.action == 'resume_voice_reel' || github.event.action == 'plan_content')) ||
+      (github.event_name == 'repository_dispatch' && ((github.event.action == 'generate_content' && github.event.client_payload.dry_run != 'true') || github.event.action == 'resume_voice_reel' || github.event.action == 'rephrase_package' || github.event.action == 'plan_content')) ||
       (github.event_name == 'workflow_dispatch' && ((github.event.inputs.mode == 'generate' && github.event.inputs.dry_run != 'true') || github.event.inputs.mode == 'plan' || github.event.inputs.mode == 'process_voice_queue')) ||
       (github.event_name == 'schedule' && (github.event.schedule == '7 6,8,10,12,14,16,18,20 * * *' || github.event.schedule == '30 * * * *'))
     runs-on: ubuntu-latest
@@ -177,6 +177,7 @@ jobs:
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
           ACTION_NAME: ${{ github.event.action || github.event.inputs.mode }}
           PAYLOAD_FORMAT: ${{ github.event.client_payload.content_format || github.event.inputs.content_format || '' }}
+          PKG_ID_IN: ${{ github.event.client_payload.pkg_id || github.event.inputs.pkg_id || '' }}
           AUTO_PUB: ${{ github.event.client_payload.auto_publish || github.event.inputs.auto_publish || vars.AUTO_PUBLISH || 'false' }}
           DRY_RUN_IN: ${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'false' }}
           CHAT_ID_IN: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
@@ -269,6 +270,8 @@ jobs:
         run: |
           if [ "${{ steps.plan.outputs.is_resume_voice }}" = "true" ]; then
             python main.py --mode resume_voice_reel --pkg-id "${{ github.event.client_payload.pkg_id || '' }}" --defer-buttons
+          elif [ "${{ steps.plan.outputs.is_rephrase }}" = "true" ]; then
+            python main.py --mode rephrase --pkg-id "${{ github.event.client_payload.pkg_id || '' }}" --defer-buttons
           elif [ "${{ steps.plan.outputs.is_plan }}" = "true" ]; then
             python main.py --mode plan --format "${{ steps.plan.outputs.format }}"
           elif [ "${{ steps.plan.outputs.is_local_test }}" = "true" ]; then
@@ -315,6 +318,15 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 scripts/ci_helpers.py alert_failure generate_job || true
+
+      # V4.55 (بند 4): ضمانة «كل حزمة تبدأ لازم تنتهي برسالة» — حتى لو الـjob مات/اتقطع،
+      # الخطوة دي بتدور على أي حزمة بدأت وماخلصتش وبتنبّه عنها (بتشتغل always).
+      - name: Sweep Dead Packages (final-message guarantee)
+        if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
+        env:
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python main.py --mode sweep_dead_packages || true
 
   publish_job:
     if: >-
@@ -480,7 +492,8 @@ jobs:
           fi
           mkdir -p memory
           cp -r /tmp/mem_snapshot/. memory/
-          tar -czf memory_latest.tar.gz memory/
+          # V4.57 (أمان): أي ملف توكن/سر مايدخلش أرشيف الذاكرة (الـtar مايحترمش .gitignore والأرشيف بيتكوميت على فرع)
+          tar --exclude='.fb_page_token.json' --exclude='*.token.json' --exclude='*_token.json' -czf memory_latest.tar.gz memory/
           # V4.45 (بند 3): قياس الحجم لحظة الإنشاء (قبل الكوميت) — الملف نفسه بيتكوميت على فرع
           # memory-backup بس، فالقياس بيتسجّل بعدين في ملف حالة على الفرع الأساسي.
           TAR_MB=$(python3 -c "import os;print(round(os.path.getsize('memory_latest.tar.gz')/(1024**2),2))" 2>/dev/null || echo "")
