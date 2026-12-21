@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797859252,
+ "updated_at": 1797864631,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -174,6 +174,21 @@
    "alerted_at": 1797859252,
    "finished_at_cairo": "2026-12-21 15:20",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "35b78539",
+   "started_at": 1797864582,
+   "started_at_cairo": "2026-12-21 16:49",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_05_pre_evening",
+   "finished_at": 1797864631,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-21 16:50"
   }
  ]
 }

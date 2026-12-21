@@ -571,5 +571,28 @@
     "reason": "",
     "created_at": 1797857714,
     "updated_at": 1797857714
+  },
+  {
+    "pkg_id": "35b78539",
+    "title": "قوة الهدوء وضبط النفس",
+    "core_concept": "الهدوء وضبط النفس يحفظان القرار والهيبة",
+    "full_hash": "fc96309af029847e350ff291",
+    "title_hash": "69c9829b6d6cf6d00c2920f1",
+    "concept_hash": "0664ddcb4d5ec0ad63f369af",
+    "toks": [
+      "القرار",
+      "النفس",
+      "الهدوء",
+      "قوه",
+      "والهيبه",
+      "وضبط",
+      "يحفظان"
+    ],
+    "pillar": "wisdom",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797864631,
+    "updated_at": 1797864631
   }
 ]
