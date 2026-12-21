@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797857714,
+ "updated_at": 1797859252,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -158,6 +158,22 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-21 14:55"
+  },
+  {
+   "pkg_id": "5dc11251",
+   "started_at": 1797859236,
+   "started_at_cairo": "2026-12-21 15:20",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797859251,
+   "reason": "RuntimeError: سكريبت الريلز أقصر من المطلوب.",
+   "alerted_at": 1797859252,
+   "finished_at_cairo": "2026-12-21 15:20",
+   "alert_sent": true
   }
  ]
 }
