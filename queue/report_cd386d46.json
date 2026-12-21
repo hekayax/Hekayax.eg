@@ -1,0 +1,252 @@
+{
+  "app_version": "4.59",
+  "status": "ok",
+  "mode": "production",
+  "format": "story_photo",
+  "pillar": "wisdom",
+  "title": "قوة الهدوء وضبط النفس",
+  "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "غير متحقق منها (مسودة بديلة — كل مزوّدي الذكاء الاصطناعي وقعوا)",
+  "source_verification": {
+    "verified": false,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "local_offline_fixture",
+    "label_ar": "غير متحقق منها (مسودة بديلة — كل مزوّدي الذكاء الاصطناعي وقعوا)",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "stopped_claims": [],
+    "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — مسودة محلية محتاجة مراجعة بشرية قبل النشر."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "local_fixture_skipped",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "محتوى اختبار محلي معزول (offline fixture) — مش بينشر، فمفيش تحقق شبكة عليه."
+  },
+  "quote_verification_line": "🔎 الاقتباس: local_fixture_skipped | مطابقة حرفية: لا",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 13,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [],
+    "llm": {
+      "status": "unavailable",
+      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 13,
+      "corrections": [],
+      "issues": [],
+      "unverified": [],
+      "engines": {
+        "chars": {
+          "fields_checked": 13,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 13,
+          "words_checked": 103,
+          "unknown_words": 0,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [],
+          "llm": {
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          }
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 10,
+          "chars_checked": 504,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 11,
+      "issues": [],
+      "corrections": [],
+      "unverified": [],
+      "claims_flagged": [],
+      "llm": {
+        "status": "unavailable",
+        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 13,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 13,
+      "words_checked": 103,
+      "unknown_words": 0,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [],
+      "llm": {
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      }
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 10,
+      "chars_checked": 504,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 13 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
+  "source_grounding": {
+    "status": "local_fixture_skipped",
+    "checked": false,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مسودة اختبار محلي معزولة — مش بتتنشر.",
+    "at": 1797857711
+  },
+  "source_grounding_line": "🔎 المصدر: local_fixture_skipped",
+  "text_integrity": {
+    "fields_checked": 13,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 13,
+    "words_checked": 103,
+    "unknown_words": 0,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [],
+    "llm": {
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 103 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 10,
+    "chars_checked": 504,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 10 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_04_afternoon_card",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 42,
+      "remaining_day": 558,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {},
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "cd5360657ab5d9d1eae275f9",
+  "reviewed_content_hash": "cd5360657ab5d9d1eae275f9",
+  "content_version_hash": "cd5360657ab5d9d1eae275f9",
+  "media_sha256": "30ba67634bfe12e13c984e2b",
+  "pkg_id": "cd386d46",
+  "generated_at": 1797857714
+}
