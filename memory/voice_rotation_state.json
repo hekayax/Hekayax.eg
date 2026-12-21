@@ -3,10 +3,10 @@
   "last_prepared_voice": "ar-QA-MoazNeural",
   "last_published_by_platform": {
     "ig": {
-      "voice": "",
-      "pkg_id": "",
-      "media_id": "",
-      "ts": 0
+      "voice": "ar-QA-MoazNeural",
+      "pkg_id": "7a6df882",
+      "media_id": "17973701160244080",
+      "ts": 1797887639
     },
     "fb": {
       "voice": "ar-QA-MoazNeural",
@@ -21,5 +21,5 @@
       "ts": 0
     }
   },
-  "updated_at": 1797887485
+  "updated_at": 1797887639
 }

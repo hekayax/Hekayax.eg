@@ -63,7 +63,7 @@
   },
   {
     "pkg_id": "7a6df882",
-    "published_at": 1797887485,
+    "published_at": 1797887639,
     "published_hour_utc": 21,
     "scheduled_slot": "",
     "format": "reel",
@@ -85,11 +85,12 @@
       "#حكمة",
       "#معلومة_موثّقة"
     ],
-    "ig_media_id": "",
+    "ig_media_id": "17973701160244080",
     "fb_post_id": "1067675023023409",
     "master_gdrive_id": "",
     "multiplied": false,
     "last_score": 0.0,
-    "fb_published_at": 1797887485
+    "fb_published_at": 1797887485,
+    "ig_published_at": 1797887639
   }
 ]

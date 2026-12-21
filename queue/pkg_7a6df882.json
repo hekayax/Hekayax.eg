@@ -212,8 +212,8 @@
   ],
   "audio_file_id": "CQACAgQAAxkDAAICWWsoCwELkQKj7ppGoilH0L5PSVxOAAIqIAACDh9AUXgIbtPJxg-1PQQ",
   "cover_file_id": "",
-  "published_state": "fb",
-  "ig_media_id": "",
+  "published_state": "both",
+  "ig_media_id": "17973701160244080",
   "fb_post_id": "1067675023023409",
   "generated_content_hash": "1194485ac1719334b69ce703",
   "reviewed_content_hash": "1194485ac1719334b69ce703",
@@ -224,20 +224,21 @@
   "selected_target": "both",
   "platform_statuses": {
     "ig": {
-      "status": "confirmed_failed",
-      "id": "",
+      "status": "published",
+      "id": "17973701160244080",
       "url": "",
-      "reason": "فشل رفع ملف الفيديو لإنستجرام (400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
-      "updated_at": 1797786600
+      "reason": "",
+      "updated_at": 1797887639
     },
     "fb": {
       "status": "published",
       "id": "1067675023023409",
       "url": "https://www.facebook.com/1067675023023409",
       "reason": "",
-      "updated_at": 1797887485
+      "updated_at": 1797887639
     }
   },
-  "review_status": "partial_retry",
-  "fb_published_at": 1797887485
+  "review_status": "completed",
+  "fb_published_at": 1797887485,
+  "ig_published_at": 1797887639
 }
