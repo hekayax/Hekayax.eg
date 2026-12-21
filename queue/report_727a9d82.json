@@ -1,0 +1,13 @@
+{
+  "pkg_id": "727a9d82",
+  "app_version": "4.62",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 10.5ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.43ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.95ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.04ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY / POLLINATIONS_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنت",
+  "generated_at": 1797884297
+}

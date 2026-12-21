@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797878648,
+ "updated_at": 1797884761,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -221,6 +221,69 @@
    "alerted_at": 1797878648,
    "finished_at_cairo": "2026-12-21 20:44",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "667b72a4",
+   "started_at": 1797883350,
+   "started_at_cairo": "2026-12-21 22:02",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797883486,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.45ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 8.85ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.63ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.35ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is",
+   "alerted_at": 1797883487,
+   "finished_at_cairo": "2026-12-21 22:04",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "444a16a1",
+   "started_at": 1797883787,
+   "started_at_cairo": "2026-12-21 22:09",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797883955,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 8.82ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 13.46ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 8.21ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.13ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key i",
+   "alerted_at": 1797883955,
+   "finished_at_cairo": "2026-12-21 22:12",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "727a9d82",
+   "started_at": 1797884256,
+   "started_at_cairo": "2026-12-21 22:17",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797884297,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 10.5ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.43ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.95ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.04ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key i",
+   "alerted_at": 1797884297,
+   "finished_at_cairo": "2026-12-21 22:18",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "74f338d5",
+   "started_at": 1797884597,
+   "started_at_cairo": "2026-12-21 22:23",
+   "status": "skipped",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797884761,
+   "reason": "مولد الأفكار فشل: فشل المولّد 5 مرات متتالية في إنتاج فكرة غير مكررة بمصدر حقيقي: محاولة 4: حرف غريب غير قابل للتصحيح في «caption»: «ℹ» (U+2139 INFORMATION SOURCE) جوه كلمة «ℹ️» موضع 542 — الحزمة اتلغت. | محاولة 5: حرف غريب غير قابل للتصحيح في «caption»: «ℹ» (U+2139 INFORMATION SOURCE) جوه كلمة «ℹ️» موضع 504 — الحزمة",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-21 22:26"
   }
  ]
 }
