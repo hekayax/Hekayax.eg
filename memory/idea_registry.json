@@ -298,10 +298,10 @@
     ],
     "pillar": "story_moral",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797778251,
-    "updated_at": 1797778251
+    "updated_at": 1797845811
   },
   {
     "pkg_id": "47103b95",
@@ -424,10 +424,10 @@
     ],
     "pillar": "history",
     "format": "story_photo",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797781195,
-    "updated_at": 1797781195
+    "updated_at": 1797845823
   },
   {
     "pkg_id": "4c951ad8",
@@ -520,5 +520,79 @@
     "reason": "",
     "created_at": 1797801426,
     "updated_at": 1797801426
+  },
+  {
+    "pkg_id": "10b15551",
+    "title": "لماذا يفقرك المال كلما زاد في جيبك؟",
+    "core_concept": "التضخم الصامت يلتهم القوة الشرائية للبيت",
+    "full_hash": "1695a7c7c5d32e1c9d0f209a",
+    "title_hash": "2646c7fc0ca7ab05f55cb6fc",
+    "concept_hash": "6cfc26c4eee6d9c6194124b0",
+    "toks": [
+      "التضخم",
+      "الشرائيه",
+      "الصامت",
+      "القوه",
+      "المال",
+      "جيبك؟",
+      "زاد",
+      "كلما",
+      "للبيت",
+      "لماذا",
+      "يفقرك",
+      "يلتهم"
+    ],
+    "pillar": "facts",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797844899,
+    "updated_at": 1797844899
+  },
+  {
+    "pkg_id": "cd386d46",
+    "title": "قوة الهدوء وضبط النفس",
+    "core_concept": "الهدوء وضبط النفس يحفظان القرار والهيبة",
+    "full_hash": "fc96309af029847e350ff291",
+    "title_hash": "69c9829b6d6cf6d00c2920f1",
+    "concept_hash": "0664ddcb4d5ec0ad63f369af",
+    "toks": [
+      "القرار",
+      "النفس",
+      "الهدوء",
+      "قوه",
+      "والهيبه",
+      "وضبط",
+      "يحفظان"
+    ],
+    "pillar": "wisdom",
+    "format": "story_photo",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797857714,
+    "updated_at": 1797857714
+  },
+  {
+    "pkg_id": "35b78539",
+    "title": "قوة الهدوء وضبط النفس",
+    "core_concept": "الهدوء وضبط النفس يحفظان القرار والهيبة",
+    "full_hash": "fc96309af029847e350ff291",
+    "title_hash": "69c9829b6d6cf6d00c2920f1",
+    "concept_hash": "0664ddcb4d5ec0ad63f369af",
+    "toks": [
+      "القرار",
+      "النفس",
+      "الهدوء",
+      "قوه",
+      "والهيبه",
+      "وضبط",
+      "يحفظان"
+    ],
+    "pillar": "wisdom",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797864631,
+    "updated_at": 1797864631
   }
 ]

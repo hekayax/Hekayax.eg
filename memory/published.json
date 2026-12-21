@@ -1,1 +1,64 @@
-[]
+[
+  {
+    "pkg_id": "ac39f545",
+    "published_at": 1797845811,
+    "published_hour_utc": 9,
+    "scheduled_slot": "",
+    "format": "card",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "story_moral",
+    "hook_style": "real_scene",
+    "evo_tag": "engagement_20",
+    "theme": "navy",
+    "title": "متى يصبح تبرير الخطأ أثقل من الخطأ نفسه؟",
+    "core_concept": "الاعتراف المبكر بالخطأ والعمل على إصلاحه يحفظ الثقة والهيبة أكثر من إنكاره وتبريره.",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "الاعتراف بالخطأ في أوله يكلفك لحظة تواضع، أما تبريره فيكلفك ثقة الناس ووقتاً أطول لإصلاحه. أغلب الجروح التي تكبر بين الناس بدأت بخطأ صغير رفض صاحبه أن يعتذر عنه.",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#حكاية_وعبرة",
+      "#حكمة_اليوم",
+      "#وعي"
+    ],
+    "ig_media_id": "18203853187382732",
+    "fb_post_id": "",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1797845811
+  },
+  {
+    "pkg_id": "a7ef334d",
+    "published_at": 1797845823,
+    "published_hour_utc": 9,
+    "scheduled_slot": "",
+    "format": "story_photo",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "history",
+    "hook_style": "paradox",
+    "evo_tag": "value_70",
+    "theme": "navy",
+    "title": "لماذا هزت كلمة واحدة إمبراطورية كاملة؟",
+    "core_concept": "قيمة الرسائل المختصرة في إحداث التأثير العميق مقابل كثرة الكلام",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "حين تكون الثقة كاملة، تصبح الكلمات الزائدة عبئاً لا قيمة له على الإطلاق. اقرأ الحكاية كاملة في الوصف",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#حكاية_X",
+      "#تاريخ",
+      "#صفحة_من_التاريخ"
+    ],
+    "ig_media_id": "17973105348216509",
+    "fb_post_id": "",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1797845823
+  }
+]
