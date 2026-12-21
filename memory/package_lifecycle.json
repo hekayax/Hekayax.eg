@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797864631,
+ "updated_at": 1797878549,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -189,6 +189,22 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-21 16:50"
+  },
+  {
+   "pkg_id": "f4d00f24",
+   "started_at": 1797878537,
+   "started_at_cairo": "2026-12-21 20:42",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1797878549,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.0ث)\n• openrouter: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.0ث)\n• pollinations: المزوّد رجّع خطأ أو مهلة (provider_error، 2.17ث) — HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is",
+   "alerted_at": 1797878549,
+   "finished_at_cairo": "2026-12-21 20:42",
+   "alert_sent": true
   }
  ]
 }
