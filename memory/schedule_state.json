@@ -19,9 +19,16 @@
     ]
   },
   "last_paused_alert_date": "2026-12-21",
-  "last_skipped_slot": "",
-  "last_skipped_reason": "",
-  "last_skipped_at": "",
-  "skipped_slots_log": [],
+  "last_skipped_slot": "الفترة 1 (8 ص)",
+  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا يرى الحكيم ما لا يراه العجلان؟)",
+  "last_skipped_at": "2026-12-22 09:14",
+  "skipped_slots_log": [
+    {
+      "ts": 1797923670,
+      "slot": "الفترة 1 (8 ص)",
+      "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا يرى الحكيم ما لا يراه العجلان؟)",
+      "at": "2026-12-22 09:14"
+    }
+  ],
   "last_slot_run_ts": 1797864631
 }

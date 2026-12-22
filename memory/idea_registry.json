@@ -486,10 +486,10 @@
     ],
     "pillar": "facts",
     "format": "reel",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797786370,
-    "updated_at": 1797786370
+    "updated_at": 1797887639
   },
   {
     "pkg_id": "18771f02",
@@ -623,5 +623,35 @@
     "reason": "",
     "created_at": 1797886219,
     "updated_at": 1797886219
+  },
+  {
+    "pkg_id": "7884876e",
+    "title": "لماذا يرى الحكيم ما لا يراه العجلان؟",
+    "core_concept": "قيمة التجربة المكتسبة والتأني في تقدير المواقف قبل إطلاق الأحكام",
+    "full_hash": "49badfc7fc2e4234b52e8b5d",
+    "title_hash": "685bcc4f52d5539bbe46dd63",
+    "concept_hash": "06b0e61765a15ef61014eaf2",
+    "toks": [
+      "اطلاق",
+      "الاحكام",
+      "التجربه",
+      "الحكيم",
+      "العجلان؟",
+      "المكتسبه",
+      "المواقف",
+      "تقدير",
+      "قبل",
+      "قيمه",
+      "لماذا",
+      "والتاني",
+      "يراه",
+      "يري"
+    ],
+    "pillar": "wisdom",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797922770,
+    "updated_at": 1797922770
   }
 ]
