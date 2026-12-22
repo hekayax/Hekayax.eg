@@ -1,0 +1,298 @@
+{
+  "app_version": "4.65",
+  "status": "ok",
+  "mode": "production",
+  "format": "story_photo",
+  "pillar": "wisdom",
+  "title": "لماذا تسرع الخطى نحو خطوتك الخاطئة؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": false,
+  "source_verification_label": "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 15,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "تمناه",
+      "يتعاظم",
+      "بصير"
+    ],
+    "llm": {
+      "status": "ok",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 15,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "تمناه",
+        "يتعاظم",
+        "بصير"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 15,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 15,
+          "words_checked": 176,
+          "unknown_words": 4,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "تمناه",
+            "يتعاظم",
+            "بصير"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          }
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 12,
+          "chars_checked": 974,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 13,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "تمناه",
+        "يتعاظم",
+        "بصير"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "ok",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 15,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 15,
+      "words_checked": 176,
+      "unknown_words": 4,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "تمناه",
+        "يتعاظم",
+        "بصير"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      }
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 12,
+      "chars_checked": 974,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 15 | تصحيحات: 0 | غير متحقق منه: 3 | المراجعة التحريرية: ok",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "لماذا تسرع الخطى نحو خطوتك الخاطئة",
+        "field": "title",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش مصدر حقيقي بيدعم الادعاء الواقعي ده.",
+    "at": 1797966377
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "text_integrity": {
+    "fields_checked": 15,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 15,
+    "words_checked": 176,
+    "unknown_words": 4,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "تمناه",
+      "يتعاظم",
+      "بصير"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 176 | تصحيحات: 0 | غير متحقق منها: 3 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 12,
+    "chars_checked": 974,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_21_story",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": false,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 21,
+      "remaining_day": 579,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8488,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "501e496859122eb78896f697",
+  "reviewed_content_hash": "501e496859122eb78896f697",
+  "content_version_hash": "501e496859122eb78896f697",
+  "media_sha256": "ab776d2ff47d509d38f4c18a",
+  "pkg_id": "bbdae842",
+  "generated_at": 1797966384
+}

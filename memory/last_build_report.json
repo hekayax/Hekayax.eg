@@ -2,9 +2,9 @@
   "app_version": "4.65",
   "status": "ok",
   "mode": "production",
-  "format": "carousel",
-  "pillar": "story_moral",
-  "title": "لماذا يتكلم الحكيم أقل؟",
+  "format": "story_photo",
+  "pillar": "wisdom",
+  "title": "لماذا تسرع الخطى نحو خطوتك الخاطئة؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -46,18 +46,18 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 23,
+    "fields_checked": 15,
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
     "unverified": [
-      "نبرات",
-      "ليتكشف",
-      "ترتجى"
+      "تمناه",
+      "يتعاظم",
+      "بصير"
     ],
     "llm": {
-      "status": "unavailable",
-      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "status": "ok",
+      "reason": "",
       "applied": 0,
       "rejected": 0
     },
@@ -65,17 +65,17 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 23,
+      "fields_checked": 15,
       "corrections": [],
       "issues": [],
       "unverified": [
-        "نبرات",
-        "ليتكشف",
-        "ترتجى"
+        "تمناه",
+        "يتعاظم",
+        "بصير"
       ],
       "engines": {
         "chars": {
-          "fields_checked": 23,
+          "fields_checked": 15,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -83,15 +83,15 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 23,
-          "words_checked": 246,
+          "fields_checked": 15,
+          "words_checked": 176,
           "unknown_words": 4,
           "corrections": [],
           "unresolved": [],
           "unverified": [
-            "نبرات",
-            "ليتكشف",
-            "ترتجى"
+            "تمناه",
+            "يتعاظم",
+            "بصير"
           ],
           "llm": {
             "status": "skipped",
@@ -106,8 +106,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 22,
-          "chars_checked": 1455,
+          "fields_checked": 12,
+          "chars_checked": 974,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -122,24 +122,24 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 22,
+      "fields_checked": 13,
       "issues": [],
       "corrections": [],
       "unverified": [
-        "نبرات",
-        "ليتكشف",
-        "ترتجى"
+        "تمناه",
+        "يتعاظم",
+        "بصير"
       ],
       "claims_flagged": [],
       "llm": {
-        "status": "unavailable",
-        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "status": "ok",
+        "reason": "",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 23,
+      "fields_checked": 15,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -147,15 +147,15 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 23,
-      "words_checked": 246,
+      "fields_checked": 15,
+      "words_checked": 176,
       "unknown_words": 4,
       "corrections": [],
       "unresolved": [],
       "unverified": [
-        "نبرات",
-        "ليتكشف",
-        "ترتجى"
+        "تمناه",
+        "يتعاظم",
+        "بصير"
       ],
       "llm": {
         "status": "skipped",
@@ -170,8 +170,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 22,
-      "chars_checked": 1455,
+      "fields_checked": 12,
+      "chars_checked": 974,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -182,14 +182,14 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | غير متحقق منه: 3 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 15 | تصحيحات: 0 | غير متحقق منه: 3 | المراجعة التحريرية: ok",
   "source_grounding": {
     "status": "unsupported",
     "checked": true,
     "claims": [
       {
-        "text": "قيمة الاستماع العميق وأثره في كشف النوايا وبناء الحكمة دون تسرع في الرد",
-        "field": "core_concept",
+        "text": "لماذا تسرع الخطى نحو خطوتك الخاطئة",
+        "field": "title",
         "kind": "نتيجة سببية",
         "reasons": [
           "نتيجة سببية"
@@ -197,23 +197,17 @@
       }
     ],
     "supported": [],
-    "unsupported": [
-      {
-        "claim": "قيمة الاستماع العميق وأثره في كشف النوايا وبناء الحكمة دون تسرع في الرد",
-        "kind": "نتيجة سببية",
-        "reason": "مفيش مصدر بيسند الادعاء"
-      }
-    ],
+    "unsupported": [],
     "source_reference": "",
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «قيمة الاستماع العميق وأثره في كشف النوايا وبناء الحكمة دون تسرع في الرد»",
-    "at": 1797961852
+    "reason": "مفيش مصدر حقيقي بيدعم الادعاء الواقعي ده.",
+    "at": 1797966377
   },
   "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
   "text_integrity": {
-    "fields_checked": 23,
+    "fields_checked": 15,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -222,15 +216,15 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 23,
-    "words_checked": 246,
+    "fields_checked": 15,
+    "words_checked": 176,
     "unknown_words": 4,
     "corrections": [],
     "unresolved": [],
     "unverified": [
-      "نبرات",
-      "ليتكشف",
-      "ترتجى"
+      "تمناه",
+      "يتعاظم",
+      "بصير"
     ],
     "llm": {
       "status": "skipped",
@@ -243,12 +237,12 @@
     }
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 246 | تصحيحات: 0 | غير متحقق منها: 3 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 176 | تصحيحات: 0 | غير متحقق منها: 3 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 22,
-    "chars_checked": 1455,
+    "fields_checked": 12,
+    "chars_checked": 974,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -259,13 +253,13 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [],
   "ambiguous_arabic_review_needed": true,
   "requires_manual_review": true,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_19_carousel",
+  "scheduled_slot": "slot_21_story",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -288,18 +282,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8616,
+    "max_sim": 0.8488,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
-    "carousel_images_qa": true
+    "image_qa": true
   },
-  "slides_count": 6,
-  "generated_content_hash": "386e063a5b0f4e3ee8b06906",
-  "reviewed_content_hash": "386e063a5b0f4e3ee8b06906",
-  "content_version_hash": "386e063a5b0f4e3ee8b06906",
-  "media_sha256": "d270670ff6bf3e2bf61f6a25",
-  "pkg_id": "cf515f0a",
-  "generated_at": 1797961858
+  "generated_content_hash": "501e496859122eb78896f697",
+  "reviewed_content_hash": "501e496859122eb78896f697",
+  "content_version_hash": "501e496859122eb78896f697",
+  "media_sha256": "ab776d2ff47d509d38f4c18a",
+  "pkg_id": "bbdae842",
+  "generated_at": 1797966384
 }
