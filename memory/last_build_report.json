@@ -2,9 +2,9 @@
   "app_version": "4.62",
   "status": "ok",
   "mode": "production",
-  "format": "card",
+  "format": "carousel",
   "pillar": "wisdom",
-  "title": "لماذا يرى الحكيم ما لا يراه العجلان؟",
+  "title": "لماذا يعجز المتعجل عن رؤية الحقيقة الواضحة؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -21,7 +21,10 @@
     "evidence_url": "",
     "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
-    "advice_skipped": [],
+    "advice_skipped": [
+      "تأملات تاريخية وأمثال عالمية موثّقة حول خطورة العجلة في تقدير الأمور",
+      "توقف لثوان قبل اتخاذ أي قرار مصيري اليوم وامنح عقلك فرصة لقراءة المشهد كاملاً"
+    ],
     "supported_claims": [],
     "unsupported_claims": [],
     "contradicted_claims": [],
@@ -46,16 +49,30 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 14,
+    "fields_checked": 23,
     "corrections": [],
     "issues": [],
-    "claims_flagged": [],
+    "claims_flagged": [
+      {
+        "type": "accuracy",
+        "field": "caption",
+        "text": "• الدليل والمصدر: تأملات تاريخية وأمثال عالمية موثّقة حول خطورة العجلة في تقدير الأمور",
+        "suggestion": "إزالة وصف «موثّقة» أو استبدال السطر بصياغة توضح أنه استنتاج/حكمة عامة ما لم يُذكر مصدر مسمّى بالفعل.",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "وصف «تأملات تاريخية وأمثال عالمية» بأنها «موثّقة» تحت بند «الدليل والمصدر» دون ذكر أي مصدر مسمّى يخالف قواعد التوثيق والدقة."
+      }
+    ],
     "unverified": [
-      "تبطن"
+      "ويجنبه",
+      "والندامة",
+      "المتأني",
+      "طمأنينة",
+      "ويجنبك"
     ],
     "llm": {
-      "status": "unavailable",
-      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "status": "ok",
+      "reason": "",
       "applied": 0,
       "rejected": 0
     },
@@ -63,15 +80,19 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 14,
+      "fields_checked": 23,
       "corrections": [],
       "issues": [],
       "unverified": [
-        "تبطن"
+        "ويجنبه",
+        "والندامة",
+        "المتأني",
+        "طمأنينة",
+        "ويجنبك"
       ],
       "engines": {
         "chars": {
-          "fields_checked": 14,
+          "fields_checked": 23,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -79,13 +100,17 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 14,
-          "words_checked": 202,
-          "unknown_words": 1,
+          "fields_checked": 23,
+          "words_checked": 281,
+          "unknown_words": 5,
           "corrections": [],
           "unresolved": [],
           "unverified": [
-            "تبطن"
+            "ويجنبه",
+            "والندامة",
+            "المتأني",
+            "طمأنينة",
+            "ويجنبك"
           ],
           "llm": {
             "status": "skipped",
@@ -100,8 +125,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 11,
-          "chars_checked": 1110,
+          "fields_checked": 22,
+          "chars_checked": 1715,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -116,22 +141,36 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 12,
+      "fields_checked": 22,
       "issues": [],
       "corrections": [],
       "unverified": [
-        "تبطن"
+        "ويجنبه",
+        "والندامة",
+        "المتأني",
+        "طمأنينة",
+        "ويجنبك"
       ],
-      "claims_flagged": [],
+      "claims_flagged": [
+        {
+          "type": "accuracy",
+          "field": "caption",
+          "text": "• الدليل والمصدر: تأملات تاريخية وأمثال عالمية موثّقة حول خطورة العجلة في تقدير الأمور",
+          "suggestion": "إزالة وصف «موثّقة» أو استبدال السطر بصياغة توضح أنه استنتاج/حكمة عامة ما لم يُذكر مصدر مسمّى بالفعل.",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "وصف «تأملات تاريخية وأمثال عالمية» بأنها «موثّقة» تحت بند «الدليل والمصدر» دون ذكر أي مصدر مسمّى يخالف قواعد التوثيق والدقة."
+        }
+      ],
       "llm": {
-        "status": "unavailable",
-        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "status": "ok",
+        "reason": "",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 14,
+      "fields_checked": 23,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -139,13 +178,17 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 14,
-      "words_checked": 202,
-      "unknown_words": 1,
+      "fields_checked": 23,
+      "words_checked": 281,
+      "unknown_words": 5,
       "corrections": [],
       "unresolved": [],
       "unverified": [
-        "تبطن"
+        "ويجنبه",
+        "والندامة",
+        "المتأني",
+        "طمأنينة",
+        "ويجنبك"
       ],
       "llm": {
         "status": "skipped",
@@ -160,8 +203,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 11,
-      "chars_checked": 1110,
+      "fields_checked": 22,
+      "chars_checked": 1715,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -172,21 +215,21 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | غير متحقق منه: 5 | المراجعة التحريرية: ok",
   "source_grounding": {
     "status": "unsupported",
     "checked": true,
     "claims": [
       {
-        "text": "الهدوء عند العواصف الفكرية هو الحصن الأخير الذي يحمي اتزانك الداخلي",
-        "field": "reflection",
+        "text": "كيف تحمي نفسك من عواقب التسرع في اتخاذ القرارات",
+        "field": "caption",
         "kind": "نتيجة سببية",
         "reasons": [
           "نتيجة سببية"
         ]
       },
       {
-        "text": "التأني في الحكم على الأشياء يحمي الإنسان من الندم ويوفر عليه طاقة هائلة من التبرير لاحقاً",
+        "text": "كيف يحمي التأني خطوات الإنسان في الحياة اليومية ويجنبه خسارة الفرص والندامة المستمرة",
         "field": "caption",
         "kind": "نتيجة سببية",
         "reasons": [
@@ -197,12 +240,12 @@
     "supported": [],
     "unsupported": [
       {
-        "claim": "الهدوء عند العواصف الفكرية هو الحصن الأخير الذي يحمي اتزانك الداخلي",
+        "claim": "كيف تحمي نفسك من عواقب التسرع في اتخاذ القرارات",
         "kind": "نتيجة سببية",
         "reason": "مفيش مصدر بيسند الادعاء"
       },
       {
-        "claim": "التأني في الحكم على الأشياء يحمي الإنسان من الندم ويوفر عليه طاقة هائلة من التبرير لاحقاً",
+        "claim": "كيف يحمي التأني خطوات الإنسان في الحياة اليومية ويجنبه خسارة الفرص والندامة المستمرة",
         "kind": "نتيجة سببية",
         "reason": "مفيش مصدر بيسند الادعاء"
       }
@@ -211,12 +254,12 @@
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (2 ادعاء): «الهدوء عند العواصف الفكرية هو الحصن الأخير الذي يحمي اتزانك الداخلي»",
-    "at": 1797922766
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (2 ادعاء): «كيف تحمي نفسك من عواقب التسرع في اتخاذ القرارات»",
+    "at": 1797929645
   },
   "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 2",
   "text_integrity": {
-    "fields_checked": 14,
+    "fields_checked": 23,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -225,13 +268,17 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 202,
-    "unknown_words": 1,
+    "fields_checked": 23,
+    "words_checked": 281,
+    "unknown_words": 5,
     "corrections": [],
     "unresolved": [],
     "unverified": [
-      "تبطن"
+      "ويجنبه",
+      "والندامة",
+      "المتأني",
+      "طمأنينة",
+      "ويجنبك"
     ],
     "llm": {
       "status": "skipped",
@@ -244,12 +291,12 @@
     }
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 202 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 281 | تصحيحات: 0 | غير متحقق منها: 5 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 11,
-    "chars_checked": 1110,
+    "fields_checked": 22,
+    "chars_checked": 1715,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -260,13 +307,16 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
-  "advice_skipped": [],
+  "advice_skipped": [
+    "تأملات تاريخية وأمثال عالمية موثّقة حول خطورة العجلة في تقدير الأمور",
+    "توقف لثوان قبل اتخاذ أي قرار مصيري اليوم وامنح عقلك فرصة لقراءة المشهد كاملاً"
+  ],
   "ambiguous_arabic_review_needed": true,
   "requires_manual_review": true,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_01_morning_card",
+  "scheduled_slot": "slot_02_midmorning",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -288,17 +338,18 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8326,
+    "max_sim": 0.8509,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
-    "image_qa": true
+    "carousel_images_qa": true
   },
-  "generated_content_hash": "92532bdebf8f82b469542967",
-  "reviewed_content_hash": "92532bdebf8f82b469542967",
-  "content_version_hash": "92532bdebf8f82b469542967",
-  "media_sha256": "7d7580b60de60525e7beec84",
-  "pkg_id": "7884876e",
-  "generated_at": 1797922770
+  "slides_count": 6,
+  "generated_content_hash": "a9d02f9b1f5d615d8dfade60",
+  "reviewed_content_hash": "a9d02f9b1f5d615d8dfade60",
+  "content_version_hash": "a9d02f9b1f5d615d8dfade60",
+  "media_sha256": "0674743b0aa5ea1b7ba10608",
+  "pkg_id": "7d036a64",
+  "generated_at": 1797929650
 }

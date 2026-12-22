@@ -12,14 +12,14 @@
   },
   "retry_1797878649_1": {
     "pkg_id": "retry_1797878649_1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1797878649,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.93ث)\n• groq: المفتاح مش مضبوط في بيئة التشغيل (skipped، ",
-    "next_at": 1797885197,
-    "updated_at": 1797884297,
-    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 10.5ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 1"
+    "next_at": 1797932350,
+    "updated_at": 1797930550,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "retry_1797883487_1": {
     "pkg_id": "retry_1797883487_1",
