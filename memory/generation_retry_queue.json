@@ -23,13 +23,13 @@
   },
   "retry_1797883487_1": {
     "pkg_id": "retry_1797883487_1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1797883487,
     "format": "reel",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.45ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 8",
-    "next_at": 1797885661,
-    "updated_at": 1797884761,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1797939215,
+    "updated_at": 1797937415,
+    "last_reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job)."
   }
 }
