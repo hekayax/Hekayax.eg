@@ -18581,227 +18581,6 @@ def test_159_v463_voice_hold_engine_no_attempt_cap_backoff_ceiling_72h_expiry_an
           "the TTS probe is cached for 10 minutes, and a scheduled run skips silently when TTS is down")
 
 
-
-if __name__ == "__main__":
-    had_flag, orig_flag_content = _snapshot_pause_flag()
-    _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
-    _orig_q_snap = _snapshot_dir_bytes(config.QUEUE_DIR)
-    # V4.45 (بند 2): نداء حدود إنستجرام الحقيقي معزول في test_115 (زي فحص ساعة الخادم) —
-    # باقي السويت بيشتغل والحماية مقفولة بمفتاحها الرسمي عشان مايبقاش فيه نداء شبكة لكل نشر تجريبي.
-    _ig_quota_guard_stub = patch.object(publisher, "IG_QUOTA_GUARD_ENABLED", False)
-    _ig_quota_guard_stub.start()
-    suites = [
-        test_01_workflow_yaml_strict_queue_max_and_python_ast,
-        test_02_safe_git_push_and_general_memory_json_merge,
-        test_03_corrupt_published_json_hard_stop_and_resume_clears_lock,
-        test_04_concurrent_writes_preserve_all_published_audit_and_locks,
-        test_05_no_lock_steal_on_live_recovery_80002_retry_real_cdn_err_and_fast_poll,
-        test_06_content_integrity_all_3_modes_scene_cap_source_and_multiplier,
-        test_07_audio_zero_alimiter_gain_invariant_relative_pauses_and_delivered_mp4_qa,
-        test_08_report_json_cap_corrupt_queue_alert_and_compact_embeddings,
-        test_09_arabic_shaping_guard_cmap_fonts_and_storage_message,
-        test_10_core_regression_80002_analytics_first5_gate_and_media_cache,
-        test_11_restored_episode_reservation_100_attempts_and_out_of_order_rollback,
-        test_12_restored_llm_time_budget_corrupt_queue_guards_and_part2_error,
-        test_13_restored_eight_daily_slots_six_pillars_plan_mode_and_preflight,
-        test_14_v4_6_safety_full_sentences_tanween_qatalah_grammar_and_clean_text,
-        test_15_v4_3_worker_atomic_rate_limit_do_and_3way_duration_rotation,
-        test_16_v4_4_wrangler_toml_do_migrations_and_health_warning,
-        test_17_v4_5_exact_frame_mux_zero_shortest_60ms_end_gate_and_pure_noise_msg,
-        test_18_v4_6_per_scene_audio_gate_noise_30_25_dbfs_and_quiet_speech,
-        test_19_v4_7_claim_support_contradiction_fail_closed_retries_and_manual_approval,
-        test_20_v4_6_mobile_preview_encoding_and_full_decode_qa_gate,
-        test_21_v4_7_isolated_local_test_zero_side_effects_vs_telegram_preview,
-        test_22_v4_7_post_encode_mp4_lufs_and_keyframe_interval_qa,
-        test_23_v4_7_ambiguous_arabic_phrase_stops_auto_publish_for_review,
-        test_24_v4_7_wrong_schema_published_json_hard_stop_and_pending_packages_protected,
-        test_25_v4_8_local_test_routing_isolation_failure_and_offline_network,
-        test_26_v4_8_directional_number_unit_all_format_claims_media_binding_and_blocked_retry,
-        test_27_v4_8_published_record_validation_missing_file_resilient_status_safe_restore_and_report_retention,
-        test_28_v4_8_failure_json_report_media_download_fallback_and_qa_measurement_failure,
-        test_29_v4_9_safe_restore_preserves_live_ops_conflicts_and_staged_legacy_migration,
-        test_30_v4_10_advice_vs_claim_prefix_invariance_literal_paraphrase_and_contradiction_split,
-        test_31_v4_10_offline_prep_diverse_fixtures_low_mem_ffmpeg_and_zero_key_runs,
-        test_32_v4_9_close_package_by_user_chosen_platform_and_keep_partial_or_unreviewed,
-        test_33_v4_10_legacy_queue_platform_migration_preview_evidence_and_ambiguous_preservation,
-        test_34_v4_10_separate_generated_vs_reviewed_hash_and_queue_cleanup_scaling,
-        test_35_v4_11_safe_restore_same_pkg_platform_evidence_partial_to_complete_and_id_conflict,
-        test_36_v4_11_bot_single_status_notification_readonly_button_confirmed_retry_vs_uncertain_block,
-        test_37_v4_12_non_looping_45_60s_reel_unified_pinned_fonts_and_local_test_zero_alerts,
-        test_38_v4_11_lightweight_idea_registry_dedup_and_eight_prep_windows_policy,
-        test_39_v4_12_two_step_av_mux_no_double_text_and_short_clip_handling,
-        test_40_v4_12_pstatus_full_route_persistent_uncertain_and_concurrent_publish_protection,
-        test_41_v4_12_restore_preserves_paused_flag_honest_preview_and_strict_font_pins,
-        test_42_v4_12_idea_archive_beyond_500_cap_and_clause_scoped_negation,
-        test_43_v4_13_scene_report_trimmed_audio_separation_and_short_clip_render,
-        test_44_v4_13_owner_uncertain_resolution_flow_and_transient_vs_permanent_failure,
-        test_45_v4_13_long_idea_archive_hash_rejected_font_cleanup_and_strict_source_contradiction,
-        test_46_v4_14_fb_reel_confirmed_publish_proof_3state_crash_recovery_conservative_fallback_and_required_platforms,
-        test_47_v4_14_workflow_font_sha256_vars_in_all_3_jobs_and_test31_post_xfade_ratios,
-        test_48_v4_14_merge_restore_preserves_unpublished_ideas_embeddings_and_avoidance_purpose_source_gate,
-        test_49_v4_15_hamed_only_tts_voice_speed_1_2x_no_fallback_diacritization_and_subtitle_sync,
-        test_50_v4_15_hamed_outage_scheduled_auto_resume_exhaustion_and_no_approval_or_pause_bypass,
-        test_51_v4_15_telegram_minimal_buttons_two_step_publish_no_send_before_confirm_and_status_report,
-        test_52_v4_15_workflow_and_restore_voice_queue_integrity_and_modified_approved_text_guard,
-        test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhausted_defer,
-        test_54_v4_16_out_of_order_approval_consecutive_narrator_guard_single_retry_and_voice_change_reapproval,
-        test_55_v4_16_voice_rotation_persistence_across_restart_uncertain_not_counted_and_full_restore_preservation,
-        test_56_v4_17_per_platform_publish_timestamps_delayed_retry_and_old_uncertain_confirmation,
-        test_57_v4_17_truthful_resume_generate_retry_reports_and_telegram_channel_voice_guard,
-        test_58_v4_17_unified_voice_rotation_merge_restore_consistency_and_minor_cleanups,
-        test_59_v4_18_auto_crosspost_tg_same_voice_no_crash_and_visible_notice,
-        test_60_v4_18_explicit_paused_capped_outcomes_no_none_published_and_retry_deferral,
-        test_61_v4_18_tg_channel_idempotency_crash_lock_preview_markup_and_tg_in_rotation,
-        test_62_v4_18_default_speed_1_0x_skip_atempo_click_rejection_font_sha_at_render_and_voice_attempts,
-        test_63_v4_20_ast_all_log_warning_three_non_none_args_and_invalid_voice_speed_env,
-        test_64_v4_21_tg_crosspost_failure_retry_btn_audit_warn_in_progress_and_shared_safe_markup,
-        test_65_v4_21_aliases_8_actual_defers_concurrent_in_progress_and_full_cli_exit_codes,
-        test_66_v4_21_font_sha256_env_manifest_and_lock_agnostic_strict_pins_test,
-        test_67_v4_21_workflow_yaml_structural_publish_job_reject_rc_and_partial_uncertain_persistence,
-        test_68_v4_21_archive_chronological_sort_corrupt_fail_closed_dedup_merge_newest_ts_and_voice_speed_precedence,
-        test_69_v4_25_skipped_idempotent_recovery_tg_uncertain_resolution_atomic_do_tg_and_record_published_ts,
-        test_70_v4_25_out_of_box_resilience_inflight_corrupt_200_no_id_future_lock_clocks_corpse_retry_and_media_gate,
-        test_71_v4_26_gitignore_corrupt_lock_cross_process_clock_jump_permission_error_cmaf_tkhd0_jpeg_eoi_and_id_consistency,
-        test_72_v4_27_faststart_truncation_no_rescue_actions_clock_topology_anchor_preserve_metrics_source_and_resolve_cli,
-        test_73_v4_28_http_date_probe_density_free_offline_fallback_resume_clock_reset_and_qa_metrics_source,
-        test_74_v4_29_clock_offset_cap_8d_gap_exit2_two_step_resume_force_probe_cache_and_push_fail_dedup,
-        test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume_cmd_generate_exit2_and_tg_getchat_dedup,
-        test_76_v4_31_idem_do_anchor_claim_commit_stale_inflight_401_down_no_pin_reels_403_caption_norm_limit50_and_3_races,
-        test_77_v4_32_exception_claim_release_resolve_uncertain_idem_sync_bad_200_do_own_clock_clear_platform_and_idem_url,
-        test_78_v4_33_d1_exception_dedup_d2_published_requires_media_id_d3_store_age_sec_d4_commit_fail_uncertain_and_d5_timeout,
-        test_79_v4_34_tg_single_and_album_real_message_id_commit_ig_fb_numeric_guard_d4_next_attempt_recovery_and_stale_1800_boundary,
-        test_80_v4_35_reason_code_d4_resilience_all_7_codes_tg_d4_unverified_block_no_tg_sent_album_last_n_msgs_and_idem_audit_migrate,
-        test_81_v4_36_tg_webhook_ledger_ig_fb_unverified_block_tg_crash_recovery_pos_int_id_post_err_dedup_owner_mismatch_audit_exit2_and_unified_diagnostics,
-        test_82_v4_37_circuit_breaker_err_kind_not_configured_unverified_do_cap_1000_window_6h_and_no_caption_marker,
-        test_83_v4_38_dedup_window_attempt_ts_24h_fallback_uncertain_display_cb_channel_tg_exc_recovery_and_do_node_cap,
-        test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_and_publish_exception_isolation,
-        test_85_v441_a_telegram_exception_alert_and_cli_exit_three,
-        test_86_v441_b_success_sweeps_telegram_post_error_locks,
-        test_87_v441_c_telegram_retry_requires_explicit_rate_rejection,
-        test_88_v441_d_one_facebook_success_sweeps_all_200,
-        test_89_v441_e_telegram_late_ledger_never_clears_unknown_send,
-        test_90_v441_f_telegram_503_recovers_on_scheduler_without_new_send,
-        test_91_v441_g_facebook_503_recovers_published_and_retries_only_absent,
-        test_92_v441_h_workflow_preserves_state_on_publish_failure_and_runs_retries,
-        test_93_v441_pristine_history_bootstraps_but_corrupt_or_missing_established_history_stops,
-        test_94_v442_a_publish_started_notice_one_per_run_and_never_without_real_publish,
-        test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day,
-        test_96_v442_c_watchdog_alerts_after_24h_without_publish_attempt_and_dedupes,
-        test_97_v442_d_routine_notifications_silent_failures_still_ring,
-        test_98_v442_e_workflow_daily_summary_cron_docs_and_versions,
-        test_99_v443_a_instagram_images_are_jpeg_with_jpeg_mime,
-        test_100_v443_b_alt_text_arabic_truncated_and_never_blocks_publish,
-        test_101_v443_c_prep_cron_moved_to_minute_07_only,
-        test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured,
-        test_103_v443_e_transient_retries_telegram_and_gdrive_only,
-        test_104_v443_f_hashtags_fyp_first_two_three_topic_slots_and_real_ab_readout,
-        test_105_v443_g_caption_search_phrase_first_line_without_template_change,
-        test_106_v443_h_pinned_requirements_docs_and_version_bump,
-        test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua,
-        test_108_v444_b_gdrive_purge_safety_archive_window_and_wiring,
-        test_109_v444_c_check_tokens_drive_quota_and_80_percent_alert,
-        test_110_v444_d_ig_container_poll_progressive_backoff_same_total_wait,
-        test_111_v444_e_telegram_429_honors_retry_after_once,
-        test_112_v444_f_gtts_removed_docs_retention_policy_and_versions,
-        test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down,
-        test_114_v463_a_voice_fallback_chain_removed_not_disabled,
-        test_115_v445_b_instagram_quota_defer_and_fail_open,
-        test_116_v445_c_memory_footprint_guard_in_check_tokens,
-        test_117_v463_a_voice_timing_only_from_edge_word_boundary,
-        test_118_v446_b_ig_quota_check_short_cache_two_packages_one_graph_call,
-        test_119_v446_c_ig_quota_retry_delay_from_quota_duration,
-        test_120_v446_d_audit_log_rotation_keeps_important_history,
-        test_121_v446_e_ig_quota_check_failure_audit_throttled,
-        test_122_v446_f_voice_provider_recorded_on_every_reel_path,
-        test_123_v447_a_subtitle_timing_source_line_in_reel_preview,
-        test_124_v447_b_recent_reel_attempts_survive_audit_rotation_via_archive,
-        test_125_v447_c_health_report_shows_audit_archive_entries_and_size,
-        test_126_v447_d_archive_appends_gzip_member_instead_of_full_rewrite,
-        test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump,
-        test_128_v449_content_rules_15_items,
-        test_129_v450_pause_brightness_alerts_harvest_media_and_workflow,
-        test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert,
-        test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed,
-        test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject,
-        test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen,
-        test_134_v453_deterministic_correction_absolute_priority_over_model_and_learned,
-        test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys,
-        test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard,
-        test_137_v455_a_merged_text_review_two_passes,
-        test_138_v455_b_reject_vs_rephrase_same_idea,
-        test_139_v455_c_duration_out_of_range_one_retry,
-        test_140_v455_d_every_started_package_gets_final_message,
-        test_141_v455_e_single_package_failure_does_not_fail_job,
-        test_142_v455_f_factual_claims_require_verified_source,
-        test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth,
-        test_144_v456_b_ig_reel_upload_compat_normalization_and_fresh_container_retry,
-        test_145_v457_page_access_token_from_user_token_cached_and_clear_failure,
-        test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume,
-        test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_green,
-        test_148_v460_extension_diacritics_guard_fallback_and_job_green,
-        test_149_v462_health_preflight_live_providers_keys_and_audit_counters,
-        test_150_v462_unverified_quote_or_fixture_never_offers_publish,
-        test_151_v462_exactly_five_hashtags_fyp_first_everywhere,
-        test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory,
-        test_153_v462_provider_chain_caps_runtime_models_and_output_cap,
-        test_154_v462_libraries_rapidfuzz_pyarabic_pydantic_tenacity_imagehash,
-        test_155_v463_v462_defects_no_inrun_sleep_single_failure_message_no_local_draft_branch_25min_dedup_no_prime_promotion_one_hour_window,
-        test_156_v463_emoji_and_decorative_symbols_stripped_never_reject,
-        test_157_v463_truncated_llm_output_is_a_failure_not_a_short_script,
-        test_158_v463_cloudflare_workers_ai_fourth_provider,
-        test_159_v463_voice_hold_engine_no_attempt_cap_backoff_ceiling_72h_expiry_and_tts_probe,
-        test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message,
-        test_161_v463_embedding_spaces_v2_migration_isolation_thresholds_lexical_bridge,
-        test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_timeout_always_repair_buttons_stale_queue_gdrive_warning,
-        test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defects,
-        test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_year_confirmation_and_year_variation,
-        test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garbage_override_cancel_and_change,
-        test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_skip_and_quarantine_mode,
-    ]
-    failures = []
-    suite_timings: list[tuple[str, float]] = []
-    t_all_start = time.monotonic()
-    try:
-        for fn in suites:
-            _isolate_test_env()
-            t_s = time.monotonic()
-            try:
-                fn()
-                dt_s = time.monotonic() - t_s
-                suite_timings.append((fn.__name__, dt_s))
-                print(f"[TIME] {fn.__name__}: {dt_s:.3f}s")
-            except Exception as exc:
-                dt_s = time.monotonic() - t_s
-                suite_timings.append((fn.__name__, dt_s))
-                failures.append((fn.__name__, traceback.format_exc()))
-                print(f"[FAIL] {fn.__name__} ({dt_s:.3f}s): {exc}")
-        total_elapsed = time.monotonic() - t_all_start
-        if failures:
-            for name, tb in failures:
-                print(f"\n--- {name} ---\n{tb}")
-            raise SystemExit(1)
-        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.62 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
-        missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
-        try:
-            import yaml as _yaml_chk  # noqa: F401
-        except ImportError:
-            missing_tools.append("PyYAML")
-        if missing_tools:
-            print(f"[NOTE] Missing external tools in this environment: {', '.join(missing_tools)} — real FFmpeg/ffprobe video/audio render, Node worker execution, Git rebase, or PyYAML safe_load checks were skipped/mocked accordingly.")
-        if _USED_SUBSTITUTE_FONTS:
-            print("[NOTE] Substitute Noto font was used for mechanical tests (production IBM Plex/Amiri fonts not installed) — NOT a production typography test.")
-    finally:
-        _ig_quota_guard_stub.stop()
-        _restore_dir_bytes(config.MEMORY_DIR, _orig_mem_snap)
-        _restore_dir_bytes(config.QUEUE_DIR, _orig_q_snap)
-        _restore_pause_flag(had_flag, orig_flag_content)
-        try:
-            config.HTTP_GET.close()
-            config.HTTP_POST.close()
-        except Exception:
-            pass
-
-
 def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
     """V4.63 (بند ١٠): فحص الموديلات كل يومين — أي موديل اتشال أو بقى مدفوع بيتحط في الممنوعين
     وbrain بيستبعده، ممنوع أي تحويل قبل نداء عربي سليم، ورسالة واحدة بس، والفحص مش بيتكرر قبل يومين."""
@@ -19530,3 +19309,223 @@ def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_sk
     print("[PASS] 166. V4.65 unverified-source gate: publish recomputes the block from quote/source verification "
           "(publish_blocked=null still blocked), repair_buttons gives no publish buttons and persists the block, "
           "normal package passes, quarantine mode flags legacy packages on the hourly cron")
+
+
+if __name__ == "__main__":
+    had_flag, orig_flag_content = _snapshot_pause_flag()
+    _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
+    _orig_q_snap = _snapshot_dir_bytes(config.QUEUE_DIR)
+    # V4.45 (بند 2): نداء حدود إنستجرام الحقيقي معزول في test_115 (زي فحص ساعة الخادم) —
+    # باقي السويت بيشتغل والحماية مقفولة بمفتاحها الرسمي عشان مايبقاش فيه نداء شبكة لكل نشر تجريبي.
+    _ig_quota_guard_stub = patch.object(publisher, "IG_QUOTA_GUARD_ENABLED", False)
+    _ig_quota_guard_stub.start()
+    suites = [
+        test_01_workflow_yaml_strict_queue_max_and_python_ast,
+        test_02_safe_git_push_and_general_memory_json_merge,
+        test_03_corrupt_published_json_hard_stop_and_resume_clears_lock,
+        test_04_concurrent_writes_preserve_all_published_audit_and_locks,
+        test_05_no_lock_steal_on_live_recovery_80002_retry_real_cdn_err_and_fast_poll,
+        test_06_content_integrity_all_3_modes_scene_cap_source_and_multiplier,
+        test_07_audio_zero_alimiter_gain_invariant_relative_pauses_and_delivered_mp4_qa,
+        test_08_report_json_cap_corrupt_queue_alert_and_compact_embeddings,
+        test_09_arabic_shaping_guard_cmap_fonts_and_storage_message,
+        test_10_core_regression_80002_analytics_first5_gate_and_media_cache,
+        test_11_restored_episode_reservation_100_attempts_and_out_of_order_rollback,
+        test_12_restored_llm_time_budget_corrupt_queue_guards_and_part2_error,
+        test_13_restored_eight_daily_slots_six_pillars_plan_mode_and_preflight,
+        test_14_v4_6_safety_full_sentences_tanween_qatalah_grammar_and_clean_text,
+        test_15_v4_3_worker_atomic_rate_limit_do_and_3way_duration_rotation,
+        test_16_v4_4_wrangler_toml_do_migrations_and_health_warning,
+        test_17_v4_5_exact_frame_mux_zero_shortest_60ms_end_gate_and_pure_noise_msg,
+        test_18_v4_6_per_scene_audio_gate_noise_30_25_dbfs_and_quiet_speech,
+        test_19_v4_7_claim_support_contradiction_fail_closed_retries_and_manual_approval,
+        test_20_v4_6_mobile_preview_encoding_and_full_decode_qa_gate,
+        test_21_v4_7_isolated_local_test_zero_side_effects_vs_telegram_preview,
+        test_22_v4_7_post_encode_mp4_lufs_and_keyframe_interval_qa,
+        test_23_v4_7_ambiguous_arabic_phrase_stops_auto_publish_for_review,
+        test_24_v4_7_wrong_schema_published_json_hard_stop_and_pending_packages_protected,
+        test_25_v4_8_local_test_routing_isolation_failure_and_offline_network,
+        test_26_v4_8_directional_number_unit_all_format_claims_media_binding_and_blocked_retry,
+        test_27_v4_8_published_record_validation_missing_file_resilient_status_safe_restore_and_report_retention,
+        test_28_v4_8_failure_json_report_media_download_fallback_and_qa_measurement_failure,
+        test_29_v4_9_safe_restore_preserves_live_ops_conflicts_and_staged_legacy_migration,
+        test_30_v4_10_advice_vs_claim_prefix_invariance_literal_paraphrase_and_contradiction_split,
+        test_31_v4_10_offline_prep_diverse_fixtures_low_mem_ffmpeg_and_zero_key_runs,
+        test_32_v4_9_close_package_by_user_chosen_platform_and_keep_partial_or_unreviewed,
+        test_33_v4_10_legacy_queue_platform_migration_preview_evidence_and_ambiguous_preservation,
+        test_34_v4_10_separate_generated_vs_reviewed_hash_and_queue_cleanup_scaling,
+        test_35_v4_11_safe_restore_same_pkg_platform_evidence_partial_to_complete_and_id_conflict,
+        test_36_v4_11_bot_single_status_notification_readonly_button_confirmed_retry_vs_uncertain_block,
+        test_37_v4_12_non_looping_45_60s_reel_unified_pinned_fonts_and_local_test_zero_alerts,
+        test_38_v4_11_lightweight_idea_registry_dedup_and_eight_prep_windows_policy,
+        test_39_v4_12_two_step_av_mux_no_double_text_and_short_clip_handling,
+        test_40_v4_12_pstatus_full_route_persistent_uncertain_and_concurrent_publish_protection,
+        test_41_v4_12_restore_preserves_paused_flag_honest_preview_and_strict_font_pins,
+        test_42_v4_12_idea_archive_beyond_500_cap_and_clause_scoped_negation,
+        test_43_v4_13_scene_report_trimmed_audio_separation_and_short_clip_render,
+        test_44_v4_13_owner_uncertain_resolution_flow_and_transient_vs_permanent_failure,
+        test_45_v4_13_long_idea_archive_hash_rejected_font_cleanup_and_strict_source_contradiction,
+        test_46_v4_14_fb_reel_confirmed_publish_proof_3state_crash_recovery_conservative_fallback_and_required_platforms,
+        test_47_v4_14_workflow_font_sha256_vars_in_all_3_jobs_and_test31_post_xfade_ratios,
+        test_48_v4_14_merge_restore_preserves_unpublished_ideas_embeddings_and_avoidance_purpose_source_gate,
+        test_49_v4_15_hamed_only_tts_voice_speed_1_2x_no_fallback_diacritization_and_subtitle_sync,
+        test_50_v4_15_hamed_outage_scheduled_auto_resume_exhaustion_and_no_approval_or_pause_bypass,
+        test_51_v4_15_telegram_minimal_buttons_two_step_publish_no_send_before_confirm_and_status_report,
+        test_52_v4_15_workflow_and_restore_voice_queue_integrity_and_modified_approved_text_guard,
+        test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhausted_defer,
+        test_54_v4_16_out_of_order_approval_consecutive_narrator_guard_single_retry_and_voice_change_reapproval,
+        test_55_v4_16_voice_rotation_persistence_across_restart_uncertain_not_counted_and_full_restore_preservation,
+        test_56_v4_17_per_platform_publish_timestamps_delayed_retry_and_old_uncertain_confirmation,
+        test_57_v4_17_truthful_resume_generate_retry_reports_and_telegram_channel_voice_guard,
+        test_58_v4_17_unified_voice_rotation_merge_restore_consistency_and_minor_cleanups,
+        test_59_v4_18_auto_crosspost_tg_same_voice_no_crash_and_visible_notice,
+        test_60_v4_18_explicit_paused_capped_outcomes_no_none_published_and_retry_deferral,
+        test_61_v4_18_tg_channel_idempotency_crash_lock_preview_markup_and_tg_in_rotation,
+        test_62_v4_18_default_speed_1_0x_skip_atempo_click_rejection_font_sha_at_render_and_voice_attempts,
+        test_63_v4_20_ast_all_log_warning_three_non_none_args_and_invalid_voice_speed_env,
+        test_64_v4_21_tg_crosspost_failure_retry_btn_audit_warn_in_progress_and_shared_safe_markup,
+        test_65_v4_21_aliases_8_actual_defers_concurrent_in_progress_and_full_cli_exit_codes,
+        test_66_v4_21_font_sha256_env_manifest_and_lock_agnostic_strict_pins_test,
+        test_67_v4_21_workflow_yaml_structural_publish_job_reject_rc_and_partial_uncertain_persistence,
+        test_68_v4_21_archive_chronological_sort_corrupt_fail_closed_dedup_merge_newest_ts_and_voice_speed_precedence,
+        test_69_v4_25_skipped_idempotent_recovery_tg_uncertain_resolution_atomic_do_tg_and_record_published_ts,
+        test_70_v4_25_out_of_box_resilience_inflight_corrupt_200_no_id_future_lock_clocks_corpse_retry_and_media_gate,
+        test_71_v4_26_gitignore_corrupt_lock_cross_process_clock_jump_permission_error_cmaf_tkhd0_jpeg_eoi_and_id_consistency,
+        test_72_v4_27_faststart_truncation_no_rescue_actions_clock_topology_anchor_preserve_metrics_source_and_resolve_cli,
+        test_73_v4_28_http_date_probe_density_free_offline_fallback_resume_clock_reset_and_qa_metrics_source,
+        test_74_v4_29_clock_offset_cap_8d_gap_exit2_two_step_resume_force_probe_cache_and_push_fail_dedup,
+        test_75_v4_30_full_caption_sha256_media_type_24h_fb_reels_future_hist_resume_cmd_generate_exit2_and_tg_getchat_dedup,
+        test_76_v4_31_idem_do_anchor_claim_commit_stale_inflight_401_down_no_pin_reels_403_caption_norm_limit50_and_3_races,
+        test_77_v4_32_exception_claim_release_resolve_uncertain_idem_sync_bad_200_do_own_clock_clear_platform_and_idem_url,
+        test_78_v4_33_d1_exception_dedup_d2_published_requires_media_id_d3_store_age_sec_d4_commit_fail_uncertain_and_d5_timeout,
+        test_79_v4_34_tg_single_and_album_real_message_id_commit_ig_fb_numeric_guard_d4_next_attempt_recovery_and_stale_1800_boundary,
+        test_80_v4_35_reason_code_d4_resilience_all_7_codes_tg_d4_unverified_block_no_tg_sent_album_last_n_msgs_and_idem_audit_migrate,
+        test_81_v4_36_tg_webhook_ledger_ig_fb_unverified_block_tg_crash_recovery_pos_int_id_post_err_dedup_owner_mismatch_audit_exit2_and_unified_diagnostics,
+        test_82_v4_37_circuit_breaker_err_kind_not_configured_unverified_do_cap_1000_window_6h_and_no_caption_marker,
+        test_83_v4_38_dedup_window_attempt_ts_24h_fallback_uncertain_display_cb_channel_tg_exc_recovery_and_do_node_cap,
+        test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_and_publish_exception_isolation,
+        test_85_v441_a_telegram_exception_alert_and_cli_exit_three,
+        test_86_v441_b_success_sweeps_telegram_post_error_locks,
+        test_87_v441_c_telegram_retry_requires_explicit_rate_rejection,
+        test_88_v441_d_one_facebook_success_sweeps_all_200,
+        test_89_v441_e_telegram_late_ledger_never_clears_unknown_send,
+        test_90_v441_f_telegram_503_recovers_on_scheduler_without_new_send,
+        test_91_v441_g_facebook_503_recovers_published_and_retries_only_absent,
+        test_92_v441_h_workflow_preserves_state_on_publish_failure_and_runs_retries,
+        test_93_v441_pristine_history_bootstraps_but_corrupt_or_missing_established_history_stops,
+        test_94_v442_a_publish_started_notice_one_per_run_and_never_without_real_publish,
+        test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day,
+        test_96_v442_c_watchdog_alerts_after_24h_without_publish_attempt_and_dedupes,
+        test_97_v442_d_routine_notifications_silent_failures_still_ring,
+        test_98_v442_e_workflow_daily_summary_cron_docs_and_versions,
+        test_99_v443_a_instagram_images_are_jpeg_with_jpeg_mime,
+        test_100_v443_b_alt_text_arabic_truncated_and_never_blocks_publish,
+        test_101_v443_c_prep_cron_moved_to_minute_07_only,
+        test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured,
+        test_103_v443_e_transient_retries_telegram_and_gdrive_only,
+        test_104_v443_f_hashtags_fyp_first_two_three_topic_slots_and_real_ab_readout,
+        test_105_v443_g_caption_search_phrase_first_line_without_template_change,
+        test_106_v443_h_pinned_requirements_docs_and_version_bump,
+        test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua,
+        test_108_v444_b_gdrive_purge_safety_archive_window_and_wiring,
+        test_109_v444_c_check_tokens_drive_quota_and_80_percent_alert,
+        test_110_v444_d_ig_container_poll_progressive_backoff_same_total_wait,
+        test_111_v444_e_telegram_429_honors_retry_after_once,
+        test_112_v444_f_gtts_removed_docs_retention_policy_and_versions,
+        test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down,
+        test_114_v463_a_voice_fallback_chain_removed_not_disabled,
+        test_115_v445_b_instagram_quota_defer_and_fail_open,
+        test_116_v445_c_memory_footprint_guard_in_check_tokens,
+        test_117_v463_a_voice_timing_only_from_edge_word_boundary,
+        test_118_v446_b_ig_quota_check_short_cache_two_packages_one_graph_call,
+        test_119_v446_c_ig_quota_retry_delay_from_quota_duration,
+        test_120_v446_d_audit_log_rotation_keeps_important_history,
+        test_121_v446_e_ig_quota_check_failure_audit_throttled,
+        test_122_v446_f_voice_provider_recorded_on_every_reel_path,
+        test_123_v447_a_subtitle_timing_source_line_in_reel_preview,
+        test_124_v447_b_recent_reel_attempts_survive_audit_rotation_via_archive,
+        test_125_v447_c_health_report_shows_audit_archive_entries_and_size,
+        test_126_v447_d_archive_appends_gzip_member_instead_of_full_rewrite,
+        test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump,
+        test_128_v449_content_rules_15_items,
+        test_129_v450_pause_brightness_alerts_harvest_media_and_workflow,
+        test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert,
+        test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed,
+        test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject,
+        test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen,
+        test_134_v453_deterministic_correction_absolute_priority_over_model_and_learned,
+        test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys,
+        test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard,
+        test_137_v455_a_merged_text_review_two_passes,
+        test_138_v455_b_reject_vs_rephrase_same_idea,
+        test_139_v455_c_duration_out_of_range_one_retry,
+        test_140_v455_d_every_started_package_gets_final_message,
+        test_141_v455_e_single_package_failure_does_not_fail_job,
+        test_142_v455_f_factual_claims_require_verified_source,
+        test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth,
+        test_144_v456_b_ig_reel_upload_compat_normalization_and_fresh_container_retry,
+        test_145_v457_page_access_token_from_user_token_cached_and_clear_failure,
+        test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume,
+        test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_green,
+        test_148_v460_extension_diacritics_guard_fallback_and_job_green,
+        test_149_v462_health_preflight_live_providers_keys_and_audit_counters,
+        test_150_v462_unverified_quote_or_fixture_never_offers_publish,
+        test_151_v462_exactly_five_hashtags_fyp_first_everywhere,
+        test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory,
+        test_153_v462_provider_chain_caps_runtime_models_and_output_cap,
+        test_154_v462_libraries_rapidfuzz_pyarabic_pydantic_tenacity_imagehash,
+        test_155_v463_v462_defects_no_inrun_sleep_single_failure_message_no_local_draft_branch_25min_dedup_no_prime_promotion_one_hour_window,
+        test_156_v463_emoji_and_decorative_symbols_stripped_never_reject,
+        test_157_v463_truncated_llm_output_is_a_failure_not_a_short_script,
+        test_158_v463_cloudflare_workers_ai_fourth_provider,
+        test_159_v463_voice_hold_engine_no_attempt_cap_backoff_ceiling_72h_expiry_and_tts_probe,
+        test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message,
+        test_161_v463_embedding_spaces_v2_migration_isolation_thresholds_lexical_bridge,
+        test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_timeout_always_repair_buttons_stale_queue_gdrive_warning,
+        test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defects,
+        test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_year_confirmation_and_year_variation,
+        test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garbage_override_cancel_and_change,
+        test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_skip_and_quarantine_mode,
+    ]
+    failures = []
+    suite_timings: list[tuple[str, float]] = []
+    t_all_start = time.monotonic()
+    try:
+        for fn in suites:
+            _isolate_test_env()
+            t_s = time.monotonic()
+            try:
+                fn()
+                dt_s = time.monotonic() - t_s
+                suite_timings.append((fn.__name__, dt_s))
+                print(f"[TIME] {fn.__name__}: {dt_s:.3f}s")
+            except Exception as exc:
+                dt_s = time.monotonic() - t_s
+                suite_timings.append((fn.__name__, dt_s))
+                failures.append((fn.__name__, traceback.format_exc()))
+                print(f"[FAIL] {fn.__name__} ({dt_s:.3f}s): {exc}")
+        total_elapsed = time.monotonic() - t_all_start
+        if failures:
+            for name, tb in failures:
+                print(f"\n--- {name} ---\n{tb}")
+            raise SystemExit(1)
+        print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.62 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
+        try:
+            import yaml as _yaml_chk  # noqa: F401
+        except ImportError:
+            missing_tools.append("PyYAML")
+        if missing_tools:
+            print(f"[NOTE] Missing external tools in this environment: {', '.join(missing_tools)} — real FFmpeg/ffprobe video/audio render, Node worker execution, Git rebase, or PyYAML safe_load checks were skipped/mocked accordingly.")
+        if _USED_SUBSTITUTE_FONTS:
+            print("[NOTE] Substitute Noto font was used for mechanical tests (production IBM Plex/Amiri fonts not installed) — NOT a production typography test.")
+    finally:
+        _ig_quota_guard_stub.stop()
+        _restore_dir_bytes(config.MEMORY_DIR, _orig_mem_snap)
+        _restore_dir_bytes(config.QUEUE_DIR, _orig_q_snap)
+        _restore_pause_flag(had_flag, orig_flag_content)
+        try:
+            config.HTTP_GET.close()
+            config.HTTP_POST.close()
+        except Exception:
+            pass
