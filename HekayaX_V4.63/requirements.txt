@@ -1,0 +1,13 @@
+requests==2.34.2
+edge-tts==7.4.2
+Pillow==13.0.0
+numpy==2.5.5
+arabic-reshaper==3.1.0
+python-bidi==0.6.12
+PyYAML==6.0.5
+urllib3==2.8.1
+rapidfuzz==4.0.1
+pyarabic==0.6.15
+pydantic==2.14.4
+tenacity==9.2.1
+imagehash==5.0.3

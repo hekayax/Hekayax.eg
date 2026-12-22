@@ -1,0 +1,590 @@
+import json
+import shutil
+import time
+from pathlib import Path
+
+import requests
+
+from core.config import BASE_DIR, CHAT_ID, HTTP_GET, HTTP_POST, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TG_429_MAX_INLINE_WAIT_SEC, redact_secrets
+from core.memory import alerts_test_mode, log_alert_locally, log_warning
+
+# V4.43 (بند 5): إعادة محاولة واحدة للأخطاء العابرة فقط (5xx / اتصال / timeout) — مش للأخطاء الدائمة (401/403/400/429).
+TG_RETRY_ATTEMPTS = 2
+TG_RETRY_BACKOFF_SEC = 0.8
+TG_TRANSIENT_STATUS = frozenset({500, 502, 503, 504})
+# الأفعال اللي بتغيّر حالة المحادثة: الـtimeout بعد الإرسال عليها معناه «مش عارف إذا وصل»، فممنوع نعيدها
+# (إعادة الإرسال هنا بتعمل بوست مكرر في القناة). المسار الآمن ليها موجود بالفعل في publisher (ledger/uncertain).
+TG_NON_IDEMPOTENT_METHODS = frozenset({
+    "sendMessage", "sendPhoto", "sendVideo", "sendAnimation", "sendDocument", "sendAudio",
+    "sendVoice", "sendMediaGroup", "sendLocation", "sendVenue", "sendPoll", "sendSticker",
+    "copyMessage", "forwardMessage",
+})
+
+
+def _tg_is_transient_exception(exc: Exception, method: str) -> bool:
+    """الخطأ العابر اللي يجوز نعيده: اتصال ماوصلش للسيرفر (يشمل ConnectTimeout)، أو 5xx/timeout لأفعال آمنة الإعادة."""
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        return True
+    if isinstance(exc, requests.exceptions.Timeout):
+        return method not in TG_NON_IDEMPOTENT_METHODS
+    return False
+
+
+def _tg_rewind_files(files) -> None:
+    """إعادة مؤشر الملفات قبل المحاولة التانية (الملف بيكون اتقرأ بالكامل في المحاولة الأولى)."""
+    if not files:
+        return
+    try:
+        for value in files.values():
+            if isinstance(value, tuple):
+                for part in value:
+                    if hasattr(part, "seek"):
+                        part.seek(0)
+            elif hasattr(value, "seek"):
+                value.seek(0)
+    except Exception:
+        pass
+
+
+def _tg_retry_after_sec(res) -> float | None:
+    """
+    V4.44 (بند 9): استخراج مدة الانتظار من رد 429 — `parameters.retry_after` أو هيدر `Retry-After`.
+    بترجع None لو الرد مفيهوش رقم واضح (فنسلّم الرد زي ما هو).
+    """
+    try:
+        body = res.json() if getattr(res, "text", "") else {}
+    except Exception:
+        body = {}
+    candidates = []
+    if isinstance(body, dict):
+        params = body.get("parameters")
+        if isinstance(params, dict):
+            candidates.append(params.get("retry_after"))
+        candidates.append(body.get("retry_after"))
+    headers = getattr(res, "headers", None) or {}
+    try:
+        candidates.append(headers.get("Retry-After") or headers.get("retry-after"))
+    except Exception:
+        pass
+    for raw in candidates:
+        try:
+            val = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if val >= 0:
+            return val
+    return None
+
+
+def tg_call(method: str, payload: dict | None = None, files: dict | None = None, timeout: int = 35) -> dict:
+    if not TELEGRAM_BOT_TOKEN:
+        return {}
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}"
+    last_exc: Exception | None = None
+    rate_limited_retry_used = False
+    for attempt in range(TG_RETRY_ATTEMPTS):
+        is_last = attempt >= TG_RETRY_ATTEMPTS - 1
+        try:
+            if files:
+                r = HTTP_POST.post(url, data=payload or {}, files=files, timeout=timeout)
+            else:
+                r = HTTP_POST.post(url, json=payload or {}, timeout=timeout)
+            status = int(getattr(r, "status_code", 200) or 200)
+            # V4.44 (بند 9): 429 مش «فشل نهائي» — ننام مدة retry_after ونعيد مرة واحدة،
+            # وبشرط إن المدة معقولة (<= TG_429_MAX_INLINE_WAIT_SEC) عشان ما نعلّقش تشغيل Actions.
+            # أي مدة أطول بترجع للمتصل في شكل رد 429 عادي عشان retry_queue يتولاها.
+            if status == 429 and not rate_limited_retry_used and not is_last:
+                wait_s = _tg_retry_after_sec(r)
+                if wait_s is not None and wait_s <= float(TG_429_MAX_INLINE_WAIT_SEC):
+                    rate_limited_retry_used = True
+                    log_warning(
+                        "telegram_ui",
+                        f"tg_call({method}) HTTP 429 — انتظار {wait_s:g}ث وإعادة محاولة واحدة",
+                        f"retry_after={wait_s:g}",
+                    )
+                    _tg_rewind_files(files)
+                    if wait_s > 0:
+                        time.sleep(wait_s)
+                    continue
+                log_warning(
+                    "telegram_ui",
+                    f"tg_call({method}) HTTP 429 بمدة {wait_s if wait_s is not None else 'غير معروفة'} ث — فوق السقف المسموح ({TG_429_MAX_INLINE_WAIT_SEC} ث)، الرد بيرجع للمُجدوِل",
+                    f"retry_after={wait_s}",
+                )
+            if status in TG_TRANSIENT_STATUS and not is_last:
+                log_warning("telegram_ui", f"tg_call({method}) HTTP {status} — إعادة محاولة عابرة {attempt + 2}/{TG_RETRY_ATTEMPTS}", f"status_code={status}")
+                _tg_rewind_files(files)
+                time.sleep(TG_RETRY_BACKOFF_SEC * (attempt + 1))
+                continue
+            return r.json() if r.text else {}
+        except Exception as exc:
+            last_exc = exc
+            if not is_last and _tg_is_transient_exception(exc, method):
+                log_warning("telegram_ui", f"tg_call({method}) خطأ عابر — إعادة محاولة {attempt + 2}/{TG_RETRY_ATTEMPTS}", exc)
+                _tg_rewind_files(files)
+                time.sleep(TG_RETRY_BACKOFF_SEC * (attempt + 1))
+                continue
+            log_warning("telegram_ui", f"tg_call({method})", exc)
+            return {}
+    if last_exc is not None:
+        log_warning("telegram_ui", f"tg_call({method}) فشلت كل المحاولات", last_exc)
+    return {}
+
+
+def safe_edit_reply_markup(
+    chat_id_val: str | int | None,
+    message_id_val: str | int | None,
+    reply_markup: dict,
+    *,
+    context: str = "edit_reply_markup",
+    tg_call_fn=None,
+) -> bool:
+    """تعديل آمن لأزرار الرسالة في تليجرام يحمي من `message_id` غير الرقمي وأخطاء الشبكة دون كسر المسار (V4.20)."""
+    cid = str(chat_id_val or "").strip()
+    mid_raw = str(message_id_val or "").strip()
+    if not cid or not mid_raw:
+        return False
+    try:
+        mid_int = int(mid_raw)
+    except (ValueError, TypeError) as exc:
+        log_warning("telegram_ui", context, f"invalid non-numeric message_id={mid_raw!r}: {exc}")
+        return False
+    caller = tg_call_fn if callable(tg_call_fn) else tg_call
+    try:
+        res = caller("editMessageReplyMarkup", {"chat_id": cid, "message_id": mid_int, "reply_markup": reply_markup})
+        return bool(isinstance(res, dict) and res.get("ok", True))
+    except Exception as exc:
+        log_warning("telegram_ui", context, exc)
+        return False
+
+
+def notify(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False) -> dict:
+    # V4.50 (بند 3): في وضع الاختبار مفيش أي إرسال حقيقي — التنبيه يتسجل محلياً ويرجع ok.
+    if alerts_test_mode():
+        return log_alert_locally(text, source="telegram_ui.notify", silent=silent)
+    cid = (chat_id or CHAT_ID or "").strip()
+    if not TELEGRAM_BOT_TOKEN or not cid:
+        return {}
+    payload: dict = {"chat_id": cid, "text": redact_secrets(text)[:4000], "disable_notification": silent}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    return tg_call("sendMessage", payload, timeout=20)
+
+
+def _is_local_dry_run(dry_run: bool) -> bool:
+    """وضع التجربة المحلي الحقيقي: إذا فُعّل dry_run ولم يتوفر CHAT_ID أو توكن، يحفظ النواتج محلياً دون توقف."""
+    return bool(dry_run and (not CHAT_ID or not TELEGRAM_BOT_TOKEN))
+
+
+def _save_local_dry_run_artifact(src_paths: list[Path], caption: str, pkg_id: str):
+    out_dir = BASE_DIR / "dry_run_output" / f"pkg_{pkg_id}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for sp in src_paths:
+        if sp and sp.exists():
+            shutil.copyfile(sp, out_dir / sp.name)
+    (out_dir / "caption.txt").write_text(caption, encoding="utf-8")
+    print(f"[LOCAL DRY-RUN] Saved preview artifacts to {out_dir}")
+
+
+def _require_chat_id():
+    if not CHAT_ID or not TELEGRAM_BOT_TOKEN:
+        raise RuntimeError("أضف TELEGRAM_BOT_TOKEN وTELEGRAM_CHAT_ID في GitHub Secrets حتى تصلك المعاينات على تليجرام.")
+
+
+def build_platform_choice_keyboard(content_format: str, pkg_id: str) -> dict:
+    """خطوة اختيار المنصة بعد ضغط «نشر» — لا ترسل ولا تنشر حتى يؤكد المستخدم الاختيار (V4.15)."""
+    if content_format == "text_post":
+        return {
+            "inline_keyboard": [
+                [
+                    {"text": "📘 تأكيد النشر على فيسبوك", "callback_data": f"pub:fb:{pkg_id}"},
+                    {"text": "↩️ رجوع", "callback_data": f"pub_back_text:{pkg_id}"},
+                ]
+            ]
+        }
+    rows = [
+        [{"text": "🚀 إنستجرام + فيسبوك", "callback_data": f"pub:both:{pkg_id}"}],
+        [
+            {"text": "📸 إنستجرام فقط", "callback_data": f"pub:ig:{pkg_id}"},
+            {"text": "📘 فيسبوك فقط", "callback_data": f"pub:fb:{pkg_id}"},
+        ],
+    ]
+    if TELEGRAM_CHANNEL_ID:
+        rows.append([{"text": "📣 قناة تليجرام", "callback_data": f"pub:tg:{pkg_id}"}])
+    rows.append([{"text": "↩️ رجوع", "callback_data": f"pub_back:{pkg_id}"}])
+    return {"inline_keyboard": rows}
+
+
+def build_voice_resume_keyboard(pkg_id: str) -> dict:
+    """زر واحد فقط على رسالة الريل بعد استنفاد محاولات صوت حامد — للتجهيز فقط وليس للنشر (V4.15)."""
+    return {
+        "inline_keyboard": [
+            [{"text": "🎙️ كمّل تجهيز نفس الريل", "callback_data": f"resume_voice:{pkg_id}"}]
+        ]
+    }
+
+
+def build_uncertain_resolution_keyboard(pkg_id: str, uncertain_platforms: list[str]) -> dict:
+    """أزرار حسم النتيجة غير المؤكدة داخل رسالة «حالة النشر» فقط (IG / FB / قناة تليجرام) — بلا زر إعادة قبل التأكيد."""
+    ar_names = {"ig": "إنستجرام", "fb": "فيسبوك", "tg": "قناة تليجرام"}
+    rows: list[list[dict]] = []
+    for plat in uncertain_platforms:
+        if plat not in ar_names:
+            continue
+        ar = ar_names[plat]
+        rows.append([
+            {"text": f"✅ تأكيد نشر {ar} بمعرّف", "callback_data": f"unc_confirm_hint:{plat}:{pkg_id}"},
+            {"text": f"🔍 تأكيد عدم النشر ({ar})", "callback_data": f"unc_clear:{plat}:{pkg_id}"},
+        ])
+    return {"inline_keyboard": rows}
+
+
+def build_publish_keyboard(
+    content_format: str,
+    pkg_id: str,
+    already_published: str = "",
+    dry_run: bool = False,
+    platform_statuses: dict | None = None,
+    tg_crosspost_status: str = "",
+) -> dict:
+    """
+    لوحة الأزرار المختصرة والسياقية (V4.15):
+      - المعاينة الجاهزة: «🚀 نشر» و«🗑️ رفض» فقط (اختيار المنصة يظهر بعد «نشر» من غير إرسال حتى التأكيد).
+      - بعد محاولة النشر:
+          • «🔄 إعادة محاولة <المنصة>» للمنصة التي تأكّد فشلها فقط (`confirmed_failed`)، و«📣 إعادة إرسال القناة» عند فشل القناة (`tg_crosspost_status == "failed"`).
+          • «📊 حالة النشر» للنتيجة غير المؤكدة (`uncertain`) أو المعلّقة (`transient_retry_pending`/`in_progress`) على أي منصة بما فيها قناة تليجرام — مع إخفاء أزرار «🚀 نشر» و«🗑️ رفض» حتى الحسم.
+          • لا يوجد أي زر «وافق وجدول».
+    """
+    if dry_run:
+        return {"inline_keyboard": [[{"text": "🧪 وضع التجربة (Dry-Run) — لم يُنشر شيء", "callback_data": "noop"}]]}
+
+    if isinstance(platform_statuses, dict) and any(
+        isinstance(platform_statuses.get(p), dict) and platform_statuses[p].get("status") not in (None, "", "not_attempted", "not_required")
+        for p in ("ig", "fb")
+    ):
+        ig_st = str((platform_statuses.get("ig") or {}).get("status") or ("not_required" if content_format == "text_post" else "not_attempted"))
+        fb_st = str((platform_statuses.get("fb") or {}).get("status") or "not_attempted")
+
+        action_btns: list[dict] = []
+        if ig_st == "confirmed_failed":
+            action_btns.append({"text": "🔄 إعادة محاولة إنستجرام", "callback_data": f"pub:ig:{pkg_id}"})
+        if fb_st == "confirmed_failed":
+            action_btns.append({"text": "🔄 إعادة محاولة فيسبوك", "callback_data": f"pub:fb:{pkg_id}"})
+
+        tg_st_norm = str(tg_crosspost_status or "").strip().lower()
+        tg_retry_needed = tg_st_norm == "failed"
+        tg_status_needed = tg_st_norm in ("uncertain", "in_progress", "transient_retry_pending")
+        needs_status_btn = any(st in ("uncertain", "in_progress", "transient_retry_pending") for st in (ig_st, fb_st)) or tg_status_needed
+        rows: list[list[dict]] = []
+        if action_btns:
+            rows.append(action_btns)
+        if tg_retry_needed:
+            rows.append([{"text": "📣 إعادة إرسال القناة", "callback_data": f"pub:tg:{pkg_id}"}])
+        if needs_status_btn:
+            rows.append([{"text": "📊 حالة النشر", "callback_data": f"pstatus:{pkg_id}"}])
+        return {"inline_keyboard": rows}
+
+    tg_st_norm = str(tg_crosspost_status or "").strip().lower()
+    tg_retry_needed = tg_st_norm == "failed"
+    tg_status_needed = tg_st_norm in ("uncertain", "in_progress", "transient_retry_pending")
+    tg_retry_row = [{"text": "📣 إعادة إرسال القناة", "callback_data": f"pub:tg:{pkg_id}"}]
+    tg_status_row = [{"text": "📊 حالة النشر", "callback_data": f"pstatus:{pkg_id}"}]
+
+    def _append_tg_rows(r_list: list[list[dict]]) -> list[list[dict]]:
+        if tg_retry_needed:
+            r_list.append(tg_retry_row)
+        if tg_status_needed:
+            r_list.append(tg_status_row)
+        return r_list
+
+    if already_published == "both" or (content_format == "text_post" and already_published == "fb"):
+        return {"inline_keyboard": _append_tg_rows([])}
+    if already_published == "ig":
+        return {"inline_keyboard": _append_tg_rows([[{"text": "📘 نشر على فيسبوك", "callback_data": f"pub:fb:{pkg_id}"}]])}
+    if already_published == "fb" and content_format != "text_post":
+        return {"inline_keyboard": _append_tg_rows([[{"text": "📸 نشر على إنستجرام", "callback_data": f"pub:ig:{pkg_id}"}]])}
+
+    # توحيد سلوك النتيجة غير المؤكدة/الجارية على قناة تليجرام فقط: إخفاء «🚀 نشر» و«🗑️ رفض» وإظهار «📊 حالة النشر» فقط (V4.24)
+    if tg_status_needed:
+        return {"inline_keyboard": [tg_status_row]}
+
+    pub_cb = f"pub_menu_text:{pkg_id}" if content_format == "text_post" else f"pub_menu:{pkg_id}"
+    return {
+        "inline_keyboard": _append_tg_rows([
+            [
+                {"text": "🚀 نشر", "callback_data": pub_cb},
+                {"text": "🗑️ رفض", "callback_data": f"reject:{pkg_id}"},
+            ]
+        ])
+    }
+
+
+def build_blocked_keyboard(pkg_id: str, reason: str = "") -> dict:
+    """
+    V4.62: حزمة فيها اقتباس/نسبة غير متحققة أو كابشن مخالف لقاعدة الهاشتاجات — مفيش زر نشر خالص.
+    المتاح: رفض الحزمة، أو إعادة توليد نفس الفكرة بلا اقتباس.
+    """
+    short = (reason or "").strip()
+    if len(short) > 60:
+        short = short[:57].rstrip() + "…"
+    label = f"🚫 النشر مقفول — {short}" if short else "🚫 النشر مقفول (مصدر غير متحقق)"
+    return {
+        "inline_keyboard": [
+            [{"text": label, "callback_data": "noop"}],
+            [
+                {"text": "♻️ إعادة توليد بلا اقتباس", "callback_data": f"rephrase:{pkg_id}"},
+                {"text": "🗑️ رفض", "callback_data": f"reject:{pkg_id}"},
+            ],
+        ]
+    }
+
+
+def _pending_keyboard() -> dict:
+    return {"inline_keyboard": [[{"text": "⏳ جاري حفظ الحزمة في GitHub وتفعيل أزرار النشر...", "callback_data": "noop"}]]}
+
+
+def _make_tg_media_preview_caption(full_caption: str) -> tuple[str, bool]:
+    """يقتطع معاينة تليجرام فقط عند 990 حرفاً مع إشارة واضحة، بينما يُحفظ النص الكامل 100% للنشر الفعلي."""
+    if len(full_caption) <= 1000:
+        return full_caption, False
+    return full_caption[:960].rstrip() + "\n... (النص الكامل محفوظ للنشر ↓)", True
+
+
+def build_subtitle_timing_note(meta: dict) -> str:
+    """
+    V4.47 (بند 1): سطر واحد مختصر في رسالة المعاينة يوضّح هل توقيت الترجمة مقاس ولا تقديري.
+    - كل المشاهد word_boundary (الحالة العادية) -> سطر فاضي (مش بيظهر خالص).
+    - أي مشهد بتوقيت مقاس بـsilencedetect أو تقديري بالحروف -> سطر قصير واحد.
+    """
+    report = (meta or {}).get("scene_report")
+    if not isinstance(report, list):
+        return ""
+    scenes = [sc for sc in report if isinstance(sc, dict)]
+    total = len(scenes)
+    if total <= 0:
+        return ""
+    sources = [str(sc.get("subtitle_timing_source") or "").strip() for sc in scenes]
+    measured = sum(1 for src in sources if src in ("word_boundary", "silencedetect"))
+    estimated = total - measured
+    if estimated == 0 and all(src == "word_boundary" for src in sources):
+        return ""
+    if measured == 0:
+        return f"🧭 التوقيت: تقديري بالحروف ({total} مشاهد)"
+    if estimated:
+        return f"🧭 التوقيت: مقاس {measured}/{total} مشاهد ({estimated} تقديري)"
+    return f"🧭 التوقيت: مقاس {measured}/{total} مشاهد"
+
+
+def send_reel_preview(
+    preview_video_path: Path,
+    audio_mp3_path: Path | None,
+    caption: str,
+    title: str,
+    pkg_id: str,
+    meta: dict,
+    defer_buttons: bool = True,
+    dry_run: bool = False,
+    standalone_cover_path: Path | None = None,
+) -> dict:
+    if _is_local_dry_run(dry_run):
+        _save_local_dry_run_artifact([p for p in (preview_video_path, audio_mp3_path, standalone_cover_path) if p], caption, pkg_id)
+        return {"control_message_id": None, "file_ids": [], "audio_file_id": "", "cover_file_id": "", "preview_caption": caption}
+
+    _require_chat_id()
+    sfx_str = "، ".join(meta.get("sfx_used") or []) or "تقليب الصفحة + صوت الراوي الصافي فقط"
+    dry_tag = " [🧪 Dry-Run]" if dry_run else ""
+    storage_note = (
+        f"☁️ الماستر الكامل ({meta.get('master_mb')}MB) محفوظ في Google Drive للنشر بجودة كاملة | معاينة: {meta.get('preview_mb')}MB"
+        if meta.get("master_gdrive_id")
+        else f"💾 الحجم: {meta.get('preview_mb')}MB (اربط Google Drive لحفظ ماستر غير مضغوط فوق 18.5MB)"
+    )
+    est_warn = (
+        f"\n⚠️ تنبيه كاريوكي: استُخدم مسار صوتي بديل بتوقيت تقديري (انحراف <= {meta.get('karaoke_max_dev_ms', 150)}ms)."
+        if meta.get("karaoke_estimated_warning")
+        else ""
+    )
+    lufs_str = f" | 🎚️ {meta.get('measured_lufs')} LUFS" if meta.get("measured_lufs") is not None else ""
+    # V4.47 (بند 1): سطر مصدر توقيت الترجمة (مقاس/تقديري) — بيختفي لو كله word_boundary.
+    timing_note = build_subtitle_timing_note(meta)
+    timing_line = f"\n{timing_note}" if timing_note else ""
+    notify(
+        f"🎬 ريلز جديد اجتاز بوابة الجودة بنجاح{dry_tag}\n"
+        f"🎞️ 1080×1920 @24fps | ⏱️ {meta.get('duration_s', 0)}ث{lufs_str} | 🎙️ {', '.join(meta.get('tts_providers') or ['edge-tts'])}\n"
+        f"{storage_note}\n"
+        f"🎥 لقطات حقيقية: {meta.get('stock_clips_used', 0)}/{meta.get('total_scenes', 0)} (فيديو: {meta.get('stock_videos_used', 0)}، صور بزوم: {meta.get('stock_photos_used', 0)}) | 🔇 بدون موسيقى\n"
+        f"🔊 المؤثرات: {sfx_str}{est_warn}{timing_line}\n"
+        f"✏️ لتعديل الوصف قبل النشر: اعمل (رد / Reply) على الفيديو نفسه.",
+        silent=True,
+    )
+    prev_cap, was_truncated = _make_tg_media_preview_caption(caption)
+    markup = _pending_keyboard() if (defer_buttons and not dry_run) else build_publish_keyboard("reel", pkg_id, dry_run=dry_run)
+    with open(preview_video_path, "rb") as vf:
+        res = tg_call(
+            "sendVideo",
+            payload={"chat_id": CHAT_ID, "caption": prev_cap, "supports_streaming": "true", "reply_markup": json.dumps(markup, ensure_ascii=False)},
+            files={"video": (preview_video_path.name, vf, "video/mp4")},
+            timeout=180,
+        )
+    if not res.get("ok"):
+        raise RuntimeError(f"فشل إرسال معاينة الريلز إلى تليجرام: {redact_secrets(str(res))}")
+    msg = res.get("result") or {}
+    video_file_id = (msg.get("video") or {}).get("file_id", "")
+    msg_id = msg.get("message_id")
+    if not msg_id or not video_file_id:
+        raise RuntimeError(f"استجابة غير مكتملة من تليجرام عند إرسال الفيديو: {redact_secrets(str(res))[:200]}")
+
+    if was_truncated:
+        notify(f"📝 النص الكامل المحفوظ للنشر (سيُنشر كاملاً دون اقتطاع):\n\n{caption[:3900]}", silent=True)
+
+    audio_file_id = ""
+    if audio_mp3_path and audio_mp3_path.exists():
+        with open(audio_mp3_path, "rb") as af:
+            ares = tg_call(
+                "sendAudio",
+                payload={"chat_id": CHAT_ID, "title": title[:60], "performer": "HekayaX | حكاية X", "caption": "🎧 حكاية تُسمع (بدون موسيقى) — جاهزة لقناة تليجرام أو واتساب.", "disable_notification": "true"},
+                files={"audio": (audio_mp3_path.name, af, "audio/mpeg")},
+                timeout=90,
+            )
+        if ares.get("ok"):
+            audio_file_id = ares["result"].get("audio", {}).get("file_id", "")
+
+    cover_file_id = ""
+    if standalone_cover_path and standalone_cover_path.exists():
+        with open(standalone_cover_path, "rb") as cf:
+            cres = tg_call(
+                "sendPhoto",
+                payload={"chat_id": CHAT_ID, "caption": "🖼️ غلاف الريلز المنفصل (يُرفع وقت النشر عبر cover_url — غير محروق في الفيديو).", "disable_notification": "true"},
+                files={"photo": (standalone_cover_path.name, cf, "image/png")},
+                timeout=60,
+            )
+        if cres.get("ok"):
+            c_photos = (cres.get("result") or {}).get("photo") or []
+            if c_photos:
+                cover_file_id = c_photos[-1].get("file_id", "")
+
+    return {
+        "control_message_id": msg_id,
+        "file_ids": [video_file_id],
+        "audio_file_id": audio_file_id,
+        "cover_file_id": cover_file_id,
+        "preview_caption": prev_cap,
+    }
+
+
+def send_card_preview(image_path: Path, caption: str, pkg_id: str, theme: str, fmt: str = "card", defer_buttons: bool = True, dry_run: bool = False) -> dict:
+    if _is_local_dry_run(dry_run):
+        _save_local_dry_run_artifact([image_path], caption, pkg_id)
+        return {"control_message_id": None, "file_ids": [], "audio_file_id": "", "preview_caption": caption}
+
+    _require_chat_id()
+    theme_ar = "كحلي ليلي" if theme != "ivory" else "عاجي ورقي"
+    label_ar = "حكاية في صورة" if fmt == "story_photo" else "بطاقة حكمة (جاهزة للسكرين شوت)"
+    prev_cap, was_truncated = _make_tg_media_preview_caption(caption)
+    markup = _pending_keyboard() if (defer_buttons and not dry_run) else build_publish_keyboard(fmt, pkg_id, dry_run=dry_run)
+    with open(image_path, "rb") as pf:
+        res = tg_call(
+            "sendPhoto",
+            payload={"chat_id": CHAT_ID, "caption": prev_cap, "reply_markup": json.dumps(markup, ensure_ascii=False)},
+            files={"photo": (image_path.name, pf, "image/png")},
+            timeout=90,
+        )
+    if not res.get("ok"):
+        raise RuntimeError(f"فشل إرسال معاينة البطاقة إلى تليجرام: {redact_secrets(str(res))}")
+    msg = res.get("result") or {}
+    photos = msg.get("photo") or []
+    photo_file_id = (photos[-1] if photos else {}).get("file_id", "")
+    msg_id = msg.get("message_id")
+    if not msg_id or not photo_file_id:
+        raise RuntimeError(f"استجابة غير مكتملة من تليجرام عند إرسال الصورة: {redact_secrets(str(res))[:200]}")
+    if was_truncated:
+        notify(f"📖 النص الكامل المحفوظ للنشر ({len(caption)} حرفاً — سيُنشر كاملاً على إنستجرام وفيسبوك دون اقتطاع):\n\n{caption[:3900]}", silent=True)
+    notify(f"🖼️ {label_ar} ({theme_ar} — 1080×1350) جاهزة للمعاينة.\n✏️ لتعديل الوصف: اعمل Reply على الصورة نفسها.", silent=True)
+    return {
+        "control_message_id": msg_id,
+        "file_ids": [photo_file_id],
+        "audio_file_id": "",
+        "preview_caption": prev_cap,
+    }
+
+
+def send_carousel_preview(slide_paths: list[Path], caption: str, pkg_id: str, theme: str, defer_buttons: bool = True, dry_run: bool = False) -> dict:
+    if _is_local_dry_run(dry_run):
+        _save_local_dry_run_artifact(slide_paths, caption, pkg_id)
+        return {"control_message_id": None, "file_ids": [], "audio_file_id": "", "preview_caption": caption}
+
+    _require_chat_id()
+    media, files, opened = [], {}, []
+    try:
+        for i, sp in enumerate(slide_paths):
+            key = f"slide{i}"
+            fobj = open(sp, "rb")
+            opened.append(fobj)
+            files[key] = (sp.name, fobj, "image/png")
+            media.append({"type": "photo", "media": f"attach://{key}"})
+        res = tg_call("sendMediaGroup", payload={"chat_id": CHAT_ID, "media": json.dumps(media, ensure_ascii=False)}, files=files, timeout=150)
+    finally:
+        for fobj in opened:
+            fobj.close()
+
+    if not res.get("ok"):
+        raise RuntimeError(f"فشل إرسال ألبوم الكاروسيل إلى تليجرام: {redact_secrets(str(res))}")
+
+    file_ids = [m["photo"][-1]["file_id"] for m in (res.get("result") or []) if isinstance(m.get("photo"), list) and m["photo"] and m["photo"][-1].get("file_id")]
+    if not file_ids or len(file_ids) < len(slide_paths):
+        raise RuntimeError(f"استجابة غير مكتملة من تليجرام عند إرسال ألبوم الكاروسيل (استُلم {len(file_ids)} من {len(slide_paths)} شرائح): {redact_secrets(str(res))[:200]}")
+    theme_ar = "كحلي ليلي" if theme != "ivory" else "عاجي ورقي"
+    prev_cap = caption[:3800]
+    markup = _pending_keyboard() if (defer_buttons and not dry_run) else build_publish_keyboard("carousel", pkg_id, dry_run=dry_run)
+    ctrl = notify(prev_cap, reply_markup=markup, silent=False)
+    if not ctrl.get("ok"):
+        raise RuntimeError(f"فشل إرسال رسالة تحكم الكاروسيل: {redact_secrets(str(ctrl))}")
+    ctrl_msg_id = (ctrl.get("result") or {}).get("message_id")
+    if not ctrl_msg_id:
+        raise RuntimeError(f"استجابة غير مكتملة من تليجرام لرسالة تحكم الكاروسيل (message_id مفقود): {redact_secrets(str(ctrl))[:200]}")
+
+    notify(f"📚 ألبوم كاروسيل ({len(file_ids)} شرائح — {theme_ar}) جاهز للمعاينة.\n✏️ لتعديل الوصف: اعمل Reply على رسالة الوصف.", silent=True)
+    return {"control_message_id": ctrl_msg_id, "file_ids": file_ids, "audio_file_id": "", "preview_caption": prev_cap}
+
+
+def send_text_post_preview(post_body: str, pkg_id: str, defer_buttons: bool = True, dry_run: bool = False) -> dict:
+    if _is_local_dry_run(dry_run):
+        _save_local_dry_run_artifact([], post_body, pkg_id)
+        return {"control_message_id": None, "file_ids": [], "audio_file_id": "", "preview_caption": post_body}
+
+    _require_chat_id()
+    prev_cap = post_body[:3950]
+    markup = _pending_keyboard() if (defer_buttons and not dry_run) else build_publish_keyboard("text_post", pkg_id, dry_run=dry_run)
+    res = notify(prev_cap, reply_markup=markup, silent=False)
+    if not res.get("ok"):
+        raise RuntimeError(f"فشل إرسال معاينة البوست النصي إلى تليجرام: {redact_secrets(str(res))}")
+    msg_id = (res.get("result") or {}).get("message_id")
+    if not msg_id:
+        raise RuntimeError(f"استجابة غير مكتملة من تليجرام عند إرسال البوست النصي (message_id مفقود): {redact_secrets(str(res))[:200]}")
+    notify("✍️ بوست نصي تفاعلي جاهز للمعاينة.\n✏️ لتعديل النص: اعمل Reply على رسالة البوست.", silent=True)
+    return {"control_message_id": msg_id, "file_ids": [], "audio_file_id": "", "preview_caption": prev_cap}
+
+
+def activate_package_buttons(pkg: dict):
+    chat_id = pkg.get("chat_id") or CHAT_ID
+    msg_id = pkg.get("control_message_id")
+    if not chat_id or not msg_id:
+        return
+    if pkg.get("publish_blocked"):
+        # V4.62: ممنوع أي زر نشر لحزمة مصدرها غير متحقق — الأزرار تبقى رفض/إعادة توليد بس.
+        kb = build_blocked_keyboard(pkg["pkg_id"], str(pkg.get("publish_block_reason") or ""))
+    else:
+        kb = build_publish_keyboard(pkg["format"], pkg["pkg_id"], already_published=pkg.get("published_state", ""), platform_statuses=pkg.get("platform_statuses"), tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""))
+    safe_edit_reply_markup(chat_id, msg_id, kb, context=f"activate_package_buttons({pkg.get('pkg_id', '')})")
+
+
+def download_telegram_file_local(file_id: str, out_path: Path) -> Path:
+    info = tg_call("getFile", {"file_id": file_id}, timeout=25)
+    fpath = info.get("result", {}).get("file_path")
+    if not fpath:
+        raise RuntimeError("تعذر تنزيل الملف من تليجرام (تأكد أن الحجم تحت 20 ميجابايت).")
+    url = f"https://api.telegram.org/file/bot{TELEGRAM_BOT_TOKEN}/{fpath}"
+    r = HTTP_GET.get(url, timeout=120)
+    r.raise_for_status()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(r.content)
+    return out_path

@@ -1,0 +1,3644 @@
+import json
+import re
+import time
+
+import core.config as _cfgmod
+from core.errors import ProviderOutageError, QualityGateError
+from core.config import (
+    CF_CALL_TIMEOUT_SEC,
+    CF_TEXT_MODELS,
+    CLOUDFLARE_ACCOUNT_ID,
+    CLOUDFLARE_API_TOKEN,
+    APP_VERSION,
+    BRAND_NAME_AR,
+    BRAND_NAME_EN,
+    GEMINI_API_KEY,
+    GEMINI_TEXT_MODELS,
+    GROQ_API_KEY,
+    GROQ_MODELS,
+    HTTP_GET,
+    HTTP_POST,
+    OPENROUTER_API_KEY,
+    OPENROUTER_TEXT_MODELS,
+    EMBEDDING_DIM,
+    GEMINI_EMBEDDING_MODEL,
+    MAX_HASHTAGS,
+    MAX_IDEA_RETRIES,
+    LLM_PER_CALL_TIMEOUT_SEC,
+    LLM_PROVIDER_SLICE_MAX_SEC,
+    LLM_PROVIDER_SLICE_MIN_SEC,
+    LLM_MAX_OUTPUT_TOKENS,
+    LLM_TOTAL_BUDGET_SEC,
+    MAX_REEL_SCENES,
+    MIN_REEL_SCENES,
+    PILLARS,
+    PREFERRED_GEMINI_MODEL,
+    PSYCHOLOGY_DISCLAIMER,
+    SOURCE_VERIFICATION_ENABLED,
+    redact_secrets,
+)
+from core.memory import (
+    get_upcoming_occasion_hint,
+    append_audit_log,
+    check_idea_duplicate_two_stage,
+    is_topic_duplicate_within_30_days,
+    load_hook_bank,
+    hook_reach_map,
+    recently_failed_topics,
+    load_published_history,
+    load_published_archive,
+    load_strategy,
+    find_published_item,
+    multiplier_source_gap,
+    register_series_part,
+    get_due_series_part,
+    mark_series_part_published,
+    log_warning,
+    pick_pillar_and_hook,
+    pick_reel_duration_variant,
+    consume_multiplier_idea,
+    peek_multiplier_idea,
+    pop_multiplier_idea,
+    recent_titles_and_topics,
+    normalize_pillar_key,
+    peek_next_episode_context,
+    release_episode_number,
+    reserve_next_episode_context,
+    save_scored_hooks_to_bank,
+    save_strategy,
+    should_include_fyp_hashtag,
+)
+from core.safety import SFX_CATALOG, clean_monetization_safe_arabic, log_safety_events, validate_scene_sfx
+# V4.52: حراس النص المولّد (حروف غريبة) والاقتباس الحرفي/عنوان المصدر (شبكة حقيقية، fail-closed).
+from core.quote_guard import (
+    content_has_literal_quote,
+    describe_for_report as describe_quote_verification,
+    is_original_writing_source,
+    verify_content_quotes,
+)
+from core import text_integrity as _ti
+from core.text_integrity import TextIntegrityError, sanitize_content
+from core import text_review as _text_review
+from core import source_grounding as _source_grounding
+# V4.52 (بند 3): فحص على مستوى الكلمة — كلمات عربية مشوّهة زي «أحدهق» بدل «أحد».
+from core.word_integrity import WordIntegrityError, check_content as check_word_integrity
+from core.grammar_guard import check_content as check_grammar_integrity
+
+# V4.44 (بند 3): تعريف واضح لوكيل ويكيميديا (اسم الأداة + رابط + إيميل) — سياسة ويكيميديا الجديدة
+# بتحسب الـUA غير المعرّف أبطأ بكتير، والـUA ده بيتحدّث تلقائياً مع APP_VERSION.
+WIKIMEDIA_USER_AGENT = f"HekayaX-SourceVerifier/{APP_VERSION} (+https://hekayax.studio; hekayax1@gmail.com)"
+
+# V4.44 (بند 11): جمل الأعطال اللي معناها «كل مزودي الـAI وقعوا» — دي اللي بتفعّل المسودة المحلية.
+LLM_OUTAGE_MARKERS = ("تعذر الاتصال بجميع مزوّدي", "تم إيقاف استهلاك كريدت")
+
+# V4.49 (بند 5): المحور يتبع الموضوع — خريطة كلمات مفتاحية لكل محور (بدل الأوزان العشوائية لما يتبعت موضوع).
+TOPIC_PILLAR_KEYWORDS = {
+    "geography": ["جغرافيا", "خريطة", "خرائط", "نهر", "بحر", "محيط", "مضيق", "قارة", "جبل", "صحراء", "مدينة", "دولة", "مناخ", "حدود", "جزيرة", "ممر"],
+    "history": ["تاريخ", "تاريخي", "قرن", "معركة", "حضارة", "ملك", "خليفة", "إمبراطورية", "دولة قديمة", "حرب", "ثورة", "سلالة", "آثار", "فرعون"],
+    "wisdom": ["حكمة", "حكم", "مثل", "مقولة", "قول", "نصيحة", "صبر", "حكيم", "فيلسوف", "تأمل", "قاعدة"],
+    "society": ["نفس", "نفسي", "اجتماع", "اجتماعي", "علاقة", "أسرة", "زواج", "صديق", "صداقة", "تواصل", "وعي", "سلوك", "تربية", "طفل", "خوف", "قلق"],
+    "facts": ["معلومة", "علم", "علمي", "دراسة", "اكتشاف", "اقتصاد", "صحة", "جسم", "دماغ", "فضاء", "كون", "تقنية", "طاقة", "غذاء", "نوم"],
+    "story_moral": ["قصة", "حكاية", "عبرة", "موقف", "تجربة", "شخص", "رجل", "امرأة", "واقعة", "حادثة"],
+}
+
+# V4.49 (بند 7): بركة مواضيع بحث جاهزة — تُستخدم لما المولّد يستنفد أفكاره بدل إعادة تدوير كروت قديمة.
+FRESH_TOPIC_POOL = {
+    "wisdom": ["حكمة عربية عن الصبر وأثرها العملي في قرارات اليوم", "فلسفة الهدوء عند الغضب في التراث العربي", "أمثال عالمية عن الوقت وكيف نطبقها"],
+    "facts": ["اكتشاف علمي حديث عن الدماغ والنوم", "معلومة اقتصادية عن التضخم تخص البيت المصري", "حقيقة علمية عن الماء والطاقة في الجسم"],
+    "geography": ["مضيق مائي صنع مصير التجارة العالمية", "مدينة بُنيت على مياه البحر", "ظاهرة جغرافية نادرة في الصحراء الكبرى"],
+    "history": ["واقعة تاريخية من الأندلس ودروسها المعاصرة", "معركة قديمة غيّرتها خيانة واحدة", "مدينة تاريخية اختفت من الخرائط"],
+    "society": ["دراسة اجتماعية عن أثر الصداقة على الصحة", "سلوك يومي يفسر مفارقة الثقة", "الفرق العلمي بين العزلة والوحدة"],
+    "story_moral": ["قصة واقعية عن قرار صامت غيّر حياة أسرة", "حكاية تراثية عن الأمانة وعاقبة الغش", "موقف إنساني موثّق عن الكرم في الشدة"],
+}
+
+
+def pick_pillar_for_topic(topic: str) -> str | None:
+    """V4.49 (بند 5): يختار المحور من نص الموضوع نفسه، ويرجع None لو مفيش تطابق واضح."""
+    t = str(topic or "")
+    if not t.strip():
+        return None
+    scores: dict[str, int] = {}
+    for pillar, words in TOPIC_PILLAR_KEYWORDS.items():
+        hits = sum(1 for w in words if w in t)
+        if hits:
+            scores[pillar] = hits
+    if not scores:
+        return None
+    return max(scores.items(), key=lambda kv: kv[1])[0]
+
+
+def _normalize_for_compare(text: str) -> set[str]:
+    clean = re.sub(r"[^\w\s\u0600-\u06FF]", " ", str(text or ""))
+    return {w for w in clean.split() if len(w) > 2}
+
+
+def _validate_multiplier_rephrase(res: dict, source_item: dict | None) -> tuple[bool, str]:
+    """V4.49 (بند 1): إعادة نشر فكرة ناجحة لازم عنوان جديد وصياغة جديدة (مش نسخة من الأصل)."""
+    if not source_item:
+        return False, "الأصل مش موجود في سجل النشر"
+    src_title = str(source_item.get("title") or "")
+    new_title = str(res.get("title") or "")
+    if not new_title.strip():
+        return False, "عنوان جديد مطلوب"
+    src_t = _normalize_for_compare(src_title)
+    new_t = _normalize_for_compare(new_title)
+    if src_t and new_t and (src_t == new_t or (len(src_t & new_t) / float(len(src_t | new_t))) >= 0.80):
+        return False, "العنوان قريب جداً من عنوان الأصل — لازم عنوان جديد"
+    src_body = _normalize_for_compare(f"{source_item.get('core_concept','')} {source_item.get('body_excerpt','')}")
+    new_body = _normalize_for_compare(f"{res.get('core_concept','')} {res.get('body_excerpt','')}")
+    if src_body and new_body and (len(src_body & new_body) / float(len(src_body | new_body))) >= 0.85:
+        return False, "الصياغة قريبة جداً من الأصل — لازم صياغة جديدة"
+    return True, "عنوان وصياغة جديدان"
+
+
+def _research_fresh_topic(content_format: str, avoid_titles: list[str]) -> str:
+    """V4.49 (بند 7): خطوة بحث عن موضوع جديد لما الأفكار تخلص — بدل pick_evergreen_fallback_card.
+
+    V4.62: المواضيع اللي فشلت قريباً (طابور إعادة التوليد/سجل المواضيع الفاشلة) بتتجنّب —
+    «قوة الهدوء» فشلت 3 مرات ورا بعض لأنها كانت بتترجع لنفس الموضوع.
+    """
+    avoid_norm = set()
+    for t in avoid_titles:
+        avoid_norm |= _normalize_for_compare(t)
+    try:
+        for t in recently_failed_topics():
+            avoid_norm |= _normalize_for_compare(t)
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", "recently_failed_topics", exc)
+    candidates: list[tuple[str, str]] = []
+    for pillar, topics in FRESH_TOPIC_POOL.items():
+        for tp in topics:
+            tokens = _normalize_for_compare(tp)
+            overlap = len(tokens & avoid_norm) / float(len(tokens) or 1)
+            candidates.append((overlap, tp))
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda x: x[0])
+    for overlap, tp in candidates:
+        if overlap < 0.6:
+            append_audit_log({"action": "topic_research_step", "format": content_format, "topic": tp, "overlap": round(overlap, 2)})
+            return tp
+    return ""
+
+
+
+def _repair_json_text(text: str) -> str:
+    text = re.sub(r",\s*([}\]])", r"\1", text)
+    text = text.replace("“", "«").replace("”", "»")
+    lines = text.splitlines()
+    fixed = []
+    for ln in lines:
+        m = re.match(r'^(\s*"[^"]+"\s*:\s*")(.*)("\s*,?\s*)$', ln)
+        if m:
+            p, v, s = m.groups()
+            if '"' in v:
+                v = v.replace('\\"', "'").replace('"', "'")
+            fixed.append(f"{p}{v}{s}")
+        else:
+            fixed.append(ln)
+    return "\n".join(fixed)
+
+
+def extract_json(raw_text: str) -> dict:
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw_text or "").strip(), flags=re.IGNORECASE).strip()
+    m = re.search(r"\{[\s\S]*\}", cleaned)
+    cand = m.group(0) if m else cleaned
+    for txt in (cand, _repair_json_text(cand)):
+        try:
+            return json.loads(txt, strict=False)
+        except json.JSONDecodeError:
+            pass
+    sanitized = re.sub(r"[\x00-\x1f]+", " ", _repair_json_text(cand))
+    return json.loads(sanitized, strict=False)
+
+
+def _remaining_timeout(deadline_mono: float | None, default_s: float = LLM_PER_CALL_TIMEOUT_SEC) -> float:
+    if deadline_mono is None:
+        return default_s
+    rem = deadline_mono - time.monotonic()
+    if rem <= 2.0:
+        raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).")
+    return max(5.0, min(default_s, rem - 1.0))
+
+
+# V4.62: أسماء الموديلات بتتقرأ من /models بتاع كل مزوّد وقت التشغيل بدل ما تكون مكتوبة باليد.
+_MODEL_CACHE: dict[str, dict] = {}
+MODEL_CACHE_TTL_SEC = 6 * 3600
+
+
+def _cached_models(provider: str, fetch_fn) -> list[str]:
+    rec = _MODEL_CACHE.get(provider) or {}
+    if rec.get("models") and (time.time() - float(rec.get("at") or 0)) < MODEL_CACHE_TTL_SEC:
+        return list(rec["models"])
+    try:
+        models = [m for m in (fetch_fn() or []) if m]
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", f"model_list_fetch_failed({provider})", exc)
+        models = []
+    if models:
+        _MODEL_CACHE[provider] = {"models": models, "at": time.time()}
+        try:
+            append_audit_log({"action": "llm_models_resolved", "provider": provider,
+                              "models": models[:6], "count": len(models)})
+        except Exception:
+            pass
+        return models
+    return []
+
+
+def _fetch_gemini_models() -> list[str]:
+    if not GEMINI_API_KEY:
+        return []
+    r = HTTP_GET.get("https://generativelanguage.googleapis.com/v1beta/models",
+                     headers={"x-goog-api-key": GEMINI_API_KEY}, timeout=6)
+    if r.status_code != 200:
+        return []
+    out = []
+    for m in (r.json().get("models") or []):
+        name = str(m.get("name") or "").split("/")[-1]
+        methods = m.get("supportedGenerationMethods") or []
+        if name and "generateContent" in methods and "tts" not in name and "embedding" not in name:
+            out.append(name)
+    return out
+
+
+def _fetch_groq_models() -> list[str]:
+    if not GROQ_API_KEY:
+        return []
+    r = HTTP_GET.get("https://api.groq.com/openai/v1/models",
+                     headers={"Authorization": f"Bearer {GROQ_API_KEY}"}, timeout=6)
+    if r.status_code != 200:
+        return []
+    return [str(m.get("id")) for m in (r.json().get("data") or []) if m.get("id") and "whisper" not in str(m.get("id"))]
+
+
+def _fetch_openrouter_models() -> list[str]:
+    r = HTTP_GET.get("https://openrouter.ai/api/v1/models?max_price=0", timeout=6)
+    if r.status_code != 200:
+        return []
+    out = []
+    for m in (r.json().get("data") or []):
+        mid = str(m.get("id") or "")
+        if not mid.endswith(":free"):
+            continue
+        params = [str(x) for x in (m.get("supported_parameters") or [])]
+        if params and "response_format" not in params and "structured_outputs" not in params:
+            continue
+        out.append(mid)
+    return out
+
+
+def _preferred(order: list[str], available: list[str]) -> list[str]:
+    low = {m.lower(): m for m in available}
+    out = [low[p.lower()] for p in order if p.lower() in low]
+    for m in available:
+        if m not in out:
+            out.append(m)
+    return out
+
+
+def _drop_disabled_models(provider: str, models: list[str]) -> list[str]:
+    """V4.63 (بند ١٠): استبعاد أي موديل الفحص الدورى لقاه مدفوع/متشال — ممنوع الانتقال لموديل بفلوس."""
+    try:
+        from core.model_health import disabled_models
+
+        dead = disabled_models(provider)
+    except Exception:
+        return models
+    if not dead:
+        return models
+    kept = [m for m in models if m not in dead]
+    return kept or models
+
+
+def resolve_gemini_models() -> list[str]:
+    models = _cached_models("gemini", _fetch_gemini_models)
+    if not models:
+        models = list(GEMINI_TEXT_MODELS)
+    return _drop_disabled_models("gemini", _preferred(list(GEMINI_TEXT_MODELS), models))[:3]
+
+
+def resolve_groq_models() -> list[str]:
+    models = _cached_models("groq", _fetch_groq_models)
+    if not models:
+        models = list(GROQ_MODELS)
+    return _drop_disabled_models("groq", _preferred(list(GROQ_MODELS), models))[:2]
+
+
+def resolve_openrouter_models() -> list[str]:
+    models = _cached_models("openrouter", _fetch_openrouter_models)
+    if not models:
+        models = list(OPENROUTER_TEXT_MODELS)
+    return _drop_disabled_models("openrouter", _preferred(list(OPENROUTER_TEXT_MODELS), models))[:2]
+
+
+# V4.62 (بند 15): إعادة المحاولة بتراجع عبر tenacity بدل الحلقات المكتوبة باليد.
+# 429 بس: الأعطال 5xx ليها معالجة موجودة جوه كل مزوّد، وطبقتين إعادة محاولة على نفس
+# الطلب بيضاعفوا النداءات بلا فايدة.
+TRANSIENT_HTTP_STATUS = (429,)
+
+
+def _post_with_retry(url: str, *, headers: dict, payload: dict, timeout: float, attempts: int = 3):
+    """
+    POST مع إعادة محاولة على الأعطال المؤقتة (429/5xx) بتراجع أسّي (1ث → 2ث → 4ث، بحد أقصى 4ث).
+    لو tenacity مش متاحة، بيرجع لنداء واحد — الفشل بيظهر كـ provider_error زي الأول.
+    """
+    try:
+        from tenacity import RetryError, retry, retry_if_result, stop_after_attempt, wait_exponential
+    except Exception:  # noqa: BLE001
+        return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+
+    def _is_transient(resp) -> bool:
+        return getattr(resp, "status_code", 0) in TRANSIENT_HTTP_STATUS
+
+    @retry(
+        retry=retry_if_result(_is_transient),
+        stop=stop_after_attempt(max(1, int(attempts))),
+        wait=wait_exponential(multiplier=1, max=4),
+        reraise=True,
+    )
+    def _do_post():
+        return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+
+    try:
+        return _do_post()
+    except RetryError as exc:
+        # استنفدت المحاولات على نتيجة عابرة: بنرجّع آخر استجابة بدل ما نعيد النداء من برّه.
+        try:
+            return exc.last_attempt.result()
+        except Exception:  # noqa: BLE001
+            return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+    except Exception:  # noqa: BLE001 — الشبكة نفسها وقعت: بنرجّع استجابة نداء واحد زي الأول
+        return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
+
+
+def _finish_reason_truncated(payload: dict) -> bool:
+    """V4.63: هل الرد اتقطع بسبب سقف المخرجات؟ (length / MAX_TOKENS) — بيتحسب فشل مزوّد
+    عشان السلسلة تجرّب مزوّد تاني، بدل ما سكريبت ناقص يعدي كأنه نجاح."""
+    try:
+        ch = (payload.get("choices") or [{}])[0]
+        fr = str(ch.get("finish_reason") or "").lower()
+        if fr in ("length", "max_tokens"):
+            return True
+        cand = (payload.get("candidates") or [{}])[0]
+        return str(cand.get("finishReason") or "").upper() in ("MAX_TOKENS", "LENGTH")
+    except Exception:
+        return False
+
+
+def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    if not GROQ_API_KEY:
+        return None, "skipped"
+    last_kind = "provider_error"
+    for model in resolve_groq_models():
+        for attempt in range(2):
+            try:
+                to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
+                r = _post_with_retry(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+                    payload={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature,
+                             "response_format": {"type": "json_object"}, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                    timeout=to_s,
+                )
+                if r.status_code == 200:
+                    _payload = r.json()
+                    if _finish_reason_truncated(_payload):
+                        log_warning("brain", f"Groq output truncated ({model})",
+                                    f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                        last_kind = "truncated"
+                        continue
+                    try:
+                        return extract_json(_payload["choices"][0]["message"]["content"]), "none"
+                    except Exception as parse_exc:
+                        log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
+                        last_kind = "format_error"
+                        continue
+                if r.status_code == 429:
+                    last_kind = "provider_error"
+                    break
+                if r.status_code in (502, 503):
+                    last_kind = "provider_error"
+                    time.sleep(min(2 * (attempt + 1), 3))
+                    continue
+                last_kind = "provider_error"
+                break
+            except TimeoutError:
+                raise
+            except Exception as exc:
+                log_warning("brain", f"Groq ({model})", exc)
+                last_kind = "provider_error"
+                break
+    return None, last_kind
+
+
+def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    if not GEMINI_API_KEY:
+        return None, "skipped"
+    models = []
+    if PREFERRED_GEMINI_MODEL and PREFERRED_GEMINI_MODEL != "auto":
+        models.append(PREFERRED_GEMINI_MODEL)
+    for m in resolve_gemini_models():
+        if m not in models:
+            models.append(m)
+
+    last_kind = "provider_error"
+    for model_name in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        use_json_mode = not model_name.startswith("gemma")
+        for attempt in range(2):
+            cfg = {"temperature": temperature}
+            if use_json_mode:
+                cfg["responseMimeType"] = "application/json"
+            try:
+                to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
+                r = _post_with_retry(
+                    url,
+                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                    payload={"contents": [{"parts": [{"text": prompt}]}],
+                         "generationConfig": {**cfg, "maxOutputTokens": LLM_MAX_OUTPUT_TOKENS}},
+                    timeout=to_s,
+                    attempts=1,  # الحلقة الداخلية للمزوّد هي المسؤولة عن إعادة المحاولة/تبديل الموديل
+                )
+                if r.status_code == 200:
+                    _gpayload = r.json()
+                    if _finish_reason_truncated(_gpayload):
+                        log_warning("brain", f"Gemini output truncated ({model_name})",
+                                    f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={LLM_MAX_OUTPUT_TOKENS}")
+                        last_kind = "truncated"
+                        continue
+                    cands = _gpayload.get("candidates", [])
+                    if cands:
+                        try:
+                            return extract_json(cands[0]["content"]["parts"][0]["text"]), "none"
+                        except Exception as parse_exc:
+                            log_warning("brain", f"Gemini JSON format error ({model_name})", parse_exc)
+                            last_kind = "format_error"
+                            continue
+                if r.status_code == 400 and "JSON mode" in r.text and use_json_mode:
+                    use_json_mode = False
+                    continue
+                if r.status_code in (400, 403, 404, 429):
+                    last_kind = "provider_error"
+                    break
+                if r.status_code in (500, 502, 503):
+                    last_kind = "provider_error"
+                    time.sleep(min(2 * (attempt + 1), 3))
+            except TimeoutError:
+                raise
+            except Exception as exc:
+                log_warning("brain", f"Gemini ({model_name})", exc)
+                last_kind = "provider_error"
+                break
+    return None, last_kind
+
+
+def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    if not OPENROUTER_API_KEY:
+        return None, "skipped"
+    last_kind = "provider_error"
+    # V4.44 (بند 1): الموديلين المجانيين القديمين اتلغوا من OpenRouter؛ القايمة الحالية من core.config
+    # (google/gemma-4-31b-it:free ثم z-ai/glm-5.3:free) متحقق منها من /api/v1/models?max_price=0.
+    for model in resolve_openrouter_models():
+        try:
+            to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
+            r = _post_with_retry(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "Content-Type": "application/json", "HTTP-Referer": "https://hekayax.studio"},
+                payload={"model": model, "messages": [{"role": "user", "content": prompt}],
+                         "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                timeout=to_s,
+            )
+            if r.status_code == 200:
+                _opayload = r.json()
+                if _finish_reason_truncated(_opayload):
+                    log_warning("brain", f"OpenRouter output truncated ({model})",
+                                f"finish_reason={(_opayload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                    last_kind = "truncated"
+                    continue
+                try:
+                    return extract_json(_opayload["choices"][0]["message"]["content"]), "none"
+                except Exception as parse_exc:
+                    log_warning("brain", f"OpenRouter JSON format error ({model})", parse_exc)
+                    last_kind = "format_error"
+                    continue
+            last_kind = "provider_error"
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            log_warning("brain", f"OpenRouter ({model})", exc)
+            last_kind = "provider_error"
+    return None, last_kind
+
+
+def _call_cloudflare(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    """V4.63: Cloudflare Workers AI (متوافق OpenAI) — آخر السلسلة. مفتاحين: account id + API token."""
+    if not (CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN):
+        return None, "skipped"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions"
+    last_kind = "provider_error"
+    last_detail = ""
+    for model in _drop_disabled_models("cloudflare", list(CF_TEXT_MODELS))[:2]:
+        try:
+            to_s = _remaining_timeout(deadline_mono, CF_CALL_TIMEOUT_SEC)
+            r = _post_with_retry(
+                url,
+                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"},
+                payload={"model": model, "messages": [{"role": "user", "content": prompt}],
+                         "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                timeout=to_s,
+            )
+            if r.status_code == 200:
+                _payload = r.json()
+                if _finish_reason_truncated(_payload):
+                    log_warning("brain", f"Cloudflare output truncated ({model})",
+                                f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                    last_kind = "truncated"
+                    continue
+                try:
+                    return extract_json(_payload["choices"][0]["message"]["content"]), "none"
+                except Exception as parse_exc:
+                    log_warning("brain", f"Cloudflare JSON format error ({model})", parse_exc)
+                    last_kind = "format_error"
+                    continue
+            last_kind = "provider_error"
+            last_detail = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            log_warning("brain", f"Cloudflare ({model})", exc)
+            last_kind = "provider_error"
+            last_detail = f"{type(exc).__name__}: {str(exc)[:120]}"
+    _LAST_PROVIDER_DETAIL["cloudflare"] = last_detail
+    return None, last_kind
+
+
+MAX_CONSECUTIVE_LLM_FAILURES = 4
+# V4.58 (بند 2): مين المزوّد اللي أنتج فعلاً (بيتسجل في السجل وبيطبع في لوج الـActions)
+LLM_LAST_PROVIDER: dict = {"provider": "", "elapsed_s": 0.0, "at": 0}
+# V4.62: ترتيب السلسلة بحسب الواقع — Gemini الأول بسقف 45ث، Groq بعده فوراً (بيرد في ثواني)،
+# OpenRouter آخر الحاجة. مفيش «نصيب متساوي» بيستهلك الميزانية كلها ثم يفشل.
+PROVIDER_CHAIN = (
+    ("gemini", None, 45.0),
+    ("groq", None, 15.0),
+    ("openrouter", None, 20.0),
+    ("cloudflare", None, CF_CALL_TIMEOUT_SEC),
+)
+LLM_PROVIDER_LABELS = tuple(p[0] for p in PROVIDER_CHAIN)
+
+
+def _provider_chain() -> tuple:
+    """السلسلة مربوطة بالدوال وقت النداء (مش وقت التعريف) عشان الاختبارات تقدر تستبدلها."""
+    return (
+        ("gemini", _call_gemini, 45.0),
+        ("groq", _call_groq, 15.0),
+        ("openrouter", _call_openrouter, 20.0),
+        ("cloudflare", _call_cloudflare, CF_CALL_TIMEOUT_SEC),
+    )
+# V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
+LLM_LAST_FAILURES: list[dict] = []
+_PROVIDER_FAILURE_HINTS = {
+    "skipped": "المفتاح مش مضبوط في بيئة التشغيل",
+    "provider_error": "المزوّد رجّع خطأ أو مهلة",
+    "format_error": "رد المزوّد JSON ناقص/غير صالح",
+    "truncated": "الرد اتقطع على سقف المخرجات (max_tokens) — السكريبت ناقص",
+}
+
+
+def _note_provider_failure(provider: str, kind: str, elapsed_s: float, slice_s: float, detail: str = "") -> dict:
+    rec = {
+        "provider": provider,
+        "kind": kind,
+        "hint_ar": _PROVIDER_FAILURE_HINTS.get(kind, "فشل غير معروف"),
+        "elapsed_s": round(float(elapsed_s), 2),
+        "slice_s": round(float(slice_s), 2),
+        "detail": str(detail or "")[:200],
+    }
+    LLM_LAST_FAILURES.append(rec)
+    return rec
+
+
+def describe_llm_provider_failures(failures: list[dict] | None = None) -> str:
+    """V4.62: جدول عربي قصير (مزوّد — سبب — تفصيل) لرسالة فشل انقطاع المزوّدين."""
+    rows = failures if failures is not None else LLM_LAST_FAILURES
+    if not rows:
+        return "• مفيش تفاصيل مزوّدين متسجلة."
+    lines = []
+    for rec in rows:
+        detail = f" — {rec['detail']}" if rec.get("detail") else ""
+        lines.append(f"• {rec['provider']}: {rec.get('hint_ar') or rec.get('kind')}"
+                     f" ({rec.get('kind')}، {rec.get('elapsed_s')}ث){detail}")
+    return "\n".join(lines)
+
+
+# V4.62: آخر تفصيل خطأ لكل مزوّد (HTTP status / نص الخطأ) — بيتحط في رسالة الفشل والتشخيص.
+_LAST_PROVIDER_DETAIL: dict[str, str] = {}
+
+
+def generate_json_from_llm(
+    prompt: str,
+    required_key: str,
+    temperature: float = 0.78,
+    deadline_mono: float | None = None,
+) -> dict:
+    # V4.53 (بند 2): في وضع الأوفلاين/الاختبار المحلي ممنوع أي نداء LLM أو شبكة خالص.
+    # الحارس هنا (مش في الاختبار) عشان يغطي كل مسارات الـLLM في المشروع من نقطة واحدة.
+    if _cfgmod.offline_mode():
+        raise RuntimeError(
+            "نداءات الـAI متوقفة في وضع الأوفلاين/الاختبار المحلي (V4.53 بند 2) — مفيش أي نداء شبكة في الوضع ده."
+        )
+    eff_deadline = deadline_mono if deadline_mono is not None else (time.monotonic() + LLM_TOTAL_BUDGET_SEC)
+    LLM_LAST_FAILURES.clear()
+    _LAST_PROVIDER_DETAIL.clear()
+    st = load_strategy()
+    prev_fails = int(st.get("consecutive_llm_failures") or 0)
+    already_called: set = set()
+    had_format_error = False
+    had_provider_error = False
+
+    if prev_fails >= MAX_CONSECUTIVE_LLM_FAILURES:
+        recovered = False
+        for probe_fn in (_call_gemini, _call_groq):
+            already_called.add(probe_fn)
+            res, kind = probe_fn(prompt, temperature=temperature, deadline_mono=eff_deadline)
+            if isinstance(res, dict) and res.get(required_key):
+                st["consecutive_llm_failures"] = 0
+                save_strategy(st)
+                return res
+            if (isinstance(res, dict) and not res.get(required_key)) or kind == "format_error":
+                st["consecutive_llm_failures"] = 0
+                save_strategy(st)
+                prev_fails = 0
+                had_format_error = True
+                recovered = True
+                break
+            if kind == "provider_error":
+                had_provider_error = True
+        if not recovered:
+            raise RuntimeError(
+                f"تم إيقاف استهلاك كريدت الـ AI مؤقتاً بعد {prev_fails} أعطال مزوّد/مفاتيح متتالية لحماية حصتك اليومية. "
+                f"راجع صلاحية مفاتيح Groq/Gemini ثم أعد التشغيل."
+            )
+
+    chain = _provider_chain()
+    print("LLM_BUDGET: total={:.0f}s order={}".format(
+        eff_deadline - time.monotonic(), " ".join(f"{n}({int(c)}s)" for n, _fn, c in chain)), flush=True)
+    for idx, (label, provider, cap_s) in enumerate(chain):
+        if provider in already_called:
+            continue
+        now_mono = time.monotonic()
+        remaining = eff_deadline - now_mono
+        if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
+            raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي.")
+        # V4.62: سقف ثابت لكل مزوّد (مش تقسيم متساوي)، ومحدود بالميزانية الباقية.
+        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - 1.0))
+        slice_deadline = min(eff_deadline, now_mono + slice_budget)
+        t_prov = time.monotonic()
+        res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
+        if isinstance(res, dict) and res.get(required_key):
+            if prev_fails > 0:
+                st["consecutive_llm_failures"] = 0
+                save_strategy(st)
+            used_s = round(time.monotonic() - t_prov, 2)
+            p_name = label
+            LLM_LAST_PROVIDER.update({"provider": p_name, "elapsed_s": used_s, "at": int(time.time())})
+            try:
+                append_audit_log({
+                    "action": "llm_provider_used",
+                    "provider": p_name,
+                    "elapsed_s": used_s,
+                    "slice_s": round(slice_budget, 2),
+                    "remaining_s": round(eff_deadline - time.monotonic(), 2),
+                })
+            except Exception:
+                pass
+            print(f"LLM_PROVIDER_USED: {p_name} ({used_s}s من نصيب {round(slice_budget, 2)}s)")
+            return res
+        p_label = label
+        log_warning("brain", f"llm_provider_exhausted({p_label})",
+                    f"slice={round(slice_budget, 2)}s kind={kind} elapsed={round(time.monotonic() - t_prov, 2)}s")
+        # V4.62: بنسجّل سبب فشل كل مزوّد عشان رسالة الفشل للمالك تقول مين وقع وليه.
+        _note_provider_failure(p_label, kind, time.monotonic() - t_prov, slice_budget,
+                               _LAST_PROVIDER_DETAIL.get(p_label, ""))
+        if isinstance(res, dict) and not res.get(required_key):
+            had_format_error = True
+        elif kind == "format_error":
+            had_format_error = True
+        elif kind == "provider_error":
+            had_provider_error = True
+
+    if had_format_error and had_provider_error:
+        if prev_fails > 0:
+            st["consecutive_llm_failures"] = 0
+            save_strategy(st)
+        raise RuntimeError("أحد مزوّدي الـ AI استجاب بـ JSON غير مكتمل بينما تعذّر الاتصال بباقي المزوّدين (تم تصفير القفل — جرّب إعادة التوليد).")
+
+    if had_format_error:
+        if prev_fails > 0:
+            st["consecutive_llm_failures"] = 0
+            save_strategy(st)
+        raise RuntimeError("الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).")
+
+    if had_provider_error:
+        st["consecutive_llm_failures"] = min(MAX_CONSECUTIVE_LLM_FAILURES, prev_fails + 1)
+        save_strategy(st)
+    # V4.62: مفيش أي مسودة محلية بديلة — الحزمة بتفشل برسالة عربية فيها مين وقع وليه.
+    report = describe_llm_provider_failures()
+    print("LLM_PROVIDERS_EXHAUSTED:\n" + report, flush=True)
+    raise ProviderOutageError(
+        "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n"
+        + report
+        + "\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) "
+          "ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء."
+    )
+
+
+# ==================== مولّد وتقييم الخطافات (صراع + غموض + شخص محدد) ====================
+HOOK_CONFLICT_CUES = (
+    "ظلم", "سرق", "أخذ", "اخذ", "خان", "خيانة", "رفض", "طرد", "أهان", "اهان", "إهانة",
+    "أزمة", "صدمة", "كذب", "كاذب", "ميراث", "شقة", "شقتي", "فلوس", "مال", "حقي", "حق",
+    "خصم", "حرب", "خدع", "خداع", "هدد", "اتهم", "فضح", "غضب", "قطع", "انتقام", "مواجهة",
+    "فخ", "خسر", "خسارة", "فشل", "ضغط", "تبرير", "غدر", "سخر", "احتقر", "استغل", "مشكلة",
+)
+HOOK_MYSTERY_CUES = (
+    "سر", "لماذا", "ليه", "كيف", "إزاي", "لم يتوقع", "محدش", "لا أحد", "الحقيقة", "اكتشف",
+    "فجأة", "خفي", "خلف", "مظروف", "رسالة", "كلمة واحدة", "جملة واحدة", "ماذا", "لغز",
+    "ما لم", "قبل أن", "بعد أن", "ثلاث", "3", "واحد", "واحدة", "دقيقة", "لحظة", "؟",
+)
+HOOK_PERSON_CUES = (
+    "أخي", "اخي", "أخويا", "اخويا", "أبي", "ابي", "أمي", "امي", "مديري", "المدير",
+    "جاري", "صديقي", "صاحبي", "زوجي", "زوجتي", "حماتي", "حماة", "ابني", "ابنتي",
+    "رجل", "امرأة", "موظف", "تاجر", "قاضي", "قاضٍ", "طبيب", "زميل", "شاب", "عجوز",
+    "الغريب", "الصامت", "الشخص", "الموظف", "صاحب", "أب", "أم",
+)
+
+
+_HOOK_REACH_CACHE: dict = {"at": 0.0, "map": {}}
+HOOK_REACH_CACHE_TTL_SEC = 30.0
+
+
+def _hook_reach_cached() -> dict:
+    """خريطة وصول الخطافات مع كاش 30 ثانية — التقييم بيتنادى آلاف المرات في التشغيل الواحد."""
+    now_m = time.monotonic()
+    if now_m - float(_HOOK_REACH_CACHE.get("at") or 0.0) < HOOK_REACH_CACHE_TTL_SEC:
+        return dict(_HOOK_REACH_CACHE.get("map") or {})
+    try:
+        perf = hook_reach_map()
+    except Exception:  # noqa: BLE001
+        perf = {}
+    _HOOK_REACH_CACHE["at"] = now_m
+    _HOOK_REACH_CACHE["map"] = dict(perf or {})
+    return dict(perf or {})
+
+
+def score_hook_candidate(hook: str) -> dict:
+    """يقيّم الخطاف من 100 بناءً على قاعدة (صراع 35 + غموض 35 + شخص محدد 30 + إيجاز)."""
+    clean = (hook or "").strip()
+    words = clean.split()
+    conflict_hits = sum(1 for k in HOOK_CONFLICT_CUES if k in clean)
+    mystery_hits = sum(1 for k in HOOK_MYSTERY_CUES if k in clean)
+    person_hits = sum(1 for k in HOOK_PERSON_CUES if k in clean)
+
+    conflict_score = min(35, conflict_hits * 20) if conflict_hits else 0
+    mystery_score = min(35, mystery_hits * 18) if mystery_hits else 0
+    person_score = min(30, person_hits * 18) if person_hits else 0
+
+    # مكافأة الإيجاز الخاطف (3 إلى 12 كلمة) وخصم الطول الممل
+    if 3 <= len(words) <= 12:
+        brevity_adj = 5
+    elif len(words) <= 16:
+        brevity_adj = 0
+    else:
+        brevity_adj = -10
+
+    # V4.62 (بند 17): تحيّز للخطافات اللي نمطها جاب وصول أعلى (من التحليلات الحقيقية) — مش اختيار عشوائي.
+    # الكاش هنا مهم: قراءة ملف البنك لكل خطاف كانت بتضاعف زمن تقييم الخطافات آلاف المرات.
+    learned_boost = 0
+    try:
+        perf = _hook_reach_cached()
+        if perf:
+            best = max(float(v.get("avg_reach") or 0.0) for v in perf.values() if isinstance(v, dict)) or 0.0
+            mine = perf.get(clean) or {}
+            if best > 0 and float(mine.get("avg_reach") or 0.0) > 0:
+                learned_boost = int(round(15 * min(1.0, float(mine["avg_reach"]) / best)))
+    except Exception:  # noqa: BLE001
+        learned_boost = 0
+
+    total = max(0, min(100, conflict_score + mystery_score + person_score + brevity_adj + learned_boost))
+    return {
+        "hook": clean,
+        "score": total,
+        "breakdown": {
+            "learned_boost": learned_boost,
+            "conflict": conflict_score,
+            "mystery": mystery_score,
+            "specific_person": person_score,
+            "words": len(words),
+        },
+    }
+
+
+def select_best_hook(candidates: list[str] | None, fallback_hook: str, episode_title: str = "") -> tuple[str, list[dict]]:
+    """ينظف ويقيّم حتى 10 خطافات، يختار الأعلى درجة، ويخزّن أفضلها في hook_bank.json."""
+    pool = []
+    seen = set()
+    for raw in list(candidates or []) + [fallback_hook]:
+        cleaned, _ = clean_monetization_safe_arabic(str(raw or ""))
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            pool.append(cleaned)
+        if len(pool) >= 12:
+            break
+
+    if not pool:
+        return fallback_hook, []
+
+    scored = [score_hook_candidate(h) for h in pool]
+    scored.sort(key=lambda x: (x["score"], -abs(x["breakdown"]["words"] - 6)), reverse=True)
+    save_scored_hooks_to_bank(scored, episode_title=episode_title)
+    return scored[0]["hook"], scored
+
+
+def _compact_cover_hook(winning_hook: str, fallback_cover: str) -> str:
+    """يضمن بقاء نص الغلاف خاطفاً ومقروءاً (2–5 كلمات) دون إضاعة قوة الخطاف الفائز."""
+    words = (winning_hook or "").split()
+    if 2 <= len(words) <= 5:
+        return winning_hook
+    fb_words = (fallback_cover or "").split()
+    if 2 <= len(fb_words) <= 5:
+        return fallback_cover
+    return " ".join(words[:5]) if words else (fallback_cover or "فكرة تغيّر نظرتك")
+
+
+def _apply_psychology_disclaimer(caption: str, pillar: str) -> str:
+    if pillar in ("psychology", "society") and PSYCHOLOGY_DISCLAIMER not in caption:
+        return f"{caption}\n\nℹ️ {PSYCHOLOGY_DISCLAIMER}"
+    return caption
+
+
+class GeneratorFaultError(RuntimeError):
+    """يُرفع عند 5 إخفاقات متتالية في توليد فكرة جديدة وموثّقة — يُبلّغ المالك لإصلاح المولّد دون إيقاف النشر أو نشر مكرر."""
+
+
+INVALID_SOURCE_MARKERS = (
+    "غير معروف", "مجهول", "مخترع", "من خيالي", "بدون مصدر", "لا يوجد",
+    "قصة معروفة", "كتاب قديم", "حكمة عامة", "مقولة منتشرة", "من الإنترنت",
+    "none", "unknown", "n/a", "anonymous",
+)
+VALID_SOURCE_ANCHORS = (
+    "كتاب", "دراسة", "جامعة", "مجلة", "تاريخ", "ديوان", "موسوعة", "تقرير", "منظمة",
+    "معجم", "سيرة", "أطلس", "قاعدة", "بيانات", "رواية", "الأديب", "ابن ", "للإمام",
+    "د.", "دكتور", "بروفيسور", "معهد", "مؤرخ", "أرشيف", "القرن", "مأثور", "مأثورة",
+    "تراث", "مثَل", "مثل ", "تعليق المتابع", "بيان التأسيس", "harvard", "stanford", "oxford", "nature", "unesco",
+)
+
+
+def validate_grounded_source(source_ref: str) -> tuple[bool, str]:
+    s = (source_ref or "").strip()
+    words = [w for w in re.split(r"[\s\-—:،]+", s) if len(w) >= 2]
+    if len(s) < 10 or len(words) < 2:
+        return False, "المصدر ناقص أو عام جداً — يجب ذكر اسم الكتاب أو الدراسة أو الواقعة ومصدرها المحدد."
+    low = s.lower()
+    if any(bad in low for bad in INVALID_SOURCE_MARKERS):
+        return False, f"المصدر غير مقبول أو غير موثّق ({s})."
+    has_anchor = any(a in low for a in VALID_SOURCE_ANCHORS)
+    has_year = bool(re.search(r"(?:1[0-9]{3}|20[0-2][0-9])", s))
+    has_attribution_delim = any(d in s for d in ("-", "—", ":", "،")) and len(words) >= 3
+    if not (has_anchor or has_year or has_attribution_delim):
+        return False, f"المصدر يفتقر لمؤشر مرجعي واضح (كتاب/دراسة/جامعة/مؤلف/سنة): {s}"
+    return True, s
+
+
+
+
+_VERIF_STOPWORDS = {
+    "كتاب", "دراسة", "مجلة", "مقال", "موسوعة", "تقرير", "بحث", "تاريخ", "سيرة", "أطلس",
+    "في", "من", "على", "عن", "إلى", "الى", "مع", "حول", "بين", "بعد", "قبل", "هذا", "هذه",
+    "التي", "الذي", "كان", "كانت", "تكون", "يكون", "أن", "ان", "إن", "لأن", "لان", "هو", "هي",
+    "فريق", "نادي", "منتخب", "نتيجة", "نتيجه", "تفاصيل", "عند", "عندما", "حين", "اثناء", "أثناء",
+    "يقرر", "يذكر", "يقول", "يرى", "اكد", "أكد", "تشير", "يشير", "فقط", "دايما", "دائما",
+    "the", "and", "for", "from", "with", "that", "this", "are", "was", "were", "study", "book", "journal", "report",
+}
+
+_NEGATION_MARKERS = {
+    "لا", "لم", "لن", "ليس", "ليست", "ليسو", "ليسوا", "غير", "بدون", "عدم", "عكس", "نقيض",
+    "خطأ", "خطا", "خاطئ", "خاطئة", "خرافة", "مستحيل", "ينفي", "تنفي", "لايسبب", "لايزيد",
+    "not", "never", "no", "false", "myth", "cannot", "cant", "doesnt", "doesn't", "isnt", "isn't", "without", "contrary",
+}
+
+_ANTONYM_PAIRS = [
+    ({"اطول", "طويل", "طويلة", "الاطول", "longer", "longest"}, {"اقصر", "قصير", "قصيرة", "الاقصر", "shorter", "shortest"}),
+    ({"اكبر", "كبير", "كبيرة", "الاكبر", "larger", "largest", "bigger"}, {"اصغر", "صغير", "صغيرة", "الاصغر", "smaller", "smallest"}),
+    ({"اعلى", "عالي", "عالية", "الاعلى", "higher", "highest"}, {"اقل", "منخفض", "منخفضة", "الاقل", "lower", "lowest"}),
+    ({"يزيد", "تزيد", "زيادة", "يرفع", "ترفع", "يقوي", "تقوي", "يعزز", "تعزز", "increase", "increases", "more"}, {"يقلل", "تقلل", "نقص", "يخفض", "تخفض", "يضعف", "تضعف", "ينقص", "decrease", "decreases", "less", "reduces"}),
+    ({"مفيد", "مفيدة", "ينفع", "تنفع", "ايجابي", "ايجابية", "beneficial", "positive"}, {"ضار", "ضارة", "يضر", "تضر", "سلبي", "سلبية", "harmful", "negative"}),
+    ({"اقدم", "قديم", "قديمة", "older", "oldest"}, {"احدث", "حديث", "حديثة", "newer", "newest"}),
+    ({"شرق", "شرقي", "east", "eastern"}, {"غرب", "غربي", "west", "western"}),
+    ({"شمال", "شمالي", "north", "northern"}, {"جنوب", "جنوبي", "south", "southern"}),
+    ({"اول", "الاول", "الاولى", "first"}, {"اخر", "الاخير", "الاخيرة", "last"}),
+    ({"حقيقي", "حقيقية", "صحيح", "صحيحة", "true", "real"}, {"وهمي", "وهمية", "كاذب", "كاذبة", "false", "fake"}),
+    ({"ينجح", "تنجح", "نجاح", "succeed", "success"}, {"يفشل", "تفشل", "فشل", "fail", "failure"}),
+]
+
+_SEMANTIC_SYNONYM_GROUPS = [
+    ("c_silence", {"صمت", "سكوت", "سكون", "هدوء", "تاني", "تمهل", "تروي", "silence", "calm", "quiet"}),
+    ("c_increase", {"يزيد", "تزيد", "زياده", "يرفع", "ترفع", "يعزز", "تعزز", "يقوي", "تقوي", "ينمي", "يضاعف", "boost", "increase", "enhances"}),
+    ("c_decrease", {"يقلل", "تقلل", "يخفض", "تخفض", "يضعف", "تضعف", "ينقص", "نقص", "reduce", "decrease", "weakens"}),
+    ("c_respect", {"هيبه", "وقار", "احترام", "مكانه", "تقدير", "منزله", "قدر", "مهابه", "dignity", "respect", "prestige"}),
+    ("c_person", {"انسان", "شخص", "فرد", "مرء", "رجل", "ناس", "بشر", "person", "human", "people"}),
+    ("c_protect", {"يحفظ", "تحفظ", "يصون", "تصون", "يحمي", "تحمي", "يبقي", "preserve", "protect", "keeps"}),
+    ("c_anger", {"غضب", "انفعال", "ثوره", "عصبيه", "استفزاز", "توتر", "ضيق", "anger", "rage"}),
+    ("c_decision", {"قرار", "قرارات", "اختيار", "حكم", "تصرف", "رد", "decision", "choice"}),
+    ("c_council", {"مجلس", "مجالس", "حوار", "نقاش", "اجتماع", "محفل", "لقاء", "gathering", "council"}),
+    ("c_focus", {"تركيز", "انتباه", "وعي", "ادراك", "ذهن", "عقل", "تفكير", "focus", "attention", "mind"}),
+    ("c_sleep", {"نوم", "نعاس", "راحه", "استراحه", "sleep", "rest"}),
+    ("c_memory", {"ذاكره", "تذكر", "حفظ", "استيعاب", "memory", "recall"}),
+    ("c_win", {"فاز", "انتصر", "تغلب", "تفوق", "هزم", "غلب", "تقدم", "won", "beat", "defeated"}),
+    ("c_duration", {"استمر", "استمرت", "دام", "دامت", "استغرق", "استغرقت", "امتد", "امتدت", "مده", "lasted", "duration"}),
+    ("c_participate", {"مشاركه", "شارك", "حضور", "حضر", "اشتراك", "اشترك", "ضم", "ضمت", "participated", "attended"}),
+    ("c_wisdom", {"حكمه", "بصيره", "عقلانيه", "رشد", "فهم", "ادب", "سلوك", "wisdom", "insight"}),
+    ("c_prevent", {"يمنع", "تمنع", "منع", "يقي", "تقي", "وقايه", "يجنب", "تجنب", "تجنبا", "يتجنب", "تتجنب", "يختصر", "تختصر", "لئلا", "prevent", "prevents", "avoid", "avoids"}),
+    ("c_regret", {"ندم", "يندم", "تندم", "حسره", "اسف", "الندم", "ندامه", "regret"}),
+]
+_TOKEN_TO_CONCEPT: dict[str, str] = {}
+for _cid, _words in _SEMANTIC_SYNONYM_GROUPS:
+    for _w in _words:
+        _TOKEN_TO_CONCEPT[_w] = _cid
+
+# مقدمات التذكير التقريرية (تُجرَّد لإخضاع الادعاء الواقعي بعدها للتحقق الكامل — ممنوع تمرير ادعاء كمجرد نصيحة!)
+_PROPOSITIONAL_REMINDER_RE = re.compile(
+    r"^(?:و|ف)?(?:تذكر|تذكري|اعلم|اعلمي|لا\s+تنس|لا\s+تنسي|انتبه\s+الي|انتبهي\s+الي|تامل|تيقن|تاكد|لاحظ|اعرف)\s+(?:دائما\s+)?(?:ان|بان)\s+(.+)$"
+)
+
+# روابط سببية/تفسيرية داخل جملة نصيحة تفصل جزء النصيحة عن جزء الادعاء الواقعي المضمَّن!
+_EMBEDDED_CAUSAL_SPLIT_RE = re.compile(
+    r"\s+(?:لان|لانه|لانها|لانهم|اذ\s+ان|حيث\s+ان|فهو|فهي|فهم|فذلك|مما\s+يسبب|مما\s+يؤدي|مما\s+يرفع|مما\s+يقلل|مما\s+يزيد|مما\s+يضعف|مما\s+يمنع|الذي\s+يسبب|التي\s+تسبب|الذي\s+يرفع|التي\s+ترفع|الذي\s+يمنع|التي\s+تمنع)\s+"
+)
+
+# أفعال أمر/توجيه سلوكي خالص في بداية الجملة فقط (ليست مقدمات تقريرية!)
+_PURE_IMPERATIVE_STARTS = (
+    "خذ نفسا", "خذ نفس", "توقف", "توقفي", "جرب", "جربي", "احرص", "احرصي",
+    "ابدا", "ابدئي", "تجنب", "تجنبي", "اسمع", "استمع", "استمعي", "تامل", "تاملي",
+    "حاول", "حاولي", "اجعل", "اجعلي", "طبق", "طبقي", "خصص", "راقب", "احفظ",
+    "فكر قبل", "قبل ان ترد", "لا تتسرع", "لا ترفع صوتك", "لا تجادل", "ابتعد عن",
+    "شاركنا", "اخبرنا", "اسال نفسك", "تنفس", "تمهل", "اصمت",
+)
+
+# أفعال ومؤشرات تقريرية تدل على ادعاء واقعي عن العالم (وليس مجرد توصية سلوكية!)
+_DECLARATIVE_FACT_VERBS = {
+    "يزيد", "تزيد", "يقلل", "تقلل", "يرفع", "ترفع", "يخفض", "تخفض", "يسبب", "تسبب",
+    "يمنع", "تمنع", "يؤدي", "تؤدي", "يحتوي", "تحتوي", "يتكون", "تتكون", "يعد", "تعد",
+    "يعتبر", "تعتبر", "يقع", "تقع", "تاسس", "تاسست", "اكتشف", "اكتشفت", "اثبت", "اثبتت",
+    "اظهر", "اظهرت", "كشف", "كشفت", "يعالج", "تعالج", "يدمر", "تدمر", "يحسن", "تحسن",
+    "يضعف", "تضعف", "يقوي", "تقوي", "يعزز", "تعزز", "يحمي", "تحمي", "يضر", "تضر",
+    "يؤثر", "تؤثر", "ينتج", "تنتج", "يستغرق", "تستغرق", "يبلغ", "تبلغ", "يصل", "تصل",
+    "ولد", "ولدت", "توفي", "توفيت", "مات", "ماتت", "الف", "الفت", "فاز", "فازت", "خسر",
+    "استمر", "استمرت", "يحفز", "تحفز", "يطيل", "تطيل", "يقصر", "تقصر", "يشفي", "تشفي",
+    "يدوم", "تدوم", "يتضاعف", "تتضاعف", "ينخفض", "تنخفض", "يرتفع", "ترتفع",
+}
+
+_FACTUAL_ASSERTION_CUES = (
+    "اثبتت", "اظهرت", "كشفت", "اكتشف", "دراسه", "ابحاث", "بحث علمي", "تقرير",
+    "احصائيه", "نسبه", "في عام", "في سنه", "في القرن", "تاريخيا", "علميا",
+    "وفقا", "بحسب", "حسب ", "يبلغ عدد", "تبلغ نسبه", "تشير الدراسات", "اثبت العلم",
+)
+
+_UNIT_CANON = {
+    "يوم": "day", "ايام": "day", "يوما": "day", "يومين": "day", "day": "day", "days": "day",
+    "شخص": "person", "اشخاص": "person", "شخصا": "person", "شخصين": "person", "فرد": "person", "افراد": "person", "انسان": "person", "ناس": "person", "person": "person", "people": "person", "persons": "person",
+    "ساعة": "hour", "ساعه": "hour", "ساعات": "hour", "ساعتين": "hour", "hour": "hour", "hours": "hour",
+    "دقيقة": "minute", "دقيقه": "minute", "دقائق": "minute", "دقيقتين": "minute", "minute": "minute", "minutes": "minute",
+    "ثانية": "second", "ثانيه": "second", "ثوان": "second", "ثواني": "second", "second": "second", "seconds": "second",
+    "اسبوع": "week", "اسابيع": "week", "اسبوعين": "week", "week": "week", "weeks": "week",
+    "شهر": "month", "اشهر": "month", "شهور": "month", "شهرين": "month", "month": "month", "months": "month",
+    "سنة": "year", "سنه": "year", "سنوات": "year", "سنين": "year", "عام": "year", "اعوام": "year", "عاما": "year", "year": "year", "years": "year",
+    "قرن": "century", "قرون": "century", "century": "century", "centuries": "century",
+    "متر": "meter", "امتار": "meter", "مترا": "meter", "meter": "meter", "meters": "meter",
+    "كيلومتر": "km", "كيلومترات": "km", "كم": "km", "km": "km",
+    "دولة": "country", "دوله": "country", "دول": "country", "بلد": "country", "بلدان": "country", "country": "country", "countries": "country",
+    "مدينة": "city", "مدينه": "city", "مدن": "city", "city": "city", "cities": "city",
+    "كتاب": "book", "كتب": "book", "كتابا": "book", "book": "book", "books": "book",
+    "مرة": "time", "مره": "time", "مرات": "time", "time": "time", "times": "time",
+    "نقطة": "point", "نقطه": "point", "نقاط": "point", "هدف": "goal", "اهداف": "goal",
+    "بالمئة": "pct", "بالمئه": "pct", "في المئة": "pct", "%": "pct", "percent": "pct",
+}
+
+_AR_WORD_CH = r"\u0621-\u064A\u0671-\u06D3a-z0-9"
+
+_DIRECTIONAL_REL_PATTERNS = [
+    ("win", rf"([{_AR_WORD_CH}]+(?:\s+[{_AR_WORD_CH}]+)?)\s+(?:فاز|تغلب|انتصر|تفوق|تقدم)\s+علي\s+([{_AR_WORD_CH}]+(?:\s+[{_AR_WORD_CH}]+)?)"),
+    ("win", rf"([{_AR_WORD_CH}]+(?:\s+[{_AR_WORD_CH}]+)?)\s+(?:هزم|غلب|اسقط|سحق|beat|defeated)\s+([{_AR_WORD_CH}]+(?:\s+[{_AR_WORD_CH}]+)?)"),
+    ("greater", rf"([{_AR_WORD_CH}]+)\s+(?:اكبر|اطول|اعلي|اقوي|اغني|اقدم|اسرع|اكثر|larger|longer|higher|older|faster)\s+(?:من|than)\s+([{_AR_WORD_CH}]+)"),
+    ("lesser", rf"([{_AR_WORD_CH}]+)\s+(?:اصغر|اقصر|اقل|اضعف|افقر|احدث|ابطا|smaller|shorter|lower|newer|slower)\s+(?:من|than)\s+([{_AR_WORD_CH}]+)"),
+    ("before", rf"([{_AR_WORD_CH}]+)\s+(?:سبق|سبقت|preceded)\s+([{_AR_WORD_CH}]+)"),
+    ("before", rf"(?:تاسس|تاسست|بني|بنيت|وقع|وقعت|حدث|حدثت|ظهر|ظهرت|اكتشف|اكتشفت)\s+([{_AR_WORD_CH}]+)\s+قبل\s+([{_AR_WORD_CH}]+)"),
+]
+
+_ARABIC_INDIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def _norm_ar_plain(text: str) -> str:
+    clean = (text or "").translate(_ARABIC_INDIC_DIGITS)
+    clean = re.sub(r"[\u064B-\u065F\u0670]", "", clean.lower())
+    clean = re.sub(r"[أإآ]", "ا", clean).replace("ة", "ه").replace("ى", "ي")
+    clean = re.sub(r"<[^>]+>", " ", clean)
+    clean = re.sub(r"[،؛؟«»ـ,;:!?()\[\]{}\"]+", " ", clean)
+    clean = re.sub(r"\s+", " ", clean).strip()
+    return clean
+
+
+def _stem_ar_token(w: str) -> str:
+    s = w
+    for pref in ("وال", "فال", "بال", "كال", "لل", "ال"):
+        if s.startswith(pref) and len(s) >= len(pref) + 3:
+            s = s[len(pref):]
+            break
+    if s in _TOKEN_TO_CONCEPT:
+        return s
+    if len(s) >= 4 and s[0] in ("و", "ف", "ب", "ل", "ك") and s[1:] in _TOKEN_TO_CONCEPT:
+        return s[1:]
+    for suff in ("ها", "هم", "نا", "ين", "ون", "ات", "ك", "ه"):
+        if s.endswith(suff) and len(s) >= len(suff) + 3:
+            cand = s[:-len(suff)]
+            if cand in _TOKEN_TO_CONCEPT or len(cand) >= 3:
+                return cand
+    return s
+
+
+def _verif_tokens(text: str) -> set[str]:
+    clean = re.sub(rf"[^{_AR_WORD_CH}\s]", " ", _norm_ar_plain(text))
+    tokens = set()
+    for w in clean.split():
+        if w in _VERIF_STOPWORDS or w in _NEGATION_MARKERS:
+            continue
+        st = _stem_ar_token(w)
+        if len(st) >= 3 and st not in _VERIF_STOPWORDS and st not in _NEGATION_MARKERS:
+            tokens.add(st)
+    return tokens
+
+
+def _verif_concepts(text: str) -> set[str]:
+    concepts = {_TOKEN_TO_CONCEPT.get(tok, tok) for tok in _verif_tokens(text)}
+    if _has_avoidance_purpose(text):
+        concepts.add("c_prevent")
+    return concepts
+
+
+def _extract_raw_words(text: str) -> list[str]:
+    clean = re.sub(rf"[^{_AR_WORD_CH}\s']", " ", _norm_ar_plain(text))
+    return [w for w in clean.split() if w]
+
+
+_NON_NEGATING_IDIOMS_RE = re.compile(
+    r"(?:بلا\s+شك|دون\s+شك|لا\s+شك|لا\s+ريب|لا\s+جدال|لا\s+مراء|لا\s+يختلف\s+اثنان|لا\s+يختلف\s+احد|no\s+doubt|without\s+doubt)"
+)
+# صيغ غائية للوقاية/التجنب («حتى لا يندم»، «كي لا يقع»، «لكي لا يضيع»، «لئلا يندم») = منع/وقاية وليست نفياً للادعاء!
+_AVOIDANCE_PURPOSE_RE = re.compile(
+    r"(?:حتي\s+لا|كي\s+لا|لكي\s+لا|خوفا\s+من\s+ان\s+لا|خشيه\s+ان\s+لا|لئلا|كيلا|so\s+that\s+\w+\s+does\s+not|lest)(?:\s|$)"
+)
+_CLAUSE_SPLIT_RE = re.compile(
+    r"[،؛,;]+|\s+(?:ولكن|لكن|لكنه|لكنها|لكنهم|غير\s+ان|بينما|اما|الا\s+ان|however|whereas|although|but)\s+"
+)
+
+
+def _split_clauses(text: str) -> list[str]:
+    clean = re.sub(r"<[^>]+>", " ", (text or ""))
+    clean = re.sub(r"\s+", " ", clean).strip()
+    if not clean:
+        return []
+    parts = [p.strip() for p in _CLAUSE_SPLIT_RE.split(clean) if len(p.strip()) >= 8]
+    return parts or [clean]
+
+
+def _has_avoidance_purpose(text: str) -> bool:
+    return bool(_AVOIDANCE_PURPOSE_RE.search(_norm_ar_plain(text)))
+
+
+def _has_negation(text: str) -> bool:
+    cleaned = _NON_NEGATING_IDIOMS_RE.sub(" ", _norm_ar_plain(text))
+    # صيغة «حتى لا يندم / كي لا / لئلا» هي صيغة وقاية/منع وليست نفياً للادعاء!
+    cleaned = _AVOIDANCE_PURPOSE_RE.sub(" ", cleaned)
+    return any(w in _NEGATION_MARKERS for w in _extract_raw_words(cleaned))
+
+
+def _has_antonym_contradiction(claim_text: str, evidence_text: str) -> bool:
+    c_words = set(_extract_raw_words(claim_text))
+    e_words = set(_extract_raw_words(evidence_text))
+    c_norm = c_words | {_stem_ar_token(w) for w in c_words}
+    e_norm = e_words | {_stem_ar_token(w) for w in e_words}
+    for side_a, side_b in _ANTONYM_PAIRS:
+        if (c_norm & side_a) and (e_norm & side_b) and not (e_norm & side_a):
+            return True
+        if (c_norm & side_b) and (e_norm & side_a) and not (e_norm & side_b):
+            return True
+    return False
+
+
+def _canon_unit(word: str) -> str:
+    w = _norm_ar_plain(word).strip()
+    if w in _UNIT_CANON:
+        return _UNIT_CANON[w]
+    if w.startswith("ال") and w[2:] in _UNIT_CANON:
+        return _UNIT_CANON[w[2:]]
+    return w[2:] if (w.startswith("ال") and len(w) >= 5) else w
+
+
+def _extract_number_unit_pairs(text: str) -> set[tuple[str, str]]:
+    norm = _norm_ar_plain(text)
+    pairs: set[tuple[str, str]] = set()
+    for m in re.finditer(rf"\b(\d+(?:\.\d+)?)\s*(%|[{_AR_WORD_CH}]{{2,}})", norm):
+        num, raw_u = m.group(1), m.group(2)
+        u = _canon_unit(raw_u)
+        if u and u not in _VERIF_STOPWORDS:
+            pairs.add((num, u))
+    for m in re.finditer(rf"([{_AR_WORD_CH}]{{3,}})\s+(\d+(?:\.\d+)?)\b", norm):
+        raw_u, num = m.group(1), m.group(2)
+        u = _canon_unit(raw_u)
+        if u in _UNIT_CANON.values():
+            pairs.add((num, u))
+    return pairs
+
+
+def _extract_numbers(text: str) -> set[str]:
+    return set(re.findall(r"\b\d+(?:\.\d+)?%?\b", _norm_ar_plain(text)))
+
+
+def _entity_core_tokens(phrase: str) -> set[str]:
+    raw = _extract_raw_words(phrase)
+    out = set()
+    for w in raw:
+        w_bare = w[2:] if (w.startswith("ال") and len(w) >= 4) else w
+        if w in _VERIF_STOPWORDS or w_bare in _VERIF_STOPWORDS or w in _NEGATION_MARKERS:
+            continue
+        out.add(w_bare)
+        out.add(w)
+    return out
+
+
+def _extract_directional_relations(text: str) -> list[tuple[str, set[str], set[str]]]:
+    norm = _norm_ar_plain(text)
+    rels: list[tuple[str, set[str], set[str]]] = []
+    for rel_kind, pat in _DIRECTIONAL_REL_PATTERNS:
+        for m in re.finditer(pat, norm):
+            subj = _entity_core_tokens(m.group(1))
+            obj = _entity_core_tokens(m.group(2))
+            if subj and obj and subj != obj:
+                rels.append((rel_kind, subj, obj))
+    return rels
+
+
+def _has_directional_contradiction(claim_text: str, evidence_text: str) -> bool:
+    c_rels = _extract_directional_relations(claim_text)
+    if not c_rels:
+        return False
+    e_rels = _extract_directional_relations(evidence_text)
+    if not e_rels:
+        return False
+    for c_kind, c_subj, c_obj in c_rels:
+        for e_kind, e_subj, e_obj in e_rels:
+            if c_kind == e_kind and (c_subj & e_obj) and (c_obj & e_subj):
+                return True
+            if ((c_kind == "greater" and e_kind == "lesser") or (c_kind == "lesser" and e_kind == "greater")):
+                if (c_subj & e_subj) and (c_obj & e_obj):
+                    return True
+    return False
+
+
+def _split_sentences(text: str) -> list[str]:
+    clean = re.sub(r"<[^>]+>", " ", (text or ""))
+    clean = re.sub(r"\s+", " ", clean).strip()
+    if not clean:
+        return []
+    parts = [p.strip() for p in re.split(r"[.!؟?\n؛]+", clean) if len(p.strip()) >= 12]
+    return parts or [clean]
+
+
+def _has_declarative_factual_markers(norm_text: str, raw_text: str) -> bool:
+    """يكشف وجود أي ادعاء واقعي (أرقام، وحدات، علاقات مقارنة، مؤشرات دراسات، أو أفعال تقريرية عن العالم)."""
+    if _extract_numbers(raw_text) or _extract_number_unit_pairs(raw_text) or _extract_directional_relations(raw_text):
+        return True
+    if any(fc in norm_text for fc in _FACTUAL_ASSERTION_CUES):
+        return True
+    words = _extract_raw_words(raw_text)
+    for w in words:
+        bare = w[1:] if (len(w) >= 4 and w[0] in ("و", "ف", "ل")) else w
+        if w in _DECLARATIVE_FACT_VERBS or bare in _DECLARATIVE_FACT_VERBS:
+            return True
+    return False
+
+
+def analyze_sentence_advice_and_claims(sentence: str, *, is_practical_section: bool = False) -> tuple[str, list[str], list[str]]:
+    """
+    محلّل محافظ على مستوى الجمل والعبارات (V4.10) — لا يعتمد على كلمة مفتاح واحدة:
+      - يجرّد مقدمات التذكير التقريرية («تذكّر أن ...»، «اعلم أن ...»، «لا تنس أن ...») ويعامل ما بعدها كادعاء واقعي تماماً كأنه بلا مقدمة!
+      - يفصل الجمل المختلطة (نصيحة + تعليل سببي مثل «تجنب القهوة لأنها ترفع ضغط العين») إلى جزء نصيحة + ادعاء واقعي مضمَّن يتطلب دليلاً!
+      - النصيحة الخالصة (`advice_no_claim`) تمر فقط إذا بدأت بصيغة أمر/توجيه سلوكي واضح وخلَت تماماً من الأرقام والروابط السببية والأفعال التقريرية.
+      - عند أي التباس -> محافظ (`factual_claim` / `advice_with_factual_claim`)!
+    يعيد: (classification, extracted_factual_claims, extracted_pure_advice)
+    """
+    s = (sentence or "").strip()
+    if len(s) < 15 or s.endswith(("؟", "?")):
+        return "question_or_cta", [], []
+    norm = _norm_ar_plain(s)
+    if any(cta in norm for cta in ("شاركنا رايك", "احفظ الفكره", "ما رايك", "اخبرنا بتجربتك", "#hekayax")):
+        return "question_or_cta", [], []
+
+    # 1) مقدمة تذكير تقريرية («تذكّر أن X»، «اعلم أن X»، «لا تنس أن X») -> X ادعاء واقعي دائماً!
+    m_rem = _PROPOSITIONAL_REMINDER_RE.match(norm)
+    if m_rem:
+        inner_prop = m_rem.group(1).strip()
+        if len(inner_prop) >= 8:
+            return "advice_with_factual_claim", [s], []
+
+    # 2) جملة مختلطة (نصيحة + رابط سببي/تفسيري مثل «لأن / لأنها / فهو / مما يسبب...»)
+    causal_parts = [p.strip() for p in _EMBEDDED_CAUSAL_SPLIT_RE.split(norm) if len(p.strip()) >= 6]
+    if len(causal_parts) >= 2:
+        lead_part = causal_parts[0]
+        embedded_props = causal_parts[1:]
+        lead_is_imp = any(lead_part.startswith(cue) for cue in _PURE_IMPERATIVE_STARTS)
+        # إذا كان الجزء التفسيري يحمل أي حقيقة/رقم/فعل تقريري (أو أي التباس) -> يُفرض التحقق من الجملة!
+        if any(_has_declarative_factual_markers(ep, ep) or len(_verif_tokens(ep)) >= 2 for ep in embedded_props):
+            adv_out = [lead_part] if lead_is_imp else []
+            return "advice_with_factual_claim", [s], adv_out
+
+    # 3) فحص صيغة الأمر/التوجيه الخالص الخالي من أي ادعاء واقعي أو رقم أو فعل تقريري
+    starts_pure_imp = any(norm.startswith(cue) for cue in _PURE_IMPERATIVE_STARTS)
+    has_fact = _has_declarative_factual_markers(norm, s)
+    if (starts_pure_imp or is_practical_section) and not has_fact:
+        # تحقق إضافي محافظ: إذا كان في قسم التطبيق العملي لكنه لا يبدأ بصيغة توجيه واضحة -> محافظ، يعامل كادعاء!
+        if starts_pure_imp:
+            return "advice_no_claim", [], [s]
+        # جملة في قسم التطبيق العملي بلا فعل أمر صريح ولا مؤشر توجيهي (قد تكون معلومة متخفية) -> محافظ!
+        if any(f" {cue}" in f" {norm}" for cue in _PURE_IMPERATIVE_STARTS):
+            return "advice_no_claim", [], [s]
+        return "factual_claim", [s], []
+
+    if starts_pure_imp and has_fact:
+        return "advice_with_factual_claim", [s], []
+
+    if has_fact or len(_verif_tokens(s)) >= 3:
+        return "factual_claim", [s], []
+    return "question_or_cta", [], []
+
+
+def classify_sentence_claim_type(sentence: str, *, is_practical_section: bool = False) -> str:
+    kind, _, _ = analyze_sentence_advice_and_claims(sentence, is_practical_section=is_practical_section)
+    return kind
+
+
+def _evaluate_excerpt_supports_claim(claim_text: str, source_ref: str, cand_text: str) -> tuple[bool, str, str, float, str]:
+    """
+    فصل صارم بين:
+      - `supported`: اقتباس حرفي أو إعادة صياغة أمينة يسندها المقطع المرجعي بالكامل دون أي تناقض.
+      - `contradicted`: المرجع يناقض الادعاء صراحةً (عكس اتجاه، أضداد، نفي معاكس، أو رقم/كمية مختلفة عن رقم مذكور في المرجع).
+      - `insufficient`: المرجع موجود ولا يناقض الادعاء صراحةً، لكنه لا يحتوي دليلاً كافياً يُسنده (مثلاً رقم غير مذكور أصلاً في المرجع).
+    """
+    src_concepts = _verif_concepts(source_ref)
+    claim_concepts = _verif_concepts(claim_text) - src_concepts
+    if len(claim_concepts) < 2:
+        return False, "insufficient", "", 0.0, "الادعاء عام جداً ولا يحتوي مفاهيم كافية قابلة للتحقق خارج اسم المرجع."
+
+    # مطابقة الاقتباس الحرفي المباشر (بعد تطبيع التشكيل والترقيم فقط)
+    norm_claim_clean = _norm_ar_plain(claim_text)
+    norm_cand_clean = _norm_ar_plain(cand_text)
+    claim_neg = _has_negation(claim_text)
+    claim_nums = _extract_numbers(claim_text) - _extract_numbers(source_ref)
+    claim_num_units = _extract_number_unit_pairs(claim_text) - _extract_number_unit_pairs(source_ref)
+    claim_dir_rels = _extract_directional_relations(claim_text)
+
+    sentences = _split_sentences(cand_text)
+    windows = list(sentences)
+    for i in range(len(sentences) - 1):
+        windows.append(f"{sentences[i]}. {sentences[i + 1]}")
+
+    # فحص الاقتباس الحرفي الصريح أولاً
+    if len(norm_claim_clean) >= 18 and norm_claim_clean in norm_cand_clean:
+        for seg in windows:
+            if norm_claim_clean in _norm_ar_plain(seg):
+                return True, "supported", seg[:280], 1.0, "اقتباس حرفي مطابق للمقطع المرجعي."
+
+    best_supported_excerpt = ""
+    best_supported_score = 0.0
+    saw_contradiction = False
+    best_contradict_excerpt = ""
+    contradict_reason = ""
+
+    for seg in windows:
+        seg_concepts = _verif_concepts(seg)
+        if not seg_concepts:
+            continue
+        overlap_concepts = claim_concepts & seg_concepts
+        coverage = len(overlap_concepts) / float(len(claim_concepts))
+        if coverage < 0.50 or len(overlap_concepts) < 2:
+            continue
+
+        # تحديد العبارة الفرعية الأقرب لنفس الادعاء داخل النافذة (V4.13):
+        # ممنوع إعلان «متعارض» من كلمة أو رقم أو ضد في عبارة أو جملة ثانية تتكلم عن موضوع آخر!
+        seg_clauses = _split_clauses(seg)
+        best_cl_txt = ""
+        best_cl_cov = 0.0
+        for cl_part in seg_clauses:
+            cl_conc = _verif_concepts(cl_part)
+            cl_ov = claim_concepts & cl_conc
+            cl_cov = len(cl_ov) / float(len(claim_concepts))
+            if len(cl_ov) >= 2 and cl_cov > best_cl_cov:
+                best_cl_cov = cl_cov
+                best_cl_txt = cl_part
+        has_same_claim_clause = bool(best_cl_txt and best_cl_cov >= 0.50)
+
+        # 1) عكس اتجاه العلاقة (يتطلب مطابقة نفس الطرفين في نفس العلاقة -> تناقض صريح!)
+        if _has_directional_contradiction(claim_text, seg):
+            saw_contradiction = True
+            if not best_contradict_excerpt:
+                best_contradict_excerpt = (best_cl_txt or seg)[:280]
+                contradict_reason = "عكس اتجاه العلاقة بين الأطراف مقارنة بالمقطع المرجعي."
+            continue
+
+        if claim_dir_rels:
+            seg_rels = _extract_directional_relations(seg)
+            dir_matched = any(
+                (ck == ek and (cs & es) and (co & eo))
+                for ck, cs, co in claim_dir_rels
+                for ek, es, eo in seg_rels
+            )
+            if not dir_matched:
+                continue
+
+        # 2) فحص أزواج (الرقم + الوحدة) والأرقام على العبارة المطابقة لنفس الادعاء فقط:
+        if claim_num_units:
+            target_seg_for_num = best_cl_txt if has_same_claim_clause else seg
+            seg_num_units = _extract_number_unit_pairs(seg)
+            if not claim_num_units.issubset(seg_num_units):
+                if has_same_claim_clause:
+                    cl_num_units = _extract_number_unit_pairs(target_seg_for_num)
+                    cl_units_only = {u for _, u in cl_num_units}
+                    if any(u in cl_units_only for _, u in claim_num_units):
+                        saw_contradiction = True
+                        if not best_contradict_excerpt:
+                            best_contradict_excerpt = target_seg_for_num[:280]
+                            contradict_reason = "تعارض في الكمية أو تبديل الأرقام بين الوحدات مقارنة بالمقطع المرجعي."
+                continue
+
+        if claim_nums:
+            seg_nums = _extract_numbers(seg) - _extract_numbers(source_ref)
+            if not claim_nums.issubset(seg_nums):
+                if has_same_claim_clause:
+                    cl_nums = _extract_numbers(best_cl_txt) - _extract_numbers(source_ref)
+                    claim_pcts = {n for n in claim_nums if n.endswith("%")}
+                    cl_pcts = {n for n in cl_nums if n.endswith("%")}
+                    if claim_pcts and cl_pcts and not claim_pcts.issubset(cl_pcts):
+                        saw_contradiction = True
+                        if not best_contradict_excerpt:
+                            best_contradict_excerpt = best_cl_txt[:280]
+                            contradict_reason = f"تعارض صريح في النسبة المئوية: الادعاء يذكر {sorted(claim_pcts)} بينما المرجع يذكر {sorted(cl_pcts)}."
+                continue
+
+        # 3) فحص النفي والأضداد داخل العبارة المطابقة لنفس الادعاء فقط (V4.13):
+        # إذا لم توجد عبارة واحدة تغطي نفس الادعاء -> لا يُعلَن «متعارض» أبداً؛ يُحوّل للمراجعة كغير مسند!
+        if has_same_claim_clause:
+            cl_neg = _has_negation(best_cl_txt)
+            # إذا كان أحد الطرفين بصيغة منع/وقاية (`c_prevent`) والآخر يحوي أداة نفي غائي/تجنّبي (`بدون/دون/عدم/حتى لا`)
+            # فلا يُوسَم كتناقض لمجرد صياغة النفي (يُقيَّم بالإسناد أو يُحوّل للمراجعة كغير مسند)!
+            either_prevent_avoid = ("c_prevent" in claim_concepts or "c_prevent" in _verif_concepts(best_cl_txt)) and (
+                _has_avoidance_purpose(claim_text) or _has_avoidance_purpose(best_cl_txt)
+                or any(w in _extract_raw_words(claim_text) + _extract_raw_words(best_cl_txt) for w in ("بدون", "عدم", "دون"))
+            )
+            neg_conflict = (claim_neg != cl_neg) and (not either_prevent_avoid)
+            antonym_hit = (best_cl_cov >= 0.55) and _has_antonym_contradiction(claim_text, best_cl_txt)
+            if neg_conflict or antonym_hit:
+                saw_contradiction = True
+                if not best_contradict_excerpt:
+                    best_contradict_excerpt = best_cl_txt[:280]
+                    contradict_reason = "تعارض دلالي أو نفي صريح داخل نفس العبارة المرجعية للادعاء."
+                continue
+        else:
+            # المفاهيم مبعثرة عبر جملتين بلا عبارة واحدة تغطي الادعاء -> لا نقبله ولا نتهمه بالتناقض (insufficient)
+            if (claim_neg != _has_negation(seg)) or _has_antonym_contradiction(claim_text, seg):
+                continue
+
+        if coverage > best_supported_score:
+            best_supported_score = coverage
+            best_supported_excerpt = seg[:280]
+
+    if best_supported_excerpt:
+        return True, "supported", best_supported_excerpt, round(best_supported_score, 3), "دليل متسق يسند معنى الادعاء."
+    if saw_contradiction:
+        return False, "contradicted", best_contradict_excerpt, 0.0, contradict_reason or "تعارض صريح مع المقطع المرجعي."
+    return False, "insufficient", "", 0.0, "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء."
+
+
+def _query_wikipedia_source(query: str, lang: str = "ar") -> list[dict]:
+    # V4.44 (بند 3): سياسة ويكيميديا الجديدة بتحسب الـUA غير المعرّف أبطأ بكتير — لازم تعريف واضح
+    # فيه اسم الأداة + رابط/إيميل للتواصل. الـUA مبنى من APP_VERSION عشان يفضل محدّث مع كل نسخة.
+    r = HTTP_GET.get(
+        f"https://{lang}.wikipedia.org/w/api.php",
+        params={"action": "query", "list": "search", "srsearch": query[:140], "srlimit": 3, "format": "json"},
+        headers={"User-Agent": WIKIMEDIA_USER_AGENT},
+        timeout=8,
+    )
+    if not r.ok:
+        return []
+    hits = ((r.json() or {}).get("query") or {}).get("search") or []
+    out = []
+    for h in hits:
+        title = str(h.get("title") or "").strip()
+        snippet = str(h.get("snippet") or "").strip()
+        if not title:
+            continue
+        extract_txt = ""
+        try:
+            r_ex = HTTP_GET.get(
+                f"https://{lang}.wikipedia.org/w/api.php",
+                params={"action": "query", "prop": "extracts", "exintro": "1", "explaintext": "1", "titles": title, "format": "json"},
+                headers={"User-Agent": WIKIMEDIA_USER_AGENT},
+                timeout=6,
+            )
+            if r_ex.ok:
+                pages = ((r_ex.json() or {}).get("query") or {}).get("pages") or {}
+                for pg in pages.values():
+                    if isinstance(pg, dict) and pg.get("extract"):
+                        extract_txt = str(pg["extract"])[:1500]
+                        break
+        except Exception:
+            pass
+        out.append({
+            "provider": f"wikipedia_{lang}",
+            "title": title,
+            "text": f"{title}. {extract_txt or snippet}",
+            "url": f"https://{lang}.wikipedia.org/wiki/{title.replace(' ', '_')}",
+        })
+    return out
+
+
+def _query_openlibrary_source(query: str) -> list[dict]:
+    r = HTTP_GET.get(
+        "https://openlibrary.org/search.json",
+        params={"q": query[:120], "limit": 3},
+        headers={"User-Agent": "HekayaX-SourceVerifier/4.10"},
+        timeout=8,
+    )
+    if not r.ok:
+        return []
+    docs = (r.json() or {}).get("docs") or []
+    out = []
+    for d in docs:
+        title = str(d.get("title") or "").strip()
+        authors = " ".join(str(a) for a in (d.get("author_name") or [])[:3])
+        key = str(d.get("key") or "")
+        first_sent = d.get("first_sentence")
+        desc = first_sent[0] if isinstance(first_sent, list) and first_sent else (str(first_sent) if isinstance(first_sent, str) else "")
+        if title:
+            out.append({
+                "provider": "openlibrary",
+                "title": f"{title} — {authors}".strip(" —"),
+                "text": f"{title} {authors}. {desc} {' '.join(str(s) for s in (d.get('subject') or [])[:6])}",
+                "url": f"https://openlibrary.org{key}" if key else "https://openlibrary.org",
+            })
+    return out
+
+
+def _query_crossref_source(query: str) -> list[dict]:
+    r = HTTP_GET.get(
+        "https://api.crossref.org/works",
+        params={"query": query[:120], "rows": 3},
+        headers={"User-Agent": "HekayaX-SourceVerifier/4.10"},
+        timeout=8,
+    )
+    if not r.ok:
+        return []
+    items = ((r.json() or {}).get("message") or {}).get("items") or []
+    out = []
+    for it in items:
+        titles = it.get("title") or []
+        title = str(titles[0] if titles else "").strip()
+        authors = " ".join(
+            f"{a.get('given', '')} {a.get('family', '')}".strip()
+            for a in (it.get("author") or [])[:3]
+        )
+        doi = str(it.get("DOI") or "")
+        if title:
+            out.append({
+                "provider": "crossref",
+                "title": title,
+                "text": f"{title} {authors}. {it.get('abstract', '')}",
+                "url": f"https://doi.org/{doi}" if doi else "",
+            })
+    return out
+
+
+def _fetch_source_candidates(src: str) -> tuple[list[dict], int, int]:
+    low_src = src.lower()
+    queries_to_run = [
+        ("wikipedia_ar", lambda: _query_wikipedia_source(src, "ar")),
+        ("wikipedia_en", lambda: _query_wikipedia_source(src, "en")),
+    ]
+    if any(k in low_src for k in ("كتاب", "ديوان", "رواية", "مؤلف", "ابن ", "book", "author")):
+        queries_to_run.append(("openlibrary", lambda: _query_openlibrary_source(src)))
+    if any(k in low_src for k in ("دراسة", "جامعة", "مجلة", "تقرير", "معهد", "study", "journal", "harvard", "stanford", "oxford", "nature")):
+        queries_to_run.append(("crossref", lambda: _query_crossref_source(src)))
+
+    candidates: list[dict] = []
+    network_errors = 0
+    for prov_name, fn in queries_to_run:
+        try:
+            hits = fn()
+            candidates.extend(hits)
+        except Exception as exc:
+            network_errors += 1
+            log_warning("brain", f"verify_source_reference ({prov_name})", exc)
+    return candidates, network_errors, len(queries_to_run)
+
+
+def verify_source_reference(
+    source_ref: str,
+    title: str = "",
+    core_concept: str = "",
+    *,
+    claim_verifier_fn=None,
+    extra_claims: list[str] | None = None,
+    advice_skipped: list[str] | None = None,
+) -> dict:
+    src = (source_ref or "").strip()
+    adv_list = list(advice_skipped or [])
+
+    raw_claims: list[str] = []
+    primary_claim = f"{title}. {core_concept}".strip(". ")
+    if primary_claim:
+        p_kind, p_claims, p_adv = analyze_sentence_advice_and_claims(primary_claim)
+        for pc in p_claims:
+            if pc not in raw_claims:
+                raw_claims.append(pc)
+        for pa in p_adv:
+            if pa not in adv_list:
+                adv_list.append(pa)
+    for ec in (extra_claims or []):
+        ec_s = str(ec or "").strip()
+        if not ec_s:
+            continue
+        _, ec_claims, ec_adv = analyze_sentence_advice_and_claims(ec_s)
+        for c_item in ec_claims:
+            if c_item not in raw_claims:
+                raw_claims.append(c_item)
+        for a_item in ec_adv:
+            if a_item not in adv_list:
+                adv_list.append(a_item)
+
+    if not raw_claims and adv_list:
+        return {
+            "verified": True,
+            "source_exists": False,
+            "claim_supported": True,
+            "status": "advice_only_no_claim",
+            "label_ar": "نصيحة عملية خالصة (لا تتضمن ادعاءً واقعياً يحتاج مصدراً)",
+            "provider": "advice_classifier",
+            "matched_title": "",
+            "evidence_url": "advice://no-factual-claim",
+            "evidence_excerpt": adv_list[0][:240],
+            "claims_checked": 0,
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [],
+            "contradicted_claims": [],
+            "stopped_claims": [],
+            "confidence": 1.0,
+            "reason": f"نصيحة عملية خالصة خالية من الحقائق والأرقام ({len(adv_list)} جملة نصيحة) — لا تحتاج مصدراً خارجياً.",
+        }
+
+    if not src:
+        stopped = [{"claim": c[:180], "status": "unsupported", "reason": "المصدر فارغ.", "evidence_excerpt": ""} for c in raw_claims]
+        return {
+            "verified": False,
+            "source_exists": False,
+            "claim_supported": False,
+            "status": "unverified",
+            "label_ar": "غير متحقق منها",
+            "provider": "",
+            "matched_title": "",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [c[:180] for c in raw_claims],
+            "contradicted_claims": [],
+            "stopped_claims": stopped,
+            "confidence": 0.0,
+            "reason": "المصدر فارغ.",
+        }
+
+    # V4.52 (بند 1ج): «صياغة أصلية» = نص غير مقتبس (المسار المسموح بعد رفض اقتباس) — مفيش مصدر خارجي يتطلب إسناد.
+    if any(k in src for k in ("بيان التأسيس", "تعليق المتابع", "أرشيف حكاية", "أرشيف حكاية وفكرة", "صياغة أصلية")):
+        return {
+            "verified": True,
+            "source_exists": True,
+            "claim_supported": True,
+            "status": "editorial_internal",
+            "label_ar": "محتوى تحريري داخلي",
+            "provider": "internal",
+            "matched_title": src,
+            "evidence_url": "",
+            "evidence_excerpt": src,
+            "claims_checked": 0,
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [],
+            "contradicted_claims": [],
+            "stopped_claims": [],
+            "confidence": 1.0,
+            "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً.",
+        }
+
+    if not SOURCE_VERIFICATION_ENABLED:
+        stopped = [{"claim": c[:180], "status": "unverified", "reason": "التحقق الخارجي معطّل.", "evidence_excerpt": ""} for c in raw_claims]
+        return {
+            "verified": False,
+            "source_exists": False,
+            "claim_supported": False,
+            "status": "unverified",
+            "label_ar": "غير متحقق منها",
+            "provider": "",
+            "matched_title": "",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [c[:180] for c in raw_claims],
+            "contradicted_claims": [],
+            "stopped_claims": stopped,
+            "confidence": 0.0,
+            "reason": "التحقق الخارجي من المصادر معطّل في الإعدادات — محوّل للمراجعة اليدوية.",
+        }
+
+    src_tokens = _verif_tokens(src)
+    if not src_tokens:
+        return {
+            "verified": False,
+            "source_exists": False,
+            "claim_supported": False,
+            "status": "unverified",
+            "label_ar": "غير متحقق منها",
+            "provider": "",
+            "matched_title": "",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [c[:180] for c in raw_claims],
+            "contradicted_claims": [],
+            "stopped_claims": [{"claim": c[:180], "status": "unsupported", "reason": "اسم المصدر بلا كلمات مفتاحية صالحة.", "evidence_excerpt": ""} for c in raw_claims],
+            "confidence": 0.0,
+            "reason": "لا توجد كلمات مفتاحية صالحة للبحث في المصدر.",
+        }
+
+    candidates, network_errors, total_queries = _fetch_source_candidates(src)
+
+    existing_sources: list[tuple[float, dict]] = []
+    for cand in candidates:
+        cand_tokens = _verif_tokens(cand.get("text", ""))
+        if not cand_tokens:
+            continue
+        src_overlap = len(src_tokens & cand_tokens) / float(max(1, len(src_tokens)))
+        if src_overlap >= 0.50 and cand.get("url"):
+            existing_sources.append((src_overlap, cand))
+    existing_sources.sort(key=lambda x: x[0], reverse=True)
+
+    if not existing_sources:
+        reason_txt = (
+            "تعذر الاتصال بخدمات التحقق الخارجي من المصادر — عُلّمت «غير متحقق منها» وأُوقف النشر التلقائي."
+            if network_errors >= total_queries
+            else f"لم يُثبت وجود المرجع المذكور ({src[:80]}) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية."
+        )
+        return {
+            "verified": False,
+            "source_exists": False,
+            "claim_supported": False,
+            "status": "service_error" if network_errors >= total_queries else "source_not_found",
+            "label_ar": "غير متحقق منها",
+            "provider": "",
+            "matched_title": "",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [c[:180] for c in raw_claims],
+            "contradicted_claims": [],
+            "stopped_claims": [{"claim": c[:180], "status": "source_not_found", "reason": reason_txt, "evidence_excerpt": ""} for c in raw_claims],
+            "confidence": 0.0,
+            "reason": reason_txt,
+        }
+
+    top_ref = existing_sources[0][1]
+    supported_claims: list[dict] = []
+    unsupported_claims: list[str] = []
+    contradicted_claims: list[dict] = []
+    stopped_claims: list[dict] = []
+
+    for cl in raw_claims:
+        cl_best_cand = None
+        cl_best_score = 0.0
+        cl_best_excerpt = ""
+        cl_contradicted_cand = None
+        cl_contradicted_excerpt = ""
+        cl_contradict_reason = ""
+        cl_insuff_reason = ""
+
+        for src_ov, cand in existing_sources:
+            sup_ok, sup_status, excerpt, cov_score, det_reason = _evaluate_excerpt_supports_claim(cl, src, cand.get("text", ""))
+            if sup_ok and claim_verifier_fn is not None:
+                verdict = claim_verifier_fn(cl, excerpt, cand)
+                if not verdict or not verdict.get("supports_claim") or verdict.get("contradicts"):
+                    sup_ok = False
+                    sup_status = "contradicted" if (verdict and verdict.get("contradicts")) else "insufficient"
+                    det_reason = str((verdict or {}).get("reason") or "رفض المحكّم الدلالي هذا الادعاء.")
+
+            if sup_ok:
+                combined = round(0.40 * src_ov + 0.60 * cov_score, 3)
+                if combined > cl_best_score:
+                    cl_best_score = combined
+                    cl_best_cand = cand
+                    cl_best_excerpt = excerpt
+            elif sup_status == "contradicted" and cl_contradicted_cand is None:
+                cl_contradicted_cand = cand
+                cl_contradicted_excerpt = excerpt
+                cl_contradict_reason = det_reason
+            else:
+                if not cl_insuff_reason:
+                    cl_insuff_reason = det_reason
+
+        if cl_best_cand is not None and cl_best_excerpt:
+            supported_claims.append({
+                "claim": cl[:180],
+                "provider": cl_best_cand["provider"],
+                "url": cl_best_cand["url"],
+                "excerpt": cl_best_excerpt,
+                "score": cl_best_score,
+            })
+        elif cl_contradicted_cand is not None:
+            rec = {
+                "claim": cl[:180],
+                "status": "contradicted",
+                "provider": cl_contradicted_cand["provider"],
+                "url": cl_contradicted_cand.get("url", ""),
+                "excerpt": cl_contradicted_excerpt,
+                "evidence_excerpt": cl_contradicted_excerpt,
+                "reason": cl_contradict_reason or "تعارض صريح مع المقطع المرجعي.",
+            }
+            contradicted_claims.append(rec)
+            stopped_claims.append(rec)
+        else:
+            unsupported_claims.append(cl[:180])
+            stopped_claims.append({
+                "claim": cl[:180],
+                "status": "unsupported",
+                "reason": cl_insuff_reason or "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+                "evidence_excerpt": "",
+            })
+
+    if contradicted_claims:
+        first_c = contradicted_claims[0]
+        return {
+            "verified": False,
+            "source_exists": True,
+            "claim_supported": False,
+            "status": "claim_contradicted",
+            "label_ar": "المرجع يناقض الادعاء صراحة",
+            "provider": first_c["provider"],
+            "matched_title": top_ref["title"][:120],
+            "evidence_url": first_c.get("url", ""),
+            "evidence_excerpt": first_c.get("excerpt", ""),
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": supported_claims,
+            "unsupported_claims": unsupported_claims,
+            "contradicted_claims": contradicted_claims,
+            "stopped_claims": stopped_claims,
+            "confidence": 0.0,
+            "reason": f"توقّف الادعاء «{first_c['claim'][:80]}»: {first_c['reason']}",
+        }
+
+    if supported_claims and not unsupported_claims:
+        lead = supported_claims[0]
+        avg_conf = round(sum(x["score"] for x in supported_claims) / len(supported_claims), 3)
+        return {
+            "verified": True,
+            "source_exists": True,
+            "claim_supported": True,
+            "status": "verified",
+            "label_ar": "موثّق ومتحقق منه",
+            "provider": lead["provider"],
+            "matched_title": top_ref["title"][:120],
+            "evidence_url": lead["url"],
+            "evidence_excerpt": lead["excerpt"],
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": supported_claims,
+            "unsupported_claims": [],
+            "contradicted_claims": [],
+            "stopped_claims": [],
+            "confidence": avg_conf,
+            "reason": f"تم التحقق من وجود المرجع وسنده لجميع الادعاءات ({len(supported_claims)}/{len(raw_claims)}) عبر {lead['provider']}.",
+        }
+
+    first_stop = stopped_claims[0] if stopped_claims else {"claim": "", "reason": "المرجع لا يسند الادعاء"}
+    return {
+        "verified": False,
+        "source_exists": True,
+        "claim_supported": False,
+        "status": "source_exists_claim_unsupported",
+        "label_ar": "المرجع لا يثبت الإسناد — محوّل للمراجعة",
+        "provider": top_ref["provider"],
+        "matched_title": top_ref["title"][:120],
+        "evidence_url": top_ref.get("url", ""),
+        "evidence_excerpt": supported_claims[0]["excerpt"] if supported_claims else "",
+        "claims_checked": len(raw_claims),
+        "advice_skipped": adv_list,
+        "supported_claims": supported_claims,
+        "unsupported_claims": unsupported_claims,
+        "contradicted_claims": [],
+        "stopped_claims": stopped_claims,
+        "confidence": 0.0,
+        "reason": f"توقّف الادعاء «{first_stop['claim'][:80]}»: {first_stop['reason']}",
+    }
+
+
+def extract_content_claims_and_advice(content: dict) -> tuple[list[str], list[str]]:
+    claims: list[str] = []
+    advice: list[str] = []
+    seen_c: set[str] = set()
+    seen_a: set[str] = set()
+
+    def _add(txt: str, *, is_practical: bool = False):
+        for seg in _split_sentences(txt):
+            clean = seg.strip()
+            if not clean:
+                continue
+            _, cl_list, adv_list = analyze_sentence_advice_and_claims(clean, is_practical_section=is_practical)
+            for c_it in cl_list:
+                if c_it not in seen_c:
+                    seen_c.add(c_it)
+                    claims.append(c_it)
+            for a_it in adv_list:
+                if a_it not in seen_a:
+                    seen_a.add(a_it)
+                    advice.append(a_it)
+
+    for sc in (content.get("scenes") or []):
+        if isinstance(sc, dict):
+            _add(str(sc.get("narration") or ""))
+
+    for sl in (content.get("slides") or []):
+        if isinstance(sl, dict):
+            _add(str(sl.get("heading") or sl.get("title") or ""))
+            _add(str(sl.get("body") or sl.get("text") or sl.get("content") or ""))
+        elif isinstance(sl, str):
+            _add(sl)
+
+    for key in ("quote", "reflection", "post_body", "closing_takeaway"):
+        if content.get(key):
+            _add(str(content[key]))
+
+    cap = str(content.get("caption") or "")
+    for line in cap.splitlines():
+        ln = line.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        is_app_line = "التطبيق العملي:" in ln
+        ln = re.sub(r"^[•\-\*✨🎬📚🖼️📖✍️\s]*(?:الفكرة|الدليل والمصدر|التطبيق العملي)\s*:\s*", "", ln)
+        _add(ln, is_practical=is_app_line)
+
+    return claims[:12], advice[:12]
+
+
+def extract_content_claims(content: dict) -> list[str]:
+    claims, _ = extract_content_claims_and_advice(content)
+    return claims
+
+
+def verify_content_claims(content: dict, *, claim_verifier_fn=None) -> dict:
+    extra_claims, advice_skipped = extract_content_claims_and_advice(content)
+    return verify_source_reference(
+        str(content.get("source_reference") or ""),
+        title=str(content.get("title") or ""),
+        core_concept=str(content.get("core_concept") or ""),
+        claim_verifier_fn=claim_verifier_fn,
+        extra_claims=extra_claims,
+        advice_skipped=advice_skipped,
+    )
+
+
+def generate_local_offline_fixture(content_format: str, topic: str = "") -> dict:
+    fmt = (content_format or "reel").strip().lower()
+    t_label = (topic or "قوة الهدوء وضبط النفس").strip()[:80]
+    # V4.62: ممنوع أي نسبة لكتاب أو مؤلف في أي مسودة محلية — النص كله صياغة أصلية بلا اقتباس.
+    src_ref = ORIGINAL_WRITING_SOURCE
+    _fx_tags, _ = build_clean_hashtags(["#الهدوء", "#ضبط_النفس"], "wisdom")
+    cap = build_structured_caption(
+        f"🧪 {t_label}",
+        "الهدوء عند الغضب يحفظ قرارك وهيبتك في كل موقف.",
+        "صياغة أصلية — حكاية X (بلا اقتباس ولا نسبة لكتاب).",
+        "خذ نفساً عميقاً قبل أول رد انفعالي اليوم.",
+        "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
+        _fx_tags,
+        "wisdom",
+    )
+    base = {
+        "format": fmt if fmt in ("reel", "carousel", "card", "story_photo", "text_post") else "card",
+        "pillar": "wisdom",
+        "badge_ar": "ميزان الحكمة",
+        "hook_style": "paradox",
+        "evo_tag": "local_test_fixture",
+        "title": t_label,
+        "core_concept": "الهدوء وضبط النفس يحفظان القرار والهيبة",
+        "source_reference": src_ref,
+        "source_verified": False,
+        "source_verification_label": "غير متحقق منها (اختبار محلي معزول)",
+        "source_verification": {
+            "verified": False,
+            "source_exists": False,
+            "claim_supported": False,
+            "status": "local_offline_fixture",
+            "label_ar": "غير متحقق منها (اختبار محلي معزول)",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "stopped_claims": [],
+            "reason": "مدخل محلي للاختبار المعزول بلا اتصال بالشبكة.",
+        },
+        "caption": cap,
+        "hashtags_list": _fx_tags.split(),
+        "closing_question": "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
+        "safety_flags": [],
+        "body_excerpt": "الهدوء عند الغضب يحفظ قرارك وهيبتك.",
+    }
+    if base["format"] == "reel":
+        base["duration_variant"] = "long"
+        base["visual_family"] = "calm library evening"
+        base["cover_hook"] = "قوة الهدوء"
+        base["cover_subtitle"] = "عينة استمرارية 45-60 ثانية (7 مشاهد بلا تكرار)"
+        base["scenes"] = [
+            {"narration": "في لحظة الغضب العابر يفقد المتعجل نصف حجته قبل أن يكمل جملته.", "narration_tts": "فِي لَحْظَةِ الْغَضَبِ الْعَابِرِ يَفْقِدُ الْمُتَعَجِّلُ نِصْفَ حُجَّتِهِ قَبْلَ أَنْ يُكْمِلَ جُمْلَتَهُ.", "stock_query": "calm desk 1", "mood": "deep", "sfx": "none"},
+            {"narration": "الصمت الهادئ لا يعني ضعفاً بل يمنحك ثوانٍ ثمينة لقراءة الموقف بوضوح.", "narration_tts": "الصَّمْتُ الْهَادِئُ لَا يَعْنِي ضَعْفًا، بَلْ يَمْنَحُكَ ثَوَانِيَ ثَمِينَةً لِقِرَاءَةِ الْمَوْقِفِ بِوُضُوحٍ.", "stock_query": "calm desk 2", "mood": "deep", "sfx": "none"},
+            {"narration": "الكلمة التي تخرج بعد تروٍ تصل أعمق وتبقى أثبت من صوت مرتفع.", "narration_tts": "الْكَلِمَةُ الَّتِي تَخْرُجُ بَعْدَ تَرَوٍّ تَصِلُ أَعْمَقَ وَتَبْقَى أَثْبَتَ مِنْ صَوْتٍ مُرْتَفِعٍ.", "stock_query": "calm desk 3", "mood": "warm", "sfx": "none"},
+            {"narration": "حين تتحكم في نبرتك يتحول النقاش من صراع أصوات إلى حوار أفكار.", "narration_tts": "حِينَ تَتَحَكَّمُ فِي نَبْرَتِكَ يَتَحَوَّلُ النِّقَاشُ مِنْ صِرَاعِ أَصْوَاتٍ إِلَى حِوَارِ أَفْكَارٍ.", "stock_query": "calm desk 4", "mood": "deep", "sfx": "none"},
+            {"narration": "جرّب أن تتوقف لحظة وتستمع للفكرة كاملة قبل أن تجيب.", "narration_tts": "جَرِّبْ أَنْ تَتَوَقَّفَ لَحْظَةً وَتَسْتَمِعَ لِلْفِكْرَةِ كَامِلَةً قَبْلَ أَنْ تُجِيبَ.", "stock_query": "calm desk 5", "mood": "warm", "sfx": "none"},
+            {"narration": "بهذه العادة البسيطة تحفظ هيبتك وتمنع الندم اللاحق.", "narration_tts": "بِهَذِهِ الْعَادَةِ الْبَسِيطَةِ تَحْفَظُ هَيْبَتَكَ وَتَمْنَعُ النَّدَمَ اللَّاحِقَ.", "stock_query": "calm desk 6", "mood": "deep", "sfx": "none"},
+            {"narration": "والآن بعد هذه الفكرة، ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟", "narration_tts": "وَالْآنَ بَعْدَ هَذِهِ الْفِكْرَةِ، مَا الْمَوْقِفُ الَّذِي غَيَّرَ فِيهِ هُدُوءُكَ النَّتِيجَةَ بِالْكَامِلِ؟", "stock_query": "sunrise calm horizon", "mood": "warm", "sfx": "none"},
+        ]
+    elif base["format"] == "carousel":
+        base["cover_hook"] = "قوة الهدوء"
+        base["cover_subtitle"] = "أربع قواعد عملية لضبط النفس"
+        base["slides"] = [
+            {"heading": "القاعدة الأولى", "body": "توقف لحظة للتنفس قبل أول رد انفعالي حتى تملك قرارك."},
+            {"heading": "القاعدة الثانية", "body": "استمع للفكرة كاملة قبل الحكم على قائلها أو مقاطعته."},
+            {"heading": "القاعدة الثالثة", "body": "النبرة الهادئة تصل أسرع وتترك أثراً أعمق من الصوت المرتفع."},
+            {"heading": "القاعدة الرابعة", "body": "اجعل الصمت الواعي مساحتك الآمنة لترتيب أولوياتك."},
+        ]
+        base["closing_takeaway"] = "الهدوء عند الغضب ليس ضعفاً بل أعلى درجات القوة والوعي."
+    elif base["format"] in ("card", "story_photo"):
+        # V4.62: كان هنا اقتباس مُختلق منسوب لابن المقفع — اتشال نهائياً. النص صياغة أصلية بلا اقتباس.
+        base["quote"] = ""
+        base["reflection"] = "في لحظة الهدوء وحدها تتضح القرارات التي لا نندم عليها."
+        base["source_attribution"] = ""
+        base["cover_hook"] = "قوة الهدوء"
+    else:
+        base["post_body"] = cap
+    return base
+
+
+def _cap_scenes_preserving_ending(scenes: list[dict], max_scenes: int) -> list[dict]:
+    """
+    دالة قص موحّدة لكل الأوضاع (short / standard / long) ولأي حقن خطاف:
+    تحتفظ دائماً بالمشهد الأول وبالمشهد الأخير (السؤال التفاعلي)، وتقصّ الزيادة من قبل النهاية فقط!
+    """
+    limit = max(2, min(int(max_scenes), MAX_REEL_SCENES))
+    if len(scenes) <= limit:
+        return list(scenes)
+    return list(scenes[: limit - 1]) + [scenes[-1]]
+
+
+# ==================== V4.51 (بند 1): إصلاح التشكيل التلقائي قبل الرفض ====================
+# العيب المرصود في تشغيل حي: أي مشهد بيوصل للنطق بنسبة تشكيل تحت 0.48 كان بيترمي فوراً
+# (ValueError من audio_studio.prepare_narration_for_tts) والحزمة كلها بتتلغي بلا أي محاولة إصلاح.
+# هنا بنعمل خطوة إصلاح: النص لوحده للنموذج بطلب تشكيل كامل، والقبول مشروط بنسبة عدّت الحد
+# **و** إن الكلام نفسه ما اتغيّرش (مقارنة النص من غير التشكيل قبل وبعد).
+TTS_DIACRITICS_MIN_RATIO = 0.48
+TTS_DIACRITICS_REPAIR_ATTEMPTS = 3
+
+
+def _diacritics_plain(text: str) -> str:
+    """النص من غير تشكيل للمقارنة: إزالة الحركات + توحيد المسافات + شيل المسافة قبل الترقيم."""
+    from core.audio_studio import strip_arabic_diacritics
+
+    s = strip_arabic_diacritics(text or "").replace("\u0640", "")
+    s = re.sub(r"\s+([،؛؟!:.,])", r"\1", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _diacritics_ratio(text: str) -> float:
+    from core.audio_studio import compute_arabic_diacritics_ratio
+
+    return float(compute_arabic_diacritics_ratio(text or ""))
+
+
+def build_diacritics_repair_prompt(text: str) -> str:
+    """طلب صريح: نفس النص بالتشكيل الكامل بس، بلا أي زيادة أو شرح."""
+    return f"""أنت مدقّق تشكيل عربي. النص التالي مكتوب بلا تشكيل أو بتشكيل ناقص، والمطلوب تشكيله بالكامل قبل النطق.
+
+قواعد صارمة (أي مخالفة لها تُرفض نتيجتها):
+1. أعد **نفس النص** بنفس الكلمات ونفس الترتيب ونفس علامات الترقيم والأرقام.
+2. ممنوع إضافة أي كلمة أو حذف أي كلمة أو تغيير أي حرف.
+3. ضع تشكيلاً كاملاً وصحيحاً حسب السياق لكل الحروف العربية (فتحة/ضمة/كسرة/سكون/شدة/تنوين).
+4. ممنوع أي شرح أو مقدمة أو تعليق أو ترقيم إضافي.
+
+أعد JSON صالحاً فقط بالشكل:
+{{"text": "النص نفسه مشكّلاً بالكامل"}}
+
+النص:
+{text}
+"""
+
+
+def _llm_rediacritize_text(text: str) -> str:
+    """نداء النموذج لإصلاح التشكيل (دالة قابلة للاستبدال في الاختبارات)."""
+    res = generate_json_from_llm(build_diacritics_repair_prompt(text), "text", temperature=0.0)
+    return str(res.get("text") or "").strip()
+
+
+def repair_tts_diacritization(
+    texts: list[str],
+    *,
+    llm_fn=None,
+    max_attempts: int | None = None,
+    min_ratio: float | None = None,
+) -> tuple[list[str], dict]:
+    """
+    V4.51 (بند 1): يحاول إصلاح التشكيل لكل نص تحت الحد، ويرجع (النصوص النهائية، تقرير).
+
+    - النص اللي عدّى الحد من الأول بيتساب زي ما هو (صفر نداءات للنموذج).
+    - المحاولة بتتقبل بس لو النسبة عدّت الحد **و** النص من غير تشكيل مطابق للأصل.
+    - بعد استنفاد المحاولات النص بيرجع زي ما هو ومكانه بيتسجل في failed_indices (الرفض قرار المستدعي).
+    """
+    eff_llm = llm_fn or _llm_rediacritize_text
+    eff_attempts = int(max_attempts if max_attempts is not None else TTS_DIACRITICS_REPAIR_ATTEMPTS)
+    eff_min = float(min_ratio if min_ratio is not None else TTS_DIACRITICS_MIN_RATIO)
+    out: list[str] = []
+    scenes_report: list[dict] = []
+    failed_indices: list[int] = []
+    repaired_scenes: list[int] = []
+
+    for idx, raw in enumerate(texts, 1):
+        original = str(raw or "").strip()
+        before = _diacritics_ratio(original)
+        entry = {
+            "scene": idx,
+            "ratio_before": before,
+            "ratio_after": before,
+            "attempts": 0,
+            "repaired": False,
+            "rejected_reasons": [],
+        }
+        if before >= eff_min:
+            out.append(original)
+            scenes_report.append(entry)
+            continue
+
+        plain_before = _diacritics_plain(original)
+        fixed_text = original
+        for attempt in range(1, eff_attempts + 1):
+            entry["attempts"] = attempt
+            try:
+                candidate = str(eff_llm(original) or "").strip()
+            except Exception as exc:  # عطل مزوّد/شبكة: محاولة فاشلة، مش استثناء بيوقف الحزمة هنا
+                entry["rejected_reasons"].append(f"محاولة {attempt}: تعذّر النداء ({redact_secrets(str(exc))[:120]})")
+                continue
+            cand_ratio = _diacritics_ratio(candidate)
+            if cand_ratio < eff_min:
+                entry["rejected_reasons"].append(f"محاولة {attempt}: نسبة التشكيل {cand_ratio:.2f} < {eff_min:.2f}")
+                continue
+            if _diacritics_plain(candidate) != plain_before:
+                entry["rejected_reasons"].append(f"محاولة {attempt}: الكلام نفسه اتغيّر بعد التشكيل")
+                continue
+            fixed_text = candidate
+            entry["ratio_after"] = cand_ratio
+            entry["repaired"] = True
+            repaired_scenes.append(idx)
+            break
+
+        if not entry["repaired"]:
+            entry["ratio_after"] = _diacritics_ratio(fixed_text)
+            failed_indices.append(idx)
+        out.append(fixed_text)
+        scenes_report.append(entry)
+
+    report = {
+        "min_ratio": eff_min,
+        "attempts_allowed": eff_attempts,
+        "repaired_scenes": repaired_scenes,
+        "failed_indices": failed_indices,
+        "scenes": scenes_report,
+    }
+    return out, report
+
+
+def apply_tts_diacritics_guard(
+    scenes: list[dict],
+    *,
+    llm_fn=None,
+    max_attempts: int | None = None,
+    min_ratio: float | None = None,
+) -> tuple[list[dict], dict]:
+    """
+    V4.51 (بند 1): حارس التشكيل على **كل** مشاهد الريل قبل النطق.
+
+    بيصلّح المشهد اللي تحت الحد، وبيرفض الحزمة (RuntimeError برسالة واضحة فيها أرقام المشاهد)
+    بس لو كل المحاولات فشلت. النص المعروض على الشاشة بيتحدّث من نفس النص المشكّل بعد الإصلاح.
+    """
+    from core.audio_studio import strip_arabic_diacritics
+
+    out = [dict(sc) for sc in (scenes or [])]
+    texts = [str(sc.get("narration_tts") or sc.get("narration") or "").strip() for sc in out]
+    repaired_texts, report = repair_tts_diacritization(
+        texts, llm_fn=llm_fn, max_attempts=max_attempts, min_ratio=min_ratio,
+    )
+    if report["failed_indices"]:
+        details = "; ".join(
+            f"مشهد {s['scene']}: نسبة {s['ratio_before']:.2f} وباقي {s['attempts']} محاولات"
+            for s in report["scenes"] if s["scene"] in report["failed_indices"]
+        )
+        raise QualityGateError(
+            "تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. "
+            f"المشاهد المتأثرة: {report['failed_indices']} (الحد {report['min_ratio']:.2f}، "
+            f"{report['attempts_allowed']} محاولات لكل مشهد، وأي نص بيتغيّر كلامه بيترفض). {details}"
+        )
+    for sc, txt in zip(out, repaired_texts):
+        sc["narration_tts"] = txt
+        # نص العرض بيتساب زي ما هو لو موجود (نفس كلامه) — بنملاه بس لو كان فاضي.
+        if not str(sc.get("narration") or "").strip():
+            sc["narration"] = strip_arabic_diacritics(txt)
+    return out, report
+
+
+def llm_semantic_equivalence_judge(candidate: dict, gray_matches: list[dict]) -> dict | None:
+    if not gray_matches:
+        return {"is_duplicate": False, "matched_id": "", "matched_title": "", "reason": ""}
+    prev_lines = "\n".join(
+        f"- [{m.get('pkg_id', '')}] ({m.get('format', '')}) {m.get('title', '')} | المعنى: {m.get('core_concept', '')}"
+        for m in gray_matches[:15]
+    )
+    prompt = f"""
+أنت محكّم تحريري صارم لمنع تكرار الأفكار **بالمعنى** (وليس الألفاظ) بين أي منشورين.
+الفكرة الجديدة المرشحة:
+- العنوان: {candidate.get('title', '')}
+- المعنى الجوهري: {candidate.get('core_concept', '')}
+- الملخص: {candidate.get('body', '')[:250]}
+
+الأفكار المنشورة سابقاً في المنطقة الرمادية:
+{prev_lines}
+
+قاعدة الحكم:
+- إذا كانت الفكرة الجديدة توصل نفس الرسالة الجوهرية أو نفس الدرس العملي لإحدى الأفكار السابقة حتى لو تغيّرت الألفاظ والصيغة -> `is_duplicate: true`.
+- إذا اشتركت فقط في موضوع عام لكن الرسالة والقصة والتطبيق مختلفان -> `is_duplicate: false`.
+
+أعد JSON صالحاً فقط:
+{{"is_duplicate": false, "matched_id": "", "matched_title": "", "reason": "سبب مختصر وواضح"}}
+"""
+    try:
+        res = generate_json_from_llm(prompt, "reason", temperature=0.0)
+        return {
+            "is_duplicate": bool(res.get("is_duplicate", False)),
+            "matched_id": str(res.get("matched_id") or ""),
+            "matched_title": str(res.get("matched_title") or ""),
+            "reason": str(res.get("reason") or ""),
+        }
+    except Exception as exc:
+        log_warning("brain", "llm_semantic_equivalence_judge", exc)
+        return None
+
+
+# V4.62: مخزون هاشتاجات آمن للتكميل لحد 5 بالظبط (مفيش تكرار، ومفيش تعارض وعي/تطوير الذات).
+HASHTAG_FILLERS = ("#حكمة", "#قصص_ملهمة", "#إنتاجية", "#وعي", "#تطوير_الذات", "#هدوء", "#تفكير")
+
+
+def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bool | None = None) -> tuple[str, bool]:
+    """
+    بناء الهاشتاجات النهائية (V4.43 — بند 7):
+      1. `#fyp` أول هاشتاج (اتفاق عبدالله) بدل ما كان آخر واحد.
+      2. 2-3 مواقع من الخمسة لهاشتاجات الموضوع اللي الموديل بيولّدها (أولوية على الثوابت).
+      3. الثوابت العامة اتقلّت: هوية واحدة للعلامة، ومفيش `#وعي` و`#تطوير_الذات` مع بعض في نفس البوست،
+         والواحد منهم بياخد موقع فاضي بس.
+      4. سقف `MAX_HASHTAGS` (5) زي ما هو — بوابة الجودة ما اتغيّرتش.
+    """
+# V4.49 (بند 14): #fyp أول هاشتاج دايماً — مفيش تبادل ولا إيقاف حتى لو المتصل طلب غير كده.
+    use_fyp = True
+    pillar_tag = "#" + PILLARS.get(pillar, PILLARS["story_moral"])["badge_ar"].replace(" ", "_")
+    brand_tag = f"#{BRAND_NAME_EN}"
+    generic_tag = "#تطوير_الذات" if pillar == "society" else "#وعي"
+    seen, out = set(), []
+
+    def add(raw: str):
+        t = str(raw or "").strip().replace(" ", "_")
+        if not t:
+            return
+        if not t.startswith("#"):
+            t = "#" + t
+        t = re.sub(r"[^#\w\u0600-\u06FF]", "", t)
+        if len(t) >= 2 and t.lower() not in seen:
+            if t.lower() == "#fyp" and not use_fyp:
+                return
+            seen.add(t.lower())
+            out.append(t)
+
+    if use_fyp:
+        add("#fyp")
+    add(brand_tag)
+    # مواقع هاشتاجات الموضوع: 3 من غير #fyp، و2 معاه (عشان يفضل موقع للعلامة وشارة المحور)
+    topic_target = 2 if use_fyp else 3
+    topic_added = 0
+    for tag in (ai_tags or []):
+        if topic_added >= topic_target or len(out) >= MAX_HASHTAGS:
+            break
+        before = len(out)
+        add(tag)
+        if len(out) > before:
+            topic_added += 1
+    add(pillar_tag)
+    if len(out) < MAX_HASHTAGS:
+        add(generic_tag)
+    # V4.62: العدد لازم يكون MAX_HASHTAGS بالظبط (5) و#fyp أولهم — بنكمّل من مخزون آمن بدل ما نسيبها أقل.
+    for filler in HASHTAG_FILLERS:
+        if len(out) >= MAX_HASHTAGS:
+            break
+        if filler.lower() == "#تطوير_الذات" and pillar == "society":
+            continue
+        if filler.lower() == "#وعي" and pillar != "society" and generic_tag == "#تطوير_الذات":
+            continue
+        add(filler)
+
+    final_tags = out[:MAX_HASHTAGS]
+    return " ".join(final_tags), any(t.lower() == "#fyp" for t in final_tags)
+
+
+def normalize_search_phrase(raw_phrase, title: str) -> str:
+    """
+    V4.43 (بند 8): تنظيف «عبارة البحث» اللي الموديل بيولّدها قبل ما تتكتب أول سطر في الكابشن:
+      - بلا هاشتاجات/إيموجي/أسطر متعددة، ومسافات موحّدة.
+      - بحد أقصى 12 كلمة عشان كل العبارة تقع فعلاً في أول 10-12 كلمة من الكابشن.
+      - لو الموديل رجّعها فاضية أو قصيرة جداً: بنستخدم العنوان نفسه (جملة عربية طبيعية فيها كلمات الموضوع)
+        بدل ما نخترع عبارة أو نحشو كلمات.
+    """
+    txt, _flags = clean_monetization_safe_arabic(str(raw_phrase or ""))
+    txt = re.sub(r"#[\w\u0600-\u06FF]+", " ", txt)
+    txt = re.sub(r"\s+", " ", txt).strip(" .،,;:-—\t")
+    words = txt.split()
+    if len(words) > 12:
+        txt = " ".join(words[:12])
+        words = txt.split()
+    if len(words) < 3:
+        # V4.43: لو الموديل ما رجّعش عبارة صالحة، مفيش سطر بحث أصلاً — ممنوع نخترع أو نكرر العنوان
+        return ""
+    return txt
+
+
+def build_structured_caption(
+    header_line: str,
+    idea: str,
+    evidence: str,
+    application: str,
+    closing_question: str,
+    hashtags: str,
+    pillar: str,
+    seo_line: str = "",
+) -> str:
+    parts = []
+    if str(seo_line or "").strip():
+        # V4.43 (بند 8): عبارة البحث أول سطر في الكابشن (قالب الكابشن نفسه ما اتغيّرش)
+        parts.append(str(seo_line).strip())
+    parts += [
+        header_line.strip(),
+        f"• الفكرة: {idea.strip()}",
+        f"• الدليل والمصدر: {evidence.strip()}",
+        f"• التطبيق العملي: {application.strip()}",
+    ]
+    if closing_question.strip():
+        parts.append(f"💬 {closing_question.strip()}")
+    parts.append(hashtags.strip())
+    return _apply_psychology_disclaimer("\n\n".join(p for p in parts if p), pillar)
+
+
+# ==================== V4.54 (بند 1): قواعد الدقة الإحداشر جوه برومبت التوليد ====================
+# عبدالله كتب القواعد دي في 15 ديسمبر 2026 (قواعد الدقة — مشروع HekayaX) وطلب إنها تتحفظ في
+# البرومبت اللي المنصة بتبعته للموديل، مش في تطبيق Gemini. النص هنا تعليمات للموديل نفسه،
+# وكل قاعدة محافظة على معناها الأصلي (الترقيم 1..11 زي ما هو عشان يسهل مطابقتها).
+ACCURACY_RULES_AR = """
+قواعد الدقة — إلزامية في كل حزمة (مصدرها صاحب المشروع: الإحداشر في 15 ديسمبر 2026، والستة في 20 ديسمبر 2026):
+
+أ) الإحداشر:
+1. لو مش متأكد من معلومة أو مصدر أو نسبة قول: اكتب «مش متأكد» في الحقل المخصص، أو اكتب الفكرة بصياغتك من غير نسبة. ممنوع التخمين اللي شكله حقيقة.
+2. كل ادعاء علمي أو تاريخي أو رقمي لازم يبان نوع دليله: منقول من مصدر مسمّى، أو استنتاج، أو معرفة عامة من الذاكرة. الاستنتاج والمعرفة العامة ممنوع يتنسبوا لمصدر.
+3. ممنوع تقول إن حاجة «اتأكدت» أو «اتجربت» أو «حصلت فعلاً» إلا لو فيه مصدر أو واقعة موثّقة في الحزمة نفسها.
+4. ممنوع تدّعي إنك شغّلت أداة أو فحصت موقع أو شفت صفحة أو قريت كتاب. لو المعلومة محتاجة تحقق ومش متاح، اكتبها كفكرة أو استنتاج، أو سيبها.
+5. ممنوع تذكر رقم صفحة أو باب أو فقرة من كتاب إلا لو النص منقول حرفياً من المصدر. غير كده اذكر اسم الكتاب أو المؤلف بس، من غير أرقام.
+6. ممنوع تقول «دراسة أكدت» أو «مثبت علمياً» إلا لو فيه مرجع حقيقي مذكور في source_reference. وممنوع تختلق اسم دراسة أو جامعة أو باحث.
+7. ممنوع تخترع رابط (URL) أو DOI أو ISBN. لو مفيش رابط متحقق، سيب source_url فاضي.
+8. فرّق بين اللي اتجرب واللي محاكاة واللي متذكر من معرفة عامة. الفكرة القائمة على معرفة عامة غير متحققة تتكتب كحكمة أو رأي، مش كخبر.
+9. ممنوع تنسب للحزمة مصدراً أو ملفاً أو وسيطاً مش موجود. الاقتباس الحرفي لازم يتحقق حرفياً، وإلا اكتب الفكرة بصياغتك بلا علامات تنصيص.
+10. لو فيه غموض في المعلومة، اختار الصياغة الآمنة اللي ما تدّعيش معرفة، بدل تخمين يبان حقيقة.
+11. قبل ما تسلّم، راجع كل حقل فيه ادعاء: هل فيه مصدر؟ هل المصدر متحقق؟ لو لأ، حوّله لصياغة أصلية أو احذف الادعاء، وسجّل الوضع الحقيقي في source_reference.
+
+ب) الستة المؤكدة:
+1. ممنوع تنسب كلاماً لأي شخص أو كتاب إلا لو النص منقول حرفياً من مصدر بترجعه في نفس اللحظة ومعاه رابطه. غير كده اكتب الفكرة بأسلوبك، بلا علامات تنصيص وبلا اسم.
+2. ممنوع تخترع عنوان كتاب أو مؤلف أو رقم صفحة أو رابط. لو مفيش مصدر حقيقي، اكتب «صياغة أصلية».
+3. كل كلمة لازم تكون عربية صحيحة. ممنوع كلمة مخترعة أو مشوّهة. لو مش متأكد من كلمة، استخدم مرادف متأكد منه.
+4. النحو: طابق الصفة والموصوف، واضبط الهمزات، وعرّف الصح.
+5. أي ادعاء علمي أو رقم أو تاريخ لازم مصدر. من غير مصدر اكتبه كملاحظة أو سؤال، مش كحقيقة.
+6. لو مش متأكد، اكتب «مش متأكد». ممنوع تخمين.
+
+تنفيذ البند (ب/5) مع بوابة المصدر: لو الادعاء العلمي أو الرقم أو التاريخ مالوش مصدر متحقق، اكتبه كملاحظة أو سؤال أو بصيغة تحفظ الاحتمال، وسجّل source_reference = «صياغة أصلية — حكاية X». كده الحزمة بتعدي كـ«محتوى تحريري داخلي» وما بتفشلش، والمحتوى بيفضل أمين.
+
+قاعدة إضافية صريحة (مطلوبة بالاسم): ممنوع تدّعي مصدراً أو عنوان كتاب أو رقم صفحة مش متحقق. ولو مش متأكد: قول «مش متأكد» أو اكتب الفكرة بصياغتك بلا نسبة. وممنوع اختراع أي رابط.
+"""
+
+
+def _deep_writing_constitution(avoid_titles: list[str]) -> str:
+    bank = load_hook_bank()
+    learned = [x["title"] for x in (bank.get("learned_top_hooks") or [])[:6]]
+    examples = (learned + (bank.get("seed_hooks") or [])[:6])[:8]
+    examples_str = "\n".join(f"  - {e}" for e in examples)
+    avoid_str = " | ".join(avoid_titles[-25:]) if avoid_titles else "لا يوجد بعد"
+    occ_hint = get_upcoming_occasion_hint()
+    occ_line = f"\n- رادار المناسبات القادم: {occ_hint}" if occ_hint else ""
+
+    return f"""
+الدستور التحريري الثابت لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}»:
+1. الشخصية الصوتية: راوٍ عربي واحد ناضج ودافئ وحكيم — العربية البيضاء السهلة المفهومة في الخليج ومصر وكل الدول العربية.
+2. قواعد الكتابة العميقة:
+   - الافتتاحية: أول جملة تبدأ برقم أو مفارقة أو سؤال مباشر (ممنوع الجمل الوصفية الباردة).
+   - الإيقاع: كل 3 جمل قصيرة وسريعة تليها جملة تأملية أطول قليلاً.
+   - النهاية: صورة ذهنية عالقة أو سؤال نقاش مفتوح (ممنوع الوعظ المباشر).
+   - الأصل الحقيقي (إلزامي): كل معلومة بمصدرها، كل حكمة بأصلها وقائلها الحقيقي، وكل قصة بمرجعها التاريخي أو الواقعي الموثّق (ممنوع اختراع أقوال، وممنوع أي سطر إفصاح AI في الكابشن).
+3. أمثلة من نبرة عناوين المنصة:
+{examples_str}
+4. بوابة أمان الأرباح: ممنوع الشتائم أو العنف أو اليأس المرضي أو استجداء التفاعل.{occ_line}
+5. ممنوع تكرار أي فكرة من آخر 30 يوماً: [{avoid_str}]
+6. عبارة البحث (SEO داخل الكابشن — إلزامي): اكتب حقل `search_phrase` = جملة عربية طبيعية واحدة من 6 إلى 12 كلمة، فيها الكلمات اللي الناس فعلاً بتكتبها في بحث إنستجرام أو جوجل عن الموضوع (اسم الموضوع + السؤال أو الحاجة اللي بيدور عليها + الفائدة)، من غير حشو كلمات، ومن غير هاشتاجات أو إيموجي. الجملة دي بتتكتب أول سطر في الكابشن، فكل كلماتها المهمة لازم تقع في أول 10-12 كلمة.
+6. ممنوع علامة التنصيص (") داخل القيم النصية (استخدم « »).
+7. الاقتباس الحرفي (بين « » أو منسوب لشخص/كتاب) ممنوع إلا لو منقول **باللفظ** من مصدر حقيقي بيتجاب في نفس اللحظة، ولازم معاه `source_url` لصفحة فيها النص بالحرف. لو مش متأكد من النص بالحرف: اكتب الفكرة بصياغتك الأصلية بلا علامات تنصيص وبلا نسبة لأي شخص. ممنوع اختراع عنوان كتاب أو مؤلف أو رابط.
+8. اللغة: عربية فصحى سليمة إملائياً ونحوياً — الصفة تطابق الموصوف (جمع غير العاقل ياخد صفة مفردة مؤنثة: «الألوان الباردة» مش «الألوان البارد»)، وهمزة القطع في مكانها («كالأزرق» مش «كالازرق»). راجع كل جملة قبل ما تسلّمها.
+{ACCURACY_RULES_AR}"""
+
+
+def _extract_body_excerpt(content: dict) -> str:
+    fmt = content.get("format", "")
+    if fmt == "reel":
+        return " ".join(sc.get("narration", "") for sc in (content.get("scenes") or [])[:4])[:220]
+    if fmt == "carousel":
+        return " ".join(f"{s.get('heading','')} {s.get('body','')}" for s in (content.get("slides") or [])[:3])[:220]
+    if fmt in ("card", "story_photo"):
+        return f"{content.get('quote', '')} {content.get('reflection', '')}"[:220]
+    return str(content.get("post_body") or "")[:220]
+
+
+def _is_llm_outage_error(exc: Exception) -> bool:
+    """V4.44 (بند 11): هل الاستثناء معناه إن كل مزودي الـAI وقعوا (مش عطل فكرة/تكرار/مصدر)؟"""
+    msg = str(exc or "")
+    return any(marker in msg for marker in LLM_OUTAGE_MARKERS)
+
+
+# ==================== V4.52 (بند 1): إعادة التوليد بلا اقتباس بعد رفض الاقتباس ====================
+ORIGINAL_WRITING_SOURCE = "صياغة أصلية — حكاية X"
+QUOTE_REGEN_FEEDBACK = (
+    "ممنوع أي اقتباس حرفي أو نسبة لشخص أو كتاب: أعد كتابة الفكرة بأسلوبك الأصلي بلا أي علامات تنصيص "
+    "وبلا نسبة لأي قائل، واجعل source_reference = \"صياغة أصلية — حكاية X\" وsource_attribution فارغاً "
+    "وsource_url فارغاً. ممنوع تخترع بديل للاقتباس أو تنسب الكلام لحد."
+)
+
+
+def _regenerate_without_quote(content_format, topic, strategy, avoid_titles, ep_ctx, *,
+                              multiplied_from, series_ctx, rejected: dict, original_title: str):
+    """
+    (ج) لو الاقتباس أو المصدر فشل: محاولة إعادة توليد واحدة بنص غير مقتبس.
+    النجاح مشروط بثلاثة شروط: مفيش أي اقتباس حرفي، المصدر معلَّم «صياغة أصلية»، والنص عدّى حارس الحروف.
+    بيرجع (res, verification, "") أو (None, verification, سبب الفشل).
+    """
+    feedback = f"{QUOTE_REGEN_FEEDBACK} سبب الرفض: {str(rejected.get('reason') or '')[:240]}"
+    try:
+        res2 = _generate_single_attempt(
+            content_format, topic, strategy, avoid_titles, ep_ctx,
+            retry_feedback=feedback, multiplied_from=multiplied_from, series_ctx=series_ctx,
+        )
+    except Exception as exc:
+        return None, rejected, f"إعادة التوليد بلا اقتباس فشلت: {str(exc)[:160]}"
+    res2["body_excerpt"] = _extract_body_excerpt(res2)
+    try:
+        res2["text_integrity"] = sanitize_content(res2)
+        _ti.audit_sanitized(res2["text_integrity"], content_format=content_format)
+    except TextIntegrityError as ti_exc:
+        return None, rejected, f"النص البديل فيه حرف غريب: {ti_exc}"
+    res2["source_attribution"] = ""
+    res2["source_url"] = ""
+    if not is_original_writing_source(res2):
+        res2["source_reference"] = ORIGINAL_WRITING_SOURCE
+    ver2 = verify_content_quotes(res2)
+    if ver2.get("status") != "no_quote":
+        return None, ver2, f"النص البديل لسه فيه اقتباس/نسبة ({ver2.get('status')})"
+    ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+    if not ok_src2:
+        return None, ver2, f"مصدر النص البديل غير مقبول: {src_msg2}"
+    ver2["regenerated_from"] = {
+        "rejected_status": rejected.get("status"),
+        "rejected_source": rejected.get("source", ""),
+        "rejected_quote": (rejected.get("quotes") or [{}])[0].get("text", "") if rejected.get("quotes") else "",
+        "rejected_title": original_title,
+        "reason": rejected.get("reason", ""),
+    }
+    ver2["status"] = "regenerated_without_quote"
+    ver2["ok"] = True
+    res2["quote_verification"] = ver2
+    res2["quote_regenerated"] = True
+    append_audit_log({
+        "action": "quote_regenerated_without_quote",
+        "format": content_format,
+        "rejected_status": rejected.get("status"),
+        "rejected_source": str(rejected.get("source") or "")[:200],
+        "new_title": str(res2.get("title") or "")[:120],
+    })
+    return res2, ver2, ""
+
+
+# ==================== V4.52 (بند 3): إعادة توليد واحدة بعد كلمة عربية مشوّهة ====================
+BAD_WORDS_REGEN_FEEDBACK = (
+    "النص اللي كتبته فيه كلمات عربية مشوّهة/مخترعة (حروف زيادة أو مبدّلة خرّبت الكلمة — مثال حقيقي: "
+    "«أحدهق» بدل «أحد»). أعد كتابة النص كله بكلمات عربية سليمة ومفردات مألوفة، بلا أي حرف زيادة، "
+    "ومتحاولش تخمين كلمة ناقصة أو تختصر كلمة عشان تعدّي. ممنوع تغيّر المعنى أو الموضوع."
+)
+
+
+def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, ep_ctx, *,
+                                multiplied_from, series_ctx, unresolved: list[dict], original: dict):
+    """
+    (ج) كلمة مشوّهة التصحيح مش واضح فيها: إعادة توليد **مرة واحدة** للنص كله بملاحظات،
+    وبعدها الحزمة بتفشل برسالة واضحة (في generate_content).
+    النص الجديد لازم يعدّي كل البوابات: حروف غريبة + كلمات + اقتباس حرفي + مصدر موثّق.
+    بيرجع (res, "") أو (None, سبب الفشل).
+    """
+    words = "، ".join(f"«{u.get('word', '')}»" for u in (unresolved or [])[:5])
+    feedback = f"{BAD_WORDS_REGEN_FEEDBACK} الكلمات المشوّهة: {words}."
+    try:
+        res2 = _generate_single_attempt(
+            content_format, topic, strategy, avoid_titles, ep_ctx,
+            retry_feedback=feedback, multiplied_from=multiplied_from, series_ctx=series_ctx,
+        )
+    except Exception as exc:
+        return None, f"إعادة التوليد فشلت: {str(exc)[:160]}"
+    res2["body_excerpt"] = _extract_body_excerpt(res2)
+    try:
+        res2["text_integrity"] = sanitize_content(res2)
+        _ti.audit_sanitized(res2["text_integrity"], content_format=content_format)
+    except TextIntegrityError as ti_exc:
+        return None, f"النص الجديد فيه حرف غريب: {ti_exc}"
+    try:
+        det2 = _text_review.deterministic_review(res2)
+        ed2 = _text_review.editorial_review(res2, deterministic=det2)
+        review2 = _text_review.combine_reports(det2, ed2)
+    except WordIntegrityError as wi_exc:
+        return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
+    res2["text_review"] = review2
+    res2["text_integrity"] = review2.get("text_integrity") or {}
+    res2["word_integrity"] = review2.get("word_integrity") or {}
+    res2["grammar_guard"] = review2.get("grammar_guard") or {}
+    ver2 = verify_content_quotes(res2)
+    res2["quote_verification"] = ver2
+    if not ver2.get("ok"):
+        return None, f"النص الجديد فشل تحقق الاقتباس ({ver2.get('status')})"
+    ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+    if not ok_src2:
+        return None, f"مصدر النص الجديد غير مقبول: {src_msg2}"
+    append_audit_log({
+        "action": "word_integrity_regenerated",
+        "format": content_format,
+        "bad_words": [str(u.get("word") or "") for u in (unresolved or [])[:5]],
+        "new_title": str(res2.get("title") or "")[:120],
+    })
+    return res2, ""
+
+
+def _text_review_key(text: str) -> str:
+    """تطبيع بسيط لمقارنة العناوين (تشكيل/همزات/ترقيم) — بيستخدم في إعادة صياغة نفس الفكرة."""
+    import re as _re
+    s = _re.sub(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]", "", str(text or ""))
+    s = _re.sub(r"[أإآٱ]", "ا", s).replace("ى", "ي").replace("ة", "ه")
+    s = _re.sub(r"[^\w\u0600-\u06FF]+", " ", s)
+    return _re.sub(r"\s+", " ", s).strip()
+
+
+# ==================== V4.55 (بند 6): ادعاء واقعي بلا مصدر -> إعادة صياغة تأملية واحدة ====================
+UNSUPPORTED_CLAIM_REGEN_FEEDBACK = (
+    "الحزمة فيها ادعاء واقعي (رقم/تاريخ/سبب علمي/نتيجة مؤكدة) مالوش مصدر حقيقي بيسنده. "
+    "أعد كتابة الجمل دي كملاحظة أو رأي أو سؤال تأملي («كثيراً ما نشعر أن…»، «يبدو أن…») بدل ما تقولها "
+    "كحقيقة علمية: ممنوع أي رقم أو نسبة أو «العلم بيقول» أو «ثبت أن» أو نسبة لجهة. أو غيّر الفكرة كلها "
+    "لزاوية تأملية بلا أي ادعاء واقعي. ممنوع تخترع مصدراً أو رابطاً."
+)
+
+
+def _regenerate_reflective_claims(content_format, topic, strategy, avoid_titles, ep_ctx, *,
+                                  multiplied_from, series_ctx, unsupported: list[dict], original: dict):
+    """
+    (د) لو مفيش مصدر يدعم الادعاء: إعادة توليد **مرة واحدة** تخلي الجملة تأملية مش ادعاء حقيقة.
+    النص الجديد لازم يعدّي كل البوابات تاني (مرورين + اقتباس + مصدر). بيرجع (res, "") أو (None, سبب).
+    """
+    sample = "، ".join(f"«{(u.get('claim') or '')[:70]}»" for u in (unsupported or [])[:3])
+    feedback = f"{UNSUPPORTED_CLAIM_REGEN_FEEDBACK} الادعاءات: {sample}."
+    try:
+        res2 = _generate_single_attempt(
+            content_format, topic, strategy, avoid_titles, ep_ctx,
+            retry_feedback=feedback, multiplied_from=multiplied_from, series_ctx=series_ctx,
+        )
+    except Exception as exc:
+        return None, f"إعادة الصياغة التأملية فشلت: {str(exc)[:160]}"
+    res2["body_excerpt"] = _extract_body_excerpt(res2)
+    try:
+        det2 = _text_review.deterministic_review(res2)
+    except TextIntegrityError as ti_exc:
+        return None, f"النص الجديد فيه حرف غريب: {ti_exc}"
+    ver2 = verify_content_quotes(res2)
+    res2["quote_verification"] = ver2
+    if not ver2.get("ok"):
+        return None, f"النص الجديد فشل تحقق الاقتباس ({ver2.get('status')})"
+    try:
+        ed2 = _text_review.editorial_review(res2, deterministic=det2)
+    except WordIntegrityError as wi_exc:
+        return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
+    review2 = _text_review.combine_reports(det2, ed2)
+    res2["text_review"] = review2
+    res2["text_integrity"] = review2.get("text_integrity") or {}
+    res2["word_integrity"] = review2.get("word_integrity") or {}
+    res2["grammar_guard"] = review2.get("grammar_guard") or {}
+    ground2 = _source_grounding.ground_content(
+        res2, extra_claims=[i.get("text", "") for i in (review2.get("claims_flagged") or [])],
+    )
+    res2["source_grounding"] = ground2
+    if ground2.get("status") == "unsupported":
+        return None, f"النص الجديد لسه فيه ادعاء واقعي بلا مصدر: {ground2.get('reason', '')[:160]}"
+    append_audit_log({
+        "action": "unsupported_claim_regenerated_reflective",
+        "format": content_format,
+        "claims": [str(u.get("claim") or "")[:120] for u in (unsupported or [])[:3]],
+        "new_title": str(res2.get("title") or "")[:120],
+        "grounding_status": ground2.get("status"),
+    })
+    return res2, ""
+
+
+def regenerate_reel_script_for_duration(content: dict, duration_s: float, *, min_s: float | None = None,
+                                       max_s: float | None = None) -> dict | None:
+    """
+    V4.61: لما سكريبت الريل يطلع بره نطاق المدة، العلاج الوحيد هو **إعادة توليد كاملة من الأول**
+    بتعليمة تصحيحية صريحة فيها الفرق بالثواني وبالحروف — مفيش «إضافة مشاهد بعد كده» في أي مسار.
+    """
+    from core import duration_guard as dg
+
+    lo = float(min_s if min_s is not None else dg.MIN_REEL_SEC)
+    hi = float(max_s if max_s is not None else dg.MAX_REEL_SEC)
+    rendered = float(duration_s or 0.0)
+    if rendered <= 0:
+        return None
+    target = min(hi - 1.5, lo + 3.0)
+    if rendered < lo:
+        need_chars = max(60, int(round((target - rendered) * dg.ARABIC_CHARS_PER_SEC)))
+        fix = (
+            f"السكربت السابق طلع {rendered:.2f}ث فقط (المطلوب {lo:g}–{hi:g}ث). أعد كتابة السكربت **من الأول** "
+            f"بحيث يكون أطول بحوالي {round(target - rendered, 1)} ثانية، أي **{need_chars} حرفاً عربياً إضافياً** "
+            "موزعة على المشاهد (نفس الفكرة والركيزة والأسلوب، بلا حشو ولا تكرار وبلا أي معلومة جديدة غير مدعومة)."
+        )
+    else:
+        need_chars = max(60, int(round((rendered - target) * dg.ARABIC_CHARS_PER_SEC)))
+        fix = (
+            f"السكربت السابق طلع {rendered:.2f}ث (المطلوب {lo:g}–{hi:g}ث). أعد كتابة السكربت **من الأول** "
+            f"بحيث يكون أقصر بحوالي {round(rendered - target, 1)} ثانية، أي **{need_chars} حرفاً عربياً أقل** "
+            "(نفس الفكرة والركيزة والأسلوب، مع الحفاظ على مشهد السؤال الأخير)."
+        )
+    topic_directive = ""
+    if content.get("title") or content.get("core_concept"):
+        topic_directive = (
+            f"الموضوع المطلوب (نفس الفكرة، إعادة كتابة كاملة): {content.get('title') or ''} — "
+            f"{content.get('core_concept') or ''}"
+        )
+    try:
+        new_content = _generate_reel_script(
+            str(content.get("pillar") or ""), str(content.get("badge_ar") or ""),
+            str(content.get("hook_style") or ""), str(content.get("evo_tag") or ""),
+            topic_directive, "", None, _length_hint=fix,
+        )
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", "reel_regenerate_for_duration_failed", exc)
+        return None
+    if not isinstance(new_content, dict) or not new_content.get("scenes"):
+        return None
+    new_report = dg.duration_report(new_content.get("scenes") or [])
+    append_audit_log({
+        "action": "reel_script_regenerated_for_duration",
+        "previous_duration_s": round(rendered, 2),
+        "new_estimated_s": new_report["estimated_s"],
+        "new_status": new_report["status"],
+        "scenes": len(new_content.get("scenes") or []),
+    })
+    log_warning("brain", "reel_script_regenerated_for_duration",
+                f"إعادة توليد كاملة: {rendered:.2f}ث → تقدير {new_report['estimated_s']}ث ({new_report['status']})")
+    return new_content
+
+
+def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
+                     rephrase_of: str = "", rephrase_title: str = "") -> dict:
+    # V4.63 (بند ٨): living_archive اتشال — مولّدها كان بيكمّل الشرائح بنصوص مكتوبة بالإيد (محتوى مختلق).
+    if content_format in ("comment_card", "episode_zero", "response_episode"):
+        if content_format == "comment_card":
+            res_sp = _build_comment_card(topic)
+        elif content_format == "episode_zero":
+            res_sp = _generate_episode_zero()
+        else:
+            res_sp = _generate_response_episode(topic, pkg_id=pkg_id, dry_plan=dry_plan)
+        ground_sp = _source_grounding.ground_content(res_sp)
+        res_sp["source_grounding"] = ground_sp
+        sv_sp = verify_content_claims(res_sp)
+        if ground_sp.get("status") == "unsupported":
+            # (د) ادعاء واقعي بلا مصدر في محتوى مولّد محلياً: يوقف للنشر للمراجعة اليدوية
+            res_sp["source_grounding_manual_review"] = True
+            res_sp.setdefault("safety_flags", [])
+            res_sp["safety_flags"].append("review_required:unsupported_factual_claim")
+        res_sp["source_verification"] = sv_sp
+        res_sp["source_verified"] = bool(sv_sp.get("verified"))
+        res_sp["source_verification_label"] = str(sv_sp.get("label_ar") or "غير متحقق منها")
+        return res_sp
+
+    strategy = load_strategy()
+    avoid_titles = recent_titles_and_topics(80)
+    ep_ctx = peek_next_episode_context() if content_format == "reel" else None
+    global_deadline = time.monotonic() + LLM_TOTAL_BUDGET_SEC
+
+    # V4.49 (بند 9): جزء سلسلة مستحق بياخد الأولوية قبل أي فكرة جديدة.
+    series_due = get_due_series_part() if (content_format == "reel" and not topic and not dry_plan) else None
+    # V4.49 (بند 1): إعادة استخدام فكرة ريل ناجحة مسموحة بس لو فجوة 40 ريل متحققة.
+    multiplied_from = None if topic else peek_multiplier_idea(content_format)
+    if multiplied_from:
+        gap_ok, gap_reason, gap_n = multiplier_source_gap(multiplied_from.get("source_pkg"))
+        if not gap_ok:
+            append_audit_log({
+                "action": "multiplier_gap_blocked",
+                "source_pkg": multiplied_from.get("source_pkg"),
+                "reason": gap_reason,
+                "reels_since": gap_n,
+            })
+            multiplied_from = None
+
+    rejection_reasons: list[str] = []
+    # V4.63: محاولة إعادة توليد واحدة بس لسبب «كلمة إنجليزية في النص».
+    language_retry_used = False
+    for attempt in range(1, MAX_IDEA_RETRIES + 1):
+        if time.monotonic() >= global_deadline - 3.0:
+            raise TimeoutError(f"انتهت الميزانية الزمنية ({int(LLM_TOTAL_BUDGET_SEC)}ث) أثناء محاولة التوليد رقم {attempt}.")
+
+        try:
+            res = _generate_single_attempt(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                retry_feedback="; ".join(rejection_reasons[-2:]),
+                multiplied_from=multiplied_from, series_ctx=series_due,
+            )
+        except ProviderOutageError as outage_exc:
+            # V4.62: انقطاع كل المزوّدين = فشل الحزمة. ممنوع أي مسودة محلية تكتب نصاً أو تنسب لكتاب.
+            log_warning("brain", "all_llm_providers_down_package_failed", outage_exc)
+            raise
+        except RuntimeError as llm_exc:
+            raise
+        res["body_excerpt"] = _extract_body_excerpt(res)
+
+        # ==================== V4.55 (بند 1): المرور الحتمي الواحد (حروف + كلمات + همزات/إملاء/مطابقة) ====================
+        try:
+            det_review = _text_review.deterministic_review(res)
+        except TextIntegrityError as ti_exc:
+            rejection_reasons.append(f"محاولة {attempt}: {ti_exc}")
+            avoid_titles.append(f"{res.get('title', '')} (مرفوض: حرف غريب في النص)")
+            append_audit_log({"action": "text_integrity_rejected", "format": content_format, "reason": str(ti_exc)[:300]})
+            continue
+        _det_engines = det_review.get("engines") or {}
+        # V4.63: كل رمز زخرفي/إيموجي اتشال بيتسجل (action=text_sanitized) بالحرف وعدده.
+        try:
+            _ti.audit_sanitized(_det_engines.get("chars") or {}, content_format=content_format)
+        except Exception:
+            pass
+        res["text_integrity"] = _det_engines.get("chars") or {}
+        res["word_integrity"] = _det_engines.get("words") or {}
+        res["grammar_guard"] = _det_engines.get("grammar") or {}
+
+
+        # ==================== V4.52 (بند 1): تحقق حرفي من الاقتباس + وجود عنوان المصدر ====================
+        quote_ver = verify_content_quotes(res)
+        if not quote_ver.get("ok"):
+            append_audit_log({
+                "action": "quote_verification_rejected",
+                "format": content_format,
+                "status": quote_ver.get("status"),
+                "source": str(res.get("source_reference") or "")[:200],
+                "reason": str(quote_ver.get("reason") or "")[:300],
+            })
+            regen, regen_ver, regen_err = _regenerate_without_quote(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                multiplied_from=multiplied_from, series_ctx=series_due,
+                rejected=quote_ver, original_title=str(res.get("title") or ""),
+            )
+            if regen is None:
+                rejection_reasons.append(
+                    f"محاولة {attempt}: اقتباس/مصدر مرفوض ({quote_ver.get('status')}) — {regen_err}"
+                )
+                avoid_titles.append(f"{res.get('title', '')} (مرفوض: اقتباس غير مطابق أو مصدر مخترع)")
+                continue
+            res = regen
+            quote_ver = regen_ver
+        res["quote_verification"] = quote_ver
+
+        # ==================== V4.55 (بند 1): المراجعة التحريرية الواحدة (نداء LLM واحد لكل قواعد الدقة) ====================
+        try:
+            ed_review = _text_review.editorial_review(res, deterministic=det_review)
+        except WordIntegrityError as wi_exc:
+            append_audit_log({
+                "action": "word_integrity_rejected",
+                "format": content_format,
+                "reason": str(wi_exc)[:300],
+            })
+            regen_w, regen_w_err = _regenerate_after_bad_words(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                multiplied_from=multiplied_from, series_ctx=series_due,
+                unresolved=getattr(wi_exc, "unresolved", []) or [],
+                original=res,
+            )
+            if regen_w is None:
+                raise GeneratorFaultError(
+                    f"الحزمة اتلغت: كلمة عربية مشوّهة التصحيح مش واضح فيها — {wi_exc} "
+                    f"| إعادة التوليد مرة واحدة ما صلّحتهاش: {regen_w_err}"
+                )
+            res = regen_w
+            quote_ver = res.get("quote_verification") or quote_ver
+            det_review = (res.get("text_review") or {}).get("deterministic") or det_review
+            ed_review = (res.get("text_review") or {}).get("editorial") or _text_review.skipped_editorial("بعد إعادة التوليد")
+
+        text_review_report = _text_review.combine_reports(det_review, ed_review)
+        res["text_review"] = text_review_report
+        res["text_integrity"] = text_review_report.get("text_integrity") or {}
+        res["word_integrity"] = text_review_report.get("word_integrity") or {}
+        res["grammar_guard"] = text_review_report.get("grammar_guard") or {}
+        if text_review_report.get("corrections") or text_review_report.get("issues"):
+            append_audit_log({
+                "action": "text_review_passes",
+                "format": content_format,
+                "corrections": text_review_report.get("corrections", [])[:12],
+                "issues": text_review_report.get("issues", [])[:8],
+                "llm_status": (text_review_report.get("llm") or {}).get("status"),
+            })
+
+        # ==================== V4.55 (بند 6): كل ادعاء واقعي لازم مصدر متحقق ====================
+        ground = _source_grounding.ground_content(
+            res, extra_claims=[i.get("text", "") for i in (text_review_report.get("claims_flagged") or [])],
+        )
+        res["source_grounding"] = ground
+        if ground.get("status") == "unsupported":
+            append_audit_log({
+                "action": "source_grounding_unsupported",
+                "format": content_format,
+                "claims": [str(u.get("claim") or "")[:140] for u in (ground.get("unsupported") or [])[:3]],
+                "reason": str(ground.get("reason") or "")[:300],
+            })
+            regen_g, regen_g_err = _regenerate_reflective_claims(
+                content_format, topic, strategy, avoid_titles, ep_ctx,
+                multiplied_from=multiplied_from, series_ctx=series_due,
+                unsupported=ground.get("unsupported") or [], original=res,
+            )
+            if regen_g is None:
+                # لسه بتدّعي حقيقة بلا مصدر -> الحزمة تتوقف للمراجعة اليدوية برسالة واضحة (مش تتنشر)
+                res["source_grounding_manual_review"] = True
+                res.setdefault("safety_flags", [])
+                if "review_required:unsupported_factual_claim" not in res["safety_flags"]:
+                    res["safety_flags"].append("review_required:unsupported_factual_claim")
+                append_audit_log({
+                    "action": "source_grounding_manual_review",
+                    "format": content_format,
+                    "reason": f"{ground.get('reason', '')} | إعادة الصياغة: {regen_g_err}"[:400],
+                })
+            else:
+                res = regen_g
+                ground = res.get("source_grounding") or ground
+                text_review_report = res.get("text_review") or text_review_report
+                quote_ver = res.get("quote_verification") or quote_ver
+
+        ok_src, src_msg = validate_grounded_source(res.get("source_reference", ""))
+        if not ok_src:
+            rejection_reasons.append(f"محاولة {attempt}: {src_msg} — قدّم فكرة بأصل ومصدر حقيقي موثّق")
+            avoid_titles.append(f"{res.get('title', '')} (مرفوض: بلا مصدر موثّق)")
+            continue
+
+        is_dup, matched, cand_emb, dedup_meta = check_idea_duplicate_two_stage(
+            res.get("title", ""),
+            res.get("core_concept", ""),
+            res.get("body_excerpt", ""),
+            llm_judge_fn=llm_semantic_equivalence_judge,
+        )
+        if cand_emb:
+            res["idea_embedding"] = cand_emb
+            res["embedding_model"] = GEMINI_EMBEDDING_MODEL
+            res["embedding_dim"] = int(EMBEDDING_DIM)
+        res["dedup_meta"] = dedup_meta
+
+        # V4.49 (بند 1 + 15): تخطي فحص التكرار مسموح فقط لإعادة نشر فكرة ناجحة (بفجوة 40 ريل وعنوان/صياغة جديدين)
+        # أو لحلقة استمرار حقيقية في سلسلة — مش لأي بوست بموضوع.
+        allow_dup_reason = ""
+        if res.get("multiplier_source_pkg"):
+            src_pkg = res["multiplier_source_pkg"]
+            gap_ok, gap_reason, gap_n = multiplier_source_gap(src_pkg)
+            reph_ok, reph_reason = _validate_multiplier_rephrase(res, find_published_item(src_pkg))
+            if not (gap_ok and reph_ok):
+                rejection_reasons.append(
+                    f"محاولة {attempt}: إعادة استخدام فكرة سابقة مرفوضة ({gap_reason}; {reph_reason})"
+                )
+                avoid_titles.append(f"{res.get('title', '')} (مرفوض: إعادة استخدام بلا فجوة/صياغة جديدة)")
+                continue
+            allow_dup_reason = "multiplier_repost"
+        elif res.get("series_continuation"):
+            allow_dup_reason = "series_continuation"
+        elif ep_ctx and int(ep_ctx.get("arc_episode") or 1) > 1 and not topic and not multiplied_from:
+            allow_dup_reason = "series_continuation"
+
+        if is_dup and not allow_dup_reason:
+            _matched_pkg = str((dedup_meta or {}).get("matched_pkg_id") or "")
+            if rephrase_of and _matched_pkg == str(rephrase_of):
+                # V4.55 (بند 2): إعادة صياغة نفس الفكرة مسموحة مقابل نفس الحزمة الأصلية —
+                # بشرط عنوان وصياغة مختلفين فعلاً (مش نفس النص).
+                _orig_norm = _text_review_key(rephrase_title)
+                _new_norm = _text_review_key(str(res.get("title") or ""))
+                if _orig_norm and _new_norm and _orig_norm == _new_norm:
+                    rejection_reasons.append(
+                        f"محاولة {attempt}: إعادة صياغة نفس الفكرة لازم بعنوان وصياغة مختلفين — العنوان لسه نفسه"
+                    )
+                    avoid_titles.append(f"{res.get('title', '')} (نفس عنوان الحزمة الأصلية)")
+                    continue
+                allow_dup_reason = "rephrase_same_idea"
+                append_audit_log({
+                    "action": "rephrase_same_idea_allowed",
+                    "original_pkg": str(rephrase_of),
+                    "new_title": str(res.get("title") or "")[:120],
+                })
+            else:
+                rejection_reasons.append(
+                    f"محاولة {attempt}: الفكرة مكررة بالمعنى مع «{matched}» — غيّر المجال والزاوية جذرياً"
+                )
+                avoid_titles.append(f"{res.get('title', '')} (مكرر بالمعنى مع: {matched})")
+                continue
+        if allow_dup_reason:
+            res["dedup_skip_reason"] = allow_dup_reason
+
+        if content_format == "reel" and not dry_plan:
+            reserved_ctx = reserve_next_episode_context(pkg_id=pkg_id)
+            res["episode_number"] = reserved_ctx["episode_number"]
+            arc_short = (reserved_ctx.get("arc_name") or "").strip()
+            res["episode_label"] = f"الموسم {reserved_ctx['season_number']} - الحلقة {reserved_ctx['episode_number']:02d}" + (f" - {arc_short}" if arc_short else "")
+            # V4.49 (بند 9): كل جزء سلسلة بيتسجل مربوط بالحزمة عشان ميتنسيش.
+            if series_due:
+                res["series_id"] = series_due["series_id"]
+                res["series_part"] = int(series_due["part"])
+            else:
+                res["series_id"] = f"arc:{arc_short or 'default'}"
+                res["series_part"] = int(reserved_ctx.get("arc_episode") or 0)
+            register_series_part(
+                res["series_id"], res["series_part"], pkg_id,
+                title=str(res.get("title") or ""), series_name=arc_short,
+                pillar=str(res.get("pillar") or reserved_ctx.get("arc_pillar") or ""),
+            )
+
+        if res.get("multiplier_source_pkg") and not dry_plan:
+            consume_multiplier_idea(res["multiplier_source_pkg"])
+        src_ver = verify_content_claims(res)
+        res["source_verification"] = src_ver
+        res["source_verified"] = bool(src_ver.get("verified"))
+        res["source_verification_label"] = str(src_ver.get("label_ar") or "غير متحقق منها")
+        if res.get("source_grounding_manual_review"):
+            # V4.55 (بند 6د): ادعاء واقعي بلا مصدر متحقق = توقف للمراجعة اليدوية مهما كانت بوابة المصدر القديمة.
+            res["source_verified"] = False
+            res["source_verification_label"] = "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية"
+        if res.get("safety_flags") and not dry_plan:
+            log_safety_events(res["safety_flags"], res.get("title", ""))
+        # ==================== V4.63: عربي فقط في الكلام ====================
+        # اللاتيني مسموح في الهاشتاجات/الأرقام/الروابط بس. أول مرة: إعادة توليد بتعليمة تصريحية.
+        # لو رجعت تاني: الكلمة تتشال وتتسجل.
+        _latin_words = _ti.find_latin_words_in_content(res)
+        if _latin_words:
+            if not language_retry_used:
+                language_retry_used = True
+                append_audit_log({
+                    "action": "language_regenerate", "format": content_format,
+                    "attempt": attempt, "words": _latin_words[:8], "count": len(_latin_words),
+                })
+                rejection_reasons.append("اكتب عربي فقط، بدون أي كلمة إنجليزية")
+                log_warning("brain", "language_regenerate",
+                            f"كلمات لاتينية في النص ({', '.join(_latin_words[:5])}) — إعادة توليد بتعليمة «عربي فقط»")
+                continue
+            _removed_words = _ti.strip_latin_words_from_content(res)
+            append_audit_log({
+                "action": "text_sanitized", "format": content_format, "reason": "latin_word_removed",
+                "words": _removed_words[:8], "count": len(_removed_words),
+            })
+            log_warning("brain", "latin_words_stripped",
+                        f"الكلمات اللاتينية رجعت بعد إعادة التوليد — اتشالت ({', '.join(_removed_words[:5])})")
+
+        return res
+
+    # V4.49 (بند 7): لو الأفكار خلصت، خطوة بحث عن موضوع جديد — مش إعادة تدوير كروت قديمة ولا ضياع للسلوت.
+    if not topic:
+        fresh_topic = _research_fresh_topic(content_format, avoid_titles)
+        if fresh_topic:
+            try:
+                res2 = _generate_single_attempt(
+                    content_format, fresh_topic, strategy, avoid_titles, ep_ctx,
+                    retry_feedback="موضوع جديد بعد استنفاد الأفكار — قدّم زاوية أصلية بمصدر موثّق",
+                    multiplied_from=None, series_ctx=series_due,
+                )
+                ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+                if ok_src2:
+                    res2["body_excerpt"] = _extract_body_excerpt(res2)
+                    res2["topic_research_step"] = True
+                    if content_format == "reel" and not dry_plan:
+                        reserved_ctx2 = reserve_next_episode_context(pkg_id=pkg_id)
+                        res2["episode_number"] = reserved_ctx2["episode_number"]
+                        arc_short2 = (reserved_ctx2.get("arc_name") or "").strip()
+                        res2["episode_label"] = f"الموسم {reserved_ctx2['season_number']} - الحلقة {reserved_ctx2['episode_number']:02d}" + (f" - {arc_short2}" if arc_short2 else "")
+                        res2["series_id"] = f"arc:{arc_short2 or 'default'}"
+                        res2["series_part"] = int(reserved_ctx2.get("arc_episode") or 0)
+                        register_series_part(res2["series_id"], res2["series_part"], pkg_id, title=str(res2.get("title") or ""), series_name=arc_short2, pillar=str(res2.get("pillar") or ""))
+                    src_ver2 = verify_content_claims(res2)
+                    res2["source_verification"] = src_ver2
+                    res2["source_verified"] = bool(src_ver2.get("verified"))
+                    res2["source_verification_label"] = str(src_ver2.get("label_ar") or "غير متحقق منها")
+                    append_audit_log({"action": "generator_research_recovery", "format": content_format, "topic": fresh_topic})
+                    return res2
+                rejection_reasons.append(f"موضوع البحث الجديد «{fresh_topic}»: {src_msg2}")
+            except Exception as research_exc:
+                rejection_reasons.append(f"موضوع البحث الجديد فشل: {str(research_exc)[:160]}")
+
+    err_detail = f"فشل المولّد {MAX_IDEA_RETRIES} مرات متتالية في إنتاج فكرة غير مكررة بمصدر حقيقي: {' | '.join(rejection_reasons[-3:])}"
+    append_audit_log({"action": "generator_fault", "format": content_format, "attempts": MAX_IDEA_RETRIES, "reasons": rejection_reasons})
+    raise GeneratorFaultError(err_detail)
+
+
+def _generate_single_attempt(content_format: str, topic: str, strategy: dict, avoid_titles: list[str], ep_ctx: dict | None, retry_feedback: str = "", *, multiplied_from: dict | None = None, series_ctx: dict | None = None) -> dict:
+    if multiplied_from is None and not topic:
+        multiplied_from = peek_multiplier_idea(content_format)
+    pillar, hook_style, bucket, exp_hint = pick_pillar_and_hook(strategy, content_format)
+
+    if multiplied_from:
+        pillar = multiplied_from.get("pillar", "story_moral")
+        hook_style = "paradox"
+        bucket = "multiplier"
+        topic_directive = f"أعد صياغة وتعميق هذه الفكرة الناجحة بأسلوب {content_format} قابل للحفظ بزاوية جديدة: «{multiplied_from.get('title', '')}»"
+    elif topic:
+        # V4.49 (بند 5): المحور يتبع الموضوع نفسه مش الأوزان العشوائية.
+        topic_pillar = pick_pillar_for_topic(topic)
+        if topic_pillar:
+            pillar = topic_pillar
+        topic_directive = f"الموضوع المطلوب تحديداً: «{topic}»"
+    elif series_ctx and series_ctx.get("series_id"):
+        # V4.49 (بند 9): الجزء المستحق من السلسلة بياخد الأولوية.
+        if series_ctx.get("pillar") in PILLARS:
+            pillar = normalize_pillar_key(series_ctx["pillar"])
+        topic_directive = (
+            f"الجزء {series_ctx['part']} المستحق من سلسلة «{series_ctx.get('name') or 'الحكاية'}» — "
+            f"كمّل الحكاية من حيث توقفت بزاوية جديدة، واربط الافتتاحية بسؤال الجزء السابق."
+        )
+    elif bucket == "experiment_10" and exp_hint:
+        ep_note = f" (ضمن الموسم {ep_ctx['season_number']} «{ep_ctx['season_name']}» - الحلقة {ep_ctx['episode_number']})" if ep_ctx else ""
+        topic_directive = f"زاوية تجريبية جديدة (بند الـ 10% للتطوير): {exp_hint}{ep_note}"
+    elif ep_ctx:
+        pillar = ep_ctx["arc_pillar"]
+        conn_line = f"واربط الافتتاحية بسلاسة بسؤال الحلقة السابقة: «{ep_ctx['prev_closing_question']}»" if ep_ctx.get("prev_closing_question") else ""
+        if ep_ctx["is_pattern_break"]:
+            topic_directive = f"الحلقة {ep_ctx['episode_number']} (كسر توقع خفيف/طريف أو «الحكمة التي أخطأت» بأسلوب راقٍ) ضمن الموسم {ep_ctx['season_number']} «{ep_ctx['season_name']}». {conn_line}"
+        elif bucket == "engagement_20":
+            topic_directive = f"الحلقة {ep_ctx['arc_episode']}/5 من سلسلة «{ep_ctx['arc_name']}» بزاوية حوارية تفاعلية تطرح مفارقة تدعو للنقاش. {conn_line}"
+        else:
+            topic_directive = f"الحلقة {ep_ctx['arc_episode']}/5 من سلسلة «{ep_ctx['arc_name']}» (الموسم {ep_ctx['season_number']} «{ep_ctx['season_name']}» - الحلقة {ep_ctx['episode_number']}). {conn_line}"
+    else:
+        topic_directive = f"اختر فكرة أصلية ضمن محور «{PILLARS[pillar]['badge_ar']}»: {PILLARS[pillar]['desc_ar']}"
+
+    if retry_feedback:
+        topic_directive = f"{topic_directive}\n⚠️ تصحيح إلزامي للمحاولة الجديدة: {retry_feedback}"
+    badge_ar = PILLARS[pillar]["badge_ar"]
+    constitution = _deep_writing_constitution(avoid_titles)
+
+    if content_format == "reel":
+        out = _generate_reel_script(pillar, badge_ar, hook_style, bucket, topic_directive, constitution, ep_ctx)
+    elif content_format == "carousel":
+        out = _generate_carousel(pillar, badge_ar, hook_style, bucket, topic_directive, constitution)
+    elif content_format == "card":
+        out = _generate_wisdom_card(pillar, badge_ar, hook_style, bucket, topic_directive, constitution)
+    elif content_format == "story_photo":
+        out = _generate_story_photo(pillar, badge_ar, hook_style, bucket, topic_directive, constitution)
+    elif content_format == "text_post":
+        out = _generate_text_post(pillar, badge_ar, hook_style, bucket, topic_directive, constitution)
+    else:
+        raise ValueError(f"Unsupported format: {content_format}")
+    if multiplied_from and multiplied_from.get("source_pkg"):
+        out["multiplier_source_pkg"] = multiplied_from["source_pkg"]
+    if series_ctx and series_ctx.get("series_id"):
+        out["series_continuation"] = True
+        out["series_id"] = series_ctx["series_id"]
+        out["series_part"] = int(series_ctx["part"])
+    return out
+    raise ValueError(f"Unsupported format: {content_format}")
+
+
+def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "") -> dict:
+    sfx_list = ", ".join(SFX_CATALOG.keys())
+    if ep_ctx:
+        arc_short = (ep_ctx.get("arc_name") or "").strip()
+        ep_label = f"الموسم {ep_ctx['season_number']} - الحلقة {ep_ctx['episode_number']:02d}" + (f" - {arc_short}" if arc_short else "")
+    else:
+        ep_label = ""
+    # V4.49 (بند 4): مدة واحدة ثابتة 45–60 ثانية لكل الريلز — مفيش 25–35 ولا 60–85.
+    duration_variant = pick_reel_duration_variant()
+    # V4.60 (بند 1): التوليد بيستهدف النطاق من الأول — عدد المشاهد وطول كل مشهد محسوبين من معدل النطق
+    from core import duration_guard as _dg
+    from core import schema as _schema
+
+    _target_spec = _dg.generation_target_spec()
+    duration_instruction = (
+        f"المطلوب: سكريبت ريلز عميق ومشوق {_dg.describe_target_for_prompt(_target_spec)}"
+        + (f"\n{_length_hint}" if _length_hint else "")
+        + ":"
+    )
+    max_scenes, min_scenes = MAX_REEL_SCENES, MIN_REEL_SCENES
+
+    prompt = f"""
+أنت كاتب ومخرج ريلز عربي لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}».
+{constitution}
+{topic_directive}
+أسلوب الافتتاحية: {hook_style}
+
+{duration_instruction}
+1. `hook_candidates`: اكتب **10 خطافات مختلفة** لهذا الموضوع تجمع بين (صراع أو ظلم + غموض/سر + شخص محدد، مثل: «أخي أخذ حقي.. لكن جملة واحدة قلبت الموقف»)، وسيختار النظام أعلاها تقييماً تلقائياً.
+2. `cover_hook`: **كلمتان إلى 4 كلمات ضخمة وخاطفة** للغلاف تعبّر عن أقوى خطاف.
+3. **قصة كاملة في فيديو واحد (مشهد ⟵ أزمة ⟵ حل):** لا تقسم القصة لعدة أجزاء قبل بناء جمهور؛ قدّم بداية خاطفة، ثم تصاعد أزمة واضحة، ثم حلاً ذكياً مقنعاً في نفس الفيديو.
+4. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
+5. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
+6. لكل مشهد اكتب `stock_query` بالإنجليزية (2–4 كلمات لـ Pexels/Pixabay) واختر `sfx` من: [{sfx_list}] (اجعله `none` في أغلب المشاهد، وصفر موسيقى نهائياً).
+
+أعد JSON صالحاً فقط:
+{{
+  "hook_candidates": [
+    "خطاف 1 يجمع صراع + غموض + شخص محدد",
+    "خطاف 2...",
+    "خطاف 3...",
+    "خطاف 4...",
+    "خطاف 5...",
+    "خطاف 6...",
+    "خطاف 7...",
+    "خطاف 8...",
+    "خطاف 9...",
+    "خطاف 10..."
+  ],
+  "core_concept": "المعنى الجوهري للفكرة في 4-6 كلمات (لفحص التكرار الدلالي)",
+  "source_reference": "الأصل الحقيقي: اسم الكتاب أو الدراسة أو الواقعة التاريخية ومصدرها",
+  "visual_family": "2-3 كلمات إنجليزية موحّدة لعائلة البحث البصرية",
+  "cover_hook": "2 إلى 4 كلمات خاطفة",
+  "title": "عنوان الحلقة الكامل",
+  "cover_subtitle": "سطر فرعي قصير للغلاف المنفصل",
+  "caption_idea": "الفكرة الأساسية في سطرين واضحين",
+  "caption_evidence": "الدليل الواقعي أو العلمي أو المرجع الموثّق الذي يثبت الفكرة",
+  "caption_application": "خطوة تطبيقية عملية يبدأ بها القارئ اليوم",
+  "closing_question": "سؤال رأي مباشر لآخر 3 ثوانٍ يفتح التعليقات بأمان",
+  "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
+  "hashtags": ["#وسم1", "#وسم2", "#وسم3"],
+  "scenes": [
+    {{"narration": "نص المشهد بالعربية البيضاء للعرض", "narration_tts": "نَصُّ الْمَشْهَدِ مُشَكَّلًا بِالْكَامِلِ لِلنُّطْقِ", "stock_query": "cinematic night city rain", "mood": "deep", "sfx": "none"}}
+  ]
+}}
+"""
+    raw = generate_json_from_llm(prompt, "scenes")
+    scenes_in = raw.get("scenes") or []
+    # V4.62 (بند 14): تحقق pydantic من شكل الرد قبل أي استخدام — مشهد فاضي أو عدد ناقص
+    # بيتكشف هنا بدل ما يوصل للرندر. وسكريبت أقصر من الحد مش عطل كود: إعادة توليد واحدة
+    # بتعليمة تصريحية، وبعدها QualityGateError (حزمة واحدة) مش RuntimeError يوقّع الـjob.
+    _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+    if (not _schema_ok) or len(scenes_in) < min_scenes:
+        short_feedback = (
+            f"الرد السابق فيه {len(scenes_in)} مشهد والمطلوب {min_scenes} مشهد على الأقل "
+            f"({_target_spec['scenes']} مشهد هو الهدف، ومجموع النص {_target_spec['chars_total_min']}–"
+            f"{_target_spec['chars_total_max']} حرف). اكتب السكريبت كامل من الأول بعدد المشاهد المطلوب بالظبط، "
+            "بلا اختصار وبلا دمج مشاهد، واحتفظ ببنية (مشهد ⟵ أزمة ⟵ حل) وسؤال تفاعلي في آخر مشهد."
+        )
+        if _schema_issues:
+            short_feedback += "\nأخطاء الشكل المطلوب تصحيحها: " + " | ".join(_schema_issues[:4])
+        append_audit_log({
+            "action": "reel_script_too_short_regenerate",
+            "scenes_got": len(scenes_in),
+            "scenes_min": min_scenes,
+            "scenes_target": _target_spec["scenes"],
+            "schema_ok": bool(_schema_ok),
+            "schema_issues": _schema_issues[:4],
+        })
+        raw = generate_json_from_llm(prompt + "\n\n" + short_feedback, "scenes")
+        scenes_in = raw.get("scenes") or []
+        _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+    if (not _schema_ok) or len(scenes_in) < min_scenes:
+        raise QualityGateError(
+            f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد: {len(scenes_in)} مشهد والمطلوب "
+            f"{min_scenes} على الأقل (الهدف {_target_spec['scenes']})"
+            + (f" — أخطاء الشكل: {' | '.join(_schema_issues[:3])}" if _schema_issues else "")
+            + ". محتاج مراجعة يدوية للفكرة."
+        )
+
+    raw_cover_hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "فكرة تغيّر نظرتك")))
+    title, f1 = clean_monetization_safe_arabic(raw.get("title", raw_cover_hook))
+    winning_hook, scored_hooks = select_best_hook(raw.get("hook_candidates"), raw_cover_hook, episode_title=title)
+    win_score = scored_hooks[0]["score"] if scored_hooks else 0
+    cover_hook = _compact_cover_hook(winning_hook, raw_cover_hook)
+    cover_sub, f2 = clean_monetization_safe_arabic(raw.get("cover_subtitle", "تفصيلة صغيرة تصنع الفارق"))
+    # إذا كان الخطاف الفائز أطول من 5 كلمات، نضعه فعلياً كسطر الغلاف الفرعي ليظهر للمشاهد في أول ثانية!
+    if winning_hook and len(winning_hook.split()) > 5:
+        cover_sub = winning_hook
+    closing_q, f3 = clean_monetization_safe_arabic(raw.get("closing_question", "ما أكثر موقف أثبت لك هذه القاعدة؟"))
+    source_ref, f_src = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    core_concept, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
+    visual_family = re.sub(r"[^a-zA-Z0-9 ]", " ", str(raw.get("visual_family", "cinematic dark portrait"))).strip()[:40] or "cinematic dark portrait"
+    cap_idea, f4a = clean_monetization_safe_arabic(raw.get("caption_idea", raw.get("caption", title)))
+    cap_evid, f4b = clean_monetization_safe_arabic(raw.get("caption_evidence", source_ref))
+    cap_app, f4c = clean_monetization_safe_arabic(raw.get("caption_application", "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق."))
+    safety_flags = list(f0 + f1 + f2 + f3 + f_src + f4a + f4b + f4c)
+
+    cleaned_scenes = []
+    empty_nar_count = 0
+    prev_sfx, sfx_count = "none", 0
+    # تنظيف جميع المشاهد الواردة أولاً بدون قصّ مسبق حتى لا يُسقط مشهد النهاية أبداً!
+    for sc in scenes_in:
+        nar, fl = clean_monetization_safe_arabic(sc.get("narration", ""))
+        if not nar:
+            empty_nar_count += 1
+            continue
+        safety_flags.extend(fl)
+        sq = re.sub(r"[^a-zA-Z0-9 ]", " ", str(sc.get("stock_query", "calm dark desk"))).strip()[:50] or "calm dark desk"
+        mood = str(sc.get("mood", "deep")).strip().lower()
+        if mood not in ("deep", "tense", "shocked", "warm", "reflective"):
+            mood = "deep"
+        verified_sfx = validate_scene_sfx(str(sc.get("sfx", "none")), nar, sq, mood, prev_sfx, sfx_count)
+        if verified_sfx != "none":
+            sfx_count += 1
+        prev_sfx = verified_sfx
+        from core.audio_studio import rephrase_ambiguous_tts_phrases as _reph_tts, strip_arabic_diacritics as _strip_diac
+        nar_tts, _ = _reph_tts(str(sc.get("narration_tts") or nar).strip())
+        nar_disp = _strip_diac(nar_tts)
+        cleaned_scenes.append({"narration": nar_disp, "narration_tts": nar_tts, "stock_query": sq, "mood": mood, "sfx": verified_sfx})
+
+    if len(cleaned_scenes) < min_scenes:
+        raise RuntimeError(
+            f"نصوص المشاهد فارغة أو ناقصة بعد التنظيف: حُذف {empty_nar_count} مشاهد بلا نص وتبقّى {len(cleaned_scenes)} فقط (الحد الأدنى {min_scenes})."
+        )
+
+    # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
+    # صريحة، والتطويل في video_studio يبقى احتياطي بس.
+    _dur_report = _dg.duration_report(cleaned_scenes)
+    if _dur_report["status"] != "in_range" and not _length_hint:
+        _fix = (
+            f"السكربت السابق طلع {_dur_report['estimated_s']:g}ث تقديرياً (المطلوب {_target_spec['min_s']:g}–{_target_spec['max_s']:g}ث) — "
+            + (f"لازم تطوّل النص بحوالي {max(1, int(round(_dur_report['deficit_s'])))} ثانية إضافية "
+               f"(~{_dg.chars_needed_for(cleaned_scenes, min(_target_spec['max_s'] - 1.5, _target_spec['min_s'] + 3.0))} حرف زيادة)."
+               if _dur_report["status"] == "short"
+               else f"لازم تقصّر النص بحوالي {max(1, int(round(_dur_report['surplus_s'])))} ثانية.")
+        )
+        append_audit_log({
+            "action": "reel_script_off_target_regenerate",
+            "estimated_s": _dur_report["estimated_s"],
+            "status": _dur_report["status"],
+            "scenes": len(cleaned_scenes),
+        })
+        log_warning("brain", "reel_script_off_target",
+                    f"تقدير المدة {_dur_report['estimated_s']}ث ({_dur_report['status']}) — إعادة توليد واحدة مستهدفة")
+        return _generate_reel_script(
+            pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx, _length_hint=_fix,
+        )
+
+    # حقن الخطاف الفائز أولاً ثم تطبيق دالة القصّ الموحّدة _cap_scenes_preserving_ending مرة واحدة لجميع الأوضاع (short/standard/long)!
+    if cleaned_scenes and winning_hook and win_score > 0:
+        scene1_nar = cleaned_scenes[0]["narration"]
+        scene1_score = score_hook_candidate(scene1_nar)["score"]
+        if win_score > scene1_score and winning_hook not in scene1_nar:
+            combined_words = len(winning_hook.split()) + len(scene1_nar.split())
+            # V4.51 (بند 1): أي حقن للخطاف لازم يتحقن في `narration_tts` كمان، وإلا المشهد
+            # بيوصل للنطق بنص غير مشكّل (ده كان سبب نسبة التشكيل 0.00 في تشغيل حي).
+            scene1_tts = str(cleaned_scenes[0].get("narration_tts") or "")
+            if combined_words <= 22:
+                sep = " " if winning_hook.endswith(("؟", "!", ".", "…")) else ". "
+                cleaned_scenes[0]["narration"] = f"{winning_hook}{sep}{scene1_nar}"
+                cleaned_scenes[0]["narration_tts"] = f"{winning_hook}{sep}{scene1_tts or scene1_nar}"
+            else:
+                cleaned_scenes.insert(
+                    0,
+                    {
+                        "narration": winning_hook,
+                        "narration_tts": winning_hook,
+                        "stock_query": cleaned_scenes[0]["stock_query"],
+                        "mood": "tense",
+                        "sfx": "none",
+                    },
+                )
+
+    # نقطة القصّ الموحّدة الوحيدة: تضمن الاحتفاظ بالمشهد الأول والمشهد الأخير (السؤال التفاعلي) دائماً!
+    cleaned_scenes = _cap_scenes_preserving_ending(cleaned_scenes, max_scenes)
+
+    if cleaned_scenes and ("؟" not in cleaned_scenes[-1]["narration"] and "?" not in cleaned_scenes[-1]["narration"]):
+        q_tail = closing_q if ("؟" in closing_q or "?" in closing_q) else f"{closing_q}؟"
+        last_tts = str(cleaned_scenes[-1].get("narration_tts") or cleaned_scenes[-1]["narration"])
+        cleaned_scenes[-1]["narration"] = f"{cleaned_scenes[-1]['narration'].rstrip('. ')} — {q_tail}"
+        # V4.51 (بند 1): السؤال التفاعلي بيتزود على النص المنطوق كمان (كان بيتزود على العرض بس).
+        cleaned_scenes[-1]["narration_tts"] = f"{last_tts.rstrip('. ')} — {q_tail}"
+
+    # V4.51 (بند 1): حارس التشكيل قبل النطق — إصلاح تلقائي لكل المشاهد، والرفض بس لو كل المحاولات فشلت.
+    cleaned_scenes, tts_diacritics_report = apply_tts_diacritics_guard(cleaned_scenes)
+
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
+    seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
+    full_caption = build_structured_caption(header_line, cap_idea, cap_evid or source_ref, cap_app, closing_q, hashtags, pillar, seo_line=seo_phrase)
+
+    return {
+        "format": "reel",
+        "duration_variant": duration_variant,
+        "core_concept": core_concept,
+        "source_reference": source_ref,
+        "visual_family": visual_family,
+        "has_fyp": has_fyp,
+        "pillar": pillar,
+        "badge_ar": badge_ar,
+        "episode_label": ep_label,
+        "episode_number": ep_ctx["episode_number"] if ep_ctx else 0,
+        "season_name": ep_ctx["season_name"] if ep_ctx else "",
+        "arc_name": ep_ctx["arc_name"] if ep_ctx else "",
+        "hook_style": hook_style,
+        "evo_tag": evo_tag,
+        "cover_hook": cover_hook,
+        "winning_hook": winning_hook,
+        "winning_hook_score": scored_hooks[0]["score"] if scored_hooks else 0,
+        "title": title,
+        "cover_subtitle": cover_sub,
+        "closing_question": closing_q,
+        "caption": full_caption,
+        "hashtags_list": hashtags.split(),
+        "scenes": cleaned_scenes,
+        "safety_flags": sorted(set(safety_flags)),
+        "tts_diacritics": tts_diacritics_report,
+    }
+
+
+def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str) -> dict:
+    prompt = f"""
+أنت محرر محتوى مرئي لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}».
+{constitution}
+{topic_directive}
+
+المطلوب: ألبوم كاروسيل قابل للحفظ مكون من **6 شرائح**:
+- الغلاف: `cover_hook` من **2 إلى 4 كلمات قوية** + سطر فرعي قصير.
+- 4 شرائح داخلية: عنوان فرعي (3–5 كلمات) + شرح مركز (18–26 كلمة).
+- الخاتمة: خلاصة بصورة ذهنية + سؤال نقاش طبيعي.
+
+أعد JSON صالحاً فقط:
+{{
+  "core_concept": "المعنى الجوهري للفكرة",
+  "source_reference": "المصدر أو المرجع الموثّق للفكرة",
+  "source_url": "رابط صفحة حقيقية فيها نص أي اقتباس حرفي بالحرف (إجباري لو فيه اقتباس، وإلا فاضي)",
+  "cover_hook": "2 إلى 4 كلمات قوية",
+  "title": "عنوان الألبوم الكامل",
+  "caption_idea": "الفكرة الأساسية في سطرين",
+  "caption_evidence": "الدليل والمصدر الموثّق",
+  "caption_application": "تطبيق عملي مباشر لليوم",
+  "cover_subtitle": "سطر فرعي يشجع على القراءة",
+  "caption": "وصف مختصر ينتهي بسؤال نقاش طبيعي",
+  "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
+  "hashtags": ["#وسم1", "#وسم2", "#وسم3"],
+  "slides": [{{"heading": "عنوان الشريحة", "body": "شرح عملي وواضح من 18 إلى 26 كلمة"}}],
+  "closing_takeaway": "خلاصة ذهنية عالقة",
+  "closing_question": "سؤال نقاش طبيعي"
+}}
+"""
+    raw = generate_json_from_llm(prompt, "slides")
+    hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "قواعد الهدوء")))
+    title, f1 = clean_monetization_safe_arabic(raw.get("title", hook))
+    sub, f2 = clean_monetization_safe_arabic(raw.get("cover_subtitle", "خلاصة عملية في دقيقة"))
+    cap, f3 = clean_monetization_safe_arabic(raw.get("caption", "أي نقطة لامست واقعك أكثر؟"))
+    takeaway, f4 = clean_monetization_safe_arabic(raw.get("closing_takeaway", "الهدوء الواعي يصنع ما لا يصنعه الضجيج."))
+    question, f5 = clean_monetization_safe_arabic(raw.get("closing_question", "أي قاعدة ستبدأ بتطبيقها اليوم؟"))
+    flags = list(f0 + f1 + f2 + f3 + f4 + f5)
+
+    clean_slides = []
+    for sl in (raw.get("slides") or [])[:5]:
+        h, fh = clean_monetization_safe_arabic(sl.get("heading", ""))
+        b, fb = clean_monetization_safe_arabic(sl.get("body", ""))
+        flags.extend(fh + fb)
+        if h and b:
+            clean_slides.append({"heading": h, "body": b})
+    if len(clean_slides) < 3:
+        raise RuntimeError("شرائح الكاروسيل المولدة غير كافية.")
+
+    src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    src_url = _extract_source_url(raw.get("source_url"))
+    core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
+    c_idea, fi = clean_monetization_safe_arabic(raw.get("caption_idea", cap))
+    c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
+    c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", takeaway))
+    flags.extend(fs + fi + fe + fa)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
+    full_cap = build_structured_caption(f"📚 {title}", c_idea, c_evid or src_ref, c_app, question, hashtags, pillar, seo_line=seo_phrase)
+    return {
+        "format": "carousel",
+        "pillar": pillar,
+        "badge_ar": badge_ar,
+        "hook_style": hook_style,
+        "evo_tag": evo_tag,
+        "core_concept": core_c,
+        "source_reference": src_ref,
+        "source_url": src_url,
+        "has_fyp": has_fyp,
+        "cover_hook": hook,
+        "title": title,
+        "cover_subtitle": sub,
+        "slides": clean_slides,
+        "closing_takeaway": takeaway,
+        "closing_question": question,
+        "caption": full_cap,
+        "hashtags_list": hashtags.split(),
+        "safety_flags": sorted(set(flags)),
+    }
+
+
+def _extract_source_url(raw_value) -> str:
+    """V4.52 (بند 1): رابط صفحة المصدر اللي بيتقارن بيه الاقتباس حرفياً — أول رابط http(s) صالح بس."""
+    m = re.search(r"https?://[^\s\"'<>«»،]+", str(raw_value or ""))
+    return m.group(0).rstrip(".,;:!?)]}") if m else ""
+
+
+def _generate_wisdom_card(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str) -> dict:
+    prompt = f"""
+أنت محرر بطاقات حكمة مصممة للسكرين شوت والمشاركة لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}».
+{constitution}
+{topic_directive}
+
+المطلوب: بطاقة حكمة واحدة (تراث عربي كلاسيكي مع المصدر أو صياغة أصلية):
+- `quote`: حكمة مركّزة (10 إلى 19 كلمة).
+- `reflection`: سطر تأمل واقعي قصير (10 إلى 16 كلمة).
+- `source_attribution`: المصدر الكلاسيكي أو فارغ إن كانت أصلية.
+
+أعد JSON صالحاً فقط:
+{{
+  "core_concept": "المعنى الجوهري للحكمة",
+  "source_reference": "أصل الحكمة ومصدرها الحقيقي الموثّق",
+  "source_url": "رابط صفحة حقيقية فيها نص الاقتباس بالحرف (إجباري لو فيه اقتباس حرفي، وإلا فاضي)",
+  "title": "عنوان مختصر للبطاقة",
+  "quote": "نص الحكمة المركّز",
+  "caption_idea": "شرح الفكرة بوضوح",
+  "caption_evidence": "أصل الحكمة والدليل من الواقع أو التراث (بدون اقتباس حرفي بين علامات تنصيص إلا لو الاقتباس منقول بالحرف من source_url)",
+  "caption_application": "كيف تطبقها في يومك",
+  "reflection": "سطر تأمل واقعي قصير",
+  "source_attribution": "",
+  "caption": "تعليق قصير مع سؤال نقاش هادئ",
+  "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
+  "hashtags": ["#وسم1", "#وسم2", "#وسم3"]
+}}
+"""
+    raw = generate_json_from_llm(prompt, "quote")
+    title, f1 = clean_monetization_safe_arabic(raw.get("title", "وقفة وعي"))
+    quote, f2 = clean_monetization_safe_arabic(raw.get("quote", ""))
+    refl, f3 = clean_monetization_safe_arabic(raw.get("reflection", ""))
+    src, f4 = clean_monetization_safe_arabic(raw.get("source_attribution", ""))
+    cap, f5 = clean_monetization_safe_arabic(raw.get("caption", "كلمات تستحق التأمل."))
+    flags = list(f1 + f2 + f3 + f4 + f5)
+    src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", src))
+    src_url = _extract_source_url(raw.get("source_url"))
+    core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
+    c_idea, fi = clean_monetization_safe_arabic(raw.get("caption_idea", quote))
+    c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
+    c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", refl or cap))
+    flags.extend(fs + fi + fe + fa)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
+    full_cap = build_structured_caption(f"✨ {title}", c_idea, c_evid or src_ref, c_app, cap, hashtags, pillar, seo_line=seo_phrase)
+    return {
+        "format": "card",
+        "pillar": pillar,
+        "badge_ar": badge_ar,
+        "hook_style": hook_style,
+        "evo_tag": evo_tag,
+        "core_concept": core_c,
+        "source_reference": src_ref,
+        "source_url": src_url,
+        "has_fyp": has_fyp,
+        "title": title,
+        "quote": quote,
+        "reflection": refl,
+        "source_attribution": src or src_ref[:40],
+        "caption": full_cap,
+        "hashtags_list": hashtags.split(),
+        "safety_flags": sorted(set(flags)),
+    }
+
+
+def _generate_story_photo(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str) -> dict:
+    prompt = f"""
+أنت كاتب «حكاية في صورة» لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}».
+{constitution}
+{topic_directive}
+
+المطلوب:
+- بطاقة صورة واحدة تحمل `cover_hook` (2–4 كلمات) وجملة افتتاحية فضولية `quote` (10–16 كلمة).
+- `story_caption`: حكاية قصيرة مشوقة بفقرات قصيرة (130 إلى 180 كلمة) تنتهي بصورة ذهنية وسؤال نقاش طبيعي.
+
+أعد JSON صالحاً فقط:
+{{
+  "core_concept": "المعنى الجوهري للحكاية",
+  "source_reference": "مرجع القصة التاريخي أو الواقعي الموثّق",
+  "source_url": "رابط صفحة حقيقية فيها نص أي اقتباس حرفي بالحرف (إجباري لو فيه اقتباس، وإلا فاضي)",
+  "cover_hook": "2 إلى 4 كلمات خاطفة",
+  "title": "عنوان الحكاية",
+  "caption_application": "الدرس التطبيقي العملي من القصة",
+  "quote": "الجملة التشويقية داخل البطاقة",
+  "story_caption": "الحكاية الكاملة بفقرات قصيرة",
+  "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
+  "hashtags": ["#وسم1", "#وسم2", "#وسم3"]
+}}
+"""
+    raw = generate_json_from_llm(prompt, "story_caption")
+    hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", "حكاية قصيرة"))
+    title, f1 = clean_monetization_safe_arabic(raw.get("title", hook))
+    quote, f2 = clean_monetization_safe_arabic(raw.get("quote", ""))
+    story_cap, f3 = clean_monetization_safe_arabic(raw.get("story_caption", ""))
+    flags = list(f0 + f1 + f2 + f3)
+    src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    src_url = _extract_source_url(raw.get("source_url"))
+    core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
+    c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", "تأمل كيف يمكنك تطبيق هذا الدرس في مواقفك اليومية."))
+    flags.extend(fs + fa)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
+    full_cap = build_structured_caption(f"📖 {title}", story_cap, src_ref, c_app, "ما أكثر تفصيلة استوقفتك في هذه القصة؟", hashtags, pillar, seo_line=seo_phrase)
+    return {
+        "format": "story_photo",
+        "pillar": pillar,
+        "badge_ar": "حكاية في صورة",
+        "hook_style": hook_style,
+        "evo_tag": evo_tag,
+        "core_concept": core_c,
+        "source_reference": src_ref,
+        "source_url": src_url,
+        "has_fyp": has_fyp,
+        "cover_hook": hook,
+        "title": title,
+        "quote": quote,
+        "reflection": "اقرأ الحكاية كاملة في الوصف",
+        "show_down_arrow": True,
+        "source_attribution": src_ref[:40],
+        "caption": full_cap,
+        "hashtags_list": hashtags.split(),
+        "safety_flags": sorted(set(flags)),
+    }
+
+
+def _generate_text_post(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str) -> dict:
+    prompt = f"""
+أنت كاتب منشورات نصية تفاعلية لفيسبوك لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}».
+{constitution}
+{topic_directive}
+
+المطلوب: منشور نصي ذكي (65 إلى 110 كلمات) بفقرات قصيرة، يبدأ بسؤال أو مفارقة، وينتهي بسؤال مفتوح حقيقي.
+أعد JSON صالحاً فقط:
+{{
+  "core_concept": "المعنى الجوهري للمنشور",
+  "source_reference": "المرجع أو الأصل الموثّق للفكرة",
+  "source_url": "رابط صفحة حقيقية فيها نص أي اقتباس حرفي بالحرف (إجباري لو فيه اقتباس، وإلا فاضي)",
+  "title": "عنوان مختصر للمنشور",
+  "post_body": "الفكرة والتوضيح",
+  "caption_application": "تطبيق عملي مختصر",
+  "closing_question": "سؤال نقاش مفتوح",
+  "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
+  "hashtags": ["#وسم1", "#وسم2"]
+}}
+"""
+    raw = generate_json_from_llm(prompt, "post_body")
+    title, f1 = clean_monetization_safe_arabic(raw.get("title", "سؤال للنقاش"))
+    body, f2 = clean_monetization_safe_arabic(raw.get("post_body", ""))
+    flags = list(f1 + f2)
+    src_ref, fs = clean_monetization_safe_arabic(raw.get("source_reference", ""))
+    src_url = _extract_source_url(raw.get("source_url"))
+    core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
+    c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", "طبّق هذه القاعدة في موقف واحد اليوم وراقب النتيجة."))
+    c_q, fq = clean_monetization_safe_arabic(raw.get("closing_question", "ما تجربتك الشخصية مع هذه الفكرة؟"))
+    flags.extend(fs + fa + fq)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
+    full_text = build_structured_caption(f"✍️ {title}", body, src_ref, c_app, c_q, hashtags, pillar, seo_line=seo_phrase)
+    return {
+        "format": "text_post",
+        "pillar": pillar,
+        "badge_ar": badge_ar,
+        "hook_style": hook_style,
+        "evo_tag": evo_tag,
+        "core_concept": core_c,
+        "source_reference": src_ref,
+        "source_url": src_url,
+        "has_fyp": has_fyp,
+        "title": title,
+        "post_body": full_text,
+        "caption": full_text,
+        "hashtags_list": hashtags.split(),
+        "safety_flags": sorted(set(flags)),
+    }
+
+
+def _build_comment_card(raw_input: str) -> dict:
+    if "|" in (raw_input or ""):
+        author, quote = [x.strip() for x in raw_input.split("|", 1)]
+    else:
+        author, quote = "أحد متابعي حكاية X", (raw_input or "").strip()
+    author, f1 = clean_monetization_safe_arabic(author)
+    quote, f2 = clean_monetization_safe_arabic(quote)
+    if not quote:
+        raise ValueError("اكتب التعليق بصيغة: تعليق: اسم المتابع | نص التعليق")
+    hashtags, has_fyp = build_clean_hashtags(["#صوت_المتابعين", "#حكمة_اليوم"], "wisdom")
+    return {
+        "format": "card",
+        "pillar": "wisdom",
+        "badge_ar": "صوت المتابعين",
+        "hook_style": "question",
+        "evo_tag": "community_comment",
+        "title": f"كلمة من {author}",
+        "quote": quote,
+        "reflection": "أجمل الأفكار تأتي أحياناً من تعليق صادق واحد.",
+        "source_attribution": f"- {author}",
+        "source_reference": f"تعليق المتابع: {author}",
+        "has_fyp": has_fyp,
+        "caption": build_structured_caption(f"💬 من تعليقاتكم الذكية — شكر خاص لـ {author}", f"«{quote}»", f"مشاركة حقيقية من المتابع {author} على منشورات حكاية X.", "اقرأ الجملة بتأنٍّ واختر موقفاً واحداً تطبقها فيه اليوم.", "ما الجملة التي تتمنى أن تراها في بطاقة الأسبوع القادم؟", hashtags, "wisdom"),
+        "hashtags_list": hashtags.split(),
+        "safety_flags": sorted(set(f1 + f2)),
+    }
+
+
+def _generate_episode_zero() -> dict:
+    hashtags, has_fyp = build_clean_hashtags(["#الحلقة_صفر", "#البداية"], "story_moral")
+    scenes = [
+        {"narration": "وسط ضجيج ألف فيديو كل يوم، متى كانت آخر مرة سمعت فيها فكرة تهدّئ عقلك؟", "stock_query": "busy city lights night", "mood": "deep", "sfx": "none"},
+        {"narration": "أغلب ما نمر عليه سريع. يصنع ضجة لحظية. ثم يختفي دون أثر.", "stock_query": "fast moving traffic blur", "mood": "reflective", "sfx": "none"},
+        {"narration": "هنا في حكاية X اخترنا طريقاً مختلفاً تماماً؛ دقيقة واحدة هادئة بلا موسيقى وبلا صراخ.", "stock_query": "calm open book warm lamp", "mood": "warm", "sfx": "page_turn"},
+        {"narration": "كل سلسلة من خمس حلقات نفتح فيها ملفاً واحداً من حياتك؛ الهيبة، الوقت، الفشل، وفهم الناس.", "stock_query": "person writing journal desk", "mood": "deep", "sfx": "paper_rustle"},
+        {"narration": "نبحث في قصص حقيقية وحكم عربية أصيلة لنخرج بفكرة واحدة تبقى معك بعد أن تغلق الهاتف.", "stock_query": "quiet library sunlight", "mood": "warm", "sfx": "none"},
+        {"narration": "نعتمد في كل فكرة على مصدر حقيقي وقصة موثّقة وتطبيق عملي يفيد يومك.", "stock_query": "notebook pen coffee desk", "mood": "warm", "sfx": "none"},
+        {"narration": "إن كنت تبحث عن مساحة تحترم عقلك ووقتك، ما أول موضوع تتمنى أن نبدأ به؟", "stock_query": "sunrise calm horizon", "mood": "warm", "sfx": "none"},
+    ]
+    return {
+        "format": "reel",
+        "duration_variant": "short",
+        "pillar": "story_moral",
+        "badge_ar": "الحلقة صفر",
+        "episode_label": "الحلقة التعريفية المثبّتة",
+        "episode_number": 0,
+        "arc_name": "التعريف بالمنصة",
+        "hook_style": "question",
+        "evo_tag": "pinned_intro",
+        "cover_hook": "لماذا نحن هنا؟",
+        "title": "أهلاً بك في حكاية X",
+        "cover_subtitle": "دقيقة هادئة تحترم عقلك ووقتك",
+        "closing_question": "ما أول موضوع تتمنى أن نخصص له سلسلة من 5 حلقات؟",
+        "source_reference": "بيان التأسيس الرسمي لمنصة HekayaX | حكاية X",
+        "visual_family": "calm library warm light",
+        "has_fyp": has_fyp,
+        "caption": build_structured_caption(f"🏛️ أهلاً بك في {BRAND_NAME_EN} | {BRAND_NAME_AR}", "مساحة عربية هادئة للقصص الموثّقة، وفهم النفس، والحكمة العملية — بدون موسيقى وبدون ضجيج.", "كل حلقة تستند لمصدر حقيقي أو دراسة موثّقة أو أصل تاريخي واضح.", "خصّص دقيقة واحدة يومياً لفكرة واحدة تطبّقها في واقعك.", "ما أول موضوع تتمنى أن نخصص له سلسلة كاملة؟", hashtags, "story_moral"),
+        "hashtags_list": hashtags.split(),
+        "scenes": scenes,
+        "safety_flags": [],
+    }
+
+
+def _generate_response_episode(raw_comment: str, pkg_id: str = "", *, dry_plan: bool = False) -> dict:
+    if "|" in (raw_comment or ""):
+        author, comment_txt = [x.strip() for x in raw_comment.split("|", 1)]
+    else:
+        author, comment_txt = "أحد متابعي حكاية X", (raw_comment or "").strip()
+    author, _ = clean_monetization_safe_arabic(author)
+    comment_txt, _ = clean_monetization_safe_arabic(comment_txt)
+    if not comment_txt:
+        raise ValueError("اكتب التعليق بصيغة: رد: اسم المتابع | نص التعليق")
+
+    ep_ctx = peek_next_episode_context()
+    constitution = _deep_writing_constitution(recent_titles_and_topics(25))
+    directive = (
+        f"هذه «حلقة استجابة» ترد بذكاء ودفء على تعليق المتابع ({author}) الذي كتب: «{comment_txt}». "
+        f"ابدأ المشهد الأول بذكر فكرة التعليق وسؤال المتابع، ثم أجب عليه بقصة قصيرة أو تحليل عميق واضح."
+    )
+    res = _generate_reel_script("society", "حلقة الاستجابة", "question", "response_episode", directive, constitution, ep_ctx)
+    if not dry_plan:
+        reserved = reserve_next_episode_context(pkg_id=pkg_id)
+        res["episode_number"] = reserved["episode_number"]
+    res["badge_ar"] = "حلقة الاستجابة"
+    return res
