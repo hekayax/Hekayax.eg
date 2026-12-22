@@ -272,5 +272,7 @@
   "content_version_hash": "cd5360657ab5d9d1eae275f9",
   "content_modified_since_generation": false,
   "evidence_bound_hash": "",
-  "created_at": 1797857714
+  "created_at": 1797857714,
+  "publish_blocked": true,
+  "publish_block_reason": "اقتباس/مصدر الحزمة غير متحقق (quote_verification: local_fixture_skipped)"
 }

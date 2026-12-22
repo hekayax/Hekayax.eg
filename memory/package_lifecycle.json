@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797937415,
+ "updated_at": 1797940494,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -360,6 +360,70 @@
    "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
    "alerted_at": 1797937415,
    "finished_at_cairo": "2026-12-22 13:03",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "77afb80f",
+   "started_at": 1797940291,
+   "started_at_cairo": "2026-12-22 13:51",
+   "status": "failed",
+   "fmt": "text_post",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1797940341,
+   "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 1797940341,
+   "finished_at_cairo": "2026-12-22 13:52",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "5b6b4dd3",
+   "started_at": 1797940341,
+   "started_at_cairo": "2026-12-22 13:52",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1797940390,
+   "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 1797940390,
+   "finished_at_cairo": "2026-12-22 13:53",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "e6d07698",
+   "started_at": 1797940390,
+   "started_at_cairo": "2026-12-22 13:53",
+   "status": "failed",
+   "fmt": "text_post",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1797940434,
+   "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 1797940434,
+   "finished_at_cairo": "2026-12-22 13:53",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "cd3cab98",
+   "started_at": 1797940434,
+   "started_at_cairo": "2026-12-22 13:53",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1797940494,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 42.05ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 10.56ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.48ث)\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.09ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Aut",
+   "alerted_at": 1797940494,
+   "finished_at_cairo": "2026-12-22 13:54",
    "alert_sent": true
   }
  ]
