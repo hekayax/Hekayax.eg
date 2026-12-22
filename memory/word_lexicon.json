@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797885509,
+ "updated_at": 1797922743,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -73,14 +73,32 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1797885509
+  },
+  "تبطن": {
+   "word": "تبطن",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797922703
+  },
+  "يقي": {
+   "word": "يقي",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797922743
+  },
+  "يجنب": {
+   "word": "يجنب",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797922743
   }
  },
  "corrections": {},
  "stats": {
-  "checks": 9,
+  "checks": 11,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 9
+  "unverified": 11
  }
 }
