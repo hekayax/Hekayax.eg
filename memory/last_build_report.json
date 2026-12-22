@@ -1,13 +1,305 @@
 {
-  "pkg_id": "43fbf233",
   "app_version": "4.65",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "generate_content",
-  "format": "reel",
-  "title": "",
-  "source_reference": "",
-  "error_type": "TimeoutError",
-  "error": "انتهت الميزانية الزمنية (180ث) أثناء محاولة التوليد رقم 3.",
-  "generated_at": 1797958652
+  "format": "carousel",
+  "pillar": "story_moral",
+  "title": "لماذا يتكلم الحكيم أقل؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": false,
+  "source_verification_label": "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 23,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "نبرات",
+      "ليتكشف",
+      "ترتجى"
+    ],
+    "llm": {
+      "status": "unavailable",
+      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 23,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "نبرات",
+        "ليتكشف",
+        "ترتجى"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 23,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 23,
+          "words_checked": 246,
+          "unknown_words": 4,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "نبرات",
+            "ليتكشف",
+            "ترتجى"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          }
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 22,
+          "chars_checked": 1455,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 22,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "نبرات",
+        "ليتكشف",
+        "ترتجى"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "unavailable",
+        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 23,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 23,
+      "words_checked": 246,
+      "unknown_words": 4,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "نبرات",
+        "ليتكشف",
+        "ترتجى"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      }
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 22,
+      "chars_checked": 1455,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | غير متحقق منه: 3 | المراجعة التحريرية: unavailable",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "قيمة الاستماع العميق وأثره في كشف النوايا وبناء الحكمة دون تسرع في الرد",
+        "field": "core_concept",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [
+      {
+        "claim": "قيمة الاستماع العميق وأثره في كشف النوايا وبناء الحكمة دون تسرع في الرد",
+        "kind": "نتيجة سببية",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «قيمة الاستماع العميق وأثره في كشف النوايا وبناء الحكمة دون تسرع في الرد»",
+    "at": 1797961852
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "text_integrity": {
+    "fields_checked": 23,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 23,
+    "words_checked": 246,
+    "unknown_words": 4,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "نبرات",
+      "ليتكشف",
+      "ترتجى"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 246 | تصحيحات: 0 | غير متحقق منها: 3 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 22,
+    "chars_checked": 1455,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_19_carousel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": false,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 21,
+      "remaining_day": 579,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8616,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "carousel_images_qa": true
+  },
+  "slides_count": 6,
+  "generated_content_hash": "386e063a5b0f4e3ee8b06906",
+  "reviewed_content_hash": "386e063a5b0f4e3ee8b06906",
+  "content_version_hash": "386e063a5b0f4e3ee8b06906",
+  "media_sha256": "d270670ff6bf3e2bf61f6a25",
+  "pkg_id": "cf515f0a",
+  "generated_at": 1797961858
 }
