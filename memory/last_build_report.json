@@ -1,13 +1,13 @@
 {
-  "pkg_id": "7447c2f9",
-  "app_version": "4.62",
+  "pkg_id": "cd3cab98",
+  "app_version": "4.65",
   "mode": "production",
   "status": "failed",
   "stage": "generate_content",
   "format": "reel",
   "title": "",
   "source_reference": "",
-  "error_type": "TimeoutError",
-  "error": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-  "generated_at": 1797937415
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 42.05ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 10.56ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.48ث)\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.09ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء.",
+  "generated_at": 1797940494
 }
