@@ -715,5 +715,28 @@
     "reason": "",
     "created_at": 1797944439,
     "updated_at": 1797944439
+  },
+  {
+    "pkg_id": "535a7821",
+    "title": "قوة المثابرة",
+    "core_concept": "قيمة المثابرة والعمل المستمر لتحقيق الأهداف",
+    "full_hash": "dcee84da1c91eec694bb3470",
+    "title_hash": "0e5a92b697d56f173b32e431",
+    "concept_hash": "30b47e76a57424449b34f31b",
+    "toks": [
+      "الاهداف",
+      "المثابره",
+      "المستمر",
+      "قوه",
+      "قيمه",
+      "لتحقيق",
+      "والعمل"
+    ],
+    "pillar": "story_moral",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1797954821,
+    "updated_at": 1797954821
   }
 ]
