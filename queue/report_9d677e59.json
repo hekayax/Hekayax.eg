@@ -1,0 +1,13 @@
+{
+  "pkg_id": "9d677e59",
+  "app_version": "4.65",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "أحد مزوّدي الـ AI استجاب بـ JSON غير مكتمل بينما تعذّر الاتصال بباقي المزوّدين (تم تصفير القفل — جرّب إعادة التوليد).",
+  "generated_at": 1797951521
+}
