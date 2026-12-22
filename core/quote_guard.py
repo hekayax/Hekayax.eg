@@ -457,6 +457,25 @@ def _collect_documents(content: dict, quotes: list[dict]) -> tuple[list[dict], i
     return docs, network_errors, attempts
 
 
+# V4.65: حالات معناها إن الاقتباس/المصدر مش متحقق أصلاً (مسودة محلية أوفلاين) — ممنوع النشر.
+UNVERIFIED_SOURCE_STATUSES = ("local_fixture_skipped", "local_offline_fixture")
+
+
+def unverified_source_reason(pkg: dict) -> str:
+    """سبب منع النشر لو اقتباس/مصدر الحزمة غير متحقق.
+
+    بيتحسب من حالة التحقق نفسها (quote_verification / source_verification) مش من فلاج
+    publish_blocked المخزّن — عشان الحزم القديمة اللي اتولدت قبل المنع تترفض وقت النشر برضه.
+    """
+    if not isinstance(pkg, dict):
+        return ""
+    for field in ("quote_verification", "source_verification"):
+        rep = pkg.get(field) or {}
+        if isinstance(rep, dict) and str(rep.get("status") or "") in UNVERIFIED_SOURCE_STATUSES:
+            return f"اقتباس/مصدر الحزمة غير متحقق ({field}: {rep.get('status')})"
+    return ""
+
+
 def is_local_fixture_content(content: dict) -> bool:
     """محتوى الاختبار المحلي المعزول (offline fixture) — مش بينشر، فمفيش تحقق شبكة عليه."""
     if not isinstance(content, dict):

@@ -74,7 +74,17 @@ def _check_snapshot_coherence(snap_dir: Path) -> tuple[bool, str]:
         emb = json.loads(emb_p.read_text(encoding="utf-8"))
         if not isinstance(emb, dict):
             return False, "embeddings_store.json في النسخة الاحتياطية ليس dict."
-        orphan_emb = set(emb.keys()) - known_idea_ids
+        # V4.63 (بند ٣): المخزن ممكن يكون صيغة v2 (فضاءات) — المعرّفات جوّه spaces[..].records.
+        try:
+            from core.memory import normalize_embeddings_store
+
+            _norm = normalize_embeddings_store(emb)
+            _emb_ids = set()
+            for _sp in (_norm.get("spaces") or {}).values():
+                _emb_ids |= set((_sp.get("records") or {}).keys())
+        except Exception:
+            _emb_ids = set(emb.keys())
+        orphan_emb = _emb_ids - known_idea_ids
         if orphan_emb:
             return False, f"تضارب لقطات في النسخة الاحتياطية: embeddings_store يحتوي {len(orphan_emb)} معرّفاً غير موجود في published.json/idea_registry.json ({sorted(orphan_emb)[:3]})!"
     return True, "COHERENT"
@@ -157,19 +167,33 @@ def _merge_idea_registry_and_archive(
 
 
 def _merge_embeddings_store(bak_emb: dict, cur_emb: dict) -> dict:
-    """يدمج متجهات الأفكار الدلالية (المنشورة وغير المنشورة) محتفظاً بكل متجهات الحالي والاحتياطي."""
-    merged = dict(bak_emb) if isinstance(bak_emb, dict) else {}
-    if isinstance(cur_emb, dict):
-        for k, cv in cur_emb.items():
-            if not isinstance(cv, dict):
+    """V4.63 (بند ٣): دمج على مستوى الفضاءات (provider:model:dim) — سجل الحالي يفوز لو أحدث،
+    وفضاء موجود في جهة واحدة بيفضل موجود بكل سجلاته. مستحيل فضاء يمسح فضاء تاني."""
+    from core.memory import normalize_embeddings_store
+
+    bak = normalize_embeddings_store(bak_emb)
+    cur = normalize_embeddings_store(cur_emb)
+    merged_spaces: dict[str, dict] = {}
+    for key in set((bak.get("spaces") or {})) | set((cur.get("spaces") or {})):
+        b_sp = (bak.get("spaces") or {}).get(key) or {}
+        c_sp = (cur.get("spaces") or {}).get(key) or {}
+        base = dict(b_sp) if b_sp else dict(c_sp)
+        records: dict[str, dict] = {}
+        for pid, rec in ((b_sp.get("records") or {})).items():
+            if isinstance(rec, dict):
+                records[pid] = rec
+        for pid, rec in ((c_sp.get("records") or {})).items():
+            if not isinstance(rec, dict):
                 continue
-            if k not in merged:
-                merged[k] = cv
-            else:
-                bv = merged[k] if isinstance(merged[k], dict) else {}
-                if int(cv.get("ts") or 0) >= int(bv.get("ts") or 0):
-                    merged[k] = cv
-    return merged
+            prev = records.get(pid)
+            if prev is None or int(rec.get("ts") or 0) >= int(prev.get("ts") or 0):
+                records[pid] = rec
+        base["records"] = records
+        base["model"] = str(c_sp.get("model") or b_sp.get("model") or base.get("model") or "")
+        base["dim"] = int(c_sp.get("dim") or b_sp.get("dim") or base.get("dim") or 0)
+        base["updated_at"] = max(int(b_sp.get("updated_at") or 0), int(c_sp.get("updated_at") or 0))
+        merged_spaces[key] = base
+    return {"version": 2, "spaces": merged_spaces}
 
 
 

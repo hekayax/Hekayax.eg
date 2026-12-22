@@ -14,7 +14,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core.memory import calibrate_semantic_thresholds_from_history, reembed_mismatched_history
+from core.memory import (
+    calibrate_semantic_thresholds_from_history,
+    current_embedding_space_key,
+    reembed_mismatched_history,
+)
 
 
 def main():
@@ -35,7 +39,7 @@ def main():
         sys.exit(1)
 
     p = rep["percentiles"]
-    print(f"\n=== معايرة المتجهات ({rep['model']} | {rep['dim']}d | {rep['count']} منشوراً | {rep['pairs_count']} زوجاً) ===")
+    print(f"\n=== معايرة المتجهات ({rep['model']} | {rep['dim']}d | فضاء {current_embedding_space_key()} | {rep['count']} منشوراً | {rep['pairs_count']} زوجاً) ===")
     print(f"التوزيع: min={p['min']} | p50={p['p50']} | p75={p['p75']} | p90={p['p90']} | p95={p['p95']} | max={p['max']}")
     print("\nأقرب 10 أزواج في منشوراتك الفعلية:")
     for idx, pair in enumerate(rep["top_pairs"], 1):

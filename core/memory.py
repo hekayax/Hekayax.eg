@@ -54,6 +54,8 @@ from core.config import (
     MAX_DAILY_POSTS,
     MAX_PUBLISH_DEFER_CYCLES,
     MAX_PUBLISH_RETRY_CYCLES,
+    PUBLISH_RETRY_BASE_SEC,
+    PUBLISH_RETRY_MAX_SEC,
     MEMORY_DIR,
     MONTHLY_HARVEST_DAYS,
     MULTIPLIER_MIN_REEL_GAP,
@@ -81,8 +83,13 @@ from core.config import (
     SEASON_NAMES,
     SEMANTIC_DUP_HIGH,
     SEMANTIC_DUP_LOW,
+    VOICE_HOLD_MAX_HOURS,
+    VOICE_RETRY_BACKOFF_MAX_MIN,
     VOICE_RETRY_BACKOFF_MIN,
-    VOICE_RETRY_MAX_ATTEMPTS,
+    TTS_PROBE_CACHE_SEC,
+    TTS_PROBE_FILE,
+    TTS_PROBE_HOST,
+    TTS_PROBE_TIMEOUT_SEC,
     SERIES_PART_OVERDUE_DAYS,
     SERIES_STATE_FILE,
     STATE_LOCK_FILE,
@@ -1341,13 +1348,148 @@ def get_recent_winning_hooks(limit: int = 5) -> list[dict]:
     return items[-limit:] if isinstance(items, list) else []
 
 
+# ==================== V4.63 (بند ٣): مخزن المتجهات بإصدار 2 — فضاءات منفصلة ====================
+# المشكلة القديمة: كل المتجهات في dict واحد بمفتاح pkg_id، فأي تغيير في الموديل/الأبعاد بيخلي
+# المقارنة بين متجهات من فضاءين مختلفين (تشابه بلا معنى). الحل: مفتاح الفضاء = provider:model:dim،
+# وكل فضاء له سجلاته وعتباته، والمقارنة بتتم جوّه فضاء الفكرة الجديدة بس.
+EMBEDDING_STORE_VERSION = 2
+
+
+def embedding_space_key(model: str, dim: int) -> str:
+    """مفتاح الفضاء: provider:model:dim — المزوّد من اسم الموديل (gemini هو الوحيد للمتجهات حالياً)."""
+    m = str(model or GEMINI_EMBEDDING_MODEL).strip() or GEMINI_EMBEDDING_MODEL
+    provider = "gemini" if ("gemini" in m.lower() or m.lower().startswith("text-embedding")) else m.split("-")[0]
+    return f"{provider}:{m}:{int(dim)}"
+
+
+def current_embedding_space_key() -> str:
+    return embedding_space_key(GEMINI_EMBEDDING_MODEL, EMBEDDING_DIM)
+
+
+def _new_space(model: str, dim: int) -> dict:
+    return {"model": str(model or GEMINI_EMBEDDING_MODEL), "dim": int(dim), "records": {}, "updated_at": int(time.time())}
+
+
+LEXICAL_BRIDGE_MIN_RATIO = 88.0
+
+
+def _lexical_bridge_ratio(title_a: str, concept_a: str, title_b: str, concept_b: str) -> float:
+    """V4.63 (بند ٣): تشابه لفظي على العنوان+المفهوم — rapidfuzz token_set_ratio، وبلا rapidfuzz difflib."""
+    a = f"{title_a} {concept_a}".strip()
+    b = f"{title_b} {concept_b}".strip()
+    if not a or not b:
+        return 0.0
+    try:
+        from rapidfuzz import fuzz
+
+        return float(fuzz.token_set_ratio(a, b))
+    except Exception:
+        from difflib import SequenceMatcher
+
+        return float(SequenceMatcher(None, a, b).ratio() * 100.0)
+
+
+def normalize_embeddings_store(raw: dict | None) -> dict:
+    """يحوّل أي صيغة (قديمة مسطّحة أو v2) لمخزن v2 {version, spaces}. دالة نقية بلا كتابة."""
+    if not isinstance(raw, dict) or not raw:
+        return {"version": EMBEDDING_STORE_VERSION, "spaces": {}}
+    if int(raw.get("version") or 0) == EMBEDDING_STORE_VERSION and isinstance(raw.get("spaces"), dict):
+        spaces: dict[str, dict] = {}
+        for key, sp in (raw.get("spaces") or {}).items():
+            if not isinstance(sp, dict):
+                continue
+            recs = sp.get("records") if isinstance(sp.get("records"), dict) else {}
+            model = str(sp.get("model") or "")
+            try:
+                dim = int(sp.get("dim") or 0)
+            except Exception:
+                dim = 0
+            if not model or dim <= 0:
+                model, dim = GEMINI_EMBEDDING_MODEL, EMBEDDING_DIM
+            out_key = str(key) or embedding_space_key(model, dim)
+            spaces[out_key] = {
+                "model": model,
+                "dim": dim,
+                "records": {str(k): v for k, v in recs.items() if isinstance(v, dict)},
+                "updated_at": int(sp.get("updated_at") or 0),
+                "thresholds": sp.get("thresholds") if isinstance(sp.get("thresholds"), dict) else {},
+            }
+        return {"version": EMBEDDING_STORE_VERSION, "spaces": spaces}
+    # صيغة قديمة مسطّحة: pkg_id -> {vector, model, dim, ...}
+    spaces = {}
+    for pid, rec in raw.items():
+        if not isinstance(rec, dict) or not isinstance(rec.get("vector"), list):
+            continue
+        model = str(rec.get("model") or GEMINI_EMBEDDING_MODEL)
+        try:
+            dim = int(rec.get("dim") or len(rec.get("vector") or []) or EMBEDDING_DIM)
+        except Exception:
+            dim = EMBEDDING_DIM
+        key = embedding_space_key(model, dim)
+        sp = spaces.setdefault(key, _new_space(model, dim))
+        sp["records"][str(pid)] = rec
+    return {"version": EMBEDDING_STORE_VERSION, "spaces": spaces}
+
+
+def get_space(store: dict, space_key: str | None = None) -> dict:
+    st = normalize_embeddings_store(store)
+    return (st.get("spaces") or {}).get(space_key or current_embedding_space_key()) or {}
+
+
+def get_space_records(store: dict, space_key: str | None = None) -> dict:
+    return dict(get_space(store, space_key).get("records") or {})
+
+
+def store_get_record(store: dict, pkg_id: str, space_key: str | None = None) -> dict | None:
+    rec = get_space_records(store, space_key).get(str(pkg_id))
+    return rec if isinstance(rec, dict) else None
+
+
+def store_put_record(store: dict, pkg_id: str, rec: dict) -> dict:
+    """يحط سجل في فضاء سجله نفسه فقط — مستحيل يكتب فوق فضاء تاني."""
+    st = normalize_embeddings_store(store)
+    model = str(rec.get("model") or GEMINI_EMBEDDING_MODEL)
+    try:
+        dim = int(rec.get("dim") or len(rec.get("vector") or []) or EMBEDDING_DIM)
+    except Exception:
+        dim = EMBEDDING_DIM
+    key = embedding_space_key(model, dim)
+    sp = st["spaces"].setdefault(key, _new_space(model, dim))
+    sp["records"][str(pkg_id)] = rec
+    sp["updated_at"] = int(time.time())
+    return st
+
+
+def store_record_space_key(store: dict, pkg_id: str) -> str:
+    """الفضاء اللي فيه متجه الحزمة (أي فضاء)، أو '' لو مفيش."""
+    st = normalize_embeddings_store(store)
+    for key, sp in (st.get("spaces") or {}).items():
+        if str(pkg_id) in (sp.get("records") or {}):
+            return key
+    return ""
+
+
 def load_embeddings_store() -> dict:
+    """يقرأ المخزن ويرجّعه بصيغة v2 دائماً (ترحيل تلقائي في الذاكرة + كتابة مرة واحدة)."""
     raw = _read_json(EMBEDDINGS_STORE_FILE, {}, critical=False)
-    return raw if isinstance(raw, dict) else {}
+    if not isinstance(raw, dict):
+        return {"version": EMBEDDING_STORE_VERSION, "spaces": {}}
+    migrated = normalize_embeddings_store(raw)
+    if int(raw.get("version") or 0) != EMBEDDING_STORE_VERSION:
+        try:
+            save_embeddings_store(migrated)
+            append_audit_log({
+                "action": "embeddings_store_migrated_v2",
+                "spaces": list((migrated.get("spaces") or {}).keys()),
+                "records": sum(len((sp or {}).get("records") or {}) for sp in (migrated.get("spaces") or {}).values()),
+            })
+        except Exception as exc:
+            log_warning("memory", "embeddings_store_migrate_v2", exc)
+    return migrated
 
 
 def save_embeddings_store(store: dict):
-    _write_json(EMBEDDINGS_STORE_FILE, store, compact=True)
+    _write_json(EMBEDDINGS_STORE_FILE, normalize_embeddings_store(store), compact=True)
 
 
 def upsert_embedding_record(pkg_id: str, vector: list[float] | None, *, model: str, dim: int, title: str = "", fmt: str = "", core_concept: str = ""):
@@ -1358,7 +1500,7 @@ def upsert_embedding_record(pkg_id: str, vector: list[float] | None, *, model: s
         return
     with _state_lock(EMBEDDINGS_STORE_FILE.with_suffix(".lock")):
         store = load_embeddings_store()
-        store[pkg_id] = {
+        store = store_put_record(store, pkg_id, {
             "vector": norm_v,
             "model": model or GEMINI_EMBEDDING_MODEL,
             "dim": int(dim or len(norm_v)),
@@ -1366,7 +1508,7 @@ def upsert_embedding_record(pkg_id: str, vector: list[float] | None, *, model: s
             "format": fmt,
             "core_concept": core_concept[:140],
             "ts": int(time.time()),
-        }
+        })
         save_embeddings_store(store)
 
 
@@ -1627,7 +1769,7 @@ def save_published_history(items: list[dict]):
                     store = load_embeddings_store()
                 norm_v = normalize_embedding(emb)
                 if norm_v:
-                    store[str(it["pkg_id"])] = {
+                    store = store_put_record(store, str(it["pkg_id"]), {
                         "vector": norm_v,
                         "model": emb_model or GEMINI_EMBEDDING_MODEL,
                         "dim": int(emb_dim or len(norm_v)),
@@ -1635,7 +1777,7 @@ def save_published_history(items: list[dict]):
                         "format": str(it.get("format") or ""),
                         "core_concept": str(it.get("core_concept") or "")[:140],
                         "ts": int(it.get("published_at") or time.time()),
-                    }
+                    })
                     store_dirty = True
             compact_items.append(it)
 
@@ -1932,14 +2074,24 @@ def cosine_similarity(vec_a: list[float] | None, vec_b: list[float] | None) -> f
     return round(max(-1.0, min(1.0, dot / (na * nb))), 4)
 
 
-def get_semantic_thresholds() -> tuple[float, float, bool]:
+def get_semantic_thresholds(space_key: str | None = None) -> tuple[float, float, bool]:
+    """عتبات الفضاء المطلوب: semantic_thresholds_by_space[key] الأول، وبعده المعايرة العامة لو نفس الفضاء."""
     st = load_strategy()
-    cal = st.get("semantic_thresholds") or {}
-    if (
-        cal.get("calibrated")
-        and cal.get("model") == GEMINI_EMBEDDING_MODEL
-        and int(cal.get("dim") or 0) == int(EMBEDDING_DIM)
-    ):
+    key = space_key or current_embedding_space_key()
+    by_space = st.get("semantic_thresholds_by_space") or {}
+    cal = by_space.get(key) if isinstance(by_space, dict) else None
+    if not isinstance(cal, dict):
+        global_cal = st.get("semantic_thresholds") or {}
+        if (
+            isinstance(global_cal, dict)
+            and global_cal.get("calibrated")
+            and str(global_cal.get("model") or "") == GEMINI_EMBEDDING_MODEL
+            and int(global_cal.get("dim") or 0) == int(EMBEDDING_DIM)
+        ):
+            cal = global_cal
+        else:
+            cal = {}
+    if cal.get("calibrated"):
         low = float(cal.get("low") or SEMANTIC_DUP_LOW)
         high = float(cal.get("high") or SEMANTIC_DUP_HIGH)
         if 0.30 <= low < high <= 0.99:
@@ -1947,13 +2099,20 @@ def get_semantic_thresholds() -> tuple[float, float, bool]:
     return float(SEMANTIC_DUP_LOW), float(SEMANTIC_DUP_HIGH), False
 
 
-def _is_store_entry_compatible(rec: dict | None) -> bool:
+def _is_store_entry_compatible(rec: dict | None, space_key: str | None = None) -> bool:
+    """V4.63 (بند ٣): التوافق بقى مع فضاء محدّد (افتراضياً الفضاء الحالي) مش مع موديل واحد عام."""
     if not isinstance(rec, dict):
         return False
     vec = rec.get("vector")
-    if not isinstance(vec, list) or len(vec) != int(EMBEDDING_DIM):
+    if not isinstance(vec, list) or not vec:
         return False
-    return str(rec.get("model") or "").strip() == GEMINI_EMBEDDING_MODEL and int(rec.get("dim") or 0) == int(EMBEDDING_DIM)
+    try:
+        dim = int(rec.get("dim") or len(vec))
+    except Exception:
+        return False
+    if len(vec) != dim:
+        return False
+    return embedding_space_key(str(rec.get("model") or GEMINI_EMBEDDING_MODEL), dim) == (space_key or current_embedding_space_key())
 
 
 def reembed_mismatched_history(max_items: int = 500) -> dict:
@@ -1965,13 +2124,14 @@ def reembed_mismatched_history(max_items: int = 500) -> dict:
         pid = str(item.get("pkg_id") or "").strip()
         if not pid:
             continue
-        if _is_store_entry_compatible(store.get(pid)):
+        if _is_store_entry_compatible(store_get_record(store, pid)):
             already_ok += 1
             continue
         sem_txt = f"{item.get('title', '')}. {item.get('core_concept', '')}. {item.get('body_excerpt', '')}".strip()
         new_emb = compute_idea_embedding(sem_txt)
         if new_emb:
-            store[pid] = {
+            # V4.63 (بند ٣): الـreembed بيكتب في فضاء (الموديل/الأبعاد الحاليين) بس، ومستحيل يمسح فضاء تاني.
+            store = store_put_record(store, pid, {
                 "vector": new_emb,
                 "model": GEMINI_EMBEDDING_MODEL,
                 "dim": int(EMBEDDING_DIM),
@@ -1979,7 +2139,7 @@ def reembed_mismatched_history(max_items: int = 500) -> dict:
                 "format": str(item.get("format") or ""),
                 "core_concept": str(item.get("core_concept") or "")[:140],
                 "ts": int(time.time()),
-            }
+            })
             reembedded += 1
         else:
             failed += 1
@@ -2004,11 +2164,12 @@ def calibrate_semantic_thresholds_from_history(
 ) -> dict:
     history = load_published_history()
     store = load_embeddings_store()
+    space_key = current_embedding_space_key()
     compatible: list[tuple[dict, list[float]]] = []
     for it in history:
         pid = str(it.get("pkg_id") or "")
-        rec = store.get(pid)
-        if _is_store_entry_compatible(rec):
+        rec = store_get_record(store, pid, space_key)
+        if _is_store_entry_compatible(rec, space_key):
             compatible.append((it, rec["vector"]))
 
     n = len(compatible)
@@ -2047,6 +2208,12 @@ def calibrate_semantic_thresholds_from_history(
             "model": GEMINI_EMBEDDING_MODEL,
             "dim": int(EMBEDDING_DIM),
         }
+        # V4.63 (بند ٣): العتبات بتتسجل للفضاء الحالي كمان، فكل فضاء بيعاير لوحده.
+        by_space = st.get("semantic_thresholds_by_space")
+        if not isinstance(by_space, dict):
+            by_space = {}
+        by_space[current_embedding_space_key()] = dict(st["semantic_thresholds"])
+        st["semantic_thresholds_by_space"] = by_space
         save_strategy(st)
         applied = True
 
@@ -2169,7 +2336,9 @@ def check_idea_duplicate_two_stage(
                 append_audit_log({"action": "semantic_dedup_reject", "title": title[:80], **meta})
                 return True, label, cand_emb, meta
 
-    low_th, high_th, is_cal = get_semantic_thresholds()
+    # V4.63 (بند ٣): المقارنة جوّه فضاء الفكرة الجديدة بس، والعتبات بتاعة نفس الفضاء.
+    space_key = current_embedding_space_key()
+    low_th, high_th, is_cal = get_semantic_thresholds(space_key)
     store = load_embeddings_store()
 
     compatible_items: list[tuple[dict, list[float]]] = []
@@ -2178,8 +2347,8 @@ def check_idea_duplicate_two_stage(
     for it in history:
         pid = str(it.get("pkg_id") or "")
         seen_sem_ids.add(pid)
-        rec = store.get(pid)
-        if _is_store_entry_compatible(rec):
+        rec = store_get_record(store, pid, space_key)
+        if _is_store_entry_compatible(rec, space_key):
             compatible_items.append((it, rec["vector"]))
         else:
             mismatched_items.append(it)
@@ -2187,9 +2356,26 @@ def check_idea_duplicate_two_stage(
         pid = str(it.get("pkg_id") or "")
         if not pid or pid in seen_sem_ids:
             continue
-        rec = store.get(pid)
-        if _is_store_entry_compatible(rec):
+        rec = store_get_record(store, pid, space_key)
+        if _is_store_entry_compatible(rec, space_key):
             compatible_items.append((it, rec["vector"]))
+
+    # جسر لفظي (rapidfuzz token_set_ratio>=88 على العنوان+المفهوم): لما المتجه في فضاء تاني
+    # المقارنة الرقمية بتبقى بلا معنى، فالتكرار الشبه حرفي بيتلقط هنا بدل ما يعدّي.
+    for it in mismatched_items:
+        ratio = _lexical_bridge_ratio(title, core_concept, str(it.get("title") or ""), str(it.get("core_concept") or ""))
+        if ratio >= LEXICAL_BRIDGE_MIN_RATIO:
+            label = f"{it.get('title', '')} ({it.get('format', '')}) [لفظي={ratio:.0f}]"
+            meta = {
+                "method": "lexical_bridge",
+                "max_sim": 0.0,
+                "lexical_ratio": round(ratio, 1),
+                "matched_id": it.get("pkg_id", ""),
+                "space": space_key,
+                "other_space": store_record_space_key(store, str(it.get("pkg_id") or "")),
+            }
+            append_audit_log({"action": "semantic_dedup_reject", "title": title[:80], **meta})
+            return True, label, cand_emb, meta
 
     if mismatched_items and cand_emb:
         log_warning(
@@ -2204,8 +2390,8 @@ def check_idea_duplicate_two_stage(
         for it in history:
             pid = str(it.get("pkg_id") or "")
             seen_sem_ids2.add(pid)
-            rec = store.get(pid)
-            if _is_store_entry_compatible(rec):
+            rec = store_get_record(store, pid, space_key)
+            if _is_store_entry_compatible(rec, space_key):
                 compatible_items.append((it, rec["vector"]))
             else:
                 mismatched_items.append(it)
@@ -2213,8 +2399,8 @@ def check_idea_duplicate_two_stage(
             pid = str(it.get("pkg_id") or "")
             if not pid or pid in seen_sem_ids2:
                 continue
-            rec = store.get(pid)
-            if _is_store_entry_compatible(rec):
+            rec = store_get_record(store, pid, space_key)
+            if _is_store_entry_compatible(rec, space_key):
                 compatible_items.append((it, rec["vector"]))
 
     gray_zone_candidates: list[dict] = []
@@ -2654,13 +2840,14 @@ def save_pending_voice_reel_draft(
     error: str = "",
     max_attempts: int | None = None,
     backoff_min: int | None = None,
+    reason: str = "provider_outage",
 ) -> tuple[dict, bool]:
     clean = re.sub(r"[^a-zA-Z0-9_-]", "", pkg_id or "")
     QUEUE_DIR.mkdir(parents=True, exist_ok=True)
     draft_path = QUEUE_DIR / f"draft_voice_{clean}.json"
     now_ts = int(time.time())
-    eff_max = max(1, int(max_attempts if max_attempts is not None else VOICE_RETRY_MAX_ATTEMPTS))
     eff_base_min = max(1, int(backoff_min if backoff_min is not None else VOICE_RETRY_BACKOFF_MIN))
+    eff_max_backoff = max(eff_base_min, int(VOICE_RETRY_BACKOFF_MAX_MIN))
 
     with _state_lock(PENDING_VOICE_REELS_FILE.with_suffix(".lock")):
         reg = load_pending_voice_reels()
@@ -2680,16 +2867,15 @@ def save_pending_voice_reel_draft(
 
         prev_attempts = int(existing.get("attempts") or 0)
         attempts = prev_attempts + 1
-        was_exhausted = bool(existing.get("status") == "voice_retries_exhausted")
-        exhausted_now = attempts >= eff_max
-
-        if exhausted_now:
-            status = "voice_retries_exhausted"
-            next_retry_ts = 0
-        else:
-            status = "waiting_voice"
-            delay_sec = int(eff_base_min * 60 * (2 ** max(0, attempts - 1)))
-            next_retry_ts = now_ts + delay_sec
+        # V4.63 (بند ١): مفيش سقف محاولات. الهولد بيستمر لحد السقف الزمني (72 ساعة)،
+        # والتأخير التصاعدي بيتقفل على VOICE_RETRY_BACKOFF_MAX_MIN.
+        status = "waiting_voice"
+        delay_min = min(eff_base_min * (2 ** max(0, attempts - 1)), eff_max_backoff)
+        next_retry_ts = now_ts + int(delay_min * 60)
+        created_ts = int(existing.get("created_at") or now_ts)
+        hold_deadline_at = created_ts + int(VOICE_HOLD_MAX_HOURS) * 3600
+        if hold_deadline_at <= now_ts:
+            hold_deadline_at = now_ts + 3600  # مسودة قديمة جداً: مهلة ساعة أخيرة قبل الانتهاء
 
         entry = {
             "pkg_id": clean,
@@ -2700,8 +2886,10 @@ def save_pending_voice_reel_draft(
             "voice_name": "rotation_pool_4",
             "tts_provider": "edge-tts",
             "status": status,
+            "hold_reason": str(reason or "provider_outage"),
+            "hold_deadline_at": int(existing.get("hold_deadline_at") or hold_deadline_at),
             "attempts": attempts,
-            "max_attempts": eff_max,
+            "max_attempts": 0,
             "next_retry_ts": next_retry_ts,
             "reserved_ep_num": int(existing.get("reserved_ep_num") or reserved_ep_num or 0),
             "requested_auto_publish": bool(existing.get("requested_auto_publish", requested_auto_publish)),
@@ -2713,8 +2901,74 @@ def save_pending_voice_reel_draft(
         }
         reg[clean] = entry
         _write_json(PENDING_VOICE_REELS_FILE, reg)
-        just_exhausted = bool(exhausted_now and (not was_exhausted) and (not entry["exhausted_notified"]))
-        return entry, just_exhausted
+        append_audit_log({
+            "action": "voice_hold_started", "pkg_id": clean, "attempts": attempts,
+            "reason": entry["hold_reason"], "next_retry_ts": next_retry_ts,
+            "hold_deadline_at": entry["hold_deadline_at"],
+        })
+        # just_exhausted فضلت في التوقيع للتوافق، وبقت دايماً False (مفيش استنفاد محاولات).
+        return entry, False
+
+
+def save_pending_media_draft(
+    pkg_id: str,
+    content: dict,
+    *,
+    theme: str = "navy",
+    reserved_ep_num: int = 0,
+    is_scheduled: bool = False,
+    scheduled_slot_name: str = "",
+    requested_auto_publish: bool = False,
+    error: str = "",
+) -> dict:
+    """
+    V4.63 (بند ٤): هولد الميديا — نفس محرك الهولد بس reason="media" وحالة pending_media.
+    بيتنادى لما كل مصادر الميديا تقع (429/سقف/بلوك/مفاتيح/شبكة).
+    """
+    clean = re.sub(r"[^a-zA-Z0-9_-]", "", pkg_id or "")
+    QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+    draft_path = QUEUE_DIR / f"draft_media_{clean}.json"
+    now_ts = int(time.time())
+    with _state_lock(PENDING_VOICE_REELS_FILE.with_suffix(".lock")):
+        reg = load_pending_voice_reels()
+        existing = reg.get(clean) if isinstance(reg.get(clean), dict) else {}
+        if not draft_path.exists():
+            _write_json(draft_path, {
+                "pkg_id": clean, "content": content, "theme": theme,
+                "reserved_ep_num": int(reserved_ep_num or 0),
+                "is_scheduled": bool(is_scheduled), "scheduled_slot_name": str(scheduled_slot_name or ""),
+                "requested_auto_publish": bool(requested_auto_publish), "created_at": now_ts,
+            })
+        attempts = int(existing.get("attempts") or 0) + 1
+        delay_min = min(int(VOICE_RETRY_BACKOFF_MIN) * (2 ** max(0, attempts - 1)), int(VOICE_RETRY_BACKOFF_MAX_MIN))
+        created_ts = int(existing.get("created_at") or now_ts)
+        hold_deadline_at = int(existing.get("hold_deadline_at") or (created_ts + int(VOICE_HOLD_MAX_HOURS) * 3600))
+        entry = {
+            "pkg_id": clean,
+            "title": str(content.get("title") or existing.get("title") or "")[:140],
+            "core_concept": str(content.get("core_concept") or existing.get("core_concept") or "")[:200],
+            "pillar": str(content.get("pillar") or existing.get("pillar") or ""),
+            "format": str(content.get("format") or existing.get("format") or "reel"),
+            "voice_name": "rotation_pool_4",
+            "tts_provider": "edge-tts",
+            "status": "pending_media",
+            "hold_reason": "media",
+            "hold_deadline_at": hold_deadline_at,
+            "attempts": attempts,
+            "max_attempts": 0,
+            "next_retry_ts": now_ts + int(delay_min * 60),
+            "reserved_ep_num": int(existing.get("reserved_ep_num") or reserved_ep_num or 0),
+            "requested_auto_publish": bool(existing.get("requested_auto_publish", requested_auto_publish)),
+            "last_error": str(error or "")[:240],
+            "created_at": created_ts,
+            "updated_at": now_ts,
+        }
+        reg[clean] = entry
+        _write_json(PENDING_VOICE_REELS_FILE, reg)
+    append_audit_log({"action": "media_hold_started", "pkg_id": clean, "attempts": attempts,
+                      "next_retry_ts": entry["next_retry_ts"], "hold_deadline_at": hold_deadline_at,
+                      "reason": str(error or "")[:160]})
+    return entry
 
 
 def load_pending_voice_reel_draft(pkg_id: str) -> dict:
@@ -2731,7 +2985,7 @@ def get_due_pending_voice_reels(now_ts: int | None = None, limit: int = 1) -> li
     due = [
         v for v in reg.values()
         if isinstance(v, dict)
-        and v.get("status") == "waiting_voice"
+        and v.get("status") in ("waiting_voice", "pending_media")
         and int(v.get("next_retry_ts") or 0) > 0
         and int(v.get("next_retry_ts") or 0) <= ts
     ]
@@ -2769,6 +3023,156 @@ def mark_pending_voice_reel_completed(pkg_id: str):
             _write_json(PENDING_VOICE_REELS_FILE, reg)
 
 
+def classify_voice_failure(exc) -> str:
+    """
+    V4.63 (بند ١): تصنيف فشل الصوت.
+      provider_outage = انقطاع مزوّد/شبكة → هولد لحد ما يرجع (بلا سقف محاولات).
+      local_error     = خطأ محلي (كود/ملف/فونت/نص) → فشل عادي برسالة واحدة.
+    """
+    name = type(exc).__name__
+    msg = str(exc or "").lower()
+    if name in ("NarratorVoiceUnavailableError", "HamedVoiceUnavailableError"):
+        return "provider_outage"
+    outage_markers = (
+        "connection", "connect", "timeout", "timed out", "429", "500", "502", "503", "504",
+        "reset", "refused", "unreachable", "dns", "ssl", "network", "temporarily", "unavailable",
+        "service busy", "no audio", "empty audio", "403", "quota", "rate limit",
+        "انقطاع", "شبكة", "تعذّر الاتصال", "تعذر الاتصال", "مهلة",
+    )
+    if any(m in msg for m in outage_markers):
+        return "provider_outage"
+    return "local_error"
+
+
+def get_due_holds(now_ts: int | None = None, limit: int = 1) -> list[dict]:
+    """V4.63: مسودات الهولد المستحقة (waiting_voice + حان وقت المحاولة + لسه جوه المهلة)."""
+    ts = int(now_ts if now_ts is not None else time.time())
+    reg = load_pending_voice_reels()
+    due = [
+        v for v in reg.values()
+        if isinstance(v, dict)
+        and v.get("status") in ("waiting_voice", "pending_media")
+        and int(v.get("next_retry_ts") or 0) > 0
+        and int(v.get("next_retry_ts") or 0) <= ts
+        and int(v.get("hold_deadline_at") or 0) > ts
+    ]
+    due.sort(key=lambda x: (int(x.get("next_retry_ts") or 0), int(x.get("created_at") or 0)))
+    return due[: max(1, int(limit))]
+
+
+def remove_idea_from_registry(pkg_id: str) -> bool:
+    """V4.63: الفكرة تتمسح من سجل الأفكار عشان ترجع للمخزون (مش تتحسب منشورة/مرفوضة)."""
+    pid = str(pkg_id or "").strip()
+    if not pid:
+        return False
+    with _state_lock(IDEA_REGISTRY_FILE.with_suffix(".lock")):
+        items = load_idea_registry()
+        kept = [it for it in items if str(it.get("pkg_id") or "") != pid]
+        if len(kept) == len(items):
+            return False
+        _write_json(IDEA_REGISTRY_FILE, kept)
+    return True
+
+
+def expire_hold(pkg_id: str, *, notify_fn=None, chat_id: str = "", now_ts: int | None = None) -> dict:
+    """
+    V4.63: انتهاء مهلة الهولد (72 ساعة):
+      المسودة تتحذف، الحالة hold_expired، الفكرة ترجع للمخزون، رقم الحلقة يتحرّر، رسالة واحدة، audit.
+    """
+    clean = re.sub(r"[^a-zA-Z0-9_-]", "", pkg_id or "")
+    ts = int(now_ts if now_ts is not None else time.time())
+    with _state_lock(PENDING_VOICE_REELS_FILE.with_suffix(".lock")):
+        reg = load_pending_voice_reels()
+        entry = reg.get(clean) if isinstance(reg.get(clean), dict) else {}
+        if not entry:
+            return {"ok": False, "pkg_id": clean, "status": "missing"}
+        if str(entry.get("status") or "") == "hold_expired":
+            # رسالة واحدة بس لكل هولد — إعادة النداء مابتبعتش تاني.
+            return {"ok": True, "pkg_id": clean, "status": "hold_expired", "already": True}
+        (QUEUE_DIR / f"draft_voice_{clean}.json").unlink(missing_ok=True)
+        (QUEUE_DIR / f"draft_media_{clean}.json").unlink(missing_ok=True)
+        entry["status"] = "hold_expired"
+        entry["expired_at"] = ts
+        entry["next_retry_ts"] = 0
+        entry["updated_at"] = ts
+        reg[clean] = entry
+        _write_json(PENDING_VOICE_REELS_FILE, reg)
+    idea_removed = remove_idea_from_registry(clean)
+    ep_num = int(entry.get("reserved_ep_num") or 0)
+    try:
+        # بند ١: تحرير رقم الحلقة — release_episode_number بيجيب الرقم من reserved_packages لو مش متسجل.
+        release_episode_number(ep_num, pkg_id=clean)
+    except Exception as exc:  # noqa: BLE001
+        log_warning("memory", f"expire_hold_release_episode({clean})", exc)
+    title = str(entry.get("title") or clean)[:90]
+    text = (
+        f"⌛ انتهت مهلة انتظار الصوت للريل #{clean} «{title}» بعد {VOICE_HOLD_MAX_HOURS} ساعة.\n"
+        "• المسودة اتشالت، والفكرة رجعت للمخزون تاني (هتتولد من جديد لاحقاً).\n"
+        "• مفيش نشر حصل ولا هيحصل من المسودة دي."
+    )
+    sent = False
+    try:
+        if notify_fn is not None:
+            res = notify_fn(text)
+            sent = bool(res) if not isinstance(res, dict) else bool(res.get("ok"))
+        else:
+            from core.telegram_ui import notify as _notify
+            res = _notify(text, chat_id=chat_id or CHAT_ID, silent=False)
+            sent = bool(isinstance(res, dict) and res.get("ok"))
+    except Exception as exc:  # noqa: BLE001
+        log_warning("memory", f"expire_hold_notify({clean})", exc)
+    append_audit_log({
+        "action": "voice_hold_expired", "pkg_id": clean, "title": title,
+        "attempts": int(entry.get("attempts") or 0), "idea_returned": bool(idea_removed),
+        "episode_released": ep_num, "notified": sent,
+    })
+    return {"ok": True, "pkg_id": clean, "status": "hold_expired", "idea_returned": idea_removed,
+            "episode_released": ep_num, "notified": sent}
+
+
+def expire_due_holds(now_ts: int | None = None, *, notify_fn=None, chat_id: str = "") -> list[dict]:
+    """V4.63: بيمسح كل الهولدات اللي عدّت مهلتها (بيتنادى من التشغيل المجدول)."""
+    ts = int(now_ts if now_ts is not None else time.time())
+    expired: list[dict] = []
+    for v in list(load_pending_voice_reels().values()):
+        if not isinstance(v, dict) or v.get("status") not in ("waiting_voice", "pending_media"):
+            continue
+        deadline = int(v.get("hold_deadline_at") or 0)
+        if deadline and deadline <= ts:
+            expired.append(expire_hold(str(v.get("pkg_id") or ""), notify_fn=notify_fn, chat_id=chat_id, now_ts=ts))
+    return expired
+
+
+def probe_tts_available(*, force: bool = False, now_ts: int | None = None) -> dict:
+    """
+    V4.63: فحص سريع لتوفّر edge-tts (TCP على مضيف الخدمة) بكاش 10 دقايق.
+    الهدف: التشغيل المجدول يتخطى بصمت لو الصوت مش متاح بدل ما يحرق حصة الـLLM في توليد مش هينطق.
+    """
+    import socket
+    ts = int(now_ts if now_ts is not None else time.time())
+    if not force:
+        try:
+            cached = _read_json(TTS_PROBE_FILE, {}, critical=False)
+        except Exception:
+            cached = {}
+        if isinstance(cached, dict) and int(cached.get("checked_at") or 0) + int(TTS_PROBE_CACHE_SEC) > ts:
+            return {"available": bool(cached.get("available")), "cached": True,
+                    "checked_at": int(cached.get("checked_at") or 0), "detail": str(cached.get("detail") or "")}
+    ok = False
+    detail = ""
+    try:
+        with socket.create_connection((str(TTS_PROBE_HOST), 443), timeout=float(TTS_PROBE_TIMEOUT_SEC)):
+            ok = True
+    except Exception as exc:  # noqa: BLE001
+        detail = f"{type(exc).__name__}: {str(exc)[:120]}"
+    payload = {"available": ok, "checked_at": ts, "detail": detail, "host": str(TTS_PROBE_HOST)}
+    try:
+        _write_json(TTS_PROBE_FILE, payload)
+    except Exception as exc:  # noqa: BLE001
+        log_warning("memory", "tts_probe_write", exc)
+    return {"available": ok, "cached": False, "checked_at": ts, "detail": detail}
+
+
 def get_queue_status_summary() -> dict:
     waiting_voice: list[dict] = []
     voice_exhausted: list[dict] = []
@@ -2780,12 +3184,13 @@ def get_queue_status_summary() -> dict:
             "pkg_id": str(v.get("pkg_id") or ""),
             "title": str(v.get("title") or "")[:60],
             "attempts": int(v.get("attempts") or 0),
-            "max_attempts": int(v.get("max_attempts") or VOICE_RETRY_MAX_ATTEMPTS),
+            "hold_deadline_at": int(v.get("hold_deadline_at") or 0),
+            "hold_reason": str(v.get("hold_reason") or ""),
             "last_error": str(v.get("last_error") or "")[:90],
         }
         if st == "waiting_voice":
             waiting_voice.append(item)
-        elif st == "voice_retries_exhausted":
+        elif st in ("hold_expired", "voice_retries_exhausted"):
             voice_exhausted.append(item)
 
     waiting_approval: list[dict] = []
@@ -2893,10 +3298,14 @@ def load_generation_retry_queue() -> dict:
     return q if isinstance(q, dict) else {}
 
 
-def generation_retry_delay(attempts: int) -> int:
-    """5 دقائق → 15 → 30 (وبعد كده فشل حقيقي)."""
+def generation_retry_delay(retry_no: int) -> int:
+    """تأخير الإعادة رقم retry_no (يبدأ من ١): 5 دقائق → 15 → 30 (وبعد كده فشل حقيقي).
+
+    V4.63 (إصلاح ٢): كان `idx = attempts` فكانت أول إعادة بتاخد 900 ثانية بدل 300.
+    دلوقتي idx = max(0, retry_no-1) وأول إعادة = 300 ثانية بالظبط.
+    """
     delays = tuple(GENERATION_RETRY_BACKOFF_SEC) or (300, 900, 1800)
-    idx = max(0, min(int(attempts or 0), len(delays) - 1))
+    idx = max(0, min(int(retry_no or 1) - 1, len(delays) - 1))
     return int(delays[idx])
 
 
@@ -2909,7 +3318,7 @@ def enqueue_generation_retry(pkg_id: str, fmt: str, topic: str, reason: str) -> 
             "topic": str(topic or "")[:200],
             "reason": str(reason or "")[:400],
             "attempts": int(entry.get("attempts") or 0),
-            "next_at": int(time.time()) + generation_retry_delay(int(entry.get("attempts") or 0)),
+            "next_at": int(time.time()) + generation_retry_delay(int(entry.get("attempts") or 0) + 1),
             "updated_at": int(time.time()),
         })
         q[pkg_id] = entry
@@ -2933,7 +3342,7 @@ def record_generation_retry_attempt(pkg_id: str, reason: str = "") -> dict | Non
             return None
         entry["attempts"] = int(entry.get("attempts") or 0) + 1
         entry["last_reason"] = str(reason or "")[:400]
-        entry["next_at"] = int(time.time()) + generation_retry_delay(entry["attempts"])
+        entry["next_at"] = int(time.time()) + generation_retry_delay(int(entry["attempts"]) + 1)
         entry["updated_at"] = int(time.time())
         q[pkg_id] = entry
         _write_json(_generation_retry_file(), q)
@@ -3355,35 +3764,25 @@ def recent_titles_and_topics(limit: int = 80) -> list[str]:
 
 
 def get_upcoming_occasion_hint() -> str:
-    occasions = _read_json(OCCASIONS_FILE, [], critical=False)
-    today = today_cairo()
-    for occ in occasions:
-        try:
-            ev_date = datetime.date.fromisoformat(occ["date"])
-            days_left = (ev_date - today).days
-            lead = int(occ.get("lead_days", 14))
-            if 0 <= days_left <= lead:
-                return f"مناسبة قريبة بعد {days_left} يوماً ({occ['name']}): {occ.get('angle', '')}"
-        except Exception as exc:
-            log_warning("memory", "occasions parse", exc)
-    return ""
+    """V4.65: رادار المناسبات بقى من محرك المناسبات (ديني/وطني + تواريخ دار الإفتاء)."""
+    try:
+        from core import occasions as _occ
+
+        return _occ.upcoming_hint(today_cairo())
+    except Exception as exc:
+        log_warning("memory", "occasions hint", exc)
+        return ""
 
 
 def get_active_seasonal_tone() -> str:
-    occasions = _read_json(OCCASIONS_FILE, [], critical=False)
-    today = today_cairo()
-    for occ in occasions:
-        try:
-            ev_date = datetime.date.fromisoformat(occ["date"])
-            days_diff = (ev_date - today).days
-            name = str(occ.get("name", ""))
-            if "رمضان" in name and -30 <= days_diff <= 10:
-                return "ramadan"
-            if ("العام" in name or "السنة" in name) and -7 <= days_diff <= 10:
-                return "new_year"
-        except Exception as exc:
-            log_warning("memory", "seasonal tone parse", exc)
-    return "normal"
+    """V4.65: نبرة الموسم من محرك المناسبات. رأس السنة اتشال خالص — بيرجع normal."""
+    try:
+        from core import occasions as _occ
+
+        return _occ.seasonal_tone(today_cairo())
+    except Exception as exc:
+        log_warning("memory", "seasonal tone", exc)
+        return "normal"
 
 
 def pick_reel_duration_variant() -> str:
@@ -3602,9 +4001,12 @@ def is_cairo_slot_window_now(slot_name: str, now_dt: datetime.datetime | None = 
         if cfg["slot"] == str(slot_name or ""):
             minutes = dt.hour * 60 + dt.minute
             start = int(cfg["cairo_start"]) * 60
-            end = (int(cfg["cairo_end"]) + 1) * 60 + grace
+            # V4.63 (عيب و): النافذة ساعة واحدة بس + السماحية — [start, start+60+grace).
+            # قبل كده كانت بتاخد من بداية السلوت لآخر ساعة نهايته + سماحية، فسلوت 10 و11
+            # كانوا بيتراكبوا والنبض كل ساعة بيلاقي أكتر من سلوت مفتوح.
+            end = start + 60 + grace
             ok = start <= minutes < end
-            return ok, f"cairo={dt.strftime('%H:%M')} slot={cfg['cairo_start']}:00-{cfg['cairo_end']}:59+{grace}m"
+            return ok, f"cairo={dt.strftime('%H:%M')} slot={cfg['cairo_start']}:00-{cfg['cairo_start']}:59+{grace}m"
     return True, "unknown_slot"
 
 
@@ -3923,12 +4325,14 @@ def enqueue_publish_retry(pkg_id: str, platform: str, reason: str, delay_sec: in
             q.pop(key, None)
             _write_json(RETRY_QUEUE_FILE, q)
             return False, attempts
+        # V4.63 (بند ٥د): تأخير تصاعدي حقيقي 3600 → 43200 ثانية (بحد أدنى delay_sec اللي طلبه المتصل).
+        exp_delay = min(int(PUBLISH_RETRY_BASE_SEC) * (2 ** max(0, attempts - 1)), int(PUBLISH_RETRY_MAX_SEC))
         q[key] = {
             "pkg_id": pkg_id,
             "platform": platform,
             "attempts": attempts,
             "defer_count": int(cur.get("defer_count") or 0),
-            "next_retry_ts": now + max(30, int(delay_sec)),
+            "next_retry_ts": now + max(30, int(delay_sec), exp_delay),
             "reason": str(reason)[:200],
             "updated_at": now,
         }
@@ -3971,10 +4375,49 @@ def defer_publish_retry(
         return True, defer_count
 
 
+PUBLISH_RETRY_MAX_AGE_SEC = 6 * 3600          # V4.63 (إصلاح ٦): أقدم من كده = مدخل ميت
+PUBLISH_RETRY_MAX_OVERDUE_SEC = 2 * 3600      # متأخر أكتر من كده = مينفعش يعلّق السلوتات
+
+
+def _publish_retry_entry_is_stale(entry: dict, now_ts: int) -> bool:
+    """V4.63 (إصلاح ٦): مدخل طابور قديم/متأخر جداً بيتشال بدل ما يعلّق كل السلوتات."""
+    if not isinstance(entry, dict):
+        return True
+    try:
+        updated = int(entry.get("updated_at") or entry.get("ts") or 0)
+        next_ts = int(entry.get("next_retry_ts") or 0)
+    except Exception:
+        return True
+    if updated > 0 and (now_ts - updated) > PUBLISH_RETRY_MAX_AGE_SEC:
+        return True
+    if next_ts > 0 and (now_ts - next_ts) > PUBLISH_RETRY_MAX_OVERDUE_SEC:
+        return True
+    return False
+
+
 def get_due_publish_retries() -> list[dict]:
     now = int(time.time())
     q = _read_retry_queue_strict()
-    return [dict(v) for v in q.values() if isinstance(v, dict) and int(v.get("next_retry_ts") or 0) <= now]
+    due: list[dict] = []
+    stale_keys: list[str] = []
+    for k, v in q.items():
+        if not isinstance(v, dict):
+            stale_keys.append(str(k))
+            continue
+        if int(v.get("next_retry_ts") or 0) > now:
+            continue
+        if _publish_retry_entry_is_stale(v, now):
+            stale_keys.append(str(k))
+            continue
+        due.append(dict(v))
+    if stale_keys:
+        with _state_lock(RETRY_QUEUE_FILE.with_suffix(".lock")):
+            q2 = _read_retry_queue_strict()
+            for k in stale_keys:
+                q2.pop(k, None)
+            _write_json(RETRY_QUEUE_FILE, q2)
+        append_audit_log({"action": "publish_retry_entries_dropped_stale", "keys": stale_keys[:20], "count": len(stale_keys)})
+    return due
 
 
 def clear_publish_retry(pkg_id: str, platform: str):
@@ -4135,6 +4578,15 @@ def cleanup_old_packages(max_age_days: int = 7, max_keep: int = 40):
         if isinstance(v, dict) and v.get("status") == "uncertain"
     }
     protected_pkg_ids: set[str] = set(retry_ids) | uncertain_ids
+    # V4.63 (بند ٥و): مفاتيح الهولد (صوت/ميديا) محمية من التنضيف — الحزمة المستنية مش «قديمة».
+    try:
+        for _hv in load_pending_voice_reels().values():
+            if isinstance(_hv, dict) and str(_hv.get("status") or "") in ("waiting_voice", "pending_media"):
+                _hp = str(_hv.get("pkg_id") or "")
+                if _hp:
+                    protected_pkg_ids.add(_hp)
+    except Exception:
+        pass
 
     prunable_pkgs: list[tuple[int, Path]] = []
     for p in QUEUE_DIR.glob("pkg_*.json"):
@@ -4276,7 +4728,7 @@ def format_slot_ar(slot_name: str) -> str:
     mapping = {
         "morning": "صباحي", "morning_auto": "صباحي",
         "evening": "مسائي", "evening_auto": "مسائي",
-        "daily_auto": "الجدول اليومي (8 فترات)",
+        "daily_auto": "الجدول اليومي (13 موعد)",
         "reel": "ريلز", "carousel": "كاروسيل", "card": "بطاقة",
         "story_photo": "حكاية في صورة", "text_post": "بوست نصي",
     }
@@ -4314,19 +4766,15 @@ def resolve_active_daily_slot(cairo_dt: datetime.datetime) -> tuple[dict | None,
     done_today = set(st.get("daily_slots_done", {}).get(today_str) or [])
     hour = cairo_dt.hour
 
-    strat = load_strategy()
-    prime_hr = strat.get("recommended_prime_hour_cairo")
-
+    # V4.63 (عيب هـ): ترقية «ساعة الذروة» اتشالت. كانت بتحوّل سلوت كارت/كاروسيل لريل
+    # فتكسر توزيع الـ13 موعد (والريل ليه مواعيده الثابتة: 12 و16 و18 و20 و22).
+    # V4.63 (بند ٦): تطابق الساعة بالظبط (13 موعد، كل موعد ساعة واحدة) — مفيش نوافذ متراكبة.
     for raw_cfg in DAILY_SLOTS_SCHEDULE:
-        if raw_cfg["cairo_start"] <= hour <= raw_cfg["cairo_end"]:
+        if int(raw_cfg["cairo_start"]) == hour:
             if raw_cfg["slot"] in done_today:
                 return None, "already_ran_this_slot"
-            cfg = dict(raw_cfg)
-            if isinstance(prime_hr, int) and cfg["cairo_start"] <= prime_hr <= cfg["cairo_end"]:
-                cfg["default_format"] = "reel"
-                cfg["prime_hour_boosted"] = True
-            return cfg, "in_window"
-    return None, f"outside_8_slot_window_h{hour}"
+            return dict(raw_cfg), "in_window"
+    return None, f"outside_13_slot_window_h{hour}"
 
 
 def should_run_scheduled_slot(slot_name: str, cairo_dt: datetime.datetime) -> tuple[bool, str]:
@@ -4357,7 +4805,8 @@ def should_run_scheduled_slot(slot_name: str, cairo_dt: datetime.datetime) -> tu
         if cfg["slot"] == slot_name:
             if slot_name in done_today:
                 return False, "already_ran_today"
-            if cfg["cairo_start"] <= hour <= cfg["cairo_end"]:
+            # V4.63 (بند ٦): نفس قاعدة التطابق بالظبط في المسار اليدوي.
+            if int(cfg["cairo_start"]) == hour:
                 return True, "in_window"
             return False, f"outside_window_h{hour}"
 

@@ -193,7 +193,7 @@ def v454_grammar_cycles(cycles: int) -> dict:
                     out["llm_rejected"] += 2
 
             # الأوفلاين: مفاتيح موجودة + شبكة محظورة = صفر نداءات
-            for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+            for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN"):
                 st.enter_context(patch.object(brain, key, "dummy"))
                 st.enter_context(patch.object(config, key, "dummy"))
             st.enter_context(patch.object(config.HTTP_GET, "get", side_effect=_block))

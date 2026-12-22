@@ -1,5 +1,5 @@
 """
-HekayaX V4.61 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
+HekayaX V4.63 Behavioral QA Test Suite (comprehensive behavioral suites — pytest-compatible)
 """
 import ast
 import asyncio
@@ -70,7 +70,7 @@ from core import (  # noqa: E402
 # المفاتيح الحقيقية موجودة في Actions أو لأ)، وأي اختبار محتاج مفاتيح بيفتحها صراحةً بـpatch.
 # كده نتيجة السويت واحدة في كل بيئة، ومفيش أي نداء شبكة بالغلط من اختبار.
 for _key_mod in (config, brain, memory):
-    for _key_name in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+    for _key_name in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
         if hasattr(_key_mod, _key_name):
             setattr(_key_mod, _key_name, "")
 
@@ -520,9 +520,10 @@ def test_05_no_lock_steal_on_live_recovery_80002_retry_real_cdn_err_and_fast_pol
             assert lks_after["no_steal:ig"]["status"] == "done" and lks_after["no_steal:ig"]["media_id"] == "IG_LIVE_99"
 
             # Retry queue cap 3/3
-            for expected_att in (1, 2, 3):
+            # V4.63 (بند ٥د): طابور إعادة النشر بقى 5 دورات (3600→43200 تصاعدي).
+            for expected_att in (1, 2, 3, 4, 5):
                 ok_t, msg_t, ek_t, _ = publisher._attempt_platform_publish("tr_pkg", "fb", "كابشن", lambda: (False, "HTTP 500", "transient"))
-                assert not ok_t and ek_t == "transient" and f"{expected_att}/3" in msg_t
+                assert not ok_t and ek_t == "transient" and f"{expected_att}/5" in msg_t
             ok_4, msg_4, _, _ = publisher._attempt_platform_publish("tr_pkg", "fb", "كابشن", lambda: (False, "HTTP 500", "transient"))
             assert "تجاوز سقف" in msg_4
 
@@ -986,16 +987,16 @@ def test_13_restored_eight_daily_slots_six_pillars_plan_mode_and_preflight():
             design_studio.ASSETS_FONTS_DIR = t_fdir
             design_studio._FONT_CACHE.clear()
         try:
-            # 1) All 8 daily Cairo slots fire once per day and skip on 2nd trigger
+            # 1) V4.63 (بند ٦): 13 فترة يومية بتوقيت القاهرة (10:00 → 22:00) كل واحدة مرة وبعدها تتخطى
             ran = []
-            for hr in (8, 10, 12, 14, 16, 18, 20, 22):
+            for hr in range(10, 23):
                 dt = datetime.datetime(2026, 7, 15, hr, 5, tzinfo=config.CAIRO_TZ)
                 cfg, _ = memory.resolve_active_daily_slot(dt)
                 assert cfg is not None
                 ran.append(cfg["slot"])
                 memory.mark_scheduled_slot_done(cfg["slot"], dt.date().isoformat())
                 assert memory.resolve_active_daily_slot(dt)[0] is None
-            assert len(set(ran)) == 8
+            assert len(set(ran)) == 13, f"متوقع 13 فترة مختلفة: {ran}"
 
             # 2) Preflight passes with valid fonts + media key
             with patch.object(app_main, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PEXELS_API_KEY", "px"):
@@ -1787,7 +1788,7 @@ def test_25_v4_8_local_test_routing_isolation_failure_and_offline_network():
     with tempfile.TemporaryDirectory() as td, ExitStack() as keys_stack:
         # V4.53 (بند 3): الاختبار معزول عن البيئة — المزوّدين مضبوطين بمفاتيح وهمية عشان يثبت
         # صفر نداءات حتى لو المفاتيح الحقيقية موجودة في Actions (ده اللي كان بيسقط في V4.52).
-        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
             keys_stack.enter_context(patch.object(brain, _k, "dummy_offline_key"))
             keys_stack.enter_context(patch.object(config, _k, "dummy_offline_key"))
         tmp = Path(td)
@@ -2261,7 +2262,10 @@ def test_29_v4_9_safe_restore_preserves_live_ops_conflicts_and_staged_legacy_mig
         migrated_pub = json.loads((leg_dir / "published.json").read_text(encoding="utf-8"))
         assert migrated_pub[0]["pkg_id"] == "leg_01" and migrated_pub[0]["pillar"] == "society" and isinstance(migrated_pub[0]["published_at"], int)
         assert migrated_pub[1]["pillar"] == "wisdom" and isinstance(migrated_pub[1]["published_at"], int)
-        assert "leg_01" in json.loads((leg_dir / "embeddings_store.json").read_text(encoding="utf-8"))
+        # V4.63 (بند ٣): المخزن بقى v2 بفضاءات — المعرّف جوّه spaces[..].records.
+        _leg_emb = json.loads((leg_dir / "embeddings_store.json").read_text(encoding="utf-8"))
+        assert _leg_emb.get("version") == 2, _leg_emb
+        assert any("leg_01" in (_sp.get("records") or {}) for _sp in (_leg_emb.get("spaces") or {}).values()), _leg_emb
 
         miss_dt_dir = tmp / "miss_dt_mem"
         miss_dt_dir.mkdir()
@@ -2442,7 +2446,7 @@ def test_31_v4_10_offline_prep_diverse_fixtures_low_mem_ffmpeg_and_zero_key_runs
     with tempfile.TemporaryDirectory() as td, ExitStack() as keys_stack:
         # V4.53 (بند 3): نفس عزل test_25 — المزوّدين مضبوطين بمفاتيح وهمية والوضع أوفلاين،
         # فالمطلوب صفر نداءات شبكة فعلية حتى مع وجود المفاتيح.
-        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
             keys_stack.enter_context(patch.object(brain, _k, "dummy_offline_key"))
             keys_stack.enter_context(patch.object(config, _k, "dummy_offline_key"))
         tmp = Path(td)
@@ -4172,7 +4176,12 @@ def test_48_v4_14_merge_restore_preserves_unpublished_ideas_embeddings_and_avoid
 
         merged_reg = json.loads((cur_d / "idea_registry.json").read_text(encoding="utf-8"))
         merged_arch = json.loads((cur_d / "idea_archive_index.json").read_text(encoding="utf-8"))
-        merged_emb = json.loads((cur_d / "embeddings_store.json").read_text(encoding="utf-8"))
+        merged_emb_raw = json.loads((cur_d / "embeddings_store.json").read_text(encoding="utf-8"))
+        # V4.63 (بند ٣): المخزن بقى إصدار 2 بفضاءات — المعرّفات جوّه spaces[..].records.
+        assert merged_emb_raw.get("version") == 2 and isinstance(merged_emb_raw.get("spaces"), dict), merged_emb_raw
+        merged_emb = {}
+        for _sp in (merged_emb_raw.get("spaces") or {}).values():
+            merged_emb.update(_sp.get("records") or {})
         assert {"old_p1", "new_pend_99", "new_rej_100"}.issubset({x["pkg_id"] for x in merged_reg})
         assert {"arch_old_1", "arch_new_2"}.issubset({x["id"] for x in merged_arch})
         assert "old_p1" in merged_emb and "new_pend_99" in merged_emb
@@ -4279,9 +4288,9 @@ def test_49_v4_15_hamed_only_tts_voice_speed_1_2x_no_fallback_diacritization_and
     assert not hasattr(audio_studio, "_try_elevenlabs_tts"), "دالة ElevenLabs المدفوعة لازم تفضل مش موجودة"
     with tempfile.TemporaryDirectory() as td:
         out_mp3 = Path(td) / "v.mp3"
+        # V4.63 (بند ٢): دوال البدائل مش موجودة أصلاً — الغياب نفسه هو اللي بيتأكد (مفيش patch ممكن).
+        assert not hasattr(audio_studio, "_try_gemini_tts") and not hasattr(audio_studio, "_try_piper_tts")
         with patch.object(audio_studio, "edge_tts", fake_edge_mod), \
-             patch.object(audio_studio, "_try_gemini_tts", side_effect=lambda *a, **kw: fallback_spy.append("gem") or True), \
-             patch.object(audio_studio, "_try_piper_tts", side_effect=lambda *a, **kw: fallback_spy.append("piper") or True), \
              patch.object(audio_studio, "gTTS", side_effect=lambda *a, **kw: fallback_spy.append("gtts")):
             raised_hamed = False
             try:
@@ -4422,6 +4431,7 @@ def test_50_v4_15_hamed_outage_scheduled_auto_resume_exhaustion_and_no_approval_
                  patch.object(app_main, "send_reel_preview", return_value={"control_message_id": 201, "file_ids": ["f1"], "preview_caption": "cap"}), \
                  patch.object(app_main, "execute_publish_package", side_effect=lambda **kw: pub_exec_calls.append(kw)), \
                  patch.object(app_main, "notify", return_value={"ok": True}), \
+                 patch.object(app_main, "probe_tts_available", return_value={"available": True, "cached": False, "detail": ""}), \
                  patch.object(app_main, "CHAT_ID", "1"):
                 res_sched = asyncio.run(app_main.process_due_voice_reels(max_per_run=1, chat_id="1"))
 
@@ -4436,39 +4446,44 @@ def test_50_v4_15_hamed_outage_scheduled_auto_resume_exhaustion_and_no_approval_
             assert not (qdir / f"draft_voice_{pid_1}.json").exists()
             memory.set_system_paused(False)
 
-            # 3) Exhaustion of retries -> ONE notification + ONE button `resume_voice:<id>` -> Manual resume is preview-only!
-            exh_id = "exh_reel_9"
-            exh_content = dict(fixed_content)
-            exh_content["title"] = "ثبات النفس عند استنفاد المحاولات"
-            memory.save_pending_voice_reel_draft(exh_id, exh_content, requested_auto_publish=True, error="down1", max_attempts=3)
-            e2, j2 = memory.save_pending_voice_reel_draft(exh_id, exh_content, requested_auto_publish=True, error="down2", max_attempts=3)
-            assert e2["status"] == "waiting_voice" and j2 is False
-            reg_ex = memory.load_pending_voice_reels()
-            reg_ex[exh_id]["next_retry_ts"] = int(time.time()) - 5
-            memory.PENDING_VOICE_REELS_FILE.write_text(json.dumps(reg_ex, ensure_ascii=False), encoding="utf-8")
+            # 3) V4.63 (بند ١): مفيش «استنفاد محاولات» — الهولد بيفضل waiting_voice لحد السقف الزمني،
+            #    ولما المهلة تخلص: رسالة واحدة + الفكرة ترجع للمخزون + رقم الحلقة يتحرّر.
+            hold_id = "hold_reel_9"
+            hold_content = dict(fixed_content)
+            hold_content["title"] = "ثبات النفس في الهولد"
+            memory.record_idea_status(hold_id, title=hold_content["title"], core_concept="فكرة", fmt="reel", status="pending_review")
+            for i in range(6):
+                e_h, j_h = memory.save_pending_voice_reel_draft(hold_id, hold_content, requested_auto_publish=True, error=f"down{i}")
+                assert e_h["status"] == "waiting_voice" and j_h is False
+            assert e_h["attempts"] == 6 and e_h["max_attempts"] == 0, e_h
+            assert e_h["hold_reason"] == "provider_outage", e_h
+            assert int(e_h["hold_deadline_at"]) - int(e_h["created_at"]) >= 71 * 3600, e_h
+            assert int(e_h["next_retry_ts"]) - int(time.time()) <= 120 * 60 + 5, e_h
 
             exh_tg_calls = []
-            with patch.object(app_main, "run_preflight_checks", return_value=dict(real_schema_preflight_ok)), \
-                 patch.object(app_main, "build_editorial_reel", side_effect=fail_hamed), \
-                 patch.object(app_main, "tg_call", side_effect=lambda meth, pl=None, **kw: exh_tg_calls.append((meth, pl)) or {"ok": True, "result": {"message_id": 303}}), \
-                 patch.object(app_main, "notify", return_value={"ok": True}), \
+            with patch.object(app_main, "probe_tts_available", return_value={"available": True, "cached": False, "detail": ""}), \
+                 patch.object(app_main, "notify", side_effect=lambda text, **kw: exh_tg_calls.append(text) or {"ok": True}), \
                  patch.object(app_main, "CHAT_ID", "1"):
-                res_exh = asyncio.run(app_main.process_due_voice_reels(max_per_run=1, chat_id="1"))
-
-            assert len(res_exh) == 1 and res_exh[0]["status"] == "voice_retries_exhausted"
-            assert len(exh_tg_calls) == 1 and exh_tg_calls[0][0] == "sendMessage"
-            exh_kb = json.dumps(exh_tg_calls[0][1]["reply_markup"], ensure_ascii=False)
-            assert f"resume_voice:{exh_id}" in exh_kb and "كمّل تجهيز نفس الريل" in exh_kb and "pub:" not in exh_kb
+                reg_ex = memory.load_pending_voice_reels()
+                reg_ex[hold_id]["hold_deadline_at"] = int(time.time()) - 5
+                memory.PENDING_VOICE_REELS_FILE.write_text(json.dumps(reg_ex, ensure_ascii=False), encoding="utf-8")
+                expired = memory.expire_due_holds(chat_id="1", notify_fn=lambda _t: app_main.notify(_t, chat_id="1"))
+            assert len(expired) == 1 and expired[0]["status"] == "hold_expired", expired
+            assert len(exh_tg_calls) == 1 and "انتهت مهلة انتظار الصوت" in exh_tg_calls[0], exh_tg_calls
+            assert not any(str(it.get("pkg_id")) == hold_id for it in memory.load_idea_registry()), "الفكرة لازم ترجع للمخزون"
+            assert not (qdir / f"draft_voice_{hold_id}.json").exists()
 
             manual_pub_calls = []
+            man_id = "man_reel_7"
+            memory.save_pending_voice_reel_draft(man_id, dict(fixed_content, title="استكمال يدوي للريل"), error="down")
             with patch.object(app_main, "run_preflight_checks", return_value=dict(real_schema_preflight_ok)), \
                  patch.object(app_main, "build_editorial_reel", side_effect=ok_hamed), \
                  patch.object(app_main, "send_reel_preview", return_value={"control_message_id": 404, "file_ids": ["f2"], "preview_caption": "cap"}), \
                  patch.object(app_main, "execute_publish_package", side_effect=lambda **kw: manual_pub_calls.append(kw)), \
                  patch.object(app_main, "CHAT_ID", "1"):
-                res_man = asyncio.run(app_main.resume_pending_voice_reel(exh_id, is_manual_resume=True, chat_id="1"))
+                res_man = asyncio.run(app_main.resume_pending_voice_reel(man_id, is_manual_resume=True, chat_id="1"))
 
-            assert res_man["ok"] is True and res_man["pkg_id"] == exh_id and res_man["status"] == "resumed_preview_only"
+            assert res_man["ok"] is True and res_man["pkg_id"] == man_id and res_man["status"] == "resumed_preview_only"
             assert manual_pub_calls == []
 
             # 4) Backlog throttle — 2 due reels with auto_publish=True -> max_per_run=1 processes ONLY 1!
@@ -4707,11 +4722,8 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
             wdir_fail = tmp / "work_all_fail"
             wdir_fail.mkdir()
             raised_all = False
-            # V4.45 (بند 1): السلسلة البديلة (Gemini/Piper) اتضافت للمسار، والتست ده لسه عن استنفاد
-            # أصوات edge-tts لوحده — فبنعطّل البدائل صراحةً عشان مايبقاش فيه أي نداء شبكة حقيقي. الـassert زي ما هو.
-            with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_all_fail), \
-                 patch.object(audio_studio, "_try_gemini_tts", return_value=False), \
-                 patch.object(audio_studio, "_try_piper_tts", return_value=False):
+            # V4.63 (بند ٢): سلسلة البدائل اتشالت من الكود — استنفاد الأصوات الأربعة كفاية للرفع.
+            with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_all_fail):
                 try:
                     asyncio.run(audio_studio.synthesize_reel_scenes_single_voice(spoken_7, moods_7, wdir_fail, cands, require_diacritics=True))
                 except audio_studio.NarratorVoiceUnavailableError:
@@ -11931,6 +11943,11 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
                     return _FakeResp(200, {"ok": True, "cleared": True})
                 return _FakeResp(200, {"ok": True})
 
+        # V4.63: عدّادات التشغيل عالمية — بتتصفّر هنا عشان تحقق الحزمة الواحدة (نجاح 1/فشل 1)
+        # يقيس الدفعة بتاعة الاختبار ده بس، مش أي محاولة من اختبار سابق في نفس العملية.
+        app_main._RUN_BATCH_STATS.clear()
+        app_main._RUN_BATCH_STATS.update({"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0})
+        app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
         try:
             now_s = int(time.time())
             now_iso = _dt.datetime.fromtimestamp(now_s - 5, tz=_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
@@ -12149,7 +12166,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.62", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.65", f"APP_VERSION لازم يكون 4.65: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12346,7 +12363,10 @@ def test_87_v441_c_telegram_retry_requires_explicit_rate_rejection():
         assert publisher.process_due_publish_retries() == []
         assert f.clears == [("v441_tg_rate", "tg")]
         assert memory.get_retry_queue_entry("v441_tg_rate", "tg")["attempts"] == 1
-        f.now += 180
+        # V4.63 (بند ٥د): أول إعادة بقت بعد PUBLISH_RETRY_BASE_SEC (3600ث) مش 180ث.
+        _entry_rate = memory.get_retry_queue_entry("v441_tg_rate", "tg")
+        assert int(_entry_rate["next_retry_ts"]) >= int(f.now) + config.PUBLISH_RETRY_BASE_SEC - 5, _entry_rate
+        f.now += config.PUBLISH_RETRY_BASE_SEC
         f.tg_result = None
         assert publisher.process_due_publish_retries() == [{"pkg_id": "v441_tg_rate", "platform": "tg", "status": "retried"}]
         assert len(f.tg_sends) == 2 and memory.load_package("v441_tg_rate")["tg_message_id"] == "6002"
@@ -12420,7 +12440,10 @@ def test_91_v441_g_facebook_503_recovers_published_and_retries_only_absent():
         assert memory.load_package("v441_fb_found")["fb_post_id"] == "85201"
         assert memory.get_retry_queue_entry("v441_fb_absent", "fb")["attempts"] == 1
         assert f.clears == [("v441_fb_absent", "fb")]
-        f.now += 180
+        # V4.63 (بند ٥د): أول إعادة بعد PUBLISH_RETRY_BASE_SEC (3600ث).
+        _entry_fb = memory.get_retry_queue_entry("v441_fb_absent", "fb")
+        assert int(_entry_fb["next_retry_ts"]) >= int(f.now) + config.PUBLISH_RETRY_BASE_SEC - 5, _entry_fb
+        f.now += config.PUBLISH_RETRY_BASE_SEC
         f.fb_result = None
         assert publisher.process_due_publish_retries() == [{"pkg_id": "v441_fb_absent", "platform": "fb", "status": "retried"}]
         assert len(f.fb_sends) == 3 and memory.load_package("v441_fb_absent")["fb_post_id"] == "9003"
@@ -12660,8 +12683,9 @@ def test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day():
             sent: list = []
             with patch.object(publisher, "notify", side_effect=lambda m, **kw: sent.append((m, kw)) or {"ok": True}):
                 out_empty = publisher.send_daily_publish_summary(chat_id="1", now_ts=now)
-            # V4.49 (بند 8): ملخص + تنبيه نقص الحد الأدنى اليومي (صفر < 8).
-            assert len(sent) == 2 and "أقل من الحد الأدنى اليومي" in sent[1][0], f"متوقع ملخص + تنبيه نقص: {sent}"
+            # V4.63 (بند ٥ب): رسالة واحدة — سطر النقص جوّه الملخص نفسه، مفيش إشعار تاني.
+            assert len(sent) == 1 and "أقل من الحد الأدنى اليومي" in sent[0][0], f"متوقع ملخص واحد فيه سطر نقص: {sent}"
+            assert out_empty["daily_min_posts"]["shortfall"] is True
             assert out_empty["silent"] is False, "ملخص يوم فيه صفر نشر لازم يرن (إشارة إن حاجة واقفة)"
             assert out_empty["delivered"] is True
 
@@ -12673,9 +12697,12 @@ def test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day():
                 out_ok = publisher.send_daily_publish_summary(chat_id="1", now_ts=now)
             assert out_ok["published"] == 2, f"حزم اليوم بس (مش القديمة): {out_ok['published']}"
             assert out_ok["per_platform"]["ig"] == 2 and out_ok["per_platform"]["fb"] == 1, out_ok["per_platform"]
-            assert len(sent2) == 2 and "الحزم المنشورة: 2" in sent2[0][0], sent2[0][0]
-            assert "2/8" in sent2[1][0] and out_ok["daily_min_posts"]["alerted"] is True, sent2[1][0]
-            assert out_ok["silent"] is True, "ملخص يوم كله تمام يفضل صامت"
+            # V4.63 (بند ٥ب): رسالة واحدة، والنقص (2 من 13) سطر جوّاها.
+            assert len(sent2) == 1 and "الحزم المنشورة: 2" in sent2[0][0], sent2[0][0]
+            # قرار عبدالله (٢٢ ديسمبر): الحد الأدنى 12 بوست في الفيد، والستوري مش بوست.
+            assert "2/12" in sent2[0][0] and out_ok["daily_min_posts"]["shortfall"] is True, sent2[0][0]
+            assert out_ok["feed_posts"] == 2 and out_ok["stories"] == 0, out_ok
+            assert out_ok["silent"] is False, "نقص الحد الأدنى يخلي الملخص مش صامت"
 
             memory.enqueue_publish_retry("v442_ds_1", "fb", "اختبار تعليق", delay_sec=600)
             memory.complete_publish_lock("v442_ds_2", "fb", success=False, uncertain=True, reason="اختبار", reason_code="post_error_unverified")
@@ -12685,7 +12712,7 @@ def test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day():
                 out_bad = publisher.send_daily_publish_summary(chat_id="1", now_ts=now)
             assert out_bad["pending"] >= 2 and out_bad["failed"] == 1, f"العدّ ناقص: pending={out_bad['pending']} failed={out_bad['failed']}"
             assert out_bad["silent"] is False, "فشل/تعليق لازم يرن"
-            assert len(sent3) == 2, f"ملخص + تنبيه نقص الحد الأدنى: {len(sent3)}"
+            assert len(sent3) == 1, f"رسالة ملخص واحدة بس: {len(sent3)}"
             assert "معلّقة" in sent3[0][0] and "فشلت" in sent3[0][0], sent3[0][0]
 
             daily_audits = [a for a in json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8")) if a.get("action") == "daily_summary_sent"]
@@ -12810,7 +12837,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.62", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.65", f"APP_VERSION لازم يكون 4.65: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13045,25 +13072,28 @@ def test_101_v443_c_prep_cron_moved_to_minute_07_only():
     """V4.43 (بند 3): فترات التجهيز الثمانية اتقدمت من :00 لـ :07 وباقي الـcrons زي ما هي، والشروط مربوطة بالنص الجديد."""
     yml_path = ROOT / ".github" / "workflows" / "hekayax_engine.yml"
     yml_txt = yml_path.read_text(encoding="utf-8")
-    new_cron = "7 6,8,10,12,14,16,18,20 * * *"
+    # V4.63 (بند ٦): بدل ثمانية crons منفصلة، cron ساعي واحد على الدقيقة 07، والفترة الفعلية
+    # تتحدد في resolve_active_daily_slot (13 فترة 10:00→22:00 بتوقيت القاهرة).
+    new_cron = "7 * * * *"
     old_cron = "0 6,8,10,12,14,16,18,20 * * *"
-    assert old_cron not in yml_txt, "الـcron القديم لازم يختفي من الـworkflow"
+    eight_cron = "7 6,8,10,12,14,16,18,20 * * *"
+    assert old_cron not in yml_txt and eight_cron not in yml_txt, "الـcrons القديمة لازم تختفي من الـworkflow"
     assert f'- cron: "{new_cron}"' in yml_txt
-    assert f"github.event.schedule == '{new_cron}'" in yml_txt, "شرط generate_job لازم يلتقط الـcron الجديد"
-    assert ":07" in yml_txt, "تعليق الـcron لازم يوضح النقل لـ:07"
+    assert f"github.event.schedule == '{new_cron}'" in yml_txt, "شرط generate_job لازم يلتقط الـcron الساعي"
+    assert ":07" in yml_txt, "تعليق الـcron لازم يوضح الدقيقة 07"
     for other in ("30 * * * *", "45 * * * *", "0 5 * * *", "30 20 * * *", "0 19 * * 5", "0 19 * * *", "0 8 1 * *"):
         assert f'"{other}"' in yml_txt, f"الـcron {other} لازم يفضل موجود"
     try:
         import yaml as _yaml_v443
         parsed = _yaml_v443.safe_load(yml_txt)
         crons = [item["cron"] for item in parsed[True]["schedule"]]
-        assert new_cron in crons and old_cron not in crons
+        assert new_cron in crons and old_cron not in crons and eight_cron not in crons
         assert set(parsed["jobs"].keys()) == {
             "local_test_job", "generate_job", "publish_job", "evolve_job", "smoke_test_job",
             "control_and_check_job", "restore_backup_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         gen_if = parsed["jobs"]["generate_job"]["if"]
-        assert new_cron in gen_if and old_cron not in gen_if
+        assert new_cron in gen_if and old_cron not in gen_if and eight_cron not in gen_if
     except ImportError:
         assert yml_txt.count("queue: max") == 7
     print("[PASS] 101. V4.43(3) 8 prep windows moved to :07 (generate_job condition updated, comment updated), all other crons and jobs untouched")
@@ -13077,7 +13107,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.62"' in js and 'version: "4.61"' not in js
+    assert 'version: "4.65"' in js and 'version: "4.64"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13360,10 +13390,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.62", f"APP_VERSION لازم يكون 4.61: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.65", f"APP_VERSION لازم يكون 4.65: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in js and 'version: "4.61"' not in js
-    assert "V4.62" in js
+    assert 'version: "4.65"' in js and 'version: "4.64"' not in js
+    assert "V4.65" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13734,9 +13764,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in js and "V4.62" in js and 'version: "4.61"' not in js
+    assert 'version: "4.65"' in js and "V4.65" in js and 'version: "4.64"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -13753,7 +13783,7 @@ def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
     with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
         tmp = Path(td)
         _v443_patch_memory(tmp, stack)
-        for prov in ("_call_groq", "_call_gemini", "_call_openrouter", "_call_pollinations"):
+        for prov in ("_call_groq", "_call_gemini", "_call_openrouter"):
             stack.enter_context(patch.object(brain, prov, return_value=(None, "provider_error")))
 
         outage_msg = ""
@@ -13767,8 +13797,8 @@ def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
         from core.errors import PackageLevelError, ProviderOutageError
         assert outage_type == "ProviderOutageError", outage_type
         assert isinstance(ProviderOutageError("x"), PackageLevelError)
-        # (2) الرسالة بتقول مين وقع وليه — أسماء المزوّدين الأربعة موجودة
-        for prov_name in ("groq", "gemini", "openrouter", "pollinations"):
+        # (2) الرسالة بتقول مين وقع وليه — أسماء المزوّدين التلاتة الباقيين موجودة
+        for prov_name in ("groq", "gemini", "openrouter"):
             assert prov_name in outage_msg, (prov_name, outage_msg[:300])
         assert "مفيش أي مسودة محلية" in outage_msg, outage_msg[:300]
         # (3) مفيش أي محتوى اترجع ومفيش مسودة بديلة في الكود
@@ -13811,18 +13841,23 @@ def test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down():
           "exactly five hashtags with #fyp first, and GeneratorFaultError/TimeoutError still propagate")
 
 
-def test_114_v445_a_voice_fallback_chain_gemini_then_piper_with_owner_alert():
-    """V4.49 (بند 6): الأربعة أصوات المعتمدة فقط — سلسلة البدائل (Gemini/Piper) مقفولة، وأي صوت خارج
-    الأربعة ممنوع ينشر، والفشل بيتحوّل لتأجيل بدون أي مزوّد بديل."""
-    import inspect as _inspect
-
-    assert config.VOICE_FALLBACK_ENABLED is False, "V4.49: سلسلة البدائل لازم تكون مقفولة"
+def test_114_v463_a_voice_fallback_chain_removed_not_disabled():
+    """V4.63 (بند ٢): سلسلة الصوت البديلة اتشالت من الكود نهائياً — مش مقفولة بعلم.
+    الدوال والثوابت مش موجودة، ومفيش أي نداء شبكة لمزوّد صوت تاني لما الأصوات الأربعة تفشل."""
+    for mod, name in (
+        (config, "VOICE_FALLBACK_ENABLED"), (config, "VOICE_FALLBACK_PROVIDERS"),
+        (config, "GEMINI_TTS_VOICE"), (config, "GEMINI_TTS_MODELS"), (config, "PIPER_MODEL_PATH"),
+        (audio_studio, "_try_gemini_tts"), (audio_studio, "_try_piper_tts"),
+        (audio_studio, "synthesize_scenes_with_voice_fallback"), (audio_studio, "announce_voice_fallback"),
+        (audio_studio, "voice_fallback_provider_id"), (audio_studio, "voice_fallback_label_ar"),
+        (audio_studio, "_try_fallback_provider_scene"),
+    ):
+        assert not hasattr(mod, name), f"{name} لسه موجود في الكود"
+    for rel in ("core/config.py", "core/audio_studio.py", "core/video_studio.py", "core/publisher.py", "main.py"):
+        txt = (ROOT / rel).read_text(encoding="utf-8")
+        for token in ("VOICE_FALLBACK", "voice_fallback_used", "voice_fallback_reason", "PIPER_MODEL_PATH", "GEMINI_TTS"):
+            assert token not in txt, f"{token} لسه في {rel}"
     assert tuple(config.VOICE_ROTATION_IDS) == ("ar-SA-HamedNeural", "ar-BH-AliNeural", "ar-QA-MoazNeural", "ar-EG-ShakirNeural")
-    assert not hasattr(audio_studio, "_try_elevenlabs_tts"), "ElevenLabs لازم يكون اتشال من الكود"
-    assert "ELEVENLABS" not in (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
-    assert "elevenlabs.io" not in (ROOT / "core" / "audio_studio.py").read_text(encoding="utf-8").lower()
-    syn_src = _inspect.getsource(audio_studio.synthesize_reel_scenes_single_voice)
-    assert "if VOICE_FALLBACK_ENABLED:" in syn_src and "VOICE_FALLBACK_ENABLED = False" in (ROOT / "core" / "config.py").read_text(encoding="utf-8")
 
     reel_fix = brain.generate_local_offline_fixture("reel")
     spoken = [sc["narration_tts"] for sc in reel_fix["scenes"]]
@@ -13832,34 +13867,33 @@ def test_114_v445_a_voice_fallback_chain_gemini_then_piper_with_owner_alert():
     async def fake_edge_fail(text, mood, out_p, *, voice_id=config.NARRATOR_VOICE, require_diacritics=True):
         raise audio_studio.NarratorVoiceUnavailableError(f"{voice_id} down")
 
-    calls = {"gemini": 0, "piper": 0}
+    net_calls: list = []
 
-    def gem_zero(text, out_p):
-        calls["gemini"] += 1
-        return True
-
-    def pip_zero(text, out_p):
-        calls["piper"] += 1
-        return True
+    def _net_boom(*a, **k):
+        net_calls.append(a)
+        raise AssertionError("ممنوع أي نداء شبكة لمزوّد صوت بديل")
 
     with tempfile.TemporaryDirectory() as td:
         w = Path(td) / "w_fail"
         w.mkdir()
         raised = False
         with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_edge_fail), \
-             patch.object(audio_studio, "_try_gemini_tts", side_effect=gem_zero), \
-             patch.object(audio_studio, "_try_piper_tts", side_effect=pip_zero):
+                patch.object(audio_studio, "HTTP_POST") as http_stub:
+            http_stub.post.side_effect = _net_boom
             try:
                 asyncio.run(audio_studio.synthesize_reel_scenes_single_voice(spoken, moods, w, cands, require_diacritics=True))
-            except audio_studio.NarratorVoiceUnavailableError:
+            except audio_studio.NarratorVoiceUnavailableError as exc:
                 raised = True
-        assert raised, "فشل كل الأصوات الأربعة لازم يرفع NarratorVoiceUnavailableError (تأجيل) مش يستخدم بديل"
-        assert calls == {"gemini": 0, "piper": 0}, f"ممنوع أي مزوّد صوت بديل: {calls}"
+                assert "edge-tts" in str(exc) and "بديل" not in str(exc), str(exc)
+        assert raised, "فشل الأصوات الأربعة لازم يرفع NarratorVoiceUnavailableError (يتحفظ وينتظر) مش يستخدم بديل"
+        assert net_calls == [], f"فيه نداءات شبكة لمزوّد صوت تاني: {len(net_calls)}"
+        assert not list(w.glob("*.gemini.wav")) and not list(w.glob("*.piper.wav"))
 
-    # ممنوع نشر ريل بصوت خارج الأربعة
     pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
     assert "publish_blocked_voice" in pub_src and "_pkg_voice_pre not in VOICE_ROTATION_IDS" in pub_src
-    print("[PASS] 114. V4.49(6) only the four approved voices: fallback chain disabled (no Gemini/Piper call, deferral instead) and publishing blocks any non-approved voice")
+    print("[PASS] 114. V4.63(2): the Gemini/Piper voice chain is gone from the code (no functions, no constants, no "
+          "network call), all four approved voices failing raises the deferral error, and publishing still blocks any "
+          "voice outside the four")
 
 
 @_local_idem_mode
@@ -14153,15 +14187,21 @@ def _v446_make_burst_wav(path: Path, bursts: list[tuple[float, float]], duration
 
 
 @_local_idem_mode
-def test_117_v446_a_voice_timing_from_real_silencedetect_for_fallback_providers():
-    """V4.49 (بند 6): مسار البدائل اتقفل — مفيش قياس توقيت لمزوّد بديل، والفشل بيتأجل بلا نشر."""
-    import inspect as _inspect
-    assert config.VOICE_FALLBACK_ENABLED is False
-    src = _inspect.getsource(audio_studio.synthesize_reel_scenes_single_voice)
-    assert "if VOICE_FALLBACK_ENABLED:" in src, "نداء البدائل لازم يكون محكوم بالمفتاح المقفول"
-    fb_src = _inspect.getsource(audio_studio.synthesize_scenes_with_voice_fallback)
-    assert fb_src and "VOICE_FALLBACK_ENABLED" in src, "كود البديل معزول ومش بيتنادى والكود لسه موجود للمرجع"
-    print("[PASS] 117. V4.49(6) fallback-provider timing path is unreachable (VOICE_FALLBACK_ENABLED=False); failures defer without publishing")
+def test_117_v463_a_voice_timing_only_from_edge_word_boundary():
+    """V4.63 (بند ٢): محرك توقيت الصوت البديل (silencedetect) اتشال مع السلسلة نفسها —
+    التوقيت بييجي من WordBoundary بتاع edge-tts بس، ومفيش أي أثر لصوت بديل في meta الريل."""
+    for name in ("measure_speech_segments_silencedetect", "build_word_events_from_speech_segments",
+                 "derive_word_events_from_audio", "VOICE_TIMING_SOURCE_MEASURED", "VOICE_TIMING_SOURCE_ESTIMATE"):
+        assert not hasattr(audio_studio, name), f"{name} لسه موجود"
+    vs = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert '"voice_provider": voice_provider_used' in vs and '"tts_providers": tts_providers' in vs
+    assert "voice_fallback" not in vs
+    ms = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "voice_fallback" not in ms and "announce_voice_fallback" not in ms
+    op = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
+    assert "silencedetect" in op and "اتشال" in op.split("11.1")[1][:400]
+    print("[PASS] 117. V4.63(2): the fallback-provider timing engine (silencedetect) is removed with the chain; reel "
+          "meta carries only edge-tts provider fields")
 
 
 @_local_idem_mode
@@ -14893,7 +14933,8 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     # (بند 4) الموديلات ونقاط النهاية من قوائم config، وكلها أسماء متحقق منها لايف
     assert config.GROQ_MODELS == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], config.GROQ_MODELS
     assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], config.GEMINI_TEXT_MODELS
-    assert config.GEMINI_TTS_MODELS == ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"], config.GEMINI_TTS_MODELS
+    # V4.63 (بند ٢): موديلات الصوت البديلة اتشالت — قايمة موديلات Gemini بقت نص + embedding بس.
+    assert not hasattr(config, "GEMINI_TTS_MODELS"), "موديلات TTS البديلة لازم تكون اتشالت"
     assert config.GEMINI_EMBEDDING_MODEL == "gemini-embedding-001", config.GEMINI_EMBEDDING_MODEL
     assert config.OPENROUTER_TEXT_MODELS == ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"], config.OPENROUTER_TEXT_MODELS
     brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
@@ -14901,15 +14942,13 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         "https://api.groq.com/openai/v1/chat/completions",
         "https://openrouter.ai/api/v1/chat/completions",
         "https://generativelanguage.googleapis.com/v1beta/models/",
-        "https://gen.pollinations.ai/v1/chat/completions",
-        "https://text.pollinations.ai/openai",
     ):
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in js and "V4.62" in js and 'version: "4.61"' not in js
+    assert 'version: "4.65"' in js and "V4.65" in js and 'version: "4.64"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15035,8 +15074,9 @@ def test_128_v449_content_rules_15_items():
     assert fresh, "لازم يرجع موضوع جديد"
 
     # (11) توقيت القاهرة قبل النشر
-    inside, _d = memory.is_cairo_slot_window_now("slot_03_noon_reel", datetime.datetime(2026, 12, 19, 12, 30))
-    outside, _d2 = memory.is_cairo_slot_window_now("slot_03_noon_reel", datetime.datetime(2026, 12, 19, 16, 30))
+    # V4.63 (بند ٦): أسماء الفترات بقت بالساعة — فترة 12:00 اسمها slot_12_reel.
+    inside, _d = memory.is_cairo_slot_window_now("slot_12_reel", datetime.datetime(2026, 12, 19, 12, 30))
+    outside, _d2 = memory.is_cairo_slot_window_now("slot_12_reel", datetime.datetime(2026, 12, 19, 16, 30))
     assert inside is True and outside is False
 
     # (10) الإيميل الجديد ومفيش أثر للقديم في أي ملف بيتسلم
@@ -15058,7 +15098,8 @@ def test_128_v449_content_rules_15_items():
     assert has_fyp is True and tags.split()[0].lower() == "#fyp", tags
 
     # (6) الأربعة أصوات فقط
-    assert config.VOICE_FALLBACK_ENABLED is False
+    # V4.63 (بند ٢): سلسلة البدائل اتشالت من الكود (مش مقفولة بعلم).
+    assert not hasattr(config, "VOICE_FALLBACK_ENABLED") and not hasattr(audio_studio, "announce_voice_fallback")
     assert "publish_blocked_voice" in pub_src
 
     print("[PASS] 128. V4.49: 45-60s duration gate (44.5-60.5), real 1080x1920 IG/FB stories, monthly report not a post, 40-reel multiplier gap + new title/phrasing, series parts due/overdue, topic-driven pillar + fresh-topic research, Cairo slot guard, new email, all-frame black scan, mandatory Arabic shaping, #fyp first, four voices only")
@@ -15499,7 +15540,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -15680,13 +15721,16 @@ def test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject():
     assert ti.sanitize_text("کتاب گ")[0] == "كتاب ك", ti.sanitize_text("کتاب گ")
     assert ti.sanitize_text("يکی از")[0] == "يكي از"
 
-    # (3) حرف غريب مش قابل للتصحيح -> رفض برسالة فيها الكلمة والموضع
+    # (3) نص فعلاً بلغة تانية (نسبة الحروف الأجنبية عدّت العتبة) -> رفض برسالة فيها الكلمة والموضع
     msg = ""
     try:
-        ti.sanitize_text("نص فيه ሀ غريب")
+        ti.sanitize_text("نص فيه ሀሀሀ غريب")
     except ti.TextIntegrityError as exc:
         msg = str(exc)
     assert "ሀ" in msg and "U+1200" in msg and "موضع" in msg and "الحزمة اتلغت" in msg, msg
+    # حرف أجنبي واحد وسط نص عربي بيتشال ومابيلغيش الحزمة (V4.63)
+    one_fixed, one_rep = ti.sanitize_text("نص فيه ሀ غريب")
+    assert "ሀ" not in one_fixed and one_rep["foreign_letters"] == 1
 
     # (4) الفحص بيغطي الكابشن والشرائح والنصوص المنطوقة
     content = {
@@ -15705,7 +15749,7 @@ def test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject():
     assert "سرد فيه س" in content["scenes"][0]["narration"], content["scenes"][0]
 
     # (5) حرف مش قابل للتصحيح جوه الحزمة -> الحزمة تترفض (مش تتصحح بصمت)
-    bad_pkg = {"caption": "نص فيه ሀ", "title": "ت"}
+    bad_pkg = {"caption": "نص فيه ሀሀሀ", "title": "ت"}
     raised_pkg = ""
     try:
         app_main._enforce_generation_guards(bad_pkg)
@@ -15719,7 +15763,7 @@ def test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject():
             "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
             "evo_tag": "v4_52_test", "title": "عنوان", "core_concept": "فكرة",
             "source_reference": "كتاب الأدب الكبير - ابن المقفع",
-            "caption": "كابشن فيه ሀ غريب", "quote": "حكمة", "reflection": "تأمل",
+            "caption": "كابشن فيه ሀሀሀ غريب", "quote": "حكمة", "reflection": "تأمل",
             "hashtags_list": ["#fyp", "#HekayaX"], "source_attribution": "",
         }
 
@@ -15738,13 +15782,16 @@ def test_132_v452_foreign_char_guard_hebrew_confusable_fix_and_package_reject():
     assert fault and "ሀ" in fault and "الحزمة اتلغت" in fault, fault
     assert sum(1 for a in audit if a.get("action") == "text_integrity_rejected") == config.MAX_IDEA_RETRIES, audit
 
-    # (7) النص السليم (عربي + إنجليزي + أرقام + إيموجي + علامات) مابيتلمسش
-    clean = "نص عربي سليم 100% ✨ «اقتباس» — HekayaX | حكاية وفكرة #fyp ١٢٣"
+    # (7) النص السليم (عربي + إنجليزي + أرقام + علامات) مابيتلمسش — والإيموجي بيتشال (V4.63)
+    clean = "نص عربي سليم 100% «اقتباس» — HekayaX | حكاية وفكرة #fyp ١٢٣"
     fixed_clean, rep_clean = ti.sanitize_text(clean)
     assert fixed_clean == clean and rep_clean["corrections"] == [], (fixed_clean, rep_clean)
+    with_emoji = "نص عربي سليم ✨ «اقتباس»"
+    fixed_emoji, rep_emoji = ti.sanitize_text(with_emoji)
+    assert "✨" not in fixed_emoji and fixed_emoji.strip() == "نص عربي سليم «اقتباس»", (fixed_emoji, rep_emoji)
     print("[PASS] 132. V4.52(2): generated text scanned before publish — Hebrew/Persian lookalikes corrected to the logical Arabic letter "
           "(يفסד->يفسد), uncorrectable chars reject the package with word+position, caption/slides/narration all covered, "
-          "clean Arabic/Latin/digits/emoji untouched")
+          "clean Arabic/Latin/digits untouched and emoji stripped")
 
 
 def test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and_one_regen():
@@ -16017,7 +16064,7 @@ def test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys():
     with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
         tmp = Path(td)
         _v443_patch_memory(tmp, stack)
-        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
             stack.enter_context(patch.object(brain, _k, "dummy_key_present"))
             stack.enter_context(patch.object(config, _k, "dummy_key_present"))
         stack.enter_context(patch.object(memory, "GEMINI_API_KEY", "dummy_key_present"))
@@ -16345,7 +16392,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
         tmp = Path(td)
         _v443_patch_memory(tmp, stack)
-        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+        for _k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
             stack.enter_context(patch.object(brain, _k, "dummy_key_present"))
             stack.enter_context(patch.object(config, _k, "dummy_key_present"))
         stack.enter_context(patch.object(config.HTTP_GET, "get", side_effect=_block))
@@ -16442,8 +16489,8 @@ def test_137_v455_a_merged_text_review_two_passes():
             for k in ("type", "field", "before", "after", "position", "reason"):
                 assert k in c, c
 
-        # (2) حرف غريب غير قابل للتصحيح لسه بيرفض الحزمة (نفس قدرة V4.52)
-        bad = _pkg("نص فيه حرف غريب Ⰰ مش عربي")
+        # (2) نص فعلاً بلغة تانية لسه بيرفض الحزمة (V4.63: الرفض بالنِسَب — 3 حروف أجنبية على الأقل)
+        bad = _pkg("نص فيه حرف غريب ⰀⰀⰀ مش عربي")
         raised = ""
         try:
             tr.deterministic_review(bad)
@@ -16567,7 +16614,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.62"' in wk_src
+    assert 'version: "4.65"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -16683,27 +16730,18 @@ def test_139_v455_c_duration_out_of_range_one_retry():
     """V4.55 (3) + V4.61: المدة بره 44.5–60.5 بتعمل محاولات محدودة (MAX_DURATION_ATTEMPTS) — وعلاجها الوحيد
     في V4.61 هو **إعادة توليد السكريبت من الأول** (مفيش تطويل بعد الرندر ومفيش تعديل سرعة صامت)، وبعدها بس
     تفشل برسالة — ممنوع الفشل من أول مرة. الحلقة صفر زي الباقيين، مفيش استثناء."""
-    from core.video_studio import DurationOutOfRangeError, plan_duration_retry
+    from core.video_studio import DurationOutOfRangeError
+    from core import duration_guard as _dg
 
     assert config.MIN_REEL_SEC == 44.5 and config.MAX_REEL_SEC == 60.5, (config.MIN_REEL_SEC, config.MAX_REEL_SEC)
+
+    # (1) V4.63 (بند ٩): مسار السرعة/القص القديم اتشال من الكود نهائياً — العلاج الوحيد إعادة توليد النص.
+    assert not hasattr(video_studio, "plan_duration_retry")
+    assert not hasattr(_dg, "plan_extension") and not hasattr(_dg, "fine_speed_for")
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    dg_src = (ROOT / "core" / "duration_guard.py").read_text(encoding="utf-8")
+    assert "plan_duration_retry(" not in vs_src and "plan_extension(" not in dg_src and "fine_speed_for(" not in dg_src
     scenes8 = [{"narration": f"مشهد رقم {i} نصه عربي سليم للاختبار" * 2} for i in range(8)]
-
-    # (1) قصير -> تعديل سرعة النطق لداخل النطاق
-    p_short = plan_duration_retry({"scenes": scenes8}, DurationOutOfRangeError(42.71, 44.5, 60.5))
-    assert p_short["ok"] is True and p_short["adjust"] == "narration_speed", p_short
-    assert 0.75 <= p_short["voice_speed"] < 1.0, p_short
-    projected = 42.71 * (1.0 / p_short["voice_speed"])
-    assert 44.5 < projected < 60.5, projected
-
-    # (2) طويل -> تعديل سرعة النطق
-    p_long = plan_duration_retry({"scenes": scenes8}, DurationOutOfRangeError(65.0, 44.5, 60.5))
-    assert p_long["ok"] is True and p_long["adjust"] == "narration_speed" and p_long["voice_speed"] > 1.0, p_long
-    assert 44.5 < 65.0 * (1.0 / p_long["voice_speed"]) < 60.5
-
-    # (3) السرعة على حدها والريل طويل -> قص مشهد (مع الحفاظ على الحد الأدنى للمشاهد والمشهد الأخير)
-    p_trim = plan_duration_retry({"scenes": scenes8}, DurationOutOfRangeError(65.0, 44.5, 60.5), voice_speed=1.80)
-    assert p_trim["ok"] is True and p_trim["adjust"] == "scene_removed", p_trim
-    assert len(p_trim["scenes"]) == len(scenes8) - 1, p_trim["scenes"]
 
     # (4) الغلاف: محاولة فاشلة -> إعادة توليد كاملة للسكريبت من الأول، وبعدها النجاح
     calls: list = []
@@ -17164,9 +17202,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
+    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17464,9 +17502,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.62", config.APP_VERSION
+        assert config.APP_VERSION == "4.65", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
+        assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17552,25 +17590,24 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
         return _fn
 
     def _fake_ok(prompt, temperature=0.78, deadline_mono=None):
-        seen.append(("_call_pollinations", deadline_mono - time.monotonic() if deadline_mono else None))
+        seen.append(("_call_openrouter", deadline_mono - time.monotonic() if deadline_mono else None))
         return {"ok": True}, "none"
 
     t_budget0 = time.monotonic()
     with patch.object(br, "_call_groq", side_effect=_fake_fail("_call_groq")), \
          patch.object(br, "_call_gemini", side_effect=_fake_fail("_call_gemini")), \
-         patch.object(br, "_call_openrouter", side_effect=_fake_fail("_call_openrouter")), \
-         patch.object(br, "_call_pollinations", side_effect=_fake_ok), \
+         patch.object(br, "_call_openrouter", side_effect=_fake_ok), \
          patch.object(br, "append_audit_log", side_effect=lambda d: audit_146.append(d)), \
          patch.object(br, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
          patch.object(br, "save_strategy"):
         res_146 = br.generate_json_from_llm("برومبت", required_key="ok", deadline_mono=t_budget0 + config.LLM_TOTAL_BUDGET_SEC)
     assert res_146 == {"ok": True}, res_146
-    assert br.LLM_LAST_PROVIDER["provider"] == "pollinations", br.LLM_LAST_PROVIDER
+    assert br.LLM_LAST_PROVIDER["provider"] == "openrouter", br.LLM_LAST_PROVIDER
     names_146 = [n for n, _ in seen]
     # V4.62: الترتيب بقى Gemini (سقف 45ث) → Groq فوراً → OpenRouter → Pollinations،
     # بسقف ثابت لكل مزوّد بدل التقسيم المتساوي اللي كان بيستهلك الميزانية كلها ثم يفشل.
-    assert names_146 == ["_call_gemini", "_call_groq", "_call_openrouter", "_call_pollinations"], names_146
-    caps_146 = {"_call_gemini": 45.0, "_call_groq": 15.0, "_call_openrouter": 20.0, "_call_pollinations": 12.0}
+    assert names_146 == ["_call_gemini", "_call_groq", "_call_openrouter"], names_146
+    caps_146 = {"_call_gemini": 45.0, "_call_groq": 15.0, "_call_openrouter": 20.0, "_call_cloudflare": config.CF_CALL_TIMEOUT_SEC}
     for name, slice_left in seen:
         assert slice_left is not None, (name, slice_left)
         assert slice_left <= caps_146[name] + 1.0, (name, slice_left, caps_146[name])
@@ -17578,9 +17615,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     # المزوّد الأخير لسه عنده وقت كافي (المزوّدين اللي فشلوا ما استنزفوش الميزانية)
     assert seen[-1][1] > 5, seen[-1]
     # سقوف السلسلة معرّفة في مكان واحد والترتيب مطابق للقرار
-    assert [n for n, _fn, _c in br._provider_chain()] == ["gemini", "groq", "openrouter", "pollinations"]
-    assert [c for _n, _fn, c in br._provider_chain()] == [45.0, 15.0, 20.0, 12.0]
-    assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "pollinations" for a in audit_146), audit_146
+    assert [n for n, _fn, _c in br._provider_chain()] == ["gemini", "groq", "openrouter", "cloudflare"]
+    assert [c for _n, _fn, c in br._provider_chain()] == [45.0, 15.0, 20.0, config.CF_CALL_TIMEOUT_SEC]
+    assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "openrouter" for a in audit_146), audit_146
     # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
     assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
 
@@ -17610,9 +17647,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
+    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17631,15 +17668,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     rep = dg.duration_report(short_scenes)
     assert rep["status"] == "short" and rep["estimated_s"] < config.MIN_REEL_SEC, rep
     assert rep["deficit_s"] > 0
-    plan = dg.plan_extension(short_scenes, 33.12)
-    assert plan["ok"] is True and plan["extra_scenes"] >= 1 and plan["extra_chars"] >= 60, plan
-    assert plan["target_s"] >= config.MIN_REEL_SEC
-    # السرعة مش حل لنص 33ث (محتاج ~36% زيادة) — لازم None
-    assert dg.fine_speed_for(33.12) is None
-    # لكن قريب من الحد (43.2ث) السرعة الدقيقة مسموحة ومحدودة بالنطاق
-    sp = dg.fine_speed_for(43.2)
-    assert sp is not None and dg.FINE_SPEED_MIN <= sp <= 1.0, sp
-    assert dg.fine_speed_for(52.0) is None or dg.FINE_SPEED_MAX >= dg.fine_speed_for(52.0) >= dg.FINE_SPEED_MIN
+    # V4.63 (بند ٩): مفيش تخطيط تطويل ولا تعديل سرعة — التقدير باقي، والعلاج إعادة توليد حقيقية.
+    assert not hasattr(dg, "plan_extension") and not hasattr(dg, "fine_speed_for")
+    assert hasattr(vs, "DurationOutOfRangeError")
 
     # ============ (ب) سكربت بره النطاق -> إعادة توليد كاملة (مفيش تطويل بعد الرندر) ============
     long_scenes = [{"narration": "نص عربي أطول بكتير للاختبار " * 6} for _ in range(8)]
@@ -17716,9 +17747,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
+    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17845,9 +17876,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.62", config.APP_VERSION
+    assert config.APP_VERSION == "4.65", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.62"' in wk_js and "V4.62" in wk_js and 'version: "4.61"' not in wk_js
+    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -17862,7 +17893,8 @@ def test_149_v462_health_preflight_live_providers_keys_and_audit_counters():
     # (1) المفاتيح: الناقص بيتسمى بالاسم
     with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=False):
         keys = hc.provider_keys_report()
-    assert keys["missing"] == ["GROQ_API_KEY", "OPENROUTER_API_KEY"], keys
+    # V4.63 (بند ١): Cloudflare بقى رابع مزوّد في السلسلة، فمفاتيحه ضمن المطلوب.
+    assert keys["missing"] == ["GROQ_API_KEY", "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"], keys
     assert keys["required"]["gemini"] is True and keys["required"]["groq"] is False
 
     # (2) النداء الحي: مزوّد بمفتاح فاضي = skipped من غير أي نداء
@@ -17880,13 +17912,13 @@ def test_149_v462_health_preflight_live_providers_keys_and_audit_counters():
         {"action": "llm_provider_used", "provider": "gemini", "ts": now_ts},
         {"action": "llm_provider_used", "provider": "gemini", "ts": now_ts},
         {"action": "warning", "context": "llm_provider_exhausted(groq)", "error": "kind=skipped", "ts": now_ts},
-        {"action": "warning", "context": "llm_provider_exhausted(pollinations)", "error": "kind=provider_error", "ts": now_ts},
+        {"action": "warning", "context": "llm_provider_exhausted(openrouter)", "error": "kind=provider_error", "ts": now_ts},
         {"action": "llm_provider_used", "provider": "gemini", "ts": now_ts - 3 * 86400},  # قديم — خارج النافذة
     ]
     with patch.object(memory, "load_audit_log_entries", return_value=entries):
         counters = hc.provider_audit_counters(hours=24)
     assert counters["used"] == {"gemini": 2}, counters
-    assert counters["failed"] == {"groq": 1, "pollinations": 1}, counters
+    assert counters["failed"] == {"groq": 1, "openrouter": 1}, counters
     assert counters["total_failed"] == 2 and counters["total_used"] == 2
 
     # (4) التقرير الكامل + الرسالة الواحدة
@@ -17932,9 +17964,13 @@ def test_150_v462_unverified_quote_or_fixture_never_offers_publish():
     good = dict(bad, quote_verification={"ok": True, "status": "verified", "reason": ""})
     assert app_main._publish_block_reason(good) == "", app_main._publish_block_reason(good)
 
+    # V4.63 (عيب ج): فرع «المسودة المحلية» اتشال من _publish_block_reason — الحالة مستحيلة بعد V4.62
+    # (المسودة المحلية بتتولد بس في local_test المعزول اللي مابينشرش أصلاً). المنع باقي على
+    # الاقتباس والهاشتاجات، والمسودة نفسها مالهاش زر نشر من مسار المعاينة المعزول.
     fixture = {"format": "card", "title": "عنوان", "quote": "", "source_verification": {"status": "local_offline_fixture"},
                "caption": cap5}
-    assert "مسودة محلية" in app_main._publish_block_reason(fixture)
+    assert app_main._publish_block_reason(fixture) == "", app_main._publish_block_reason(fixture)
+    assert "FIXTURE_STATUSES" not in (ROOT / "main.py").read_text(encoding="utf-8")
 
     kb = ui.build_blocked_keyboard("pkg_1", "الاقتباس مش متحقق")
     flat = [b for row in kb["inline_keyboard"] for b in row]
@@ -17999,7 +18035,9 @@ def test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory():
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         with patch.object(memory, "MEMORY_DIR", tmp):
-            assert [memory.generation_retry_delay(i) for i in range(4)] == [300, 900, 1800, 1800]
+            # V4.63 (إصلاح ٢): الدالة بقت بتاخد رقم الإعادة (يبدأ من ١) — أول إعادة 300 ثانية.
+            assert [memory.generation_retry_delay(i) for i in (1, 2, 3, 4)] == [300, 900, 1800, 1800]
+            assert memory.generation_retry_delay(0) == 300, "صفر بيتعامل كأول إعادة"
             e1 = memory.enqueue_generation_retry("pkg_a", "card", "قوة الهدوء", "ProviderOutageError")
             assert e1["attempts"] == 0 and e1["next_at"] - int(time.time()) >= 295, e1
             assert memory.due_generation_retries() == [], "لسه مش وقته"
@@ -18029,8 +18067,8 @@ def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
     """V4.62(7,10): Gemini بسقف 45ث → Groq → OpenRouter، أسماء الموديلات من /models وقت التشغيل،
     وسقف مخرجات صريح في كل نداء (مافيش max_tokens كان سبب «سكريبت أقصر من المطلوب»)."""
     chain = brain._provider_chain()
-    assert [c[0] for c in chain] == ["gemini", "groq", "openrouter", "pollinations"], chain
-    assert [c[2] for c in chain] == [45.0, 15.0, 20.0, 12.0], chain
+    assert [c[0] for c in chain] == ["gemini", "groq", "openrouter", "cloudflare"], chain
+    assert [c[2] for c in chain] == [45.0, 15.0, 20.0, config.CF_CALL_TIMEOUT_SEC], chain
 
     payloads_153: list = []
 
@@ -18048,33 +18086,27 @@ def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
 
     with patch.object(brain.HTTP_POST, "post", side_effect=_capture), \
          patch.object(brain, "GROQ_API_KEY", "k"), patch.object(brain, "GEMINI_API_KEY", "k"), \
-         patch.object(brain, "OPENROUTER_API_KEY", "k"), patch.object(brain, "POLLINATIONS_API_KEY", "k"), \
+         patch.object(brain, "OPENROUTER_API_KEY", "k"), \
          patch.object(brain, "resolve_gemini_models", return_value=["gemini-3.8-flash"]), \
          patch.object(brain, "resolve_groq_models", return_value=["openai/gpt-oss-120b"]), \
          patch.object(brain, "resolve_openrouter_models", return_value=["google/gemma-4-31b-it:free"]), \
-         patch.object(brain, "resolve_pollinations_models", return_value=["openai-fast"]), \
          patch.object(brain, "append_audit_log"):
         brain._call_groq("p", deadline_mono=time.monotonic() + 10)
         brain._call_gemini("p", deadline_mono=time.monotonic() + 10)
         brain._call_openrouter("p", deadline_mono=time.monotonic() + 10)
-        brain._call_pollinations("p", deadline_mono=time.monotonic() + 10)
-    assert len(payloads_153) >= 4, payloads_153
+    assert len(payloads_153) >= 3, payloads_153
     assert payloads_153[0].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[0]
     assert payloads_153[1].get("generationConfig", {}).get("maxOutputTokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[1]
     assert payloads_153[2].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[2]
-    assert payloads_153[3].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[3]
 
-    brain._MODEL_CACHE.clear()
-    with patch.object(brain, "_fetch_pollinations_models", return_value=["openai-fast", "nova"]):
-        got = brain.resolve_pollinations_models()
-    assert got and got[0] == "openai-fast", got
-    brain._MODEL_CACHE.clear()
-    with patch.object(brain, "_fetch_pollinations_models", side_effect=RuntimeError("net down")):
-        fallback = brain.resolve_pollinations_models()
-    assert fallback == ["openai-fast"], fallback
+    # V4.63: Pollinations اتشال نهائياً — مفيش دالة ولا مفتاح ولا ذكر في السلسلة.
+    for gone in ("_call_pollinations", "_fetch_pollinations_models", "resolve_pollinations_models"):
+        assert not hasattr(brain, gone), gone
+    assert not hasattr(config, "POLLINATIONS_API_KEY")
+    assert "pollinations" not in (ROOT / "core" / "brain.py").read_text(encoding="utf-8").lower()
     src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
     assert "llm_models_resolved" in src
-    print("[PASS] 153. V4.62(7,10): the chain is Gemini (hard 45s cap) then Groq then OpenRouter then Pollinations "
+    print("[PASS] 153. V4.63: the chain is Gemini (hard 45s cap) then Groq then OpenRouter (Pollinations removed) "
           "with fixed per-provider caps inside one per-package budget, every provider call carries an explicit output "
           "cap, and model names are resolved from each provider's /models at runtime with a cached local fallback")
 
@@ -18151,6 +18183,404 @@ def test_154_v462_libraries_rapidfuzz_pyarabic_pydantic_tenacity_imagehash():
           "paths — rapidfuzz for quote-vs-source matching, PyArabic for tashkeel normalisation, pydantic for "
           "validating the model JSON before the renderer, tenacity for transient-HTTP retries with backoff, and "
           "imagehash so the same footage cannot return under a different name or source")
+
+
+def test_155_v463_v462_defects_no_inrun_sleep_single_failure_message_no_local_draft_branch_25min_dedup_no_prime_promotion_one_hour_window():
+    """V4.63 (عيوب أ–و): كل عيب في V4.62 اتصلح وليه اختبار بيثبت السلوك الجديد."""
+    import inspect
+    from core.errors import ProviderOutageError
+
+    # (أ) مفيش انتظار داخل التشغيل — والطابور بيتقدّم دورة واحدة وبسقف محاولات.
+    drain_src = inspect.getsource(app_main._drain_generation_retries)
+    assert "asyncio.sleep" not in drain_src, "لسه فيه انتظار داخل التشغيل"
+    with tempfile.TemporaryDirectory() as td:
+        with patch.object(memory, "MEMORY_DIR", Path(td)):
+            with patch.object(memory, "generation_retry_delay", side_effect=[0, 600, 600, 600]):
+                memory.enqueue_generation_retry("pkg_a", "card", "موضوع", "ProviderOutageError")
+                assert len(memory.due_generation_retries()) == 1, "المفروض مستحق الآن"
+
+                async def _boom(**kw):
+                    raise ProviderOutageError("كل مزوّدي الذكاء الاصطناعي فشلوا")
+
+                t0 = time.monotonic()
+                with patch.object(app_main, "run_generate_one", side_effect=_boom):
+                    out = asyncio.run(app_main._drain_generation_retries(content_format="card"))
+                elapsed = time.monotonic() - t0
+                assert elapsed < 5, f"فيه انتظار داخل التشغيل: {elapsed:.1f}ث"
+                assert out == []
+                entry = memory.load_generation_retry_queue()["pkg_a"]
+                assert entry["attempts"] == 1 and entry["next_at"] - int(time.time()) >= 590, entry
+                assert memory.due_generation_retries() == [], "لازم يستنى الدورة الجاية"
+
+            # سقف المحاولات: رسالة فشل نهائي واحدة والحزمة تتشال من الطابور.
+            with patch.object(memory, "generation_retry_delay", return_value=0):
+                memory.enqueue_generation_retry("pkg_b", "card", "موضوع ٢", "ProviderOutageError")
+                q = memory.load_generation_retry_queue()
+                q["pkg_b"]["attempts"] = int(config.GENERATION_RETRY_MAX_ATTEMPTS)
+                memory._write_json(memory._generation_retry_file(), q)
+            final_notifies: list = []
+            with patch.object(app_main, "notify", side_effect=lambda *a, **k: final_notifies.append(a) or {"ok": True}):
+                asyncio.run(app_main._drain_generation_retries(content_format="card"))
+            assert "pkg_b" not in memory.load_generation_retry_queue(), "لازم تتشال بعد السقف"
+            assert len(final_notifies) == 1, final_notifies
+
+    # (ب) رسالة فشل واحدة بس للحزمة عند انقطاع المزوّدين (الرسالة من دورة حياة الحزمة).
+    batch_notifies: list = []
+    with patch.object(app_main, "run_generate_one", side_effect=ProviderOutageError("كل مزوّدي الذكاء الاصطناعي فشلوا")), \
+            patch.object(app_main, "notify", side_effect=lambda *a, **k: batch_notifies.append(a) or {"ok": True}), \
+            patch.object(app_main, "record_quality_gate_failure"), \
+            patch.object(app_main, "enqueue_generation_retry"), \
+            patch.object(app_main, "record_failed_topic"):
+        asyncio.run(app_main._run_generate_batch(
+            1, content_format="card", topic="", theme_pref="auto", auto_publish=False, defer_buttons=True,
+            dry_run=False, is_scheduled=False, scheduled_slot_name="", active_slot_cfg=None, local_out_dir="",
+        ))
+    assert batch_notifies == [], f"رسالة زيادة من حلقة التجهيز: {batch_notifies}"
+    life_src = inspect.getsource(app_main._run_generate_one_impl)
+    assert "notify_failure=True" in life_src and "كل مزوّدي الذكاء الاصطناعي فشلوا — " in life_src, "الرسالة الوحيدة لازم تشيل سبب الانقطاع"
+
+    # (ج) فرع المسودة المحلية اتشال — الاقتباس والهاشتاجات بس هما المانعين.
+    cap5 = "نص\n\n• الفكرة: أ\n• الدليل والمصدر: ب\n• التطبيق العملي: ج\n\n#fyp #حكمة #وعي #إنتاجية #هدوء"
+    fixture_pkg = {"format": "card", "title": "عنوان", "quote": "", "caption": cap5,
+                   "source_verification": {"status": "local_offline_fixture"}, "offline_fixture": True}
+    assert app_main._publish_block_reason(fixture_pkg) == "", app_main._publish_block_reason(fixture_pkg)
+    quote_pkg = {"format": "card", "title": "عنوان", "quote": "ليس القوي من يرفع صوته حين يغضب",
+                 "source_reference": "كتاب الأدب الكبير - ابن المقفع", "caption": cap5,
+                 "quote_verification": {"ok": False, "status": "quote_mismatch", "reason": "مش موجود"}}
+    assert "مش متحقق" in app_main._publish_block_reason(quote_pkg)
+
+    # (د) حارس التكرار على ميتا 25 دقيقة مش ساعة.
+    assert abs(float(config.PLATFORM_DEDUP_WINDOW_HOURS) - 25 / 60.0) < 1e-9, config.PLATFORM_DEDUP_WINDOW_HOURS
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "has_recent_platform_post_within_hours(hours=PLATFORM_DEDUP_WINDOW_HOURS)" in main_src
+    assert "has_recent_platform_post_within_hours(hours=1)" not in main_src
+
+    # (هـ) مفيش ترقية لريل بسبب «ساعة الذروة» — الفورمات بيفضل زي ما هو في المواعيد.
+    with patch.object(memory, "load_schedule_state", return_value={"daily_slots_done": {}}), \
+            patch.object(memory, "load_strategy", return_value={"recommended_prime_hour_cairo": 10}):
+        cfg, reason = memory.resolve_active_daily_slot(datetime.datetime(2026, 12, 21, 10, 5))
+    assert cfg is not None and reason == "in_window", (cfg, reason)
+    raw = next(c for c in config.DAILY_SLOTS_SCHEDULE if c["slot"] == cfg["slot"])
+    assert cfg["default_format"] == raw["default_format"], (cfg, raw)
+    assert "prime_hour_boosted" not in cfg, cfg
+
+    # (و) نافذة السلوت ساعة واحدة + السماحية: [start, start+60+grace).
+    # V4.63 (بند ٦): أسماء الفترات بقت بالساعة — فترة 12:00 اسمها slot_12_reel.
+    inside, _ = memory.is_cairo_slot_window_now("slot_12_reel", datetime.datetime(2026, 12, 21, 12, 20), grace_min=25)
+    assert inside
+    late, why = memory.is_cairo_slot_window_now("slot_12_reel", datetime.datetime(2026, 12, 21, 13, 30), grace_min=25)
+    assert not late, why
+    edge_in, _ = memory.is_cairo_slot_window_now("slot_12_reel", datetime.datetime(2026, 12, 21, 12, 59), grace_min=0)
+    edge_out, _ = memory.is_cairo_slot_window_now("slot_12_reel", datetime.datetime(2026, 12, 21, 13, 0), grace_min=0)
+    assert edge_in and not edge_out, "النافذة لازم تكون ساعة بالظبط قبل السماحية"
+    print("[PASS] 155. V4.63 defects أ–و: no in-run retry sleep (queue advances one cycle per run, capped), one "
+          "failure message per package carrying the outage reason, the impossible local-draft publish block is gone, "
+          "the Meta duplicate guard is 25 minutes, the prime-hour reel promotion is gone, and a slot window is "
+          "exactly one hour plus grace")
+
+
+
+
+def test_156_v463_emoji_and_decorative_symbols_stripped_never_reject():
+    """V4.63: الإيموجي والرموز الزخرفية بتتشال من الكابشن والعنوان (strip) مش بتلغي الحزمة —
+    بما فيها U+2139 وFE0F وZWJ وكل الإيموجي. الرفض باقي للحروف من سكربتات تانية بس."""
+    from core import text_integrity as ti
+
+    cap = "فكرة اليوم ℹ️ مهمة 🔥 جدا\u200d وبعدين ✅ خلاص ⏳ ونكمل"
+    fixed, rep = ti.sanitize_text(cap, field="caption")
+    for gone in ("ℹ", "\ufe0f", "🔥", "\u200d", "✅", "⏳"):
+        assert gone not in fixed, (gone, fixed)
+    assert fixed.startswith("فكرة اليوم") and "مهمة" in fixed and "ونكمل" in fixed, fixed
+    assert "  " not in fixed, fixed
+    codes = {c["codepoint"] for c in rep["corrections"]}
+    assert {"U+2139", "U+FE0F", "U+1F525", "U+200D", "U+2705", "U+23F3"} <= codes, codes
+
+    keep = "سهم ← ثم → ثم ≥ ٣ • ونقطة…"
+    assert ti.sanitize_text(keep, field="caption")[0] == keep
+
+    # (V4.63) اللاتيني مسموح زي ما هو، والحروف الأجنبية بتتشال، والرفض بالنِسَب بس
+    en_cap = "فكرة اليوم عن focus والانتباه في العمل"
+    assert ti.sanitize_text(en_cap, field="caption")[0] == en_cap
+
+    one_cn, rep_cn = ti.sanitize_text("فكرة عربية جميلة فيها 你 حرف صيني واحد", field="caption")
+    assert "你" not in one_cn and rep_cn["foreign_letters"] == 1, (one_cn, rep_cn)
+
+    raised = False
+    try:
+        ti.sanitize_text("你好世界 这是中文文本", field="caption")
+    except ti.TextIntegrityError as exc:
+        raised = "نسبة" in str(exc) or "أجنبية" in str(exc)
+    assert raised, "كابشن نصه صيني لازم يترفض"
+
+    pkg = {"format": "reel", "title": "عنوان ℹ️", "caption": cap,
+           "scenes": [{"narration": "سرد فيه 🔥 هنا", "heading": "رأس ✅"}]}
+    audits: list = []
+    with patch.object(memory, "append_audit_log", side_effect=lambda d: audits.append(d)):
+        rep_pkg = ti.sanitize_content(pkg)
+        entries = ti.audit_sanitized(rep_pkg, content_format="reel")
+    assert "ℹ" not in pkg["title"] and "🔥" not in pkg["scenes"][0]["narration"] and "✅" not in pkg["scenes"][0]["heading"]
+    assert "  " not in pkg["caption"]
+    acts = [a for a in audits if a.get("action") == "text_sanitized"]
+    assert acts and entries, audits
+    assert all(int(a.get("count") or 0) >= 1 and a.get("char") and a.get("codepoint") for a in acts), acts
+    assert any(a.get("codepoint") == "U+2139" and a.get("format") == "reel" for a in acts), acts
+
+    # (ج) V4.63: كلمة إنجليزية في الكلام = إعادة توليد واحدة، وبعدها تتشال وتتسجل
+    from contextlib import ExitStack as _ES
+
+    def _card(caption: str) -> dict:
+        return {
+            "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+            "evo_tag": "v4_63_lang", "title": "عنوان عربي", "core_concept": "فكرة",
+            "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+            "caption": caption, "quote": "", "reflection": "تأمل قصير",
+            "hashtags_list": ["#fyp", "#HekayaX"], "source_attribution": "",
+        }
+
+    # (ج1) محاولة أولى فيها كلمة إنجليزية → إعادة توليد بتعليمة «عربي فقط» → الحزمة تطلع عربية
+    with tempfile.TemporaryDirectory() as td, _ES() as stack:
+        _v443_patch_memory(Path(td), stack)
+        seen_feedback: list = []
+        seq = [_card("فكرة اليوم عن focus والانتباه"), _card("فكرة اليوم عن التركيز والانتباه")]
+
+        def _gen(*a, **k):
+            seen_feedback.append(str(k.get("retry_feedback") or ""))
+            return seq.pop(0)
+
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=_gen))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        out1 = brain.generate_content("card", topic="التركيز")
+        audits1 = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+    assert not ti.find_latin_words_in_content(out1), ti.find_latin_words_in_content(out1)
+    assert any(a.get("action") == "language_regenerate" for a in audits1), audits1[-3:]
+    assert any("عربي فقط" in f for f in seen_feedback), seen_feedback
+
+    # (ج2) الكلمة رجعت بعد إعادة التوليد → تتشال وتتسجل text_sanitized
+    with tempfile.TemporaryDirectory() as td, _ES() as stack:
+        _v443_patch_memory(Path(td), stack)
+        stack.enter_context(patch.object(brain, "_generate_single_attempt", side_effect=lambda *a, **k: _card("فكرة اليوم عن focus والانتباه")))
+        stack.enter_context(patch.object(brain, "check_idea_duplicate_two_stage", return_value=(False, "", None, {})))
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        out2 = brain.generate_content("card", topic="التركيز")
+        audits2 = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+    assert "focus" not in str(out2.get("caption") or ""), out2.get("caption")
+    assert any(a.get("action") == "text_sanitized" and a.get("reason") == "latin_word_removed" for a in audits2), audits2[-4:]
+
+    # (د) الهاشتاجات اللاتينية والأرقام والروابط مسموحة
+    ok_pkg = {"caption": "نص عربي 100% #fyp #HekayaX", "hashtags_list": ["#fyp", "#HekayaX"]}
+    assert ti.find_latin_words_in_content(ok_pkg) == [], ti.find_latin_words_in_content(ok_pkg)
+    print("[PASS] 156. V4.63: emoji and decorative symbols (U+2139, FE0F, ZWJ, emoji) are stripped from caption/title/"
+          "scenes instead of cancelling the package, every strip is audited as text_sanitized with char+count, arrows and "
+          "math symbols survive, and letters from other scripts still reject the package")
+
+
+
+
+def test_157_v463_truncated_llm_output_is_a_failure_not_a_short_script():
+    """V4.63: رد الـLLM المقطوع على سقف المخرجات (finish_reason=length / MAX_TOKENS) بيتحسب فشل
+    مزوّد — السلسلة بتجرّب اللي بعده، والسكريبت الناقص مابيعديش كأنه نجاح."""
+    assert brain._finish_reason_truncated({"choices": [{"finish_reason": "length"}]}) is True
+    assert brain._finish_reason_truncated({"choices": [{"finish_reason": "stop"}]}) is False
+    assert brain._finish_reason_truncated({"candidates": [{"finishReason": "MAX_TOKENS"}]}) is True
+    assert brain._finish_reason_truncated({"candidates": [{"finishReason": "STOP"}]}) is False
+    assert brain._finish_reason_truncated({}) is False
+    assert "truncated" in brain._PROVIDER_FAILURE_HINTS
+
+    class _Trunc:
+        status_code = 200
+        text = ""
+        def json(self):
+            return {"choices": [{"message": {"content": "{\"scenes\": []}"}, "finish_reason": "length"}]}
+
+    with patch.object(brain, "GROQ_API_KEY", "k"), \
+         patch.object(brain, "resolve_groq_models", return_value=["m1", "m2"]), \
+         patch.object(brain, "_post_with_retry", side_effect=lambda url, **kw: _Trunc()):
+        res, kind = brain._call_groq("p", deadline_mono=time.monotonic() + 10)
+    assert res is None and kind == "truncated", (res, kind)
+    print("[PASS] 157. V4.63: a truncated LLM response (finish_reason=length / MAX_TOKENS) is classified as a "
+          "provider failure with its own hint instead of being accepted as a complete short script")
+
+
+
+
+def test_158_v463_cloudflare_workers_ai_fourth_provider():
+    """V4.63: Cloudflare Workers AI مزوّد رابع آخر السلسلة — متوافق OpenAI، مفتاحين، سقف زمني،
+    مفتاح ناقص = skipped بلا أي نداء، والفشل بيرجع للمزوّد اللي قبله."""
+    # (1) مفتاح ناقص = skipped من غير أي نداء شبكة
+    calls: list = []
+    with patch.object(brain, "CLOUDFLARE_ACCOUNT_ID", ""), \
+         patch.object(brain, "CLOUDFLARE_API_TOKEN", ""), \
+         patch.object(brain.HTTP_POST, "post", side_effect=lambda *a, **k: calls.append(a)):
+        res, kind = brain._call_cloudflare("p", deadline_mono=time.monotonic() + 10)
+    assert res is None and kind == "skipped" and calls == [], (res, kind, calls)
+
+    # (2) مفتاح التوكن موجود والـaccount ناقص = skipped برضه
+    with patch.object(brain, "CLOUDFLARE_ACCOUNT_ID", ""), \
+         patch.object(brain, "CLOUDFLARE_API_TOKEN", "tok"), \
+         patch.object(brain.HTTP_POST, "post", side_effect=lambda *a, **k: calls.append(a)):
+        res2, kind2 = brain._call_cloudflare("p", deadline_mono=time.monotonic() + 10)
+    assert res2 is None and kind2 == "skipped" and calls == [], (res2, kind2)
+
+    # (3) نداء ناجح: الـURL فيه الـaccount، والموديل من config، وmax_tokens موجود
+    seen: list = []
+
+    class _Ok:
+        status_code = 200
+        text = ""
+        def json(self):
+            return {"choices": [{"message": {"content": "{\"ok\": true}"}, "finish_reason": "stop"}]}
+
+    def _post(url, **kw):
+        seen.append({"url": url, "json": kw.get("payload") or kw.get("json") or {}, "timeout": kw.get("timeout")})
+        return _Ok()
+
+    with patch.object(brain, "CLOUDFLARE_ACCOUNT_ID", "ACC123"), \
+         patch.object(brain, "CLOUDFLARE_API_TOKEN", "tok"), \
+         patch.object(brain, "_post_with_retry", side_effect=_post):
+        res3, kind3 = brain._call_cloudflare("برومبت", deadline_mono=time.monotonic() + 30)
+    assert res3 == {"ok": True} and kind3 == "none", (res3, kind3)
+    assert seen and "accounts/ACC123/ai/v1/chat/completions" in seen[0]["url"], seen
+    assert seen[0]["json"]["model"] == config.CF_TEXT_MODELS[0], seen[0]["json"]
+    assert seen[0]["json"]["max_tokens"] == config.LLM_MAX_OUTPUT_TOKENS, seen[0]["json"]
+    assert seen[0]["timeout"] <= config.CF_CALL_TIMEOUT_SEC + 0.01, seen[0]["timeout"]
+
+    # (4) فشل Cloudflare بيرجع للمزوّد اللي قبله (OpenRouter) — الترتيب محفوظ
+    chain_names = [n for n, _f, _c in brain._provider_chain()]
+    assert chain_names[-1] == "cloudflare" and chain_names[-2] == "openrouter", chain_names
+    assert brain._provider_chain()[-1][2] == config.CF_CALL_TIMEOUT_SEC
+
+    class _Err:
+        status_code = 500
+        text = "boom"
+        def json(self):
+            return {}
+
+    with patch.object(brain, "CLOUDFLARE_ACCOUNT_ID", "ACC123"), \
+         patch.object(brain, "CLOUDFLARE_API_TOKEN", "tok"), \
+         patch.object(brain, "_post_with_retry", side_effect=lambda url, **kw: _Err()):
+        res4, kind4 = brain._call_cloudflare("p", deadline_mono=time.monotonic() + 30)
+    assert res4 is None and kind4 == "provider_error", (res4, kind4)
+
+    # (5) الفحص الصحي بيشوف الاسمين
+    from core import health_check as hc
+    assert hc.REQUIRED_PROVIDER_KEYS.get("cloudflare") == "CLOUDFLARE_API_TOKEN"
+    assert hc.CLOUDFLARE_ACCOUNT_ENV == "CLOUDFLARE_ACCOUNT_ID"
+    with patch.dict(os.environ, {"CLOUDFLARE_API_TOKEN": "", "CLOUDFLARE_ACCOUNT_ID": ""}, clear=False):
+        rep = hc.provider_keys_report()
+    assert "CLOUDFLARE_API_TOKEN" in rep["missing"] and "CLOUDFLARE_ACCOUNT_ID" in rep["missing"], rep
+    print("[PASS] 158. V4.63: Cloudflare Workers AI is the fourth provider (last in the chain): missing key or account "
+          "id = skipped with zero calls, a successful call carries the account URL + config model + max_tokens + timeout, "
+          "and a failure falls back to the previous provider")
+
+
+
+
+def _isolate_test_env() -> None:
+    """V4.63: تصفير عدّادات التشغيل العالمية بين الاختبارات (attempted/succeeded/failed/skipped
+    واستثناءات الحزمة) — عدّادات module-level كانت بتتسرّب من اختبار لاختبار وتفسد تحقق الدفعة."""
+    try:
+        import sys as _sys
+
+        _app_main = _sys.modules.get("app_main") or _sys.modules.get("main")
+        if _app_main is not None:
+            _app_main._RUN_BATCH_STATS.clear()
+            _app_main._RUN_BATCH_STATS.update({"attempted": 0, "succeeded": 0, "failed": 0, "skipped": 0})
+            _app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
+    except Exception:
+        pass
+
+
+def test_159_v463_voice_hold_engine_no_attempt_cap_backoff_ceiling_72h_expiry_and_tts_probe():
+    """V4.63 (بند ١): محرك هولد حقيقي — بلا سقف محاولات، تأخير تصاعدي بسقف 120 دقيقة، سقف زمني 72 ساعة،
+    انتهاء المهلة بيرجّع الفكرة للمخزون ويحرّر رقم الحلقة، وفحص TTS بكاش 10 دقايق والتشغيل المجدول بيتخطى بصمت."""
+    from contextlib import ExitStack
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        memory.PENDING_VOICE_REELS_FILE = tmp / "pvr.json"
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.QUEUE_DIR.mkdir(exist_ok=True)
+        memory.IDEA_REGISTRY_FILE = tmp / "ideas.json"
+        memory.TTS_PROBE_FILE = tmp / "tts_probe.json"
+        content = {"title": "هولد", "format": "reel", "core_concept": "فكرة"}
+
+        # (أ) بلا سقف محاولات + التأخير التصاعدي بيتقفل على 120 دقيقة
+        last = {}
+        for i in range(12):
+            last, _j = memory.save_pending_voice_reel_draft("h1", content, error=f"down{i}")
+            assert last["status"] == "waiting_voice", last
+        assert last["attempts"] == 12 and last["max_attempts"] == 0, last
+        assert int(last["next_retry_ts"]) - int(time.time()) <= config.VOICE_RETRY_BACKOFF_MAX_MIN * 60 + 5, last
+        assert int(last["hold_deadline_at"]) - int(last["created_at"]) == config.VOICE_HOLD_MAX_HOURS * 3600, last
+
+        # (ب) تصنيف السبب
+        assert memory.classify_voice_failure(audio_studio.NarratorVoiceUnavailableError("x")) == "provider_outage"
+        assert memory.classify_voice_failure(RuntimeError("Connection reset by peer")) == "provider_outage"
+        assert memory.classify_voice_failure(ValueError("ملف الصوت تالف")) == "local_error"
+
+        # (ج) get_due_holds بيحترم وقت المحاولة والمهلة
+        reg = memory.load_pending_voice_reels()
+        reg["h1"]["next_retry_ts"] = int(time.time()) - 1
+        memory.PENDING_VOICE_REELS_FILE.write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+        assert [x["pkg_id"] for x in memory.get_due_holds(limit=5)] == ["h1"]
+        reg["h1"]["hold_deadline_at"] = int(time.time()) - 1
+        memory.PENDING_VOICE_REELS_FILE.write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+        assert memory.get_due_holds(limit=5) == [], "بعد المهلة مابيبقاش مستحق"
+
+        # (د) انتهاء المهلة: مسودة تتحذف + الفكرة ترجع للمخزون + رقم الحلقة يتحرّر + رسالة واحدة + audit
+        memory.record_idea_status("h1", title="هولد", core_concept="فكرة", fmt="reel", status="pending_review")
+        st_series = memory.load_series_state()
+        st_series["reserved_episode_number"] = max(int(st_series.get("reserved_episode_number") or 0), 7)
+        st_series["reserved_packages"] = {**(st_series.get("reserved_packages") or {}), "h1": 7}
+        memory.SERIES_STATE_FILE.write_text(json.dumps(st_series, ensure_ascii=False), encoding="utf-8")
+        notes: list = []
+        res = memory.expire_hold("h1", notify_fn=lambda t: notes.append(t) or {"ok": True})
+        assert res["status"] == "hold_expired" and res["idea_returned"] is True, res
+        assert len(notes) == 1 and "انتهت مهلة انتظار الصوت" in notes[0], notes
+        assert memory.load_pending_voice_reels()["h1"]["status"] == "hold_expired"
+        assert not (memory.QUEUE_DIR / "draft_voice_h1.json").exists()
+        assert not any(str(it.get("pkg_id")) == "h1" for it in memory.load_idea_registry())
+        audit = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+        assert any(a.get("action") == "voice_hold_expired" for a in audit), audit[-3:]
+        assert "h1" not in (memory.load_series_state().get("reserved_packages") or {}), memory.load_series_state().get("reserved_packages")
+        # مرة تانية مايبعتش رسالة تانية
+        res2 = memory.expire_hold("h1", notify_fn=lambda t: notes.append(t) or {"ok": True})
+        assert res2["status"] == "hold_expired" and len(notes) == 1, notes
+
+        # (هـ) فحص TTS بكاش: نداء واحد في نافذة الكاش
+        calls: list = []
+        class _Sock:
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+        def _conn(addr, timeout=None):
+            calls.append((addr, timeout))
+            return _Sock()
+        with patch("socket.create_connection", side_effect=_conn):
+            p1 = memory.probe_tts_available(force=True)
+            p2 = memory.probe_tts_available()
+        assert p1["available"] is True and p2["cached"] is True and len(calls) == 1, (p1, p2, calls)
+        assert calls[0][1] == config.TTS_PROBE_TIMEOUT_SEC, calls
+        with patch("socket.create_connection", side_effect=OSError("dns down")):
+            p3 = memory.probe_tts_available(force=True)
+        assert p3["available"] is False and "dns down" in p3["detail"], p3
+
+        # (و) التشغيل المجدول بيتخطى بصمت لو الصوت مش متاح (صفر توليد)
+        gen_calls: list = []
+        with patch.object(app_main, "probe_tts_available", return_value={"available": False, "cached": False, "detail": "down"}), \
+             patch.object(app_main, "resume_pending_voice_reel", side_effect=lambda *a, **k: gen_calls.append(1)):
+            out = asyncio.run(app_main.process_due_voice_reels(max_per_run=1, chat_id="1"))
+        assert out == [] and gen_calls == [], (out, gen_calls)
+        pre = app_main.run_preflight_checks(require_telegram=False, require_fonts=False, require_media=False)
+        assert "tts" in pre, pre.keys()
+    print("[PASS] 159. V4.63(1): the voice hold has no attempt cap, backoff capped at 120 min, a 72-hour deadline, "
+          "expiry deletes the draft / returns the idea to stock / releases the episode / sends one message / audits, "
+          "the TTS probe is cached for 10 minutes, and a scheduled run skips silently when TTS is down")
+
+
 
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
@@ -18274,10 +18704,10 @@ if __name__ == "__main__":
         test_111_v444_e_telegram_429_honors_retry_after_once,
         test_112_v444_f_gtts_removed_docs_retention_policy_and_versions,
         test_113_v444_g_local_fixture_fallback_when_all_llm_providers_down,
-        test_114_v445_a_voice_fallback_chain_gemini_then_piper_with_owner_alert,
+        test_114_v463_a_voice_fallback_chain_removed_not_disabled,
         test_115_v445_b_instagram_quota_defer_and_fail_open,
         test_116_v445_c_memory_footprint_guard_in_check_tokens,
-        test_117_v446_a_voice_timing_from_real_silencedetect_for_fallback_providers,
+        test_117_v463_a_voice_timing_only_from_edge_word_boundary,
         test_118_v446_b_ig_quota_check_short_cache_two_packages_one_graph_call,
         test_119_v446_c_ig_quota_retry_delay_from_quota_duration,
         test_120_v446_d_audit_log_rotation_keeps_important_history,
@@ -18315,12 +18745,25 @@ if __name__ == "__main__":
         test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory,
         test_153_v462_provider_chain_caps_runtime_models_and_output_cap,
         test_154_v462_libraries_rapidfuzz_pyarabic_pydantic_tenacity_imagehash,
+        test_155_v463_v462_defects_no_inrun_sleep_single_failure_message_no_local_draft_branch_25min_dedup_no_prime_promotion_one_hour_window,
+        test_156_v463_emoji_and_decorative_symbols_stripped_never_reject,
+        test_157_v463_truncated_llm_output_is_a_failure_not_a_short_script,
+        test_158_v463_cloudflare_workers_ai_fourth_provider,
+        test_159_v463_voice_hold_engine_no_attempt_cap_backoff_ceiling_72h_expiry_and_tts_probe,
+        test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message,
+        test_161_v463_embedding_spaces_v2_migration_isolation_thresholds_lexical_bridge,
+        test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_timeout_always_repair_buttons_stale_queue_gdrive_warning,
+        test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defects,
+        test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_year_confirmation_and_year_variation,
+        test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garbage_override_cancel_and_change,
+        test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_skip_and_quarantine_mode,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
     t_all_start = time.monotonic()
     try:
         for fn in suites:
+            _isolate_test_env()
             t_s = time.monotonic()
             try:
                 fn()
@@ -18357,3 +18800,733 @@ if __name__ == "__main__":
             config.HTTP_POST.close()
         except Exception:
             pass
+
+
+def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
+    """V4.63 (بند ١٠): فحص الموديلات كل يومين — أي موديل اتشال أو بقى مدفوع بيتحط في الممنوعين
+    وbrain بيستبعده، ممنوع أي تحويل قبل نداء عربي سليم، ورسالة واحدة بس، والفحص مش بيتكرر قبل يومين."""
+    from contextlib import ExitStack
+
+    from core import brain, model_health
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        stack.enter_context(patch.object(model_health, "MODEL_HEALTH_FILE", tmp / "model_health.json"))
+        stack.enter_context(patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit.json"))
+        sanity_calls: list[tuple[str, str]] = []
+
+        def fake_fetch(provider):
+            if provider == "gemini":
+                return True, {"gemini-3.8-flash": None, "gemini-3.5-flash-lite": None}, "2 موديل"
+            if provider == "groq":
+                return True, {"openai/gpt-oss-120b": None, "openai/gpt-oss-20b": None}, "2 موديل"
+            if provider == "openrouter":
+                return True, {"google/gemma-4-31b-it:free": False, "z-ai/glm-5.3:free": True}, "2 موديل"
+            return False, {}, "CLOUDFLARE_ACCOUNT_ID مش مضبوط"
+
+        def fake_sanity(provider, model):
+            sanity_calls.append((provider, model))
+            return True, "نداء عربي سليم (ok)"
+
+        now = int(time.time())
+        rep = model_health.run_model_health_check(now_ts=now, fetcher=fake_fetch, sanity=fake_sanity)
+        assert rep["ran"] is True and rep["changed"] is True, rep
+        assert "gemini-helium" in rep["disabled"]["gemini"], rep["disabled"]
+        assert "google/gemma-4-31b-it:free" in rep["disabled"]["openrouter"], rep["disabled"]
+        assert rep["providers"]["cloudflare"].get("unverified") is True, rep["providers"]["cloudflare"]
+        assert ("gemini", "gemini-3.8-flash") in sanity_calls, sanity_calls
+        assert rep["providers"]["gemini"]["switched_to"] == "gemini-3.8-flash", rep["providers"]["gemini"]
+
+        assert model_health.disabled_models("gemini") == {"gemini-helium"}
+        stack.enter_context(patch.object(brain, "_fetch_gemini_models", return_value=["gemini-helium", "gemini-3.8-flash"]))
+        if hasattr(brain, "_MODEL_CACHE"):
+            brain._MODEL_CACHE.clear()
+        resolved = brain.resolve_gemini_models()
+        assert "gemini-helium" not in resolved, resolved
+
+        txt = rep["notify_text"]
+        assert txt and txt.count("فحص الموديلات") == 1, txt
+        assert "gemini-helium" in txt and "gemma-4-31b" in txt, txt
+
+        audits = [a for a in json.loads((tmp / "audit.json").read_text(encoding="utf-8"))
+                  if a.get("action") == "model_health_check"]
+        assert len(audits) == 1 and audits[0]["changed"] is True, audits
+
+        again = model_health.run_model_health_check(now_ts=now + 3600, fetcher=fake_fetch, sanity=fake_sanity)
+        assert again["ran"] is False and again["reason"] == "not_due", again
+        due = model_health.run_model_health_check(now_ts=now + model_health.MODEL_CHECK_INTERVAL_SEC + 5,
+                                                  fetcher=fake_fetch, sanity=fake_sanity)
+        assert due["ran"] is True and due["changed"] is False, due
+
+        def bad_sanity(provider, model):
+            return False, "الرد مش عربي سليم"
+
+        (tmp / "model_health.json").unlink()
+        blocked = model_health.run_model_health_check(now_ts=now, fetcher=fake_fetch, sanity=bad_sanity)
+        assert blocked["providers"]["gemini"].get("switch_blocked") is True, blocked["providers"]["gemini"]
+        assert blocked["providers"]["gemini"]["disabled"] == ["gemini-helium"], blocked["providers"]["gemini"]
+    print("[PASS] 160. V4.63(10) bi-daily model check: paid/removed disabled, brain skips them, Arabic sanity before switch, one message, 2-day gating")
+
+
+def test_161_v463_embedding_spaces_v2_migration_isolation_thresholds_lexical_bridge():
+    """V4.63 (بند ٣): مخزن متجهات إصدار 2 بفضاءات provider:model:dim — ترحيل تلقائي من الصيغة القديمة،
+    كل فضاء بسجلاته وعتباته، المقارنة جوّه فضاء الفكرة الجديدة بس، والـreembed مستحيل يكتب فوق فضاء تاني،
+    والجسر اللفظي (rapidfuzz token_set_ratio>=88) بيلقط التكرار الشبه حرفي عبر الفضاءات."""
+    from contextlib import ExitStack
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        emb_file = tmp / "embeddings_store.json"
+        stack.enter_context(patch.object(memory, "EMBEDDINGS_STORE_FILE", emb_file))
+        stack.enter_context(patch.object(memory, "PUBLISHED_FILE", tmp / "published.json"))
+        stack.enter_context(patch.object(memory, "PUBLISHED_ARCHIVE_FILE", tmp / "published_archive.json"))
+        stack.enter_context(patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit.json"))
+        stack.enter_context(patch.object(memory, "STRATEGY_FILE", tmp / "strategy.json"))
+
+        # (أ) ترحيل تلقائي من الصيغة القديمة المسطّحة إلى v2
+        emb_file.write_text(json.dumps({
+            "p_old": {"vector": [1.0, 0.0, 0.0], "model": "gemini-embedding-001", "dim": 3, "title": "قديم", "ts": 10},
+            "p_other": {"vector": [0.0, 1.0, 0.0, 0.0], "model": "text-embedding-004", "dim": 4, "title": "تاني", "ts": 11},
+        }, ensure_ascii=False), encoding="utf-8")
+        store = memory.load_embeddings_store()
+        assert store["version"] == 2, store
+        assert set(store["spaces"]) == {"gemini:gemini-embedding-001:3", "gemini:text-embedding-004:4"}, store["spaces"]
+        audits = json.loads((tmp / "audit.json").read_text(encoding="utf-8"))
+        assert any(a.get("action") == "embeddings_store_migrated_v2" for a in audits), audits
+
+        # (ب) الكتابة في فضاء مستحيل تمسح فضاء تاني
+        store = memory.store_put_record(store, "p_new", {"vector": [0.0, 0.0, 1.0], "model": "gemini-embedding-001", "dim": 3, "ts": 20})
+        memory.save_embeddings_store(store)
+        store2 = memory.load_embeddings_store()
+        assert set(memory.get_space_records(store2, "gemini:gemini-embedding-001:3")) == {"p_old", "p_new"}, store2
+        assert set(memory.get_space_records(store2, "gemini:text-embedding-004:4")) == {"p_other"}, store2
+        assert memory.store_record_space_key(store2, "p_other") == "gemini:text-embedding-004:4"
+
+        # (ج) عتبات لكل فضاء: معايرة الفضاء القديم مش بتسري على الفضاء الحالي
+        _st = memory.default_strategy()
+        _st["semantic_thresholds_by_space"] = {
+            "gemini:text-embedding-004:4": {"calibrated": True, "low": 0.71, "high": 0.83},
+        }
+        memory.save_strategy(_st)
+        assert memory.get_semantic_thresholds("gemini:text-embedding-004:4")[:2] == (0.71, 0.83)
+        low_cur, high_cur, cal_cur = memory.get_semantic_thresholds(memory.current_embedding_space_key())
+        assert cal_cur is False and low_cur == config.SEMANTIC_DUP_LOW and high_cur == config.SEMANTIC_DUP_HIGH
+
+        # (د) المقارنة جوّه فضاء الفكرة الجديدة بس
+        cur_space = memory.current_embedding_space_key()
+        other_space = "gemini:text-embedding-004:4"
+        assert cur_space != other_space
+        published = [{"pkg_id": "pub_same", "title": "المشي اليومي يقلل التوتر", "format": "card", "core_concept": "رياضة"}]
+        memory.save_embeddings_store({"version": 2, "spaces": {
+            cur_space: {"model": config.GEMINI_EMBEDDING_MODEL, "dim": config.EMBEDDING_DIM,
+                        "records": {"pub_same": {"vector": [1.0] + [0.0] * (config.EMBEDDING_DIM - 1),
+                                                 "model": config.GEMINI_EMBEDDING_MODEL, "dim": config.EMBEDDING_DIM, "ts": 5}}},
+        }})
+        with patch.object(memory, "load_published_history", return_value=published), \
+                patch.object(memory, "load_published_archive", return_value=[]), \
+                patch.object(memory, "compute_idea_embedding", return_value=[1.0] + [0.0] * (config.EMBEDDING_DIM - 1)):
+            dup, label, _emb, meta = memory.check_idea_duplicate_two_stage("القراءة قبل النوم تحسن الذاكرة", "قراءة")
+        assert dup is True and meta["method"] == "embedding_high" and meta["matched_id"] == "pub_same", (dup, meta)
+
+        # (هـ) الجسر اللفظي عبر الفضاءات: المتجه في فضاء تاني، فالمقارنة الرقمية ممنوعة واللفظي بيلقطها
+        other_pub = [{"pkg_id": "pub_other", "title": "أثر الكتابة الصباحية على صفاء الذهن في اتخاذ القرار اليومي",
+                      "format": "card", "core_concept": "كتابة صباحية"}]
+        memory.save_embeddings_store({"version": 2, "spaces": {
+            other_space: {"model": "text-embedding-004", "dim": 4,
+                          "records": {"pub_other": {"vector": [0.0, 1.0, 0.0, 0.0], "model": "text-embedding-004", "dim": 4, "ts": 6}}},
+        }})
+        with patch.object(memory, "load_published_history", return_value=other_pub), \
+                patch.object(memory, "load_published_archive", return_value=[]), \
+                patch.object(memory, "compute_idea_embedding", return_value=[1.0] + [0.0] * (config.EMBEDDING_DIM - 1)):
+            dup2, label2, _e2, meta2 = memory.check_idea_duplicate_two_stage("صفاء الذهن في اتخاذ القرار", "كتابة صباحية")
+        assert dup2 is True and meta2["method"] == "lexical_bridge", (dup2, label2, meta2)
+        assert meta2["other_space"] == other_space, meta2
+        assert memory._lexical_bridge_ratio("صفاء الذهن في اتخاذ القرار", "", other_pub[0]["title"], "") >= 88
+
+        # (و) الـreembed بيكتب في فضاء الموديل الحالي بس ومبيمسحش الفضاء التاني
+        with patch.object(memory, "load_published_history", return_value=other_pub), \
+                patch.object(memory, "compute_idea_embedding", return_value=[0.5] * config.EMBEDDING_DIM):
+            rep = memory.reembed_mismatched_history(max_items=5)
+        assert rep["reembedded"] == 1, rep
+        after = memory.load_embeddings_store()
+        assert "pub_other" in memory.get_space_records(after, other_space), after
+        assert "pub_other" in memory.get_space_records(after, memory.current_embedding_space_key()), after
+    print("[PASS] 161. V4.63(3) embedding spaces v2: auto-migration, per-space records/thresholds, same-space comparison only, reembed never overwrites another space, lexical bridge across spaces")
+
+
+def test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_timeout_always_repair_buttons_stale_queue_gdrive_warning():
+    """V4.63 (الإصلاحات السبعة اللي وقفت المنصة):
+    (١) مفيش انتظار جوه التشغيل في _drain_generation_retries — الحزم غير المستحقة تفضل للتشغيل الجاي.
+    (٢) أول إعادة توليد = 300 ثانية (كانت 900 بسبب off-by-one).
+    (٣) خطوة التوليد في الـworkflow: timeout-minutes 12 + continue-on-error.
+    (٤) خطوة تفعيل أزرار تليجرام بشرط always().
+    (٥) مود repair_buttons بيصلّح أي حزمة published_state فاضي ومعاها control_message_id، ومربوط بالكرون الساعي.
+    (٦) طابور النشر بيرمي المدخلات الميتة (أقدم من ٦ ساعات أو متأخرة أكتر من ساعتين).
+    (٧) preflight بيحذّر لما مفاتيح Google Drive ناقصة.
+    """
+    import ast as _ast
+    from contextlib import ExitStack
+
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    tree = _ast.parse(main_src)
+
+    # (١) مفيش asyncio.sleep جوه _drain_generation_retries
+    drain_fn = None
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.AsyncFunctionDef) and node.name == "_drain_generation_retries":
+            drain_fn = node
+    assert drain_fn is not None, "دالة _drain_generation_retries مش موجودة"
+    sleeps = [n for n in _ast.walk(drain_fn)
+              if isinstance(n, _ast.Call) and getattr(n.func, "attr", "") == "sleep"]
+    assert not sleeps, "ممنوع أي انتظار جوه التشغيل — الحزم غير المستحقة تفضل للدورة الجاية"
+
+    # (٢) تأخير الإعادة: 300 → 900 → 1800
+    assert memory.generation_retry_delay(1) == 300, memory.generation_retry_delay(1)
+    assert memory.generation_retry_delay(2) == 900
+    assert memory.generation_retry_delay(3) == 1800
+    assert memory.generation_retry_delay(0) == 300, "أول إعادة لازم 300 ثانية"
+
+    # (٣)+(٤)+(٥) الـworkflow
+    yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    import yaml as _yaml162
+    parsed = _yaml162.safe_load(yml)
+    steps = parsed["jobs"]["generate_job"]["steps"]
+    gen_step = next(st for st in steps if str(st.get("name", "")).startswith("Generate Content"))
+    assert int(gen_step.get("timeout-minutes") or 0) == 12, gen_step.get("timeout-minutes")
+    assert gen_step.get("continue-on-error") is True, "خطوة التوليد لازم continue-on-error"
+    btn_step = next(st for st in steps if str(st.get("name", "")).startswith("Activate Telegram Publish Buttons"))
+    assert str(btn_step.get("if") or "").strip().startswith("always()"), btn_step.get("if")
+    assert "python main.py --mode repair_buttons" in yml
+    hourly_idx = yml.index("# V4.63 (إصلاح ٥): كل دورة ساعية")
+    assert "repair_buttons" in yml[hourly_idx:hourly_idx + 400]
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        memory.QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+
+        # (٥) repair_buttons بيصلّح الحزمة المعلّقة بس
+        stuck = {"pkg_id": "rb_stuck", "format": "card", "title": "معلّقة", "caption": "كابشن",
+                 "published_state": "", "control_message_id": 555}
+        done = {"pkg_id": "rb_done", "format": "card", "title": "منشورة", "caption": "كابشن",
+                "published_state": "published", "control_message_id": 556}
+        memory.save_package(stuck)
+        memory.save_package(done)
+        calls: list = []
+        stack.enter_context(patch.object(app_main, "activate_package_buttons", side_effect=lambda pkg: calls.append(pkg.get("pkg_id"))))
+        rep = app_main._repair_stuck_buttons("1")
+        assert rep["repaired"] == 1 and calls == ["rb_stuck"], (rep, calls)
+        assert rep["scanned"] >= 2, rep
+        aud = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+        assert any(a.get("action") == "publish_buttons_repaired" and a.get("repaired") == 1 for a in aud), aud[-3:]
+
+        # (٦) طابور النشر: المدخلات الميتة بتتشال
+        now = int(time.time())
+        memory._write_json(memory.RETRY_QUEUE_FILE, {
+            "fresh:fb": {"pkg_id": "fresh", "platform": "fb", "attempts": 1, "next_retry_ts": now - 30, "updated_at": now - 60},
+            "old:fb": {"pkg_id": "old", "platform": "fb", "attempts": 1, "next_retry_ts": now - 60, "updated_at": now - 7 * 3600},
+            "overdue:fb": {"pkg_id": "overdue", "platform": "fb", "attempts": 1, "next_retry_ts": now - 3 * 3600, "updated_at": now - 3 * 3600},
+        })
+        due = memory.get_due_publish_retries()
+        assert [d["pkg_id"] for d in due] == ["fresh"], due
+        left = json.loads(memory.RETRY_QUEUE_FILE.read_text(encoding="utf-8"))
+        assert set(left) == {"fresh:fb"}, left
+
+        # (٧) preflight بيحذر على Drive ناقص
+        with patch.dict(os.environ, {"GDRIVE_CLIENT_ID": "", "GDRIVE_CLIENT_SECRET": "", "GDRIVE_REFRESH_TOKEN": ""}):
+            pf = app_main.run_preflight_checks(require_telegram=False, require_fonts=False, require_media=False)
+        warns = " ".join(pf.get("warnings") or [])
+        assert "Google Drive غير مضبوط" in warns, pf.get("warnings")
+        assert "GDRIVE_CLIENT_ID" in warns
+    print("[PASS] 162. V4.63 seven runtime fixes: no in-run sleep, first retry 300s (off-by-one fixed), workflow "
+          "generation timeout 12m + continue-on-error, buttons step always(), repair_buttons mode (queue scan + hourly cron), "
+          "stale publish-retry entries dropped (6h age / 2h overdue), preflight warns on missing Google Drive keys")
+
+
+def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defects():
+    """V4.64 (الخمسة):
+    (١) Coverr مصدر تالت: فلتر رأسي/غير AI، هيدر x-api-key، سقف ٥٠/ساعة لكل مصدر، توزيع وزني 45/35/20،
+        إسناد واحد في الكابشن، واستبعاد أي كليب أقل من 1080 من المشهد الأول.
+    (٢) concurrency على مستوى الوركفلو كله مع queue:max وcancel-in-progress:false.
+    (٣) GH_PAT_BACKUP: محاولة في الشِل + توكن احتياطي في الـworker + فحص يومي للاتنين.
+    (٤) routing ثابت task←سلسلة: البنود المحمية (التحقق/التشكيل/محكّم التشابه/كتابة السكريبت) ما بتتحركش.
+    (٥) عيوب بطاقة «ميزان الحكمة»: مفيش سطر دليل عام، الرسالة بتحدد الكائن، وتكرار العنوان جوّه الوصف مرفوض.
+    """
+    import yaml as _yaml163
+    from contextlib import ExitStack
+
+    from core import brain as _brain
+    from core import health_check as _hc
+    from core import media_studio as _ms
+    from core import qa_gate as _qa
+
+    # ===== (١) Coverr =====
+    assert config.MEDIA_SOURCE_CAPS["coverr"] == {"per_hour": 50}, config.MEDIA_SOURCE_CAPS["coverr"]
+    assert config.MEDIA_SOURCE_WEIGHTS == {"pexels": 45, "pixabay": 35, "coverr": 20}
+    assert config.COVERR_ATTRIBUTION == "Videos by Coverr (coverr.co)"
+
+    class _Resp:
+        status_code = 200
+        text = "{}"
+        headers = {}
+        def __init__(self, payload):
+            self._p = payload
+        def json(self):
+            return self._p
+
+    payload = {"hits": [
+        {"id": "cv1", "title": "City night", "description": "vertical skyline", "tags": ["city", "night"],
+         "max_width": 1080, "max_height": 1920, "duration": 8.5,
+         "urls": {"mp4": "https://cdn.coverr.co/v/cv1.mp4", "mp4_download": "https://cdn.coverr.co/v/cv1/download"}},
+        {"id": "cv_low", "title": "Low res", "max_width": 720, "max_height": 1280, "duration": 5,
+         "urls": {"mp4": "https://cdn.coverr.co/v/cv_low.mp4"}},
+        {"id": "cv_nourl", "title": "No url"},
+    ]}
+    captured: dict = {}
+
+    def _fake_get(url, **kw):
+        captured["url"] = url
+        captured.update(kw)
+        return _Resp(payload)
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(_ms, "COVERR_API_KEY", "cv_key"))
+        memory._write_json(_ms.MEDIA_QUOTA_FILE, {"request_timestamps": [], "blocked_until": {}, "source_hits": {}})
+        stack.enter_context(patch.object(_ms.HTTP_GET, "get", side_effect=_fake_get))
+        items, ok = _ms._api_search_coverr("night city", "video", {"count": 0})
+        assert ok and [i["clip_id"] for i in items] == ["coverr:v:cv1", "coverr:v:cv_low"], items
+        assert captured["url"] == "https://api.coverr.co/videos"
+        assert captured["headers"]["x-api-key"] == "cv_key"
+        f = str(captured["params"]["filter"])
+        assert "is_vertical:true" in f and "is_ai_generated:false" in f, f
+        assert captured["params"]["urls"] == "true"
+        assert items[0]["attribution"] == "Videos by Coverr (coverr.co)"
+        # الصور مش من Coverr
+        assert _ms._api_search_coverr("x", "photo", {"count": 0}) == ([], False)
+
+        # سقف ٥٠/ساعة لكل مصدر (حالة حصة نظيفة قبل الفحص)
+        memory._write_json(_ms.MEDIA_QUOTA_FILE, {"request_timestamps": [], "blocked_until": {}, "source_hits": {}})
+        now = int(time.time())
+        memory._write_json(_ms.MEDIA_QUOTA_FILE, {"request_timestamps": [], "source_hits": {
+            "coverr": [now - i for i in range(50)],
+        }})
+        try:
+            _ms._check_and_consume_quota("coverr", {"count": 0})
+            raise AssertionError("سقف Coverr (50/ساعة) لازم يوقف الطلب")
+        except _ms.MediaRateLimitError:
+            pass
+
+        # التوزيع الوزني 45/35/20
+        stack.enter_context(patch.object(_ms, "PEXELS_API_KEY", "px"))
+        stack.enter_context(patch.object(_ms, "PIXABAY_API_KEY", "pb"))
+        assert _ms._weighted_source_order("", {"pexels": 0, "pixabay": 0, "coverr": 0})[0] == "pexels"
+        # pexels=90% من الاستهلاك ووزنه 45% → آخر واحد؛ الأقل استهلاكاً نسبياً بيجي الأول.
+        skewed = _ms._weighted_source_order("", {"pexels": 90, "pixabay": 10, "coverr": 0})
+        assert skewed == ["pixabay", "coverr", "pexels"], skewed
+        assert set(skewed) == {"pexels", "pixabay", "coverr"}
+
+        # الإسناد مرة واحدة
+        cap = "كابشن الحزمة"
+        cap2 = _ms.ensure_coverr_credit(cap, ["pexels", "coverr"])
+        assert cap2.endswith("Videos by Coverr (coverr.co)") and cap2.count("Videos by Coverr") == 1, cap2
+        assert _ms.ensure_coverr_credit(cap2, ["coverr"]) == cap2, "ممنوع إسناد مكرر"
+        assert _ms.ensure_coverr_credit(cap, ["pexels", "pixabay"]) == cap
+        assert _ms.reel_needs_coverr_attribution([{"source": "coverr"}]) is True
+
+        # المشهد الأول: أقل من 1080 بيتشال
+        cands = [{"clip_id": "a", "height": 720, "tags": "x"}, {"clip_id": "b", "height": 1920, "tags": "x"}]
+        kept_first = _ms.apply_local_cache_filters(cands, query="x", visual_family="", used_in_reel=set(),
+                                                   last_reel_map={}, current_reel_number=1, min_height=1080)
+        assert [c["clip_id"] for c in kept_first] == ["b"], kept_first
+        kept_other = _ms.apply_local_cache_filters(cands, query="x", visual_family="", used_in_reel=set(),
+                                                   last_reel_map={}, current_reel_number=1, min_height=0)
+        assert len(kept_other) == 2
+
+    # ===== (٢) concurrency =====
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    parsed_wf = _yaml163.safe_load(wf)
+    conc = parsed_wf.get("concurrency") or {}
+    assert str(conc.get("group") or "") == "hekayax-engine-workflow", conc
+    assert conc.get("cancel-in-progress") is False and str(conc.get("queue")) == "max", conc
+
+    # ===== (٣) GH_PAT_BACKUP =====
+    worker_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert "GH_PAT_BACKUP" in worker_src and "token_used" in worker_src
+    push_src = (ROOT / "scripts" / "safe_git_push.sh").read_text(encoding="utf-8")
+    assert "GH_PAT_BACKUP" in push_src and "use_backup_token" in push_src
+    assert "401|403" in push_src
+    with patch.dict(os.environ, {"GITHUB_TOKEN": "t1", "GH_PAT_BACKUP": "t2"}), \
+            patch.object(_hc.HTTP_GET, "get", side_effect=[_Resp({}), _Resp({})]):
+        toks = _hc.check_github_tokens()
+    assert toks["primary"]["ok"] is True and toks["backup"]["ok"] is True and toks["ok"] is True, toks
+
+    class _Bad:
+        status_code = 401
+        text = "{}"
+        headers = {}
+        def json(self):
+            return {}
+    with patch.dict(os.environ, {"GITHUB_TOKEN": "t1", "GH_PAT_BACKUP": "t2"}), \
+            patch.object(_hc.HTTP_GET, "get", side_effect=[_Bad(), _Resp({})]):
+        toks2 = _hc.check_github_tokens()
+    assert toks2["primary"]["ok"] is False and toks2["backup"]["ok"] is True and toks2["ok"] is True, toks2
+
+    # ===== (٤) routing =====
+    for protected in ("source_verification", "diacritics", "similarity_judge", "script_writing"):
+        assert _brain.provider_chain_for_task(protected) == config.FIXED_PROVIDER_CHAIN, protected
+    assert _brain.provider_chain_for_task("titles_captions")[0] == "openrouter"
+    for task in ("titles_captions", "idea_generation", "hook_candidates", "analytics_analysis", "pillar_classification"):
+        chain = _brain.provider_chain_for_task(task)
+        assert set(chain) == set(config.FIXED_PROVIDER_CHAIN), (task, chain)
+    assert _brain.provider_chain_for_task("something_else") == config.FIXED_PROVIDER_CHAIN
+
+    # ===== (٥) عيوب البطاقة =====
+    assert _brain.evidence_is_real("التجارب الإنسانية المتراكمة عبر التاريخ تؤكد أن الصبر مفتاح الفرج") is False
+    assert _brain.evidence_is_real("كتاب الأدب الكبير — ابن المقفع، صفحة 12") is True
+    generic_cap = _brain.build_structured_caption("✨ عنوان", "فكرة", "التجارب الإنسانية المتراكمة عبر التاريخ تؤكد ذلك", "تطبيق", "سؤال؟", "#fyp", "wisdom")
+    assert "الدليل والمصدر" not in generic_cap, generic_cap
+    real_cap = _brain.build_structured_caption("✨ عنوان", "فكرة", "كتاب الأدب الكبير — ابن المقفع، صفحة 12", "تطبيق", "سؤال؟", "#fyp", "wisdom")
+    assert "الدليل والمصدر: كتاب الأدب الكبير" in real_cap, real_cap
+
+    dup_cap = ("✨ ميزان الحكمة في طلب العلم\n• الفكرة: العلم يحتاج صبراً طويلاً\n"
+               "• التطبيق العملي: اقرأ عشرين دقيقة كل يوم\n"
+               "💬 ميزان الحكمة في طلب العلم — إيه رأيك؟\n#fyp #حكمة")
+    assert _qa.caption_title_repeat(dup_cap) == "ميزان الحكمة في طلب العلم", _qa.caption_title_repeat(dup_cap)
+    ok_cap, issues = _qa.validate_caption_quality(dup_cap)
+    assert ok_cap is False and any("مكرر" in i for i in issues), issues
+    clean_cap = dup_cap.replace("ميزان الحكمة في طلب العلم — إيه رأيك؟", "إيه رأيك في الفكرة؟")
+    assert _qa.caption_title_repeat(clean_cap) == ""
+    empty_ev = "✨ عنوان الحكمة في الصبر\n• الفكرة: فكرة واضحة هنا\n• الدليل والمصدر: \n• التطبيق العملي: خطوة عملية يومية\n#fyp"
+    _ok_e, issues_e = _qa.validate_caption_quality(empty_ev)
+    assert any("فاضي" in i for i in issues_e), issues_e
+    print("[PASS] 163. V4.64: Coverr third source (vertical, non-AI, x-api-key, 50/h cap, 45/35/20 weights, one-credit "
+          "attribution, first-scene >=1080p), workflow-level concurrency with queue:max, GH_PAT_BACKUP in shell+worker+daily "
+          "check, fixed task routing for protected work, and the three wisdom-card caption defects")
+
+
+def test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_year_confirmation_and_year_variation():
+    """V4.65: محرك المناسبات — الدينية اليوم كله بتنويع، الوطنية أول بوستين بس، رأس السنة متشال خالص،
+    مفيش نشر على مناسبة غير مؤكدة من دار الإفتاء، فحص نص الليل وبعد المغرب، والشكل بيتغيّر سنة ورا سنة."""
+    import datetime as _dt
+    from contextlib import ExitStack
+
+    from core import occasions as occ
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        # occasions بيقرأ حالات التأكيد من config.MEMORY_DIR مش memory.MEMORY_DIR — لازم الاتنين
+        # يتعزلوا، وإلا الاختبار بيقرأ ملف تأكيد حقيقي من مجلد الذاكرة بتاع الريبو.
+        stack.enter_context(patch.object(config, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(config, "OCCASIONS_FILE", tmp / "occasions.json"))
+
+        assert occ.POSTS_AFFECTED[occ.TYPE_RELIGIOUS] == "all"
+        assert occ.POSTS_AFFECTED[occ.TYPE_NATIONAL] == 2
+        assert set(occ.RELIGIOUS_ANGLES) == {"تهنئة", "حديث أو أثر", "تاريخ", "جغرافيا"}
+        keys = {o["key"] for o in occ.RELIGIOUS_CATALOG}
+        for need in ("ramadan_start", "ramadan_night_21", "ramadan_night_23", "ramadan_night_25",
+                     "ramadan_night_27", "ramadan_night_29", "eid_fitr", "arafah", "hajj_days", "eid_adha"):
+            assert need in keys, need
+
+        all_names = " ".join(str(o.get("name")) for o in occ._catalog())
+        assert "رأس السنة" not in all_names and "new_year" not in all_names
+        assert occ.seasonal_tone(_dt.date(2026, 1, 1)) == "normal"
+        (tmp / "occasions.json").write_text(json.dumps(
+            [{"name": "رأس السنة الميلادية", "date": "2027-01-01", "type": "national"}], ensure_ascii=False),
+            encoding="utf-8")
+        assert "رأس السنة" not in " ".join(str(o.get("name")) for o in occ._catalog())
+
+        day = None
+        for _i in range(400):
+            _d = _dt.date(2026, 1, 1) + _dt.timedelta(days=_i)
+            if any(o.get("type") == occ.TYPE_RELIGIOUS for o in occ.occasions_on(_d)):
+                day = _d
+                break
+        assert day is not None, "الكتالوج لازم يطلع مناسبة دينية واحدة على الأقل في 2026"
+        plan_unconfirmed = occ.day_plan(day)
+        if plan_unconfirmed.get("occasion"):
+            assert plan_unconfirmed["confirmed"] is False and plan_unconfirmed["posts_affected"] == 0
+            assert plan_unconfirmed.get("reason") == "unconfirmed_occasion"
+        key = str((plan_unconfirmed.get("occasion") or {}).get("key") or "ramadan_start")
+        occ.confirm_occasion(key, day.isoformat(), confirmed=True)
+        plan = occ.day_plan(day)
+        assert plan["confirmed"] is True and plan["type"] == "religious" and plan["posts_affected"] == "all", plan
+        assert occ.angle_for_post(plan, 1) == "تهنئة"
+        assert occ.angle_for_post(plan, 2) == "حديث أو أثر"
+        assert occ.angle_for_post(plan, 5) == "تهنئة"
+        assert plan["shape"] in occ.SHAPE_TEMPLATES
+
+        nat = _dt.date(2026, 1, 25)
+        occ.confirm_occasion("egypt_jan25", nat.isoformat(), confirmed=True)
+        nplan = occ.day_plan(nat)
+        assert nplan["type"] == "national" and nplan["posts_affected"] == 2, nplan
+        assert occ.angle_for_post(nplan, 1) and occ.angle_for_post(nplan, 2)
+        assert occ.angle_for_post(nplan, 3) == ""
+        assert occ.seasonal_tone(nat) == "national"
+
+        sh_2027 = occ._shape_for("eid_fitr", 2027)
+        sh_2028 = occ._shape_for("eid_fitr", 2028)
+        assert sh_2027 in occ.SHAPE_TEMPLATES and sh_2028 in occ.SHAPE_TEMPLATES
+        assert sh_2027 != sh_2028, (sh_2027, sh_2028)
+
+        tz = config.CAIRO_TZ
+        assert occ.check_window(_dt.datetime(2026, 3, 19, 0, 5, tzinfo=tz)) == "midnight"
+        assert occ.check_window(_dt.datetime(2026, 3, 19, 19, 0, tzinfo=tz)) == "maghrib"
+        assert occ.check_window(_dt.datetime(2026, 3, 19, 12, 0, tzinfo=tz)) == ""
+
+        night = _dt.datetime(2026, 3, 19, 0, 5, tzinfo=tz)
+        # V4.65: بعد ما اتضاف التأكيد الآلي من Aladhan، مسار "غير مؤكد" بقى بيتطلب إن التقويم
+        # نفسه يكون غير متاح — فبنجبر فشل النداء هنا بدل ما الاختبار يعتمد على الشبكة.
+        def _no_calendar(*a, **kw):
+            raise RuntimeError("calendar unavailable in test")
+        with patch.object(occ.config.HTTP_GET, "get", side_effect=_no_calendar):
+            rep_unv = occ.apply_check(night, announcements={})
+        assert rep_unv["action"] in ("unverified", "nothing_due"), rep_unv
+        if rep_unv["action"] == "unverified":
+            assert rep_unv["confirmed"] is False
+        rep_ok = occ.apply_check(night, announcements={"dar_al_ifta": "first_day", "saudi": "first_day"})
+        assert rep_ok["action"] in ("confirmed", "nothing_due"), rep_ok
+        if rep_ok["action"] == "confirmed":
+            assert rep_ok["confirmed"] is True
+            assert occ.is_confirmed(rep_ok["date"], rep_ok["occasion"]) is True
+
+        (tmp / "occasions.json").write_text(json.dumps(
+            [{"name": "عيد الإسكندرية", "date": "2026-07-26", "type": "national"}], ensure_ascii=False),
+            encoding="utf-8")
+        occ.confirm_occasion("عيد الإسكندرية", "2026-07-26", confirmed=True)
+        up = occ.upcoming_hint(_dt.date(2026, 7, 20), lead_days=14)
+        assert "عيد الإسكندرية" in up, up
+        up_plan = occ.day_plan(_dt.date(2026, 7, 26))
+        assert up_plan.get("occasion") and str(up_plan["occasion"].get("name")) == "عيد الإسكندرية", up_plan
+        assert up_plan["type"] == "national" and up_plan["posts_affected"] == 2
+
+    mem_src = (ROOT / "core" / "memory.py").read_text(encoding="utf-8")
+    assert "from core import occasions as _occ" in mem_src
+    assert '"new_year"' not in mem_src
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert '- cron: "0 22 * * *"' in wf and '- cron: "30 16 * * *"' in wf
+    assert "python main.py --mode occasion_check" in wf
+    assert "occasion_check" in (ROOT / "main.py").read_text(encoding="utf-8")
+    print("[PASS] 164. V4.65 occasions engine: religious = whole day with rotating angles, national = first two posts only, "
+          "New Year removed everywhere, unconfirmed occasion never publishes, midnight + maghrib checks, shape changes yearly")
+
+
+def test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garbage_override_cancel_and_change():
+    """V4.65: التأكيد الآلي من تقويم برمجي — مصدر واحد (أم القرى) مش مقارنة دائرية.
+
+    التقويم طابق الكتالوج = تأكيد. قال يوم تاني = إلغاء. النداء فشل أو الرد فاسد = غير مؤكد.
+    الـoverride اليدوي بيتقدم على النداء. زرار الإلغاء من رسالة المغرب بيلغي فعلاً.
+    وتغيّر التقويم بين المغرب ونص الليل بيتكشف.
+    """
+    import datetime as _dt
+    from contextlib import ExitStack
+
+    from core import occasions as occ
+
+    tz = config.CAIRO_TZ
+
+    class _Resp:
+        def __init__(self, code, payload):
+            self.status_code = code
+            self._p = payload
+            self.text = json.dumps(payload)
+        def json(self):
+            return self._p
+
+    def _payload(hy, hm, hd, code=200):
+        return _Resp(code, {"code": code, "status": "OK" if code == 200 else "ERR",
+                            "data": {"hijri": {"year": str(hy), "day": str(hd), "month": {"number": hm}}}})
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(config, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(config, "OCCASIONS_FILE", tmp / "occasions.json"))
+        night = _dt.datetime(2026, 2, 17, 0, 5, tzinfo=tz)
+        tomorrow = "2026-02-18"
+
+        # (١) مصدر واحد مطابق للكتالوج: ١٨ فبراير = ١ رمضان ١٤٤٧
+        with patch.object(occ.config.HTTP_GET, "get", return_value=_payload(1447, 9, 1)) as _m:
+            rep = occ.auto_confirmation(night)
+        assert rep["action"] == "confirmed" and rep["confirmed"] is True, rep
+        assert rep["source"] == "umm_al_qura" and rep["reason"] == "umm_al_qura_matches", rep
+        assert rep["hijri"] == "01-09-1447", rep
+        assert "calendarMethod=UAQ" in _m.call_args[0][0], _m.call_args
+        assert occ.is_confirmed(tomorrow, "ramadan_start") is True
+
+        # (٢) التقويم قال يوم تاني (٢ رمضان) = مش يوم المناسبة → إلغاء ومفيش نشر
+        with patch.object(occ.config.HTTP_GET, "get", return_value=_payload(1447, 9, 2)):
+            rep2 = occ.auto_confirmation(night)
+        assert rep2["action"] == "cancelled" and rep2["confirmed"] is False, rep2
+        assert rep2["reason"] == "calendar_says_other_day", rep2
+        assert occ.is_confirmed(tomorrow, "ramadan_start") is False
+
+        # (٣) فشل نداء
+        def _boom(*a, **kw):
+            raise RuntimeError("network down")
+        with patch.object(occ.config.HTTP_GET, "get", side_effect=_boom):
+            rep3 = occ.auto_confirmation(night)
+        assert rep3["action"] == "unverified" and rep3["reason"] == "calendar_call_failed", rep3
+        assert occ.is_confirmed(tomorrow, "ramadan_start") is False
+
+        # (٤) رد فاسد: 500، وبعدها 200 بـ data مش مفهومة
+        with patch.object(occ.config.HTTP_GET, "get", return_value=_Resp(500, {"code": 500, "data": "??"})):
+            rep4 = occ.auto_confirmation(night)
+        assert rep4["action"] == "unverified" and rep4["reason"] == "calendar_call_failed", rep4
+        with patch.object(occ.config.HTTP_GET, "get", return_value=_Resp(200, {"code": 200, "data": {"hijri": "xxx"}})):
+            rep5 = occ.auto_confirmation(night)
+        assert rep5["action"] == "unverified" and rep5["reason"] == "calendar_call_failed", rep5
+
+        # (٥) الـoverride اليدوي بيتقدم على النداء
+        def _never_called(*a, **kw):
+            raise AssertionError("الـoverride اليدوي لازم يمنع النداء")
+        with patch.object(occ.config.HTTP_GET, "get", side_effect=_never_called):
+            rep6 = occ.apply_check(night, announcements={"dar_al_ifta": "first_day"})
+        assert rep6["action"] == "confirmed" and rep6["confirmed"] is True, rep6
+        with patch.object(occ.config.HTTP_GET, "get", side_effect=_never_called):
+            rep7 = occ.apply_check(night, announcements={"dar_al_ifta": "second_day"})
+        assert rep7["action"] == "cancelled" and rep7["confirmed"] is False, rep7
+
+        # (٦) مفيش مناسبة بكرة = مفيش نداء أصلاً
+        with patch.object(occ.config.HTTP_GET, "get", side_effect=_never_called):
+            rep8 = occ.auto_confirmation(_dt.datetime(2026, 5, 5, 0, 5, tzinfo=tz))
+        assert rep8["action"] == "nothing_due", rep8
+
+        # (٧) زرار الإلغاء من رسالة المغرب: بيلغي فعلاً ويمنع النشر
+        occ.confirm_occasion("ramadan_start", tomorrow, confirmed=True, source="umm_al_qura")
+        assert occ.is_confirmed(tomorrow, "ramadan_start") is True
+        can = occ.cancel_occasion(tomorrow)
+        assert can.get("cancelled") is True and can.get("confirmed") is False, can
+        assert occ.is_confirmed(tomorrow, "ramadan_start") is False
+
+        # (٨) تغيّر التقويم بين فحص المغرب ونص الليل
+        assert occ.calendar_changed(tomorrow, "01-09-1447") is False  # مفيش snapshot لسه
+        occ.record_calendar_snapshot(tomorrow, "01-09-1447", "ramadan_start")
+        assert occ.calendar_changed(tomorrow, "01-09-1447") is False
+        assert occ.calendar_changed(tomorrow, "02-09-1447") is True
+
+        # (٩) المناسبات الوطنية (تاريخ ميلادي ثابت) بتتأكد من غير ما تعتمد على الهجري
+        nat_night = _dt.datetime(2026, 1, 24, 0, 5, tzinfo=tz)
+        with patch.object(occ.config.HTTP_GET, "get", return_value=_payload(1447, 8, 6)):
+            rep9 = occ.auto_confirmation(nat_night)
+        assert rep9["action"] == "confirmed" and rep9["reason"] == "fixed_gregorian_date", rep9
+
+    # (١٠) الربط: مصدر واحد صريح، مفيش مقارنة دائرية، والزرار موصول من الرسالة للتنفيذ
+    src = (ROOT / "core" / "occasions.py").read_text(encoding="utf-8")
+    assert "api.aladhan.com" in src and "gToH" in src
+    assert occ.ALADHAN_CALENDAR_METHOD == "UAQ"
+    assert "/hToG/" not in src and "hToG/{" not in src, "مفيش مقارنة دائرية: gToH و hToG نفس التقويم"
+    assert "fetch_gregorian_for_hijri" not in src
+    assert "دار الإفتاء" in src and "dar-alifta" not in src
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "occ_cancel:" in main_src and "calendar_changed" in main_src
+    assert "occasion_cancel" in main_src
+    worker_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert 'data.startsWith("occ_cancel:")' in worker_src
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "occasion_cancel" in wf and "OCC_DATE" in wf
+    print("[PASS] 165. V4.65 auto occasion confirmation: single Umm al-Qura source (no circular gToH/hToG "
+          "comparison), catalog match confirms, calendar mismatch cancels, failed call + garbage response stay "
+          "unverified, manual override wins, cancel button cancels, calendar change between maghrib and midnight detected")
+
+
+
+
+
+def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_skip_and_quarantine_mode():
+    """V4.65: حزمة اقتباسها/مصدرها غير متحقق ممنوع تتنشر حتى لو publish_blocked المخزّن null،
+    repair_buttons مبيعملش لها أزرار نشر، والحزمة العادية بتعدي، والمود التصحيحي بيثبّت المنع."""
+    import yaml as _yaml166
+    from contextlib import ExitStack
+
+    from core import telegram_ui
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        memory.QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+
+        notes: list[str] = []
+        stack.enter_context(patch.object(publisher, "notify",
+                                         side_effect=lambda text, **kw: notes.append(str(text)) or {"ok": True}))
+
+        # (١) نفس شكل حزمتي الإنتاج: quote_verification = local_fixture_skipped وفلاج المنع null
+        bad = {"pkg_id": "bad1", "format": "card", "title": "بطاقة ملفقة", "caption": "كابشن",
+               "published_state": "", "control_message_id": 901, "chat_id": "1",
+               "quote_verification": {"ok": True, "status": "local_fixture_skipped", "checked": False},
+               "source_verification": {"status": "local_offline_fixture"},
+               "publish_blocked": None}
+        memory.save_package(bad)
+        out = publisher.execute_publish_package("bad1", target="ig", chat_id="1")
+        assert out == "blocked", out
+        assert any("غير متحقق" in n for n in notes), notes
+
+        # (٢) ونفس الحالة من ناحية source_verification لوحدها
+        notes.clear()
+        bad_sv = dict(bad, pkg_id="bad2", control_message_id=902,
+                      quote_verification={"status": "no_quote"},
+                      source_verification={"status": "local_offline_fixture"})
+        memory.save_package(bad_sv)
+        assert publisher.execute_publish_package("bad2", target="ig", chat_id="1") == "blocked"
+        assert any("غير متحقق" in n for n in notes), notes
+
+        # (٣) الحزمة العادية بتعدي البوابة (مفيش رسالة منع، والنتيجة مش blocked)
+        notes.clear()
+        normal = {"pkg_id": "norm1", "format": "card", "title": "بطاقة عادية", "caption": "كابشن",
+                  "published_state": "", "control_message_id": 903, "chat_id": "1",
+                  "quote_verification": {"status": "verified"}, "source_verification": {"status": "verified"},
+                  "publish_blocked": None}
+        memory.save_package(normal)
+        # بوابة المصدر نفسها لازم تكون عدّت — أي "blocked" تاني (كابشن/وسائط) مش بتاعنا.
+        assert publisher.unverified_source_reason(memory.load_package("norm1")) == ""
+        try:
+            out_ok = publisher.execute_publish_package("norm1", target="ig", chat_id="1")
+        except Exception:  # noqa: BLE001 - المهم إنه عدّى بوابة المصدر
+            out_ok = "raised_later"
+        assert not any("غير متحقق" in n for n in notes), (out_ok, notes)
+
+        # (٤) repair_buttons: مفيش أزرار نشر للحزمة غير المتحققة، وأزرار النشر للحزمة العادية
+        keyboards: dict = {}
+        stack.enter_context(patch.object(telegram_ui, "safe_edit_reply_markup",
+                                         side_effect=lambda cid, mid, kb, **kw: keyboards.__setitem__(str(mid), kb)))
+        memory.save_package(dict(bad, control_message_id=911, publish_blocked=None))
+        memory.save_package(dict(normal, control_message_id=912))
+        rep = app_main._repair_stuck_buttons("1")
+        bad_kb = json.dumps(keyboards.get("911", {}), ensure_ascii=False)
+        ok_kb = json.dumps(keyboards.get("912", {}), ensure_ascii=False)
+        assert "pub_menu:" not in bad_kb and "pub:" not in bad_kb and "rephrase:" in bad_kb, bad_kb
+        assert "pub_menu:norm1" in ok_kb, ok_kb
+        assert rep.get("blocked") == 2 and rep.get("repaired") == 1, rep  # bad1 + bad2 ممنوعين، norm1 بس بتتفعّل
+        # والمنع اتثبت على الحزمة القديمة
+        assert memory.load_package("bad1").get("publish_blocked") is True
+        assert "غير متحقق" in str(memory.load_package("bad1").get("publish_block_reason") or "")
+
+        # (٥) المود التصحيحي: بيعلم أي حزمة قديمة بالحالة دي
+        legacy = {"pkg_id": "legacy1", "format": "story_photo", "title": "قديمة", "caption": "كابشن",
+                  "published_state": "", "control_message_id": 0,
+                  "quote_verification": {"status": "local_fixture_skipped"},
+                  "publish_blocked": None}
+        memory.save_package(legacy)
+        q = app_main._quarantine_unverified_packages("1")
+        assert q["quarantined"] >= 1 and "legacy1" in q["pkg_ids"], q
+        saved = memory.load_package("legacy1")
+        assert saved.get("publish_blocked") is True and "غير متحقق" in str(saved.get("publish_block_reason") or ""), saved
+        aud = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+        assert any(a.get("action") == "unverified_packages_quarantined" for a in aud), aud[-3:]
+
+    # (٦) الربط: المود التصحيحي شغال في الكرون الساعي، والبوابة معاد حسابها في مكانين
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    parsed = _yaml166.safe_load(wf)
+    steps = parsed["jobs"]["generate_job"]["steps"]
+    q_step = next((st for st in steps if str(st.get("name", "")).startswith("Quarantine unverified-source")), None)
+    assert q_step is not None and "--mode quarantine_unverified" in str(q_step.get("run") or ""), q_step
+    assert "'7 * * * *'" in str(q_step.get("if") or ""), q_step.get("if")
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    ui_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    assert pub_src.count("unverified_source_reason(pkg)") >= 1
+    assert ui_src.count("unverified_source_reason(pkg)") >= 1
+    print("[PASS] 166. V4.65 unverified-source gate: publish recomputes the block from quote/source verification "
+          "(publish_blocked=null still blocked), repair_buttons gives no publish buttons and persists the block, "
+          "normal package passes, quarantine mode flags legacy packages on the hourly cron")

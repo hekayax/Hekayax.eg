@@ -61,18 +61,8 @@ def v459_estimator_cycles(cycles: int) -> dict:
         est = rep["estimated_s"]
         assert rep["status"] == ("short" if est < config.MIN_REEL_SEC else ("long" if est > config.MAX_REEL_SEC else "in_range")), rep
         out[rep["status"]] += 1
-        if rep["status"] == "short":
-            plan = dg.plan_extension(scenes, max(1.0, est))
-            assert plan["ok"] and plan["extra_chars"] >= 60, plan
-            assert plan["target_s"] >= config.MIN_REEL_SEC
-        # السرعة الدقيقة مسموحة فقط قريب من النطاق
-        sp = dg.fine_speed_for(max(1.0, est - 1.0))
-        if sp is not None:
-            assert dg.FINE_SPEED_MIN <= sp <= dg.FINE_SPEED_MAX, sp
-            projected = max(1.0, est - 1.0) * (1.0 / sp)
-            assert config.MIN_REEL_SEC - 0.01 <= projected <= config.MAX_REEL_SEC + 0.01, (est, sp, projected)
-        elif est < config.MIN_REEL_SEC - 3.0:
-            out["speed_used_far"] += 1  # صح: بعيد عن النطاق ومفيش سرعة
+        # V4.63 (بند ٩): التطويل/السرعة اتشالوا — التقدير باقي، والعلاج إعادة توليد النص.
+        assert not hasattr(dg, "plan_extension") and not hasattr(dg, "fine_speed_for")
         out["cycles"] += 1
     return out
 

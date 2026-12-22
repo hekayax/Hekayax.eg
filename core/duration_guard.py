@@ -18,8 +18,6 @@ ARABIC_CHARS_PER_SEC = 15.0
 # هامش الأمان: أقل من (الحد الأدنى - الهامش) = «قصير بشكل واضح» ويستحق تطويل قبل الرندر
 CLEARLY_SHORT_MARGIN_SEC = 4.0
 # نطاق تعديل السرعة المسموح كتعديل دقيق (مش حل للمدى البعيد)
-FINE_SPEED_MIN = 0.90
-FINE_SPEED_MAX = 1.15
 # الحد الأقصى لمحاولات التعديل بعد الرندر (تطويل نص/قص مشهد/سرعة دقيقة)
 MAX_DURATION_ATTEMPTS = 3
 
@@ -90,59 +88,8 @@ def chars_needed_for(scenes: list[dict], target_sec: float, speed: float = 1.0) 
     return max(0, want - have)
 
 
-def plan_extension(scenes: list[dict], rendered_s: float, *, min_sec: float | None = None,
-                   max_sec: float | None = None) -> dict:
-    """
-    يخطط تطويل النص بعد رندر قصير: كام مشهد زيادة وكام حرف زيادة.
-    بيرجع {"ok","extra_scenes","extra_chars","target_s","reason"}.
-    """
-    lo = float(MIN_REEL_SEC if min_sec is None else min_sec)
-    hi = float(MAX_REEL_SEC if max_sec is None else max_sec)
-    scenes = [s for s in (scenes or []) if isinstance(s, dict)]
-    if not scenes or rendered_s <= 0:
-        return {"ok": False, "reason": "مفيش مشاهد أو مدة صالحة للتخطيط."}
-    target = min(hi - 1.5, lo + 3.0)
-    if rendered_s >= target:
-        return {"ok": False, "reason": f"المدة {rendered_s:.2f}ث كافية."}
-    ratio = target / float(rendered_s)
-    cur_chars = max(1, len(narration_text(scenes)))
-    extra_chars = max(60, int(round(cur_chars * (ratio - 1.0))))
-    avg_scene_chars = max(1, cur_chars // max(1, len(scenes)))
-    extra_scenes = max(1, min(MAX_REEL_SCENES - len(scenes), int(round(extra_chars / avg_scene_chars)) or 1))
-    if MAX_REEL_SCENES - len(scenes) <= 0:
-        # على أقصى عدد مشاهد مسموح: التطويل بيبقى بجمل أطول في نفس المشاهد
-        return {
-            "ok": True, "extra_scenes": 0, "extra_chars": extra_chars, "target_s": round(target, 2),
-            "reason": (f"المدة {rendered_s:.2f}ث < {lo}ث — لازم ~{extra_chars} حرف زيادة جوه المشاهد الحالية "
-                       f"(وصلنا {len(scenes)} مشهد = الحد الأقصى)."),
-        }
-    return {
-        "ok": True, "extra_scenes": int(extra_scenes), "extra_chars": int(extra_chars),
-        "target_s": round(target, 2),
-        "reason": (f"المدة {rendered_s:.2f}ث < {lo}ث — محتاجين ~{extra_chars} حرف زيادة "
-                   f"(حوالي {extra_scenes} مشهد) للوصول لـ{round(target, 2)}ث."),
-    }
-
-
-def fine_speed_for(rendered_s: float, *, min_sec: float | None = None, max_sec: float | None = None,
-                   base_speed: float = 1.0) -> float | None:
-    """
-    تعديل سرعة **دقيق** بس (0.90–1.15×): بيرجع السرعة الجديدة، أو None لو النص بعيد عن النطاق
-    وسرعة النطق مش هتحله (زي 33ث → محتاج 36% زيادة، مش سرعة).
-    """
-    lo = float(MIN_REEL_SEC if min_sec is None else min_sec)
-    hi = float(MAX_REEL_SEC if max_sec is None else max_sec)
-    if rendered_s <= 0:
-        return None
-    target = (lo + 2.0) if rendered_s < lo else (hi - 2.0)
-    needed = float(base_speed or 1.0) * (float(rendered_s) / target)
-    clamped = max(FINE_SPEED_MIN, min(FINE_SPEED_MAX, needed))
-    if abs(clamped - float(base_speed or 1.0)) < 0.01:
-        return None
-    projected = float(rendered_s) * (float(base_speed or 1.0) / clamped)
-    if not (lo <= projected <= hi):
-        return None
-    return round(clamped, 3)
+# V4.63 (بند ٩): plan_extension وfine_speed_for اتشالوا — مسار تمديد/سرعة المدة القديم.
+# البديل: إعادة توليد حقيقية للنص (brain.regenerate_reel_script_for_duration).
 
 
 def generation_target_spec(scene_count: int | None = None) -> dict:

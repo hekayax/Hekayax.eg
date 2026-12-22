@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.62"
+APP_VERSION = "4.65"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -97,18 +97,31 @@ STRATEGY_70_20_10_DEFINITION = {
     "10_experiment": "10% تجارب وتطوير (زوايا تجريبية جديدة تُطبق فعلياً على الريلز والكاروسيل)",
 }
 
+# V4.63 (بند ٦): ١٣ موعد يومي بتوقيت القاهرة، والفورمات ثابتة لكل موعد.
+# الكرون بقى "7 * * * *" وresolve_active_daily_slot هي اللي تقرر أي موعد دلوقتي (تطابق الساعة بالظبط).
 DAILY_SLOTS_SCHEDULE = [
-    {"slot": "slot_01_morning_card",   "label_ar": "الفترة 1 (8 ص)",  "cairo_start": 8,  "cairo_end": 9,  "default_format": "card"},
-    {"slot": "slot_02_midmorning",     "label_ar": "الفترة 2 (10 ص)", "cairo_start": 10, "cairo_end": 11, "default_format": "carousel"},
-    {"slot": "slot_03_noon_reel",      "label_ar": "الفترة 3 (12 م)", "cairo_start": 12, "cairo_end": 13, "default_format": "reel"},
-    {"slot": "slot_04_afternoon_card", "label_ar": "الفترة 4 (2 م)",  "cairo_start": 14, "cairo_end": 15, "default_format": "story_photo"},
-    {"slot": "slot_05_pre_evening",    "label_ar": "الفترة 5 (4 م)",  "cairo_start": 16, "cairo_end": 17, "default_format": "card"},
-    {"slot": "slot_06_evening_car",    "label_ar": "الفترة 6 (6 م)",  "cairo_start": 18, "cairo_end": 19, "default_format": "carousel"},
-    {"slot": "slot_07_prime_reel",     "label_ar": "الفترة 7 (8 م)",  "cairo_start": 20, "cairo_end": 21, "default_format": "reel"},
-    {"slot": "slot_08_night_reel",     "label_ar": "الفترة 8 (10 م)", "cairo_start": 22, "cairo_end": 23, "default_format": "reel"},
+    {"slot": "slot_10_card",     "label_ar": "١٠:٠٠ كارت",      "cairo_start": 10, "cairo_end": 10, "default_format": "card"},
+    {"slot": "slot_11_carousel", "label_ar": "١١:٠٠ كاروسيل",   "cairo_start": 11, "cairo_end": 11, "default_format": "carousel"},
+    {"slot": "slot_12_reel",     "label_ar": "١٢:٠٠ ريل",       "cairo_start": 12, "cairo_end": 12, "default_format": "reel"},
+    {"slot": "slot_13_text",     "label_ar": "١:٠٠ بوست نصي",   "cairo_start": 13, "cairo_end": 13, "default_format": "text_post"},
+    {"slot": "slot_14_card",     "label_ar": "٢:٠٠ كارت",       "cairo_start": 14, "cairo_end": 14, "default_format": "card"},
+    {"slot": "slot_15_carousel", "label_ar": "٣:٠٠ كاروسيل",    "cairo_start": 15, "cairo_end": 15, "default_format": "carousel"},
+    {"slot": "slot_16_reel",     "label_ar": "٤:٠٠ ريل",        "cairo_start": 16, "cairo_end": 16, "default_format": "reel"},
+    {"slot": "slot_17_card",     "label_ar": "٥:٠٠ كارت",       "cairo_start": 17, "cairo_end": 17, "default_format": "card"},
+    {"slot": "slot_18_reel",     "label_ar": "٦:٠٠ ريل",        "cairo_start": 18, "cairo_end": 18, "default_format": "reel"},
+    {"slot": "slot_19_carousel", "label_ar": "٧:٠٠ كاروسيل",    "cairo_start": 19, "cairo_end": 19, "default_format": "carousel"},
+    {"slot": "slot_20_reel",     "label_ar": "٨:٠٠ ريل",        "cairo_start": 20, "cairo_end": 20, "default_format": "reel"},
+    {"slot": "slot_21_story",    "label_ar": "٩:٠٠ ستوري",      "cairo_start": 21, "cairo_end": 21, "default_format": "story_photo"},
+    {"slot": "slot_22_reel",     "label_ar": "١٠:٠٠ ريل",       "cairo_start": 22, "cairo_end": 22, "default_format": "reel"},
 ]
-DAILY_MIN_POSTS = 8
+# قرار عبدالله (٢٢ ديسمبر): الستوري مش بوست — الحد الأدنى 12 بوست في الفيد بس،
+# والستوري بتتسجل في التقرير لوحدها ومش بتأثر على نجاح اليوم.
+DAILY_MIN_POSTS = 12
+STORY_FORMATS = ("story", "story_photo")
 FIRST_POSTS_APPROVAL_GATE = 5
+# V4.63 (عيب د): نافذة منع التكرار على ميتا. كانت ساعة، والمواعيد بقت كل ساعة فكانت هتحجب
+# السلوت اللي بعده. 25 دقيقة = 60 ناقص أقصى تأخير تشغيل متوقع (7 دقائق) وهامش أمان.
+PLATFORM_DEDUP_WINDOW_HOURS = 25 / 60.0
 
 # ==================== ثوابت الصوت والفيديو (V4.2) ====================
 GRAPH_API_VERSION = "v27.0"
@@ -187,7 +200,7 @@ MAX_HASHTAGS = 5
 MAX_IDEA_RETRIES = 5
 LLM_TOTAL_BUDGET_SEC = 180.0
 # V4.58 (بند 2): 40ث للمحاولة كان بيسمح لمزوّد واحد (Gemini) يحرق 160ث في 4 موديلات
-# ويوصل التشغيل للميزانية قبل ما يشوف Groq/OpenRouter/Pollinations. 25ث كافية لتوليد JSON،
+# ويوصل التشغيل للميزانية قبل ما يشوف Groq/OpenRouter. 25ث كافية لتوليد JSON،
 # وأي مزوّد محروق بيتقفل بنصيبه (LLM_PROVIDER_SLICE_MIN_SEC) عشان الباقي ياخد فرصة.
 LLM_PER_CALL_TIMEOUT_SEC = 25.0
 LLM_PROVIDER_SLICE_MIN_SEC = 8.0
@@ -200,7 +213,11 @@ MAX_MASTER_REEL_MB = 95.0
 MAX_TELEGRAM_PREVIEW_MB = 18.5
 MAX_DAILY_POSTS = 25
 MAX_CONSECUTIVE_TRANSIENT_FAILS = 3
-MAX_PUBLISH_RETRY_CYCLES = 3
+# V4.63 (بند ٥د): طابور إعادة النشر بتأخير تصاعدي حقيقي 3600→43200 و5 دورات
+# (3×180 ثانية كانت أقصر من أي انقطاع حقيقي فبتخلص قبل ما المزوّد يرجع).
+MAX_PUBLISH_RETRY_CYCLES = 5
+PUBLISH_RETRY_BASE_SEC = 3600
+PUBLISH_RETRY_MAX_SEC = 43200
 MAX_PUBLISH_DEFER_CYCLES = 8  # سقف التأجيلات المؤقتة (capped/deferred_same_voice) قبل حذف المدخل وإرسال إشعار أخير
 
 # ==================== V4.49: حدود القواعد الجديدة ====================
@@ -209,7 +226,7 @@ MULTIPLIER_MIN_REEL_GAP = 40
 # بند 2: «حصاد الشهر» تقرير شهري على تليجرام (مش منشور) — كل 30 يوماً فعلياً.
 MONTHLY_HARVEST_DAYS = 30
 # بند 11: سماحية زمنية (دقائق) بعد نهاية نافذة السلوت المحلي قبل ما نعتبر إن الشغل خرج عن وقته.
-CAIRO_SLOT_GRACE_MIN = 60
+CAIRO_SLOT_GRACE_MIN = 25
 # بند 9: بعد كام يوم من استحقاق جزء سلسلة غير منشور ننبّه المالك.
 SERIES_PART_OVERDUE_DAYS = 2
 # بند 3: مقاسات ستوري إنستجرام/فيسبوك 1080×1920.
@@ -296,6 +313,28 @@ def env_float(name: str, default: float, min_val: float, max_val: float) -> floa
 
 
 # V4.62: طابور إعادة توليد الحزم الفاشلة (5 دقائق → 15 → 30 وبعدها فشل حقيقي)، وسجل المواضيع الفاشلة.
+# V4.63: نص عربي فيه كلمة إنجليزية عادي — الحروف الأجنبية (صيني/هندي/سيريلي…) بتتشال،
+# والحزمة بتتلغي بس لو نسبتهم من إجمالي الحروف عدّت العتبة (وبحد أدنى عدد حروف) —
+# يعني الرد فعلاً جه بلغة غلط.
+TEXT_FOREIGN_RATIO_MAX = env_float("TEXT_FOREIGN_RATIO_MAX", 0.05, 0.01, 1.0)
+# V4.63 (بند ٤): سقوف لكل مصدر ميديا (من توثيق كل مزوّد، مش تخمين — اتقرأت 21 ديسمبر 2026):
+#   Pexels: "rate-limited to 200 requests per hour and 20,000 requests per month" (صفحة توثيق Pexels API).
+#   Pixabay: "100 requests per 60 seconds" (صفحة توثيق Pixabay API).
+# السقف العام الحالي (MEDIA_MAX_REQS_PER_REEL وحدود الميزانية بالساعة/اليوم) بيفضل شغال فوقهم.
+MEDIA_SOURCE_CAPS = {
+    "pexels": {"per_hour": 200, "per_month": 20000},
+    "pixabay": {"per_60s": 100},
+    # V4.64 (بند ١): Coverr على الفئة المجانية 50 طلب/ساعة (صفحة التسعير: "50 API requests / hour").
+    "coverr": {"per_hour": 50},
+}
+# V4.64 (بند ١): التوزيع الوزني بين المصادر التلاتة (نسبة مئوية) — بيتطبق على المتاح فعلاً بس.
+MEDIA_SOURCE_WEIGHTS = {"pexels": 45, "pixabay": 35, "coverr": 20}
+# المشهد الأول لازم يكون 1080p على الأقل (كليب أقل من كده بيبان مشوّش أول ثانية).
+MEDIA_FIRST_SCENE_MIN_HEIGHT = env_int("MEDIA_FIRST_SCENE_MIN_HEIGHT", 1080, 480, 2160)
+# إسناد Coverr مطلوب مرة واحدة في كابشن المنشور (مش لكل كليب) حسب ترخيص الفئة المجانية.
+COVERR_ATTRIBUTION = "Videos by Coverr (coverr.co)"
+TEXT_FOREIGN_MIN_LETTERS = env_int("TEXT_FOREIGN_MIN_LETTERS", 3, 1, 100)
+
 GENERATION_RETRY_FILE = MEMORY_DIR / "generation_retry_queue.json"
 FAILED_TOPICS_FILE = MEMORY_DIR / "failed_topics.json"
 # 0 في الاختبارات (بلا انتظار حقيقي) — القيم بالثواني زي ما طلب صاحب المشروع.
@@ -376,7 +415,7 @@ WORKER_URL = env_str("WORKER_URL")
 GROQ_API_KEY = env_str("GROQ_API_KEY")
 GEMINI_API_KEY = env_str("GEMINI_API_KEY")
 OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
-POLLINATIONS_API_KEY = env_str("POLLINATIONS_API_KEY")
+# V4.63: Pollinations اتشال نهائياً (بقى يطلب رصيد مدفوع) — السلسلة Gemini/Groq/OpenRouter بس.
 PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "auto")
 
 GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
@@ -389,7 +428,17 @@ GEMINI_TEXT_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lit
 # و google/gemma-3-27b-it:free) اتلغت ومش موجودة في قايمة الموديلات المجانية.
 # الأسماء دي متحقق منها مباشرة من openrouter.ai/api/v1/models?max_price=0 وكلها بتدعم response_format.
 OPENROUTER_TEXT_MODELS = ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"]
-GEMINI_TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
+
+# V4.63: Cloudflare Workers AI كرابع مزوّد — آخر السلسلة بعد OpenRouter.
+# مجاني على خطة Workers Free: 10,000 Neurons/يوم (حدود كلاودفلير الرسمية، اتقرأت من صفحة التسعير 21 ديسمبر 2026).
+# الـendpoint متوافق مع OpenAI: /client/v4/accounts/{account_id}/ai/v1/chat/completions.
+# الموديلات دي من الفئة المجانية وقت التنفيذ (gpt-oss-120b وllama-3.3-70b وqwen3-30b) —
+# موديلات glm-5.x/kimi/deepseek-v4 محتاجة Workers Paid فممنوعة هنا. الفحص الدوري في بند (١٠).
+CLOUDFLARE_ACCOUNT_ID = env_str("CLOUDFLARE_ACCOUNT_ID")
+CLOUDFLARE_API_TOKEN = env_str("CLOUDFLARE_API_TOKEN")
+CF_TEXT_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen3-30b-a3b-fp8"]
+CF_CALL_TIMEOUT_SEC = env_float("CF_CALL_TIMEOUT_SEC", 20.0, 5.0, 60.0)
+# V4.63 (بند ٢): موديلات الصوت الخاصة بجيميني اتشالت — مفيش أي مزوّد صوت بديل في المنظومة.
 
 # V4.49 (بند 4): مدة الريل ثابتة 45–60 ثانية — اتشال ab_test والمدد 25–35 و60–85 نهائياً.
 REEL_DURATION_MODE = "standard"
@@ -458,21 +507,27 @@ VOICE_ROTATION_POOL = [
 VOICE_ROTATION_IDS = [v["id"] for v in VOICE_ROTATION_POOL]
 VOICE_LABELS_AR = {v["id"]: v["name_ar"] for v in VOICE_ROTATION_POOL}
 NARRATOR_VOICE = VOICE_ROTATION_IDS[0]  # الافتراضي/الأول في التدوير: ar-SA-HamedNeural
-TTS_PROVIDER = "edge"  # edge-tts أولاً دايماً بين الأصوات الأربعة — البدائل بعديه في V4.45 (بند 1)
-# ==================== V4.45 (بند 1): سلسلة بدائل الصوت بعد edge-tts ====================
-# الترتيب مقصود: edge-tts (الأصوات الأربعة المعتمدة) -> Gemini TTS (مجاني بالمفتاح الموجود) -> Piper (محلي بلا إنترنت).
-# مفيش أي مزوّد صوت مدفوع في الكود خالص (ElevenLabs اتشال في V4.45).
-# V4.49 (بند 6): الأربعة أصوات المعتمدة فقط — أي صوت تاني (Gemini/Piper) ممنوع ينشر.
-VOICE_FALLBACK_ENABLED = False
-VOICE_FALLBACK_PROVIDERS = ("gemini", "piper")
-GEMINI_TTS_VOICE = env_str("GEMINI_TTS_VOICE", "Charon")
+# V4.63 (بند ٢): مزوّد صوت واحد بس — edge-tts بالأصوات الأربعة المعتمدة.
+# سلسلة البدائل (Gemini TTS / Piper) اتشالت من الكود نهائياً: مفيش أي مزوّد صوت تاني،
+# وفشل الأصوات الأربعة معناه الريل يتحفظ وينتظر توفّر الصوت (محرك الهولد — بند ١).
+TTS_PROVIDER = "edge"
 VOICE_SPEED = env_float("VOICE_SPEED", 1.0, 0.75, 1.80)
-VOICE_RETRY_MAX_ATTEMPTS = env_int("VOICE_RETRY_MAX_ATTEMPTS", 3, 1, 10)
+# V4.63 (بند ١): محرك الهولد الحقيقي. مفيش سقف محاولات طول ما السبب انقطاع مزوّد؛
+# السقف زمني (72 ساعة) وبعده الفكرة ترجع للمخزون. التأخير التصاعدي بيتقفل على 120 دقيقة.
+VOICE_HOLD_MAX_HOURS = env_int("VOICE_HOLD_MAX_HOURS", 72, 1, 168)
 VOICE_RETRY_BACKOFF_MIN = env_int("VOICE_RETRY_BACKOFF_MIN", 30, 5, 240)
-PIPER_MODEL_PATH = env_str("PIPER_MODEL_PATH")
+VOICE_RETRY_BACKOFF_MAX_MIN = env_int("VOICE_RETRY_BACKOFF_MAX_MIN", 120, 15, 720)
+# فحص توفّر edge-tts: مهلة قصيرة + كاش 10 دقايق (عشان التشغيل المجدول مايستهلكش حصة الـLLM وهو مش هيقدر ينطق).
+TTS_PROBE_TIMEOUT_SEC = env_float("TTS_PROBE_TIMEOUT_SEC", 12.0, 3.0, 60.0)
+TTS_PROBE_CACHE_SEC = env_int("TTS_PROBE_CACHE_SEC", 600, 60, 7200)
+TTS_PROBE_HOST = env_str("TTS_PROBE_HOST", "speech.platform.bing.com")
+TTS_PROBE_FILE = MEMORY_DIR / "tts_probe.json"
+VOICE_RETRY_MAX_ATTEMPTS = 0  # V4.63: صفر = بلا سقف (بيتسجل للمعلومة فقط)
 
 PEXELS_API_KEY = env_str("PEXELS_API_KEY")
 PIXABAY_API_KEY = env_str("PIXABAY_API_KEY")
+# V4.64 (بند ١): مفتاح Coverr (بيتبعت في هيدر x-api-key — توثيق Coverr /docs/auth).
+COVERR_API_KEY = env_str("COVERR_API_KEY")
 
 # V4.44 (بند 9): أقصى مدة انتظار inline لرد 429 من تليجرام قبل ما نسلّم الرد للمُجدوِل.
 # أي retry_after أطول من كده بيرجع للمتصل عشان يتحسم في retry_queue (منع تعليق تشغيل Actions لثواني طويلة).
@@ -564,7 +619,6 @@ def redact_secrets(text: str) -> str:
         GROQ_API_KEY,
         GEMINI_API_KEY,
         OPENROUTER_API_KEY,
-        POLLINATIONS_API_KEY,
         PEXELS_API_KEY,
         PIXABAY_API_KEY,
         GDRIVE_CLIENT_SECRET,
@@ -577,3 +631,16 @@ def redact_secrets(text: str) -> str:
         if s and len(s) >= 8 and s in out:
             out = out.replace(s, "[REDACTED]")
     return out
+
+
+# ==================== V4.64 (بند ٤): توزيع الشغل بالتوع (routing ثابت task←سلسلة) ====================
+# ممنوع يتحرك أبداً (دقة وأمانة، مش إبداع): التحقق من المصادر، التشكيل، محكّم التشابه، كتابة السكريبت.
+PROTECTED_TASKS = ("source_verification", "diacritics", "similarity_judge", "script_writing")
+FIXED_PROVIDER_CHAIN = ["gemini", "groq", "openrouter", "cloudflare"]
+TASK_PROVIDER_ROUTING = {
+    "titles_captions": ["openrouter", "groq", "gemini", "cloudflare"],
+    "idea_generation": ["groq", "gemini", "openrouter", "cloudflare"],
+    "hook_candidates": ["groq", "openrouter", "gemini", "cloudflare"],
+    "analytics_analysis": ["gemini", "openrouter", "groq", "cloudflare"],
+    "pillar_classification": ["groq", "gemini", "openrouter", "cloudflare"],
+}

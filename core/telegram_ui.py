@@ -7,6 +7,7 @@ import requests
 
 from core.config import BASE_DIR, CHAT_ID, HTTP_GET, HTTP_POST, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TG_429_MAX_INLINE_WAIT_SEC, redact_secrets
 from core.memory import alerts_test_mode, log_alert_locally, log_warning
+from core.quote_guard import unverified_source_reason
 
 # V4.43 (بند 5): إعادة محاولة واحدة للأخطاء العابرة فقط (5xx / اتصال / timeout) — مش للأخطاء الدائمة (401/403/400/429).
 TG_RETRY_ATTEMPTS = 2
@@ -569,9 +570,11 @@ def activate_package_buttons(pkg: dict):
     msg_id = pkg.get("control_message_id")
     if not chat_id or not msg_id:
         return
-    if pkg.get("publish_blocked"):
+    # V4.65: بنعيد حساب المنع من حالة التحقق، فالفلاج المخزّن لوحده مش كفاية (حزم قديمة فلاجها null).
+    _unverified = unverified_source_reason(pkg)
+    if pkg.get("publish_blocked") or _unverified:
         # V4.62: ممنوع أي زر نشر لحزمة مصدرها غير متحقق — الأزرار تبقى رفض/إعادة توليد بس.
-        kb = build_blocked_keyboard(pkg["pkg_id"], str(pkg.get("publish_block_reason") or ""))
+        kb = build_blocked_keyboard(pkg["pkg_id"], str(pkg.get("publish_block_reason") or _unverified or ""))
     else:
         kb = build_publish_keyboard(pkg["format"], pkg["pkg_id"], already_published=pkg.get("published_state", ""), platform_statuses=pkg.get("platform_statuses"), tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""))
     safe_edit_reply_markup(chat_id, msg_id, kb, context=f"activate_package_buttons({pkg.get('pkg_id', '')})")

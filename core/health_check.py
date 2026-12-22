@@ -2,7 +2,7 @@
 V4.62: فحص صحة حقيقي قبل التوليد — مش مجرد وجود مفاتيح في البيئة.
 
 المشكلة اللي الفحص ده بيحلها: في التشغيل اللي طلّع البطاقة المختلقة، سلسلة المزوّدين كانت
-**مزوّد واحد** فعلياً (Groq وOpenRouter مفاتيحهم مش موجودة = skipped، وPollinations بيرجع 400)،
+**مزوّد واحد** فعلياً (Groq وOpenRouter مفاتيحهم مش موجودة = skipped)،
 ومحدش عرف قبل ما الحزمة تتولّد. الفحص هنا بيعمل:
   1. وجود كل مفتاح (وبيقول بالاسم مين ناقص).
   2. نداء حي صغير جداً لكل مزوّد عنده مفتاح (مش بس قائمة موديلات).
@@ -20,13 +20,16 @@ from core import config
 from core.config import HTTP_GET
 from core.memory import log_warning
 
-# أسماء المفاتيح المطلوبة فعلياً لتشغيل المحتوى (Pollinations بلا مفتاح شغال، فمش إجباري).
+# أسماء المفاتيح المطلوبة فعلياً لتشغيل المحتوى (V4.63: التلاتة دول بس — Pollinations اتشال).
 REQUIRED_PROVIDER_KEYS = {
     "gemini": "GEMINI_API_KEY",
     "groq": "GROQ_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
+    # V4.63: Cloudflare Workers AI محتاج مفتاحين — الاسمين بيتشافوا في التقرير.
+    "cloudflare": "CLOUDFLARE_API_TOKEN",
 }
-OPTIONAL_PROVIDER_KEYS = {"pollinations": "POLLINATIONS_API_KEY"}
+CLOUDFLARE_ACCOUNT_ENV = "CLOUDFLARE_ACCOUNT_ID"
+OPTIONAL_PROVIDER_KEYS: dict = {}
 PROBE_PROMPT = 'أعد JSON صالح فقط: {"ok": true}'
 PROBE_TIMEOUT_SEC = 20.0
 
@@ -40,7 +43,12 @@ def provider_keys_report() -> dict:
     required = {name: _key_present(env) for name, env in REQUIRED_PROVIDER_KEYS.items()}
     optional = {name: _key_present(env) for name, env in OPTIONAL_PROVIDER_KEYS.items()}
     missing = [env for name, env in REQUIRED_PROVIDER_KEYS.items() if not required[name]]
-    return {"required": required, "optional": optional, "missing": missing, "ok": len(missing) < len(required)}
+    # V4.63: Cloudflare كمان محتاج account id — بيتشاف بالاسم زي باقي المفاتيح.
+    cf_account = _key_present(CLOUDFLARE_ACCOUNT_ENV)
+    if not cf_account:
+        missing.append(CLOUDFLARE_ACCOUNT_ENV)
+    return {"required": required, "optional": optional, "missing": missing,
+            "cloudflare_account": cf_account, "ok": len(missing) < len(required)}
 
 
 def probe_providers_live(*, only_keyed: bool = True) -> list[dict]:
@@ -54,7 +62,7 @@ def probe_providers_live(*, only_keyed: bool = True) -> list[dict]:
         ("gemini", br._call_gemini),
         ("groq", br._call_groq),
         ("openrouter", br._call_openrouter),
-        ("pollinations", br._call_pollinations),
+        ("cloudflare", br._call_cloudflare),
     )
     out: list[dict] = []
     for name, fn in probes:
@@ -79,6 +87,33 @@ def probe_providers_live(*, only_keyed: bool = True) -> list[dict]:
             "detail": br._LAST_PROVIDER_DETAIL.get(name, "") if not ok else "",
             "elapsed_s": round(time.monotonic() - t0, 2),
         })
+    return out
+
+
+def check_github_tokens() -> dict:
+    """V4.64 (بند ٣): فحص صلاحية توكن GitHub الأساسي والاحتياطي — مع check_tokens اليومي.
+
+    كل توكن بيتفحص بـ GET /user: 200 = صالح، 401/403 = مرفوض/منتهي، غياب المتغيّر = غير مضبوط.
+    """
+    out: dict = {}
+    for label, env_name in (("primary", "GITHUB_TOKEN"), ("backup", "GH_PAT_BACKUP")):
+        tok = str(os.environ.get(env_name, "") or "").strip()
+        if not tok:
+            out[label] = {"env": env_name, "configured": False, "ok": False, "status": 0, "detail": "غير مضبوط"}
+            continue
+        try:
+            r = HTTP_GET.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
+                timeout=10,
+            )
+            ok = r.status_code == 200
+            out[label] = {"env": env_name, "configured": True, "ok": ok, "status": int(r.status_code),
+                          "detail": "صالح" if ok else f"HTTP {r.status_code}"}
+        except Exception as exc:  # noqa: BLE001
+            out[label] = {"env": env_name, "configured": True, "ok": False, "status": 0,
+                          "detail": f"{type(exc).__name__}: {str(exc)[:100]}"}
+    out["ok"] = bool((out.get("primary") or {}).get("ok") or (out.get("backup") or {}).get("ok"))
     return out
 
 
@@ -158,6 +193,8 @@ def build_report(*, live_probe: bool = True, hours: int = 24) -> dict:
     page = check_page_token()
     cf = check_cloudflare_token()
     worker = check_worker_ping()
+    # V4.64 (بند ٣): صلاحية توكن GitHub الأساسي والاحتياطي — فحص يومي مع check_tokens.
+    gh_tokens = check_github_tokens()
     problems: list[str] = []
     if keys["missing"]:
         problems.append("مفاتيح ناقصة: " + ", ".join(keys["missing"]))
@@ -169,6 +206,12 @@ def build_report(*, live_probe: bool = True, hours: int = 24) -> dict:
         problems.append(f"توكن Cloudflare: {cf.get('detail')}")
     if not worker.get("ok"):
         problems.append(f"Worker /ping: {worker.get('detail')}")
+    if not gh_tokens.get("ok"):
+        problems.append(
+            "توكن GitHub: الأساسي "
+            f"{(gh_tokens.get('primary') or {}).get('detail')} | الاحتياطي GH_PAT_BACKUP "
+            f"{(gh_tokens.get('backup') or {}).get('detail')}"
+        )
     return {
         "ok": not problems,
         "problems": problems,
@@ -179,6 +222,7 @@ def build_report(*, live_probe: bool = True, hours: int = 24) -> dict:
         "page_token": page,
         "cloudflare_token": cf,
         "worker_ping": worker,
+        "github_tokens": gh_tokens,
         "checked_at": int(time.time()),
     }
 

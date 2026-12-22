@@ -373,51 +373,8 @@ class DurationOutOfRangeError(RuntimeError):
         )
 
 
-def plan_duration_retry(content: dict, err: "DurationOutOfRangeError", *, voice_speed: float | None = None) -> dict:
-    """
-    (بند 3) يخطط محاولة تعديل واحدة تدخل المدة النطاق:
-      1) تعديل النطق: سرعة السرد بتتظبط على الهدف (مش على الحد نفسه) عشان ما تتجاوزش.
-      2) لو السرعة على حدها: قص مشهد من النص (للمدة الطويلة) بشرط يفضل >= MIN_REEL_SCENES.
-    بيرجع {"ok","voice_speed","scenes","adjust","reason"}.
-    """
-    scenes = [dict(sc) for sc in (content.get("scenes") or []) if isinstance(sc, dict)]
-    base_speed = get_voice_speed(voice_speed if voice_speed is not None else content.get("voice_speed"))
-    too_short = err.duration_s < err.min_dur
-    target = (err.min_dur + 1.5) if too_short else (err.max_dur - 1.5)
-    if target <= 0:
-        target = (err.min_dur + err.max_dur) / 2.0
-    needed = base_speed * (err.duration_s / target)
-    clamped = max(0.75, min(1.80, needed))
-    if abs(clamped - base_speed) >= 0.01:
-        projected = err.duration_s * (base_speed / clamped)
-        best_effort = not (err.min_dur <= projected <= err.max_dur)
-        return {
-            "ok": True, "adjust": "narration_speed", "voice_speed": round(clamped, 3),
-            "scenes": scenes, "projected_s": round(projected, 2), "best_effort": best_effort,
-            "reason": (f"المدة {err.duration_s:.2f}ث خارج {err.min_dur}–{err.max_dur}ث — "
-                       f"سرعة النطق {base_speed:.2f}× ← {clamped:.2f}× لمحاولة إعادة التوليد الواحدة"
-                       + (" (أفضل محاولة ممكنة — السرعة على حدها)" if best_effort else "") + "."),
-        }
-    # السرعة على حدها: تعديل مشاهد للمدة الطويلة
-    if not too_short and len(scenes) > MIN_REEL_SCENES:
-        longest_i, longest_len = -1, -1
-        for i, sc in enumerate(scenes[:-1]):  # ممنوع نحذف المشهد الأخير (سؤال التفاعل)
-            ln = len(str(sc.get("narration") or ""))
-            if ln > longest_len:
-                longest_i, longest_len = i, ln
-        if longest_i >= 0:
-            removed = scenes.pop(longest_i)
-            return {
-                "ok": True, "adjust": "scene_removed", "voice_speed": base_speed, "scenes": scenes,
-                "removed_scene": str(removed.get("narration") or "")[:120],
-                "reason": (f"المدة {err.duration_s:.2f}ث أطول من {err.max_dur}ث والسرعة على حدها — "
-                           f"اتشال أطول مشهد وسطي للمحاولة الواحدة."),
-            }
-    return {
-        "ok": False, "adjust": "none", "voice_speed": base_speed, "scenes": scenes,
-        "reason": (f"المدة {err.duration_s:.2f}ث خارج {err.min_dur}–{err.max_dur}ث، "
-                   f"والسرعة على حدها ({base_speed:.2f}×) ومفيش مشهد آمن يتشال — محتاج تعديل نص يدوي."),
-    }
+# V4.63 (بند ٩): plan_duration_retry اتشال — مفيش تعديل سرعة/حذف مشهد.
+# أي مدة خارج النطاق بتتعالج بإعادة توليد النص فعلياً (brain.regenerate_reel_script_for_duration).
 
 
 async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
@@ -569,8 +526,6 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         selected_voice = NARRATOR_VOICE
         voice_attempts_log = [{"voice": "offline_fixture", "status": "ok", "scenes_completed": len(scenes)}]
         voice_provider_used = f"offline:{diverse_wavs[0].stem}"
-        voice_fallback_used = False
-        voice_fallback_reason = ""
         display_narrations = [
             strip_arabic_diacritics(str(sc.get("narration_tts") or sc.get("narration") or ""))
             for sc in scenes
@@ -599,20 +554,13 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         raw_voice_paths, raw_timings_list, selected_voice, voice_attempts_log = await synthesize_reel_scenes_single_voice(
             spoken_texts, moods_list, work_dir, eff_candidates, require_diacritics=True,
         )
-        # V4.45 (بند 1): المزوّد الفعلي بيتسجل من سجل المحاولات (edge-tts أو البديل Gemini/Piper).
-        _ok_attempt = next(
-            (a for a in (voice_attempts_log or []) if str(a.get("status") or "") in ("ok", "ok_fallback")),
-            {},
-        )
+        # V4.63 (بند ٢): المزوّد دايماً edge-tts بالأصوات الأربعة — مفيش مسار بديل.
+        _ok_attempt = next((a for a in (voice_attempts_log or []) if str(a.get("status") or "") == "ok"), {})
         # V4.46 (بند 6): أي مسار بناء ريل بيسجّل المزوّد، وبافتراض edge-tts لو مش معروف.
         voice_provider_used = voice_provider_or_default(
             _ok_attempt.get("provider") or (f"edge-tts:{selected_voice}" if selected_voice else "")
         )
-        voice_fallback_used = str(_ok_attempt.get("status") or "") == "ok_fallback"
-        voice_fallback_reason = str(_ok_attempt.get("edge_tts_failures") or "") if voice_fallback_used else ""
         tts_providers = [voice_provider_used]
-        if voice_fallback_used:
-            selected_voice = ""  # ممنوع يتسجل كصوت تدوير (الراوي الأصلي مش اللي اتولد)
 
     if voice_speed is not None:
         eff_voice_speed = get_voice_speed(voice_speed)
@@ -844,8 +792,6 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         "voice_speed": round(eff_voice_speed, 3),
         "voice_attempts": voice_attempts_log,
         "voice_provider": voice_provider_used,
-        "voice_fallback_used": bool(voice_fallback_used),
-        "voice_fallback_reason": voice_fallback_reason,
         "tts_providers": tts_providers,
         "karaoke_estimated_warning": karaoke_estimated_any,
         "karaoke_max_dev_ms": karaoke_max_dev_ms,

@@ -22,7 +22,7 @@ V4.52 (بند 3): فحص على مستوى **الكلمة** للنص العرب�
      خالص، والموديل ما ينفعش يغيّرها؛ الموديل بيتسأل بس عن الكلمات اللي الحتمي مالقهاش حل.
 
   3) **حكم لغوي من نفس مزوّدي الـLLM المجانيين في المشروع** (Groq/Gemini/OpenRouter/
-     Pollinations — مفيش أي مزوّد مدفوع ولا مفتاح جديد): نداء واحد لكل حزمة للكلمات اللي
+     — مفيش أي مزوّد مدفوع ولا مفتاح جديد): نداء واحد لكل حزمة للكلمات اللي
      التصحيح الحتمي **مالقهاش** حل بس، والنتيجة بتتكاش في `memory/word_lexicon.json` عشان
      الكلمة تتعلم مرة واحدة. في وضع الأوفلاين/الاختبار المحلي مفيش أي نداء LLM خالص.
      الحكم «مشوّهة» مش بيتنفّذ إلا بثقة `high`؛ «مش متأكد» أو تعذّر النداء = الكلمة بتعدي
@@ -430,8 +430,7 @@ _EDITORIAL_RULES = """وبعدين راجع نفس الحقول دي تحرير�
 
 
 def _providers_configured() -> bool:
-    return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY
-                or config.POLLINATIONS_API_KEY)
+    return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY)
 
 
 def _build_adjudication_prompt(items: list[dict], editorial: list[dict] | None = None) -> str:

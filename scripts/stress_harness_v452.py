@@ -165,7 +165,8 @@ def v452_text_integrity_cycles(cycles: int) -> dict:
     out = {"cycles": cycles, "hebrew_fixed": 0, "persian_fixed": 0, "clean_untouched": 0, "rejected": 0}
     rng = random.Random(4520)
     uncorrectable = ["ሀ", "ሰ", "中", "あ", "अ", "Ω", "ж", "ⵣ"]
-    clean_sample = "نص عربي سليم 100% ✨ «اقتباس» — HekayaX | حكاية وفكرة #fyp ١٢٣"
+    # V4.63: الرموز الزخرفية (✨ وغيره) بتتشال من النص — فالـ«نص النظيف» بقى من غيرها.
+    clean_sample = "نص عربي سليم 100% «اقتباس» — HekayaX | حكاية وفكرة #fyp ١٢٣"
     for cyc in range(cycles):
         base = ["الهدوء", "الصمت", "الكلمة", "القرار", "الوقت", "الحكمة"]
         h = rng.choice(HEBREW_CHARS)
@@ -188,9 +189,13 @@ def v452_text_integrity_cycles(cycles: int) -> dict:
         out["clean_untouched"] += 1
 
         bad_char = uncorrectable[cyc % len(uncorrectable)]
+        # V4.63: حرف أجنبي واحد بيتشال بصمت (مش رفض) — الرفض بس لما نسبة الحروف الأجنبية
+        # تتعدى TEXT_FOREIGN_RATIO_MAX ومعاها 3 حروف على الأقل.
+        stripped_txt, _rep = ti.sanitize_text(f"نص فيه {bad_char} غريب")
+        assert bad_char not in stripped_txt, (cyc, stripped_txt)
         msg = ""
         try:
-            ti.sanitize_text(f"نص فيه {bad_char} غريب")
+            ti.sanitize_text("نص عربي " + (bad_char * 8))
         except ti.TextIntegrityError as exc:
             msg = str(exc)
         assert bad_char in msg and "موضع" in msg and "الحزمة اتلغت" in msg, (cyc, msg)

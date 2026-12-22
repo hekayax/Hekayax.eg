@@ -111,7 +111,7 @@ def v453_offline_zero_call_cycles(cycles: int) -> dict:
         with ExitStack() as st:
             st.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
             for mod in (brain, config):
-                for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "POLLINATIONS_API_KEY"):
+                for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN"):
                     st.enter_context(patch.object(mod, key, "dummy_key_present"))
             st.enter_context(patch.object(memory, "GEMINI_API_KEY", "dummy_key_present"))
             st.enter_context(patch.object(config.HTTP_GET, "get", side_effect=_block))

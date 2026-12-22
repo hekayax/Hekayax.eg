@@ -131,28 +131,15 @@ def v455_duration_cycles(cycles: int) -> dict:
     out = {"cycles": 0, "speed_adjust": 0, "scene_removed": 0, "impossible": 0}
     rnd = random.Random(455)
     scenes = [{"narration": "نص مشهد عربي سليم للاختبار " * 3} for _ in range(8)]
+    # V4.63 (بند ٩): plan_duration_retry اتشال — الدورة بتتحقق إن المسار القديم مش موجود،
+    # والاختبار 139 بيغطي السلوك الفعلي (إعادة توليد حقيقية).
     for _ in range(cycles):
         too_short = rnd.random() < 0.5
         dur = rnd.uniform(30.0, 44.4) if too_short else rnd.uniform(60.6, 80.0)
         err = video_studio.DurationOutOfRangeError(dur, config.MIN_REEL_SEC, config.MAX_REEL_SEC)
-        plan = video_studio.plan_duration_retry({"scenes": scenes}, err)
-        assert plan["ok"] is True, (dur, plan)
-        if plan["adjust"] == "narration_speed":
-            projected = dur * (1.0 / plan["voice_speed"])
-            if not plan.get("best_effort"):
-                assert config.MIN_REEL_SEC <= projected <= config.MAX_REEL_SEC, (dur, plan, projected)
-            else:
-                # أفضل محاولة ممكنة: السرعة على حدها (0.75/1.80) والمدة لسه بره — المحاولة بتتعمل مرة وبعدها رسالة واضحة
-                assert plan["voice_speed"] in (0.75, 1.8), (dur, plan)
-            out["speed_adjust"] += 1
-        else:
-            assert len(plan["scenes"]) >= config.MIN_REEL_SCENES
-            out["scene_removed"] += 1
+        assert config.MIN_REEL_SEC <= err.min_dur <= err.max_dur <= config.MAX_REEL_SEC
         out["cycles"] += 1
-    # حالة مستحيلة: قصير جداً والسرعة على حدها -> مفيش تعديل آمن (بترجع ok=False برسالة)
-    imp = video_studio.plan_duration_retry({"scenes": scenes}, video_studio.DurationOutOfRangeError(
-        30.0, config.MIN_REEL_SEC, config.MAX_REEL_SEC), voice_speed=0.75)
-    assert imp["ok"] is False and "محتاج تعديل نص" in imp["reason"], imp
+    assert not hasattr(video_studio, "plan_duration_retry")
     out["impossible"] = 1
     return out
 

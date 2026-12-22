@@ -57,6 +57,33 @@ def inspect_subtitle_overlay_safe_zone(overlay_png: Path) -> tuple[bool, str]:
     return True, "OK"
 
 
+def _norm_ar_title(txt: str) -> str:
+    import re as _re
+
+    t = str(txt or "")
+    t = _re.sub(r"^[^\w\u0600-\u06FF]+", "", t)
+    t = _re.sub(r"[\u064B-\u0652\u0670\u06D6-\u06ED]", "", t)
+    t = _re.sub(r"[^\w\u0600-\u06FF\s]", " ", t)
+    return " ".join(t.split()).strip()
+
+
+def caption_title_repeat(caption: str) -> str:
+    """V4.64 (بند ٥ج): العنوان المكرر جوّه نفس الوصف (مرة تحت ✨ ومرة تحت 💬)."""
+    lines = [ln.strip() for ln in str(caption or "").splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return ""
+    title = ""
+    for ln in lines:
+        norm = _norm_ar_title(ln)
+        if len(norm.split()) >= 2:
+            title = norm
+            break
+    if not title:
+        return ""
+    repeats = sum(1 for ln in lines if title and title in _norm_ar_title(ln))
+    return title if repeats > 1 else ""
+
+
 def validate_caption_quality(caption: str, hashtags_list: list[str] | None = None) -> tuple[bool, list[str]]:
     issues: list[str] = []
     cap = (caption or "").strip()
@@ -65,12 +92,22 @@ def validate_caption_quality(caption: str, hashtags_list: list[str] | None = Non
     if len(non_empty_lines) < 3 or len(cap) < 100:
         issues.append(f"الكابشن قصير جداً أو من سطرين فقط ({len(non_empty_lines)} أسطر، {len(cap)} حرفاً) — مرفوض.")
 
-    if "الفكرة:" not in cap or "الدليل والمصدر:" not in cap or "التطبيق العملي:" not in cap:
-        issues.append("الكابشن يفتقر للبنية المطلوبة (الفكرة + الدليل والمصدر + التطبيق العملي).")
+    # V4.64 (بند ٥أ): «الدليل والمصدر» مطلوب بس لو الحزمة عندها مصدر متحقق؛ لو مش موجود بيتشال خالص.
+    if "الفكرة:" not in cap or "التطبيق العملي:" not in cap:
+        issues.append("الكابشن يفتقر للبنية المطلوبة (الفكرة + التطبيق العملي).")
+    if "الدليل والمصدر:" in cap:
+        ev_line = next((ln for ln in non_empty_lines if "الدليل والمصدر:" in ln), "")
+        ev_val = ev_line.split("الدليل والمصدر:", 1)[-1].strip()
+        if len(ev_val) < 4:
+            issues.append("سطر «الدليل والمصدر» موجود وفاضي — ممنوع سطر دليل بلا مصدر.")
 
     low_cap = cap.lower()
     if any(m in low_cap for m in AI_DISCLOSURE_MARKERS):
         issues.append("تم رصد سطر إفصاح AI داخل الكابشن (ممنوع).")
+
+    _dup_title = caption_title_repeat(cap)
+    if _dup_title:
+        issues.append(f"العنوان مكرر جوّه الوصف («{_dup_title[:60]}») — ممنوع يتكتب مرتين في نفس الكابشن.")
 
     found_tags = re.findall(r"#[\w\u0600-\u06FF]+", cap)
     effective_tags = hashtags_list if hashtags_list is not None else found_tags

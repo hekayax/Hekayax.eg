@@ -131,7 +131,36 @@ def merge_json_files(ours_path: Path, theirs_path: Path, out_path: Path) -> bool
         out_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return True
 
-    if name in ("embeddings_store.json", "media_cache.json", "retry_queue.json", "pending_voice_reels.json") and isinstance(ours, dict):
+    if name == "embeddings_store.json" and isinstance(ours, dict):
+        # V4.63 (بند ٣): دمج فضاءات المتجهات — الاتحاد لكل فضاء، والأحدث ts بيفوز لكل معرّف.
+        from core.memory import normalize_embeddings_store
+
+        a = normalize_embeddings_store(ours)
+        b = normalize_embeddings_store(theirs if isinstance(theirs, dict) else {})
+        spaces: dict[str, dict] = {}
+        for key in set(a.get("spaces") or {}) | set(b.get("spaces") or {}):
+            sa = (a.get("spaces") or {}).get(key) or {}
+            sb = (b.get("spaces") or {}).get(key) or {}
+            base = dict(sa) if sa else dict(sb)
+            recs: dict[str, dict] = {}
+            for pid, rec in (sa.get("records") or {}).items():
+                if isinstance(rec, dict):
+                    recs[pid] = rec
+            for pid, rec in (sb.get("records") or {}).items():
+                if not isinstance(rec, dict):
+                    continue
+                prev = recs.get(pid)
+                if prev is None or int(rec.get("ts") or 0) >= int(prev.get("ts") or 0):
+                    recs[pid] = rec
+            base["records"] = recs
+            spaces[key] = base
+        out_path.write_text(
+            json.dumps({"version": 2, "spaces": spaces}, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        return True
+
+    if name in ("media_cache.json", "retry_queue.json", "pending_voice_reels.json") and isinstance(ours, dict):
         merged = dict(ours)
         for k, v in theirs.items():
             if k not in merged:
@@ -141,7 +170,7 @@ def merge_json_files(ours_path: Path, theirs_path: Path, out_path: Path) -> bool
                 o_ts = int(merged[k].get("ts") or merged[k].get("cached_at") or merged[k].get("updated_at") or 0)
                 if t_ts >= o_ts:
                     merged[k] = v
-        compact = name == "embeddings_store.json"
+        compact = False
         out_path.write_text(
             json.dumps(merged, ensure_ascii=False, **({"separators": (",", ":")} if compact else {"indent": 2})) + "\n",
             encoding="utf-8",

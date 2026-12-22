@@ -299,8 +299,7 @@ reason = سبب قصير، confidence = «high». لو مش متأكد: ما ت�
 
 
 def _providers_configured() -> bool:
-    return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY
-                or config.POLLINATIONS_API_KEY)
+    return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY)
 
 
 def _llm_review(items: list[dict]) -> dict:

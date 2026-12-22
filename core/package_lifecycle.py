@@ -24,7 +24,7 @@ from core import config
 
 LIFECYCLE_FILENAME = "package_lifecycle.json"
 MAX_ENTRIES = 200
-FINAL_STATUSES = ("preview_sent", "published", "pending_voice", "failed", "skipped", "died_alerted")
+FINAL_STATUSES = ("preview_sent", "published", "pending_voice", "pending_media", "failed", "skipped", "died_alerted")
 
 
 def lifecycle_path() -> Path:

@@ -4,6 +4,24 @@ set -euo pipefail
 COMMIT_MSG="${1:-chore(studio): update state [skip ci]}"
 BRANCH="${GITHUB_REF_NAME:-main}"
 
+# V4.64 (بند ٣): لو التوكن الأساسي رجّع 401/403 (انتهى/اتشال) بنجرّب GH_PAT_BACKUP تلقائياً.
+TOKEN_PRIMARY="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+TOKEN_BACKUP="${GH_PAT_BACKUP:-}"
+if [ -n "$TOKEN_PRIMARY" ]; then
+  export GH_TOKEN="$TOKEN_PRIMARY"
+elif [ -n "$TOKEN_BACKUP" ]; then
+  export GH_TOKEN="$TOKEN_BACKUP"
+fi
+
+use_backup_token() {
+  if [ -z "$TOKEN_BACKUP" ] || [ "$GH_TOKEN" = "$TOKEN_BACKUP" ]; then
+    return 1
+  fi
+  echo "WARN: التوكن الأساسي اترفض (401/403) — التحويل للتوكن الاحتياطي GH_PAT_BACKUP." >&2
+  export GH_TOKEN="$TOKEN_BACKUP"
+  return 0
+}
+
 git config user.name "HekayaX Editorial Bot"
 git config user.email "bot@hekayax.local"
 
@@ -31,9 +49,13 @@ for i in 1 2 3; do
   git rebase --abort 2>/dev/null || true
   git fetch origin "$BRANCH"
   if git rebase "origin/$BRANCH"; then
-    if git push origin "$BRANCH"; then
-      PUSH_OK=1
-      break
+    PUSH_OUT=$(git push origin "$BRANCH" 2>&1) && { PUSH_OK=1; break; }
+    echo "$PUSH_OUT" >&2
+    if echo "$PUSH_OUT" | grep -qiE "401|403|authentication failed|bad credentials"; then
+      if use_backup_token && git push origin "$BRANCH"; then
+        PUSH_OK=1
+        break
+      fi
     fi
   else
     CONFLICTS=$(git diff --name-only --diff-filter=U || true)
@@ -66,9 +88,15 @@ for i in 1 2 3; do
       git rebase --abort 2>/dev/null || true
       exit 1
     fi
-    if GIT_EDITOR=true git rebase --continue && git push origin "$BRANCH"; then
-      PUSH_OK=1
-      break
+    if GIT_EDITOR=true git rebase --continue; then
+      PUSH_OUT2=$(git push origin "$BRANCH" 2>&1) && { PUSH_OK=1; break; }
+      echo "$PUSH_OUT2" >&2
+      if echo "$PUSH_OUT2" | grep -qiE "401|403|authentication failed|bad credentials"; then
+        if use_backup_token && git push origin "$BRANCH"; then
+          PUSH_OK=1
+          break
+        fi
+      fi
     fi
     git rebase --abort 2>/dev/null || true
   fi

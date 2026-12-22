@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core.config import EMBEDDING_DIM, GEMINI_EMBEDDING_MODEL, LEGACY_PILLAR_MAP
-from core.memory import normalize_embedding, validate_published_record
+from core.memory import normalize_embedding, normalize_embeddings_store, validate_published_record
 
 
 def _parse_deterministic_timestamp(rec: dict) -> tuple[bool, int | None, str]:
@@ -230,7 +230,11 @@ def migrate_memory_on_copy(memory_dir: Path, *, queue_dir: Path | None = None, a
             final_pub_list = new_pub
             pub_p.write_text(json.dumps(new_pub, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             if extracted_embeddings > 0:
-                emb_p.write_text(json.dumps(emb_store, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+                # V4.63 (بند ٣): الترحيل بيكتب مخزن الإصدار 2 (فضاءات provider:model:dim) مش الصيغة المسطّحة.
+                emb_p.write_text(
+                    json.dumps(normalize_embeddings_store(emb_store), ensure_ascii=False, separators=(",", ":")) + "\n",
+                    encoding="utf-8",
+                )
 
         # فحص ومعاينة حزم الطابور القديمة التي تفتقر لـ required_platforms (V4.10)!
         audit_by_pkg: dict[str, list[dict]] = {}

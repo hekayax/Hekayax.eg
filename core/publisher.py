@@ -15,6 +15,8 @@ import uuid
 from pathlib import Path
 
 from core.config import (
+    MAX_PUBLISH_RETRY_CYCLES,
+    STORY_FORMATS,
     DAILY_MIN_POSTS,
     APP_VERSION,
     AUDIT_LOG_FILE,
@@ -23,7 +25,6 @@ from core.config import (
     FB_PAGE_TOKEN,
     GEMINI_API_KEY,
     GEMINI_TEXT_MODELS,
-    GEMINI_TTS_MODELS,
     GDRIVE_QUOTA_ALERT_PERCENT,
     GRAPH_API_VERSION,
     GROQ_API_KEY,
@@ -72,6 +73,7 @@ from core.config import (
     redact_secrets,
 )
 from core.qa_gate import validate_media_before_publish
+from core.quote_guard import unverified_source_reason
 from core.memory import (
     is_cairo_slot_window_now,
     mark_series_part_published,
@@ -90,6 +92,7 @@ from core.memory import (
     format_voice_label_ar,
     get_last_daily_limit_detail,
     get_last_published_reel_voice_for_platform,
+    get_eligible_voice_candidates,
     get_queue_status_summary,
     load_voice_rotation_state,
     record_published_reel_voice,
@@ -2540,7 +2543,7 @@ def _attempt_platform_publish(
                 queued_u, att_u = enqueue_publish_retry(pkg_id, platform, str(res), delay_sec=180)
                 res_u = (
                     f"{res} [تم التحقق الثانوي: لا يوجد منشور على {platform.upper()} — "
-                    + (f"مجدول لإعادة المحاولة — محاولة {att_u}/3]" if queued_u else "تجاوز سقف إعادة المحاولات 3/3]")
+                    + (f"مجدول لإعادة المحاولة — محاولة {att_u}/{MAX_PUBLISH_RETRY_CYCLES}]" if queued_u else f"تجاوز سقف إعادة المحاولات {MAX_PUBLISH_RETRY_CYCLES}/{MAX_PUBLISH_RETRY_CYCLES}]")
                 )
                 append_audit_log({
                     "action": "uncertain_response_confirmed_not_published",
@@ -2604,9 +2607,9 @@ def _attempt_platform_publish(
         if err_kind == "transient":
             queued, att = enqueue_publish_retry(pkg_id, platform, res, delay_sec=180)
             if queued:
-                res = f"{res} [مجدول لإعادة المحاولة — محاولة {att}/3]"
+                res = f"{res} [مجدول لإعادة المحاولة — محاولة {att}/{MAX_PUBLISH_RETRY_CYCLES}]"
             else:
-                res = f"{res} [تجاوز سقف إعادة المحاولات 3/3]"
+                res = f"{res} [تجاوز سقف إعادة المحاولات {MAX_PUBLISH_RETRY_CYCLES}/{MAX_PUBLISH_RETRY_CYCLES}]"
     return ok, res, err_kind, False
 
 
@@ -3520,6 +3523,7 @@ def collect_daily_publish_stats(now_ts: int | None = None) -> dict:
 
     published_pkgs: set[str] = set()
     per_platform = {"ig": 0, "fb": 0, "tg": 0}
+    story_pkgs: set[str] = set()
     last_publish_ts = 0
     for row in rows:
         for stamp in _row_published_stamps(row):
@@ -3531,6 +3535,9 @@ def collect_daily_publish_stats(now_ts: int | None = None) -> dict:
         pkg_key = str(row.get("pkg_id") or "").strip()
         if pkg_key:
             published_pkgs.add(pkg_key)
+            # قرار عبدالله: الستوري مش بوست — بيتسجل في التقرير لوحده ومش داخل في الحد الأدنى.
+            if str(row.get("format") or "").strip() in STORY_FORMATS:
+                story_pkgs.add(pkg_key)
         for plat, key in (("ig", "ig_published_at"), ("fb", "fb_published_at"), ("tg", "tg_published_at")):
             try:
                 t_plat = int(row.get(key) or 0)
@@ -3616,8 +3623,24 @@ def collect_daily_publish_stats(now_ts: int | None = None) -> dict:
         if len(pending_items) > 6:
             lines.append(f"   ... وفيه {len(pending_items) - 6} كمان.")
 
+    # V4.63 (بند ٥ب): رسالة واحدة للملخص — النقص عن الحد الأدنى بقى سطر تفسيري جوّاه
+    # بدل إشعار ⚠️ منفصل كان بيوصل بعد الملخص بدقايق ويبان كأنه عطل.
+    min_posts_cfg = int(DAILY_MIN_POSTS)
+    feed_count = max(0, published_count - len(story_pkgs))
+    if story_pkgs:
+        lines.append(f"• ستوريهات: {len(story_pkgs)} (مش بتتحسب ضمن الحد الأدنى للبوستات)")
+    min_shortfall = feed_count < min_posts_cfg
+    if min_shortfall:
+        lines.append(
+            f"• أقل من الحد الأدنى اليومي للبوستات ({min_posts_cfg}): النهاردة {feed_count}/{min_posts_cfg}. "
+            "الفرق سببه فترات متخطّاة (شوف /panel) أو حزم مستنية موافقة أو هولد."
+        )
     return {
         "message": "\n".join(lines),
+        "min_posts_required": min_posts_cfg,
+        "feed_posts": feed_count,
+        "stories": len(story_pkgs),
+        "min_posts_shortfall": bool(min_shortfall),
         "published": published_count,
         "per_platform": dict(per_platform),
         "failed": len(failed_pkgs),
@@ -3635,7 +3658,12 @@ def collect_daily_publish_stats(now_ts: int | None = None) -> dict:
 def send_daily_publish_summary(chat_id: str = "", now_ts: int | None = None) -> dict:
     """رسالة ملخص واحدة في آخر اليوم (V4.42) — صامتة لو كله تمام، وبرن لو فيه فشل/تعليق أو مفيش نشر خالص."""
     stats = collect_daily_publish_stats(now_ts)
-    quiet = bool(stats["published"] > 0 and stats["failed"] == 0 and stats["pending"] == 0)
+    quiet = bool(
+        stats["published"] > 0
+        and stats["failed"] == 0
+        and stats["pending"] == 0
+        and not stats.get("min_posts_shortfall")
+    )
     try:
         res = notify(stats["message"], chat_id=chat_id, silent=quiet)
         # {} معناها إن مفيش توكن/chat_id فالإشعار ما اتبعتش فعلاً (V4.42)
@@ -3652,26 +3680,40 @@ def send_daily_publish_summary(chat_id: str = "", now_ts: int | None = None) -> 
         "silent": quiet,
         "delivered": delivered,
     })
-    # V4.49 (بند 8): أقل حاجة 8 بوستات في اليوم — تنبيه على تليجرام لو اليوم خلص بأقل من 8.
-    min_posts = int(DAILY_MIN_POSTS)
+    # V4.63 (بند ٥ب): النقص عن الحد الأدنى بيتقال كسطر في نفس الملخص (فوق)، مش إشعار تاني.
+    min_posts = int(stats.get("min_posts_required") or DAILY_MIN_POSTS)
     published_today = int(stats.get("published") or 0)
-    min_alert = {"needed": min_posts, "published": published_today, "alerted": False}
-    if published_today < min_posts:
-        alert_txt = (
-            f"⚠️ اليوم خلص بـ {published_today}/{min_posts} منشوراً فقط — أقل من الحد الأدنى اليومي ({min_posts}).\n"
-            f"راجع الفترات المتخطّاة وسببها من /panel، وشوف لو فيه حزم معلّقة محتاجة موافقة أو نشر."
-        )
-        try:
-            a_res = notify(alert_txt, chat_id=chat_id, silent=False)
-            min_alert["alerted"] = bool(isinstance(a_res, dict) and a_res.get("ok") is True)
-        except Exception as exc:
-            log_warning("publisher", "daily_min_posts_alert", exc)
-        append_audit_log({"action": "daily_min_posts_shortfall", "published": published_today, "min_required": min_posts, "alerted": min_alert["alerted"]})
+    min_alert = {
+        "needed": min_posts,
+        "published": published_today,
+        "shortfall": bool(stats.get("min_posts_shortfall")),
+        "alerted": False,
+    }
+    if min_alert["shortfall"]:
+        min_alert["alerted"] = delivered
+        append_audit_log({"action": "daily_min_posts_shortfall", "published": published_today, "min_required": min_posts, "alerted": delivered, "channel": "summary_line"})
     out = dict(stats)
     out["silent"] = quiet
     out["delivered"] = delivered
     out["daily_min_posts"] = min_alert
     return out
+
+
+def get_last_successful_publish_info() -> tuple[int, str]:
+    """آخر نشر ناجح فعلي (سجل/أرشيف المنشورات فقط) — أساس Watchdog من V4.63.
+
+    بند ٥أ: الأقفال ومحاولات الطابور مش دليل نشر، فمش داخلين في الحساب ده.
+    """
+    best_ts, best_src = 0, ""
+    for label, loader in (("سجل المنشورات", load_published_history), ("أرشيف المنشورات", load_published_archive)):
+        try:
+            for row in loader() or []:
+                for stamp in _row_published_stamps(row):
+                    if stamp > best_ts:
+                        best_ts, best_src = stamp, label
+        except Exception as exc:
+            log_warning("publisher", "watchdog_success_read", exc)
+    return best_ts, best_src
 
 
 def get_last_publish_attempt_info() -> tuple[int, str]:
@@ -3738,11 +3780,18 @@ def check_publish_watchdog(
     """
     now_val = int(now_ts if now_ts is not None else time.time())
     threshold = max(1, int(threshold_sec))
-    last_ts, source = get_last_publish_attempt_info()
+    # V4.63 (بند ٥أ): الـWatchdog يقيس من آخر نشر ناجح فعلي. المحاولات الفاشلة كانت بتجدّد
+    # الطابع فالتنبيه مايضربش أبداً رغم إن مفيش حاجة اتنشرت من أيام.
+    last_ts, source = get_last_successful_publish_info()
+    attempt_ts, attempt_source = get_last_publish_attempt_info()
     idle = (now_val - last_ts) if last_ts > 0 else -1
     base = {
         "last_attempt_ts": last_ts,
         "last_attempt_source": source,
+        "last_success_ts": last_ts,
+        "last_success_source": source,
+        "last_any_attempt_ts": attempt_ts,
+        "last_any_attempt_source": attempt_source,
         "idle_sec": idle,
         "threshold_sec": threshold,
     }
@@ -4117,8 +4166,11 @@ def execute_publish_package(
 
     pkg = load_package(pkg_id)
     # V4.62: حزمة مصدرها/اقتباسها غير متحقق أو كابشنها مخالف لقاعدة الهاشتاجات — ممنوع النشر من أي مسار.
-    if pkg.get("publish_blocked"):
-        _reason = str(pkg.get("publish_block_reason") or "مصدر غير متحقق")
+    # V4.65: المنع بيتعاد حسابه من حالة التحقق نفسها وقت النشر، مش بنثق بفلاج publish_blocked المخزّن —
+    # حزم قديمة اتولدت قبل المنع (فلاجها null) كانت هتعدّي.
+    _unverified_now = unverified_source_reason(pkg)
+    if _unverified_now or pkg.get("publish_blocked"):
+        _reason = _unverified_now or str(pkg.get("publish_block_reason") or "مصدر غير متحقق")
         notify(
             f"🛑 تم منع نشر الحزمة #{pkg_id}: {_reason}\n"
             f"الحزمة دي مش قابلة للنشر — اعمل «إعادة توليد بلا اقتباس» أو ارفضها.",
@@ -4311,6 +4363,20 @@ def execute_publish_package(
             plats_to_check.append("tg")
 
         ar_plat_names = {"ig": "إنستجرام", "fb": "فيسبوك", "tg": "قناة تليجرام"}
+        # V4.63 (بند ٥ج): لو الأصوات الصالحة صوت واحد بس (باقي الأصوات فاشلة/موقوفة)،
+        # قاعدة «مفيش نفس الراوي في ريلين متتاليين» مستحيلة التنفيذ وبتقفل النشر للأبد.
+        try:
+            _eligible_n = len(get_eligible_voice_candidates())
+        except Exception:
+            _eligible_n = -1
+        if _eligible_n == 1:
+            append_audit_log({
+                "action": "same_voice_rule_skipped_single_voice",
+                "pkg_id": pkg_id,
+                "voice": pkg_voice,
+                "eligible_voices": _eligible_n,
+            })
+            plats_to_check = []
         for chk_plat in plats_to_check:
             last_pub = get_last_published_reel_voice_for_platform(chk_plat)
             last_v = str(last_pub.get("voice") or "").strip()
@@ -5523,12 +5589,12 @@ def check_ai_models_availability() -> tuple[bool, list[str], int]:
                 expected = []
                 if PREFERRED_GEMINI_MODEL and PREFERRED_GEMINI_MODEL != "auto":
                     expected.append(PREFERRED_GEMINI_MODEL)
-                for m in list(GEMINI_TEXT_MODELS) + list(GEMINI_TTS_MODELS) + [GEMINI_EMBEDDING_MODEL]:
+                for m in list(GEMINI_TEXT_MODELS) + [GEMINI_EMBEDDING_MODEL]:
                     if m not in expected:
                         expected.append(m)
                 missing_g = [m for m in expected if m not in live_gem]
                 if not missing_g:
-                    lines.append(f"✨ نماذج Gemini: ✅ متاحة ({len(expected)} نماذج نص + TTS)")
+                    lines.append(f"✨ نماذج Gemini: ✅ متاحة ({len(expected)} نماذج نص + embedding)")
                 else:
                     all_ok = False
                     lines.append(f"🚨 تحذير Gemini: نماذج غير موجودة أو تقاعدت: {', '.join(missing_g)}")
@@ -5707,7 +5773,7 @@ def check_system_health(chat_id: str = "", alert_only_if_warning: bool = False):
         _counters = _hc.provider_audit_counters(hours=24)
         _per = " | ".join(
             f"{name}: نجاح {_counters['used'].get(name, 0)}/فشل {_counters['failed'].get(name, 0)}"
-            for name in ("gemini", "groq", "openrouter", "pollinations")
+            for name in ("gemini", "groq", "openrouter", "cloudflare")
         )
         lines.append(f"🤖 المزوّدين آخر 24 ساعة (من سجل التدقيق): {_per}")
         if _counters["total_failed"] and not _counters["total_used"]:
@@ -5889,7 +5955,7 @@ def send_rich_status_report(chat_id: str = ""):
     fu_list = q_sum["failed_or_uncertain"]
 
     voice_wait_str = (
-        f"{len(wv_list)} تلقائي (" + "، ".join(f"#{x['pkg_id']} [{x['attempts']}/{x['max_attempts']}]" for x in wv_list[:3]) + ")"
+        f"{len(wv_list)} تلقائي (" + "، ".join(f"#{x['pkg_id']} [محاولة {x['attempts']}]" for x in wv_list[:3]) + ")"
         if wv_list else "0"
     )
     voice_exh_str = (

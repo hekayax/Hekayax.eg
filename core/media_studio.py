@@ -31,8 +31,14 @@ from core.config import (
     MEDIA_QUOTA_FILE,
     PEXELS_API_KEY,
     PIXABAY_API_KEY,
+    COVERR_API_KEY,
+    MEDIA_SOURCE_WEIGHTS,
+    MEDIA_FIRST_SCENE_MIN_HEIGHT,
+    COVERR_ATTRIBUTION,
+    MEDIA_SOURCE_CAPS,
     USED_CLIPS_FILE,
 )
+from core.errors import MediaSceneEmptyError, MediaSourceOutageError
 from core.memory import MEMORY_DIR, _read_json, _write_json, log_warning
 
 assert ALLOW_SOLID_BG is False, "Solid fallback backgrounds are permanently banned in HekayaX V4.1."
@@ -74,12 +80,13 @@ def get_media_budget_status() -> dict:
     return {
         "has_pexels": bool(PEXELS_API_KEY),
         "has_pixabay": bool(PIXABAY_API_KEY),
+        "has_coverr": bool(COVERR_API_KEY),
         "used_hour": used_hour,
         "remaining_hour": max(0, MEDIA_MAX_REQS_PER_HOUR - used_hour),
         "used_day": used_day,
         "remaining_day": max(0, MEDIA_MAX_REQS_PER_DAY - used_day),
         "blocked_sources_sec": blocked,
-        "ok": bool(PEXELS_API_KEY or PIXABAY_API_KEY) and used_hour < MEDIA_MAX_REQS_PER_HOUR and used_day < MEDIA_MAX_REQS_PER_DAY,
+        "ok": bool(PEXELS_API_KEY or PIXABAY_API_KEY or COVERR_API_KEY) and used_hour < MEDIA_MAX_REQS_PER_HOUR and used_day < MEDIA_MAX_REQS_PER_DAY,
     }
 
 
@@ -95,6 +102,14 @@ def _check_and_consume_quota(source: str, reel_req_counter: dict):
     if reel_req_counter["count"] >= MEDIA_MAX_REQS_PER_REEL:
         raise MediaRateLimitError(f"بلغ الريل سقفه الأقصى ({MEDIA_MAX_REQS_PER_REEL} طلباً) — أُوقف الجلب لحماية الحصة.")
 
+    # V4.64 (بند ١): سقف لكل مصدر على حدة فوق السقف العام.
+    _cap = (MEDIA_SOURCE_CAPS.get(source) or {}).get("per_hour")
+    if _cap:
+        _src_ts = [int(t) for t in ((st.get("source_hits") or {}).get(source) or []) if now - int(t) < 3600]
+        if len(_src_ts) >= int(_cap):
+            raise MediaRateLimitError(
+                f"المصدر {source} وصل سقفه الخاص ({_cap}/ساعة) — الطلب اتحوّل لمصدر تاني بدل ما نعدّي الحد."
+            )
     ts_list = [int(t) for t in (st.get("request_timestamps") or []) if now - int(t) < 86400]
     last_hour = sum(1 for t in ts_list if now - t < 3600)
     if last_hour >= MEDIA_MAX_REQS_PER_HOUR:
@@ -104,10 +119,17 @@ def _check_and_consume_quota(source: str, reel_req_counter: dict):
 
     ts_list.append(now)
     st["request_timestamps"] = ts_list
+    _hits = st.get("source_hits")
+    if not isinstance(_hits, dict):
+        _hits = {}
+    _hits[source] = [int(t) for t in (_hits.get(source) or []) if now - int(t) < 3600] + [now]
+    st["source_hits"] = _hits
     if source == "pexels":
         st["pexels_count"] = int(st.get("pexels_count") or 0) + 1
     elif source == "pixabay":
         st["pixabay_count"] = int(st.get("pixabay_count") or 0) + 1
+    elif source == "coverr":
+        st["coverr_count"] = int(st.get("coverr_count") or 0) + 1
     _save_quota_state(st)
     reel_req_counter["count"] += 1
 
@@ -400,6 +422,11 @@ def _api_search_pixabay(query: str, media_kind: str, reel_req_counter: dict) -> 
     return items, True
 
 
+# V4.64: فشل نداء المصدر ≠ صفر نتايج — بنسجّل وقت آخر فشل لكل مصدر عشان acquire_reel_media_assets
+# تفرّق بين «انقطاع مصادر» (هولد) و«مفيش نتايج» (مشهد فاضي = فشل حزمة عادي).
+_SOURCE_CALL_FAILED_AT: dict[str, float] = {}
+
+
 def _search_cached(source: str, media_kind: str, query: str, cache: dict, reel_req_counter: dict, *, cache_only: bool = False) -> list[dict]:
     norm_q = " ".join((query or "").lower().split())[:60]
     cache_key = f"{source}:{media_kind}:{norm_q}"
@@ -408,11 +435,95 @@ def _search_cached(source: str, media_kind: str, query: str, cache: dict, reel_r
     if cache_only:
         return []
 
-    items, ok = _api_search_pexels(norm_q, media_kind, reel_req_counter) if source == "pexels" else _api_search_pixabay(norm_q, media_kind, reel_req_counter)
+    if source == "pexels":
+        items, ok = _api_search_pexels(norm_q, media_kind, reel_req_counter)
+    elif source == "coverr":
+        items, ok = _api_search_coverr(norm_q, media_kind, reel_req_counter)
+    else:
+        items, ok = _api_search_pixabay(norm_q, media_kind, reel_req_counter)
     if ok and items:
         cache[cache_key] = {"cached_at": int(time.time()), "items": items[:60]}
         _save_media_cache(cache)
+    if not ok:
+        _SOURCE_CALL_FAILED_AT[source] = time.time()
+        return []
     return items
+
+
+def _api_search_coverr(query: str, media_kind: str, reel_req_counter: dict) -> tuple[list[dict], bool]:
+    """V4.64 (بند ١): Coverr مصدر تالت للفيديو — توثيق Coverr: GET https://api.coverr.co/videos
+    بهيدر x-api-key، وفلتر is_vertical:true مع استبعاد is_ai_generated، وurls=true لروابط mp4.
+    الترخيص التجاري مجاني بشرط إسناد واحد في كابشن المنشور: «Videos by Coverr (coverr.co)».
+    """
+    if not COVERR_API_KEY or media_kind != "video":
+        return [], False
+    _check_and_consume_quota("coverr", reel_req_counter)
+    params = {
+        "query": query,
+        "page_size": 20,
+        "sort": "popular",
+        "urls": "true",
+        "filter": "is_vertical:true,is_ai_generated:false,is_premium:false",
+    }
+    try:
+        r = HTTP_GET.get(
+            "https://api.coverr.co/videos",
+            headers={"x-api-key": COVERR_API_KEY},
+            params=params,
+            timeout=25,
+        )
+    except Exception as exc:
+        log_warning("media_studio", f"Coverr network error ({query})", exc)
+        return [], False
+    if r.status_code == 429:
+        _trip_429_hard_stop("coverr", r.headers.get("Retry-After", ""))
+    if r.status_code != 200:
+        log_warning("media_studio", f"Coverr HTTP {r.status_code} ({query})", r.text[:160])
+        return [], False
+    items: list[dict] = []
+    data = r.json() if r.text else {}
+    for hit in (data.get("hits") or []):
+        urls = hit.get("urls") or {}
+        link = urls.get("mp4_download") or urls.get("mp4") or ""
+        if not link:
+            continue
+        tags = " ".join(
+            [str(hit.get("title") or ""), str(hit.get("description") or "")]
+            + [str(t) for t in (hit.get("tags") or [])]
+        ).lower()
+        items.append({
+            "clip_id": f"coverr:v:{hit.get('id')}",
+            "source": "coverr",
+            "media_kind": "video",
+            "width": int(hit.get("max_width") or 1080),
+            "height": int(hit.get("max_height") or 1920),
+            "duration": float(hit.get("duration") or 6.0),
+            "url": link,
+            "tags": tags,
+            "attribution": COVERR_ATTRIBUTION,
+        })
+    return items, True
+
+
+def ensure_coverr_credit(caption: str, sources_sequence: list[str] | None = None) -> str:
+    """V4.64 (بند ١): إسناد Coverr مرة واحدة في كابشن المنشور (شرط الفئة المجانية).
+
+    الترخيص بيطلب Credit واحد لكل منشور — مش لكل كليب — و«Videos by Coverr (coverr.co)» بالنص.
+    """
+    cap = str(caption or "")
+    if "coverr" not in [str(x or "").lower() for x in (sources_sequence or [])]:
+        return cap
+    if COVERR_ATTRIBUTION.lower() in cap.lower():
+        return cap
+    return (cap.rstrip() + "\n\n" + COVERR_ATTRIBUTION).strip()
+
+
+def reel_needs_coverr_attribution(clips: list[dict]) -> bool:
+    """V4.64 (بند ١): هل الريل فيه أي كليب من Coverr؟ لو أيوه الكابشن لازم يحمل الإسناد مرة واحدة."""
+    for clip in clips or []:
+        if isinstance(clip, dict) and str(clip.get("source") or "") == "coverr":
+            return True
+    return False
 
 
 def apply_local_cache_filters(
@@ -424,6 +535,7 @@ def apply_local_cache_filters(
     last_reel_map: dict[str, int],
     current_reel_number: int,
     allow_relaxed_cooldown: bool = False,
+    min_height: int = 0,
 ) -> list[dict]:
     q_words = {w.lower() for w in (query or "").split() if len(w) >= 3}
     fam_words = {w.lower() for w in (visual_family or "").split() if len(w) >= 3}
@@ -432,6 +544,9 @@ def apply_local_cache_filters(
     for c in candidates:
         cid = c.get("clip_id") or ""
         if not cid or cid in used_in_reel:
+            continue
+        # V4.64 (بند ١): المشهد الأول لازم 1080p على الأقل — الكليب الأصغر بيتخطى هناك بس.
+        if int(min_height or 0) > 0 and int(c.get("height") or 0) < int(min_height):
             continue
         in_cd = is_clip_in_cooldown(cid, current_reel_number, last_reel_map)
         if in_cd and not allow_relaxed_cooldown:
@@ -465,6 +580,26 @@ def apply_local_cache_filters(
     return [tup[2] for tup in filtered]
 
 
+def _weighted_source_order(prev_source: str, counts: dict[str, int]) -> list[str]:
+    """V4.64 (بند ١): التوزيع الوزني 45/35/20 بين المتاح فعلاً، مع الدوران."""
+    sources = list(available_media_sources())
+    if not sources:
+        return []
+    total = sum(int(counts.get(s) or 0) for s in sources)
+
+    def _deficit(src: str) -> float:
+        weight = float(MEDIA_SOURCE_WEIGHTS.get(src) or 0)
+        if total <= 0:
+            return -weight
+        actual = int(counts.get(src) or 0) / float(total)
+        return actual - (weight / 100.0)
+
+    ordered = sorted(sources, key=lambda src: (_deficit(src), -float(MEDIA_SOURCE_WEIGHTS.get(src) or 0)))
+    if prev_source in ordered and len(ordered) > 1 and ordered[0] == prev_source:
+        ordered = ordered[1:] + [prev_source]
+    return ordered
+
+
 def choose_source_order(prev_source: str, scene_idx: int) -> list[str]:
     """
     ترتيب المصادر للمشهد.
@@ -475,24 +610,18 @@ def choose_source_order(prev_source: str, scene_idx: int) -> list[str]:
     sources = available_media_sources()
     if not sources:
         raise MediaUnavailableError(
-            "مفاتيح الميديا مفقودة (PEXELS_API_KEY وPIXABAY_API_KEY غير مضبوطين). "
-            "ممنوع إنتاج ريلز بخلفية سادة — أضف مفتاح Pexels أو Pixabay في GitHub Secrets."
+            "مفاتيح الميديا مفقودة (PEXELS_API_KEY وPIXABAY_API_KEY وCOVERR_API_KEY غير مضبوطين). "
+            "ممنوع إنتاج ريلز بخلفية سادة — أضف مفتاح واحد منهم على الأقل في GitHub Secrets."
         )
     if len(sources) == 1:
         return [sources[0]]
-
-    if prev_source == "pexels":
-        return ["pixabay", "pexels"]
-    if prev_source == "pixabay":
-        return ["pexels", "pixabay"]
-
     st = _load_quota_state()
-    px_c = int(st.get("pexels_count") or 0)
-    pb_c = int(st.get("pixabay_count") or 0)
-    total = px_c + pb_c
-    if total > 0 and (px_c / float(total)) > MEDIA_PEXELS_RATIO:
-        return ["pixabay", "pexels"]
-    return ["pexels", "pixabay"]
+    counts = {
+        "pexels": int(st.get("pexels_count") or 0),
+        "pixabay": int(st.get("pixabay_count") or 0),
+        "coverr": int(st.get("coverr_count") or 0),
+    }
+    return _weighted_source_order(prev_source, counts)
 
 
 def estimate_reel_media_requests(scenes: list[dict], visual_family: str = "") -> dict:
@@ -558,6 +687,8 @@ def available_media_sources() -> list[str]:
         out.append("pexels")
     if PIXABAY_API_KEY:
         out.append("pixabay")
+    if COVERR_API_KEY:
+        out.append("coverr")
     return out
 
 
@@ -619,9 +750,9 @@ def acquire_reel_media_assets(
     topic_tag: str = "",
     commit_clips: bool = False,
 ) -> tuple[list[dict], dict]:
-    if not PEXELS_API_KEY and not PIXABAY_API_KEY:
-        raise MediaUnavailableError(
-            "لا يوجد PEXELS_API_KEY ولا PIXABAY_API_KEY — تم رفض بناء الريل لأن الخلفية السادة ممنوعة نهائياً."
+    if not PEXELS_API_KEY and not PIXABAY_API_KEY and not COVERR_API_KEY:
+        raise MediaSourceOutageError(
+            "لا يوجد PEXELS_API_KEY ولا PIXABAY_API_KEY ولا COVERR_API_KEY — كل مصادر الميديا واقعة (هولد، مش فشل حزمة)."
         )
 
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -639,13 +770,25 @@ def acquire_reel_media_assets(
     stock_photos_count = 0
     last_rate_limit_err: MediaRateLimitError | None = None
 
+    source_outage: dict[str, str] = {}
+
     def _safe_search(src: str, kind: str, q: str, *, cache_only: bool = False) -> list[dict]:
         nonlocal last_rate_limit_err
+        started_at = time.time()
         try:
-            return _search_cached(src, kind, q, cache, reel_req_counter, cache_only=cache_only)
+            found = _search_cached(src, kind, q, cache, reel_req_counter, cache_only=cache_only)
+            # V4.64: لو النداء نفسه فشل (مش صفر نتايج)، ده انقطاع مصدر — بيتسجل عشان الهولد.
+            if not found and _SOURCE_CALL_FAILED_AT.get(src, 0.0) >= started_at and not cache_only:
+                source_outage[src] = "source_call_failed"
+            return found
         except MediaRateLimitError as rl_err:
             last_rate_limit_err = rl_err
+            source_outage[src] = f"rate_limit: {str(rl_err)[:80]}"
             log_warning("media_studio", f"rate-limit/cap reached on {src} ({kind})", rl_err)
+            return []
+        except Exception as src_exc:  # noqa: BLE001
+            source_outage[src] = f"{type(src_exc).__name__}: {str(src_exc)[:80]}"
+            log_warning("media_studio", f"source error on {src} ({kind})", src_exc)
             return []
 
     for idx, sc in enumerate(scenes):
@@ -724,7 +867,7 @@ def acquire_reel_media_assets(
         for s_pos, src in enumerate(src_order):
             use_cache_only = (s_pos > 0 and not can_spend_extra)
             pool = _safe_search(src, "video", raw_q, cache_only=use_cache_only)
-            ranked = apply_local_cache_filters(pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False)
+            ranked = apply_local_cache_filters(pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0))
             _enqueue(ranked[:5])
             chosen, out_path = _try_download_from_queue()
             if chosen is not None:
@@ -733,7 +876,7 @@ def acquire_reel_media_assets(
         if chosen is None and broad_q != raw_q:
             for src in src_order:
                 pool = _safe_search(src, "video", broad_q, cache_only=(not can_spend_extra))
-                ranked = apply_local_cache_filters(pool, query=broad_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False)
+                ranked = apply_local_cache_filters(pool, query=broad_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0))
                 _enqueue(ranked[:5])
                 chosen, out_path = _try_download_from_queue()
                 if chosen is not None:
@@ -760,9 +903,12 @@ def acquire_reel_media_assets(
                 chosen, out_path = _try_download_from_queue()
 
         if chosen is None or out_path is None:
-            if last_rate_limit_err is not None:
-                raise last_rate_limit_err
-            raise MediaUnavailableError(
+            # V4.63 (بند ٤): كل المصادر واقعة → هولد. مشهد فاضي والمصادر شغالة → فشل حزمة عادي.
+            if len(source_outage) >= 2 or (last_rate_limit_err is not None and len(source_outage) >= 1):
+                raise MediaSourceOutageError(
+                    f"كل مصادر الميديا واقعة عند المشهد {idx + 1}: " + " | ".join(f"{k}={v}" for k, v in source_outage.items())
+                )
+            raise MediaSceneEmptyError(
                 f"تعذر العثور على أو تنزيل {'فيديو حقيقي قوي للمشهد الأول' if is_first_scene else f'ميديا حقيقية للمشهد {idx + 1}'} "
                 f"(query={raw_q!r}) — الخلفية السادة ممنوعة نهائياً."
             )
@@ -787,7 +933,11 @@ def acquire_reel_media_assets(
         })
 
     if stock_videos_count == 0 or not acquired or not acquired[0]["is_video"]:
-        raise MediaUnavailableError("فشل شرط اللقطات الحقيقية: stock_clips_used == 0 أو المشهد الأول ليس فيديو حقيقياً.")
+        if len(source_outage) >= 2:
+            raise MediaSourceOutageError(
+                "مفيش أي فيديو حقيقي والمصادر كلها واقعة: " + " | ".join(f"{k}={v}" for k, v in source_outage.items())
+            )
+        raise MediaSceneEmptyError("فشل شرط اللقطات الحقيقية: stock_clips_used == 0 أو المشهد الأول ليس فيديو حقيقياً.")
 
     if commit_clips:
         record_reel_clips(acquired, reel_number=current_reel_number)
@@ -802,6 +952,7 @@ def acquire_reel_media_assets(
             log_warning("media_studio", "save fingerprints", _fp_exc)
 
     stats = {
+        "needs_coverr_attribution": any(str(a.get("source") or "") == "coverr" for a in acquired),
         "stock_clips_used": stock_videos_count + stock_photos_count,
         "stock_videos_used": stock_videos_count,
         "stock_photos_used": stock_photos_count,

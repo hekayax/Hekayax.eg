@@ -1,10 +1,10 @@
-name: HekayaX | حكاية X V4.61 — Audited Production Engine
+name: HekayaX | حكاية X V4.65 — Audited Production Engine
 
 on:
   schedule:
-    # 1. 8 فترات تجهيز يومية (بتوقيت القاهرة 08:00–23:59 — ليست ضماناً لـ 8 منشورات):
-    #    V4.43: اتقدمت من الدقيقة :00 لـ :07 عشان زحام بداية الساعة على GitHub Actions بيأخّر التشغيل.
-    - cron: "7 6,8,10,12,14,16,18,20 * * *"
+    # 1. V4.63 (بند ٦): كرون واحد كل ساعة عند :07 — وresolve_active_daily_slot هي اللي تقرر
+    #    أي موعد من الـ13 موعد بتوقيت القاهرة (10:00 → 22:00). الدقيقة :07 عشان زحام بداية الساعة.
+    - cron: "7 * * * *"
     # 1b. فحص خفيف كل ساعة (:30 UTC، 24/7) لالتقاط أي ريل مستحق لصوت مؤهّل دون انتظار فترة تجهيز تالية (يتخطى فوراً لو لا يوجد ريل مستحق):
     - cron: "30 * * * *"
     # 1c. حسم أقفال النشر وإعادة المحاولات المستحقة، حتى بلا حزمة جديدة.
@@ -19,10 +19,16 @@ on:
     - cron: "0 19 * * *"
     # 5. اختبار صوت وخطوط ولوجو شهري (Smoke Test) يوم 1 من كل شهر:
     - cron: "0 8 1 * *"
-    # 6. فحص الاعتماديات الأسبوعي (V4.62 بند 11) — كل يوم اثنين 06:00 UTC:
+    # 6. فحص الاعتماديات الأسبوعي — كل يوم اثنين 06:00 UTC (V4.63: الوظيفة بقت بتشتغل فعلاً بشرط الكرون).
     - cron: "0 6 * * 1"
+    # 8. V4.65: فحص المناسبات — نص الليل (00:00 القاهرة) وبعد المغرب.
+    - cron: "0 22 * * *"
+    - cron: "30 16 * * *"
+    # 7. V4.63 (بند ١٠): فحص موديلات المزوّدين كل يومين — إيه اللي لسه مجاني وشغّال، وممنوع انتقال
+    #    لموديل بفلوس أو انتقال قبل نداء عربي سليم.
+    - cron: "20 6 */2 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest]
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel]
   workflow_dispatch:
     inputs:
       mode:
@@ -43,6 +49,8 @@ on:
           - sync_analytics
           - check_tokens
           - deps_check
+          - model_check
+          - occasion_check
           - status_report
           - purge_masters
           - pause
@@ -95,6 +103,13 @@ on:
 
 permissions:
   contents: read
+
+# V4.64 (بند ٢): مجموعة واحدة على مستوى الوركفلو كله. `cancel-in-progress: false` لوحده مش بيمنع
+# إلغاء التشغيلة المعلّقة (pending) لما تشغيلة جديدة تدخل نفس المجموعة — `queue: max` بيحميها.
+concurrency:
+  group: hekayax-engine-workflow
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   local_test_job:
@@ -163,7 +178,7 @@ jobs:
     if: >-
       (github.event_name == 'repository_dispatch' && ((github.event.action == 'generate_content' && github.event.client_payload.dry_run != 'true') || github.event.action == 'resume_voice_reel' || github.event.action == 'rephrase_package' || github.event.action == 'plan_content')) ||
       (github.event_name == 'workflow_dispatch' && ((github.event.inputs.mode == 'generate' && github.event.inputs.dry_run != 'true') || github.event.inputs.mode == 'plan' || github.event.inputs.mode == 'process_voice_queue')) ||
-      (github.event_name == 'schedule' && (github.event.schedule == '7 6,8,10,12,14,16,18,20 * * *' || github.event.schedule == '30 * * * *'))
+      (github.event_name == 'schedule' && (github.event.schedule == '7 * * * *' || github.event.schedule == '30 * * * *'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     concurrency:
@@ -214,6 +229,15 @@ jobs:
         if: steps.plan.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
+      - name: Quarantine unverified-source packages (V4.65)
+        # كل دورة ساعية: تعليم أي حزمة قديمة اقتباسها/مصدرها غير متحقق بـpublish_blocked،
+        # قبل خطوة الأزرار — عشان repair_buttons ميرجّعش لها أزرار نشر. صامت تماماً.
+        if: github.event_name == 'schedule' && github.event.schedule == '7 * * * *'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+        run: python main.py --mode quarantine_unverified
+
       - name: Install Arabic fonts & shaping libs (Lightweight)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.format != 'text_post' && steps.plan.outputs.needs_ffmpeg != 'true'
         run: |
@@ -236,6 +260,10 @@ jobs:
 
       - name: Generate Content or Dry-Run Plan & Run Quality Gates
         if: steps.plan.outputs.skip != 'true'
+        # V4.63 (إصلاح ٣): مهلة 12 دقيقة + continue-on-error عشان الـjob مايتلغيش ويتحوّل لتشغيل فاشل،
+        # وكل الحزم والطوابير بتتحفظ في خطوات always() اللي بعده.
+        timeout-minutes: 12
+        continue-on-error: true
         env:
           TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}
           PART2_OF_PKG: ${{ github.event.client_payload.part2_of || '' }}
@@ -251,7 +279,8 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'auto' }}
           GEMINI_EMBEDDING_MODEL: ${{ vars.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001' }}
           EMBEDDING_DIM: ${{ vars.EMBEDDING_DIM || '256' }}
@@ -286,6 +315,9 @@ jobs:
             python main.py --mode local_test --format "${{ steps.plan.outputs.format }}"
           else
             VOICE_RC=0
+            # V4.63 (إصلاح ٥): كل دورة ساعية بتصلّح أي أزرار معلّقة، فأي تعليق بيتصلّح في أقل من ساعة
+            # من غير ما نعتمد على .last_batch_pkg_ids.json.
+            python main.py --mode repair_buttons || echo "WARN repair_buttons failed (non-fatal)"
             if [ "${{ steps.plan.outputs.has_due_voice_reel }}" = "true" ]; then
               python main.py --mode process_voice_queue --defer-buttons || VOICE_RC=$?
             fi
@@ -316,11 +348,15 @@ jobs:
           bash scripts/snapshot_memory_backup.sh || echo "WARN memory backup refresh failed — main still has the audit log"
 
       - name: Activate Telegram Publish Buttons for Entire Batch (Race-Free)
-        if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.auto_publish != 'true' && steps.plan.outputs.dry_run != 'true'
+        # V4.63 (إصلاح ٤): always() عشان لو خطوة قبلها فشلت أو الـjob اتلغى الأزرار ماتفضلش معلّقة
+        # على كيبورد «⏳ جاري حفظ الحزمة...» للأبد.
+        if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.auto_publish != 'true' && steps.plan.outputs.dry_run != 'true'
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
+          # V4.63 (إصلاح ٥): إصلاح أي حزمة معلّقة بأزرار مش متفعّلة (مش معتمد على .last_batch_pkg_ids.json)
+          python main.py --mode repair_buttons
           if [ -f .last_batch_pkg_ids.json ]; then
             python main.py --mode activate_batch
           fi
@@ -632,7 +668,7 @@ jobs:
 
   control_and_check_job:
     if: >-
-      (github.event_name == 'schedule' && (github.event.schedule == '0 5 * * *' || github.event.schedule == '0 19 * * *')) ||
+      (github.event_name == 'schedule' && (github.event.schedule == '0 5 * * *' || github.event.schedule == '0 19 * * *' || github.event.schedule == '0 6 * * 1' || github.event.schedule == '20 6 */2 * *' || github.event.schedule == '0 22 * * *' || github.event.schedule == '30 16 * * *')) ||
       (github.event_name == 'repository_dispatch' && (github.event.action == 'check_tokens' || github.event.action == 'status_report' || github.event.action == 'package_status' || github.event.action == 'resolve_uncertain' || github.event.action == 'toggle_pause' || github.event.action == 'monthly_harvest')) ||
       (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'check_tokens' || github.event.inputs.mode == 'status_report' || github.event.inputs.mode == 'pause' || github.event.inputs.mode == 'resume' || github.event.inputs.mode == 'activate_batch' || github.event.inputs.mode == 'purge_masters'))
     runs-on: ubuntu-latest
@@ -669,6 +705,8 @@ jobs:
           RES_PLATFORM: ${{ github.event.client_payload.platform || '' }}
           RES_OUTCOME: ${{ github.event.client_payload.outcome || '' }}
           RES_MEDIA_ID: ${{ github.event.client_payload.media_id || '' }}
+          OCC_DATE: ${{ github.event.client_payload.date || '' }}
+          OCC_KEY: ${{ github.event.client_payload.key || '' }}
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || vars.TELEGRAM_CHANNEL_ID || '' }}
@@ -701,6 +739,9 @@ jobs:
             python main.py --mode package_status --pkg-id "$PKG_ID"
           elif [ "$ACTION_NAME" = "resolve_uncertain" ]; then
             python main.py --mode resolve_uncertain --pkg-id "$PKG_ID" --platform "$RES_PLATFORM" --outcome "$RES_OUTCOME" --media-id "$RES_MEDIA_ID"
+          elif [ "$ACTION_NAME" = "occasion_cancel" ]; then
+            # V4.65: إلغاء مناسبة بكرة من زرار رسالة فحص المغرب.
+            python main.py --mode occasion_cancel
           elif [ "$ACTION_NAME" = "status_report" ]; then
             python main.py --mode status_report
           elif [ "$ACTION_NAME" = "monthly_harvest" ]; then
@@ -729,6 +770,12 @@ jobs:
           elif [ "$EVENT_NAME" = "schedule" ] && [ "$SCHEDULE_CRON" = "0 6 * * 1" ]; then
             # V4.62 (بند 11): الفحص الأسبوعي للاعتماديات.
             python main.py --mode deps_check
+          elif [ "$EVENT_NAME" = "schedule" ] && { [ "$SCHEDULE_CRON" = "0 22 * * *" ] || [ "$SCHEDULE_CRON" = "30 16 * * *" ]; }; then
+            # V4.65: فحص المناسبات (نص الليل + بعد المغرب) — تثبيت أو إلغاء بكرة.
+            python main.py --mode occasion_check
+          elif [ "$EVENT_NAME" = "schedule" ] && [ "$SCHEDULE_CRON" = "20 6 */2 * *" ]; then
+            # V4.63 (بند ١٠): فحص الموديلات كل يومين (رسالة واحدة بس عند وجود تغيير).
+            python main.py --mode model_check
           elif [ "$EVENT_NAME" = "schedule" ] && [ "$SCHEDULE_CRON" = "0 19 * * *" ]; then
             python main.py --mode daily_summary
             # V4.44 (بند 6): نفس الـjob اليومي — تنظيف ماستر الدرايف بعد الأرشيف (بلا وظيفة جديدة)

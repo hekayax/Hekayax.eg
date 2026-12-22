@@ -9,24 +9,23 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && (url.pathname === "/ping" || url.pathname === "/health")) {
+      // V4.63 (بند ٧): RATE_LIMIT_KV اتشال — الـRateLimiterDO هو الحماية الوحيدة المربوطة.
       const hasDO = Boolean(env.RATE_LIMITER_DO);
-      const hasKV = Boolean(env.RATE_LIMIT_KV);
-      const rateLimitMode = hasDO ? "atomic_do" : (hasKV ? "kv_non_atomic" : "in_memory_only");
+      const rateLimitMode = hasDO ? "atomic_do" : "in_memory_only";
       const rateLimitWarning = hasDO
         ? ""
-        : "RATE_LIMITER_DO غير مربوط — الحماية ناقصة عبر العزلات المتعددة (الـ KV/الذاكرة وحدها ليست ذرّية عبر العزلات؛ انشر عبر wrangler.toml لربط RateLimiterDO).";
+        : "RATE_LIMITER_DO غير مربوط — الحماية ناقصة عبر العزلات المتعددة (انشر عبر wrangler.toml لربط RateLimiterDO).";
       return new Response(
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.62",
+          version: "4.65",
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
           deadman_switch_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
           deadman_switch_cron: "0 * * * *",
           do_rate_limit_configured: hasDO,
-          kv_rate_limit_configured: hasKV,
           rate_limit_mode: rateLimitMode,
           rate_limit_atomic: hasDO,
           rate_limit_warning: rateLimitWarning,
@@ -47,7 +46,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية X Studio Worker V4.62 Active", { status: 200 });
+      return new Response("HekayaX | حكاية X Studio Worker V4.65 Active", { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -107,7 +106,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.62",
+              "User-Agent": "HekayaX-Editorial-Worker-V4.65",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -853,21 +852,7 @@ async function checkRateLimit(env, bucketName = "general", maxPerMinute = 6) {
     }
   }
 
-  // 3. طبقة احتياطية بين العزلات عبر KV أو Edge Cache (مع الاحتفاظ بالحجز المتزامن أعلاه)
-  const minuteWindow = Math.floor(now / 60000);
-  const key = `rl:${bucketName}:${minuteWindow}`;
-  if (env && env.RATE_LIMIT_KV && typeof env.RATE_LIMIT_KV.get === "function") {
-    try {
-      const curRaw = await env.RATE_LIMIT_KV.get(key);
-      const cur = parseInt(curRaw || "0", 10) || 0;
-      if (cur >= maxPerMinute) return false;
-      await env.RATE_LIMIT_KV.put(key, String(Math.max(cur + 1, bucket.length)), { expirationTtl: 70 });
-      return true;
-    } catch (err) {
-      console.warn("RATE_LIMIT_KV error:", err);
-    }
-  }
-
+  // V4.63 (بند ٧): طبقة الـKV الاحتياطية اتشالت (كانت غير ذرّية ومش مربوطة في wrangler.toml أصلاً).
   return true;
 }
 
@@ -964,15 +949,21 @@ async function dispatchGithub(env, eventType, clientPayload) {
     return { ok: false, status: 429, detail: `تجاوزت الحد المؤقت (${limit} أوامر/دقيقة في فئة ${bucket}) — انتظر لحظات ثم أعد المحاولة.` };
   }
   const repo = getRepoSlug(env);
-  if (!repo || !env.GITHUB_TOKEN) {
-    return { ok: false, status: 500, detail: "GITHUB_REPO أو GITHUB_TOKEN غير مضبوط في Cloudflare" };
+  // V4.64 (بند ٣): توكن احتياطي GH_PAT_BACKUP — لو الأساسي رجّع 401/403 بنجرّب الاحتياطي مرة واحدة.
+  const primaryToken = ((env && env.GITHUB_TOKEN) || "").trim();
+  const backupToken = ((env && env.GH_PAT_BACKUP) || "").trim();
+  if (!repo || (!primaryToken && !backupToken)) {
+    return { ok: false, status: 500, detail: "GITHUB_REPO أو GITHUB_TOKEN/GH_PAT_BACKUP غير مضبوط في Cloudflare" };
   }
+  const tokens = [primaryToken, backupToken].filter(Boolean);
+  for (let ti = 0; ti < tokens.length; ti++) {
+  const token = tokens[ti];
   const res = await fetchWithTimeout(
     `https://api.github.com/repos/${repo}/dispatches`,
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
         "User-Agent": "HekayaX-Editorial-Worker-V4.38",
         "Content-Type": "application/json",
@@ -981,9 +972,15 @@ async function dispatchGithub(env, eventType, clientPayload) {
     },
     10000
   );
-  if (res.ok) return { ok: true, status: res.status };
+  if (res.ok) return { ok: true, status: res.status, token_used: ti === 0 ? "primary" : "backup" };
   const errTxt = await res.text().catch(() => "");
+  if ((res.status === 401 || res.status === 403) && ti < tokens.length - 1) {
+    console.log(`DISPATCH: primary token rejected (HTTP ${res.status}) — retrying with GH_PAT_BACKUP`);
+    continue;
+  }
   return { ok: false, status: res.status, detail: errTxt.slice(0, 200) };
+  }
+  return { ok: false, status: 500, detail: "DISPATCH: no usable token" };
 }
 
 function formatLabel(fmt) {
@@ -996,7 +993,6 @@ function formatLabel(fmt) {
     comment_card: "💬 بطاقة من تعليق متابع",
     response_episode: "🗣️ حلقة استجابة (رد ريلز على تعليق)",
     episode_zero: "🏛️ الحلقة رقم صفر (التعريفية المثبّتة)",
-    living_archive: "🏆 الأرشيف الحيّ (مختارات الشهر)",
   };
   return map[fmt] || "🎬 منشور جديد";
 }
@@ -1005,7 +1001,7 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية X (V4.62)\n\n" +
+      "🏛️ منصة HekayaX | حكاية X (V4.65)\n\n" +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
       "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض/إعادة الصياغة\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +
@@ -1360,6 +1356,20 @@ async function handleCallback(cb, env) {
         ? `🔍 جاري تسجيل تأكيد عدم النشر على ${plat.toUpperCase()} للحزمة #${pkgId} وإتاحة زر الإعادة اليدوية لهذه المنصة فقط (بدون إعادة تلقائية)...`
         : `⚠️ تعذر إرسال تأكيد عدم النشر (${res.status}): ${res.detail || ""}`,
     });
+    return;
+  }
+
+  if (data.startsWith("occ_cancel:")) {
+    const occDate = data.split(":")[1] || "";
+    if (!occDate) {
+      await tgApi(env, "sendMessage", { chat_id: chatId, text: "⚠️ الإلغاء وصل من غير تاريخ — مفيش حاجة اتلغت." });
+      return;
+    }
+    await tgApi(env, "sendMessage", { chat_id: chatId, text: `⏳ جاري إلغاء مناسبة ${occDate}...` });
+    const res = await dispatchGithub(env, "occasion_cancel", { chat_id: String(chatId), date: occDate });
+    if (!res.ok) {
+      await tgApi(env, "sendMessage", { chat_id: chatId, text: `⚠️ تعذر إلغاء مناسبة ${occDate} (${res.status}): ${res.detail || ""}` });
+    }
     return;
   }
 

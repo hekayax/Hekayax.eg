@@ -11,7 +11,6 @@ from pathlib import Path
 
 from core.audio_studio import (
     HamedVoiceUnavailableError,
-    announce_voice_fallback,
     get_voice_speed,
     synthesize_voice_with_timings,
     voice_provider_or_default,
@@ -20,6 +19,7 @@ from core.brain import GeneratorFaultError, generate_content, generate_local_off
 from core.quote_guard import (
     content_has_literal_quote,
     describe_for_report as describe_quote_verification,
+    unverified_source_reason,
     verify_content_quotes,
 )
 from core.text_integrity import TextIntegrityError, sanitize_content
@@ -33,6 +33,7 @@ from core.package_lifecycle import (
     sweep_dead_packages as sweep_dead_packages_lifecycle,
 )
 import core.config as _cfg_mod
+import core.memory as memory
 from core.config import (
     APP_VERSION,
     CARD_H,
@@ -73,6 +74,9 @@ from core.memory import (
     record_idea_status,
     has_recent_activity_within_hours,
     is_first_posts_approval_required,
+    classify_voice_failure,
+    expire_due_holds,
+    get_due_holds,
     get_due_pending_voice_reels,
     is_system_paused,
     load_pending_voice_reel_draft,
@@ -105,6 +109,8 @@ from core.memory import (
     resolve_active_daily_slot,
     save_build_report,
     save_package,
+    probe_tts_available,
+    save_pending_media_draft,
     save_pending_voice_reel_draft,
     save_strategy,
     set_system_paused,
@@ -140,8 +146,8 @@ from core.telegram_ui import (
     send_text_post_preview,
     tg_call,
 )
-from core.errors import PackageLevelError, ProviderOutageError
-from core.config import GENERATION_RETRY_MAX_ATTEMPTS
+from core.errors import PackageLevelError, ProviderOutageError, MediaSceneEmptyError, MediaSourceOutageError
+from core.config import GENERATION_RETRY_MAX_ATTEMPTS, PLATFORM_DEDUP_WINDOW_HOURS, VOICE_HOLD_MAX_HOURS
 from core.memory import (
     due_generation_retries,
     drop_generation_retry,
@@ -271,9 +277,12 @@ def run_health_preflight(*, chat_id: str = "", send_always: bool = False) -> dic
 
 async def _drain_generation_retries(**kwargs) -> list[str]:
     """
-    V4.62: معالجة طابور إعادة توليد الحزم الفاشلة — 5 دقائق ثم 15 ثم 30، وبعدها فشل حقيقي برسالة واضحة.
-    الانتظار بيتنفّذ داخل نفس التشغيل (asyncio.sleep)، ولو التشغيل مات الطابور بيفضل على القرص
-    والتشغيل اللي بعده بيكمّله. خط الأنابيب مابيقفش في الحالتين.
+    V4.63 (عيب أ): معالجة طابور إعادة التوليد **بدون أي انتظار داخل التشغيل**.
+    الدورة دي بتعالج بس المدخلات المستحقة فعلاً (next_at <= الآن)؛ أي مدخل لسه مش مستحق بيفضل
+    على القرص للدورة الجاية، وأي محاولة فاشلة بتحدّث next_at فترجع الدورة اللي بعدها.
+    السقف هو GENERATION_RETRY_MAX_ATTEMPTS وبعده رسالة فشل نهائي واحدة.
+    السبب: مهلة تشغيل GitHub Actions 25 دقيقة (workflow:168)، والانتظار 300+900+1800 ثانية
+    كان بيقتل الـjob قبل أي رسالة فشل نهائي.
     """
     recovered: list[str] = []
     for _guard in range(int(GENERATION_RETRY_MAX_ATTEMPTS) + 2):
@@ -292,10 +301,9 @@ async def _drain_generation_retries(**kwargs) -> list[str]:
                 chat_id=CHAT_ID, silent=False,
             )
             continue
-        delay = int(generation_retry_delay(attempts))
-        if delay > 0:
-            print(f"[generate] retry {pid}: انتظار {delay}ث (محاولة {attempts + 1}/{GENERATION_RETRY_MAX_ATTEMPTS})")
-            await asyncio.sleep(delay)
+        # V4.63 (عيب أ): ممنوع أي انتظار جوه التشغيل. المدخل اللي لسه مش مستحق مابيرجعش من
+        # due_generation_retries أصلاً، وأي فشل بيحدّث next_at فيفضل للدورة الجاية.
+        print(f"[generate] retry {pid}: محاولة {attempts + 1}/{GENERATION_RETRY_MAX_ATTEMPTS} (بلا انتظار داخل التشغيل)")
         try:
             new_pid = await run_generate_one(
                 content_format=str(entry.get("format") or kwargs.get("content_format") or "card"),
@@ -361,15 +369,8 @@ async def _run_generate_batch(
                 # V4.59 (بند 4) + V4.62: فشل على مستوى الحزمة (بوابة جودة أو انقطاع كل مزوّدي الـAI) —
                 # بيتسجل واتبلّغ عنه المالك، والـjob بيفضل أخضر. الأعطال الحقيقية (كود/بنية) لسه بتفشّل الـjob.
                 record_quality_gate_failure("", content_format, gen_exc, stage=f"generate_loop[{i + 1}/{total}]", chat_id=CHAT_ID)
-                if isinstance(gen_exc, ProviderOutageError):
-                    try:
-                        notify(
-                            "🛑 الحزمة اتلغت: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n"
-                            + redact_secrets(str(gen_exc))[:1200],
-                            chat_id=CHAT_ID, silent=False,
-                        )
-                    except Exception as outage_notify_exc:  # noqa: BLE001
-                        log_warning("main", "provider_outage_notify_failed", outage_notify_exc)
+                # V4.63 (عيب ب): مفيش رسالة تانية هنا. الرسالة الوحيدة بتتبعت من
+                # finish_package_lifecycle جوه run_generate_one (notify_failure=True) وبتشيل سبب الانقطاع.
                 print(f"[generate] Package-level failure on item {i + 1}/{total} (job stays green): "
                       f"{type(gen_exc).__name__}: {redact_secrets(str(gen_exc))[:300]}")
                 # V4.62: الحزمة الفاشلة بتدخل طابور إعادة المحاولة (5د → 15د → 30د) والموضوع بيتسجل
@@ -439,8 +440,20 @@ def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool =
     if env_str("GITHUB_ACTIONS", "").lower() == "true" and not eff_idem_url:
         errors.append("تشغيل إنتاجي بدون مخزن Idempotency (IDEM_URL) ممنوع في GitHub Actions — اضبط IDEM_URL وIDEM_TOKEN.")
 
+    # V4.63 (إصلاح ٧): Drive مش مضبوط = الماستر بيتولد ويتمسح والنشر بيتم من معاينة تليجرام
+    # المضغوطة (≤18.5 ميجا) من غير ما حد يعرف — لازم يظهر تحذير صريح في الـpreflight.
+    _gdrive_missing = [
+        name for name in ("GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET", "GDRIVE_REFRESH_TOKEN")
+        if not env_str(name, "")
+    ]
+    if _gdrive_missing:
+        warnings.append(
+            "Google Drive غير مضبوط (ناقص: " + ", ".join(_gdrive_missing) + ") — الماستر مش هيتحفظ في Drive، "
+            "والنشر هيعتمد على معاينة تليجرام المضغوطة (حد 18.5 ميجا)."
+        )
+
     if not (GROQ_API_KEY or GEMINI_API_KEY or OPENROUTER_API_KEY):
-        warnings.append("لا يوجد مفتاح GROQ/GEMINI/OPENROUTER — سيُعتمد على Pollinations الاحتياطي فقط.")
+        warnings.append("لا يوجد مفتاح GROQ/GEMINI/OPENROUTER — مفيش أي مزوّد ذكاء اصطناعي متاح، والتوليد هيفشل.")
 
     fonts_info = {}
     if require_fonts:
@@ -466,6 +479,15 @@ def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool =
         elif not budget["ok"]:
             errors.append(f"ميزانية طلبات الميديا ممتلئة (الساعة: {budget['used_hour']}/120، اليوم: {budget['used_day']}/600).")
 
+    # V4.63 (بند ١): مفتاح tts في الفحص الاستباقي — توفّر الصوت شرط للتوليد.
+    tts_info = {"available": True, "cached": False, "detail": "skipped"}
+    try:
+        tts_info = probe_tts_available()
+        if not tts_info.get("available"):
+            warnings.append("صوت edge-tts مش متاح دلوقتي — الريلز هتتحفظ على الهولد لحد ما يرجع (مش فشل حزمة).")
+    except Exception as t_err:  # noqa: BLE001
+        warnings.append(f"فحص توفّر الصوت فشل: {t_err}")
+
     return {
         "ok": len(errors) == 0,
         "errors": errors,
@@ -473,29 +495,18 @@ def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool =
         "fonts": fonts_info,
         "memory_ok": memory_ok,
         "media_budget": budget,
+        "tts": tts_info,
     }
 
 
 def pick_scheduled_format(slot: str, active_slot_cfg: dict | None = None) -> str:
     s = (slot or "reel").strip().lower()
-    if s in ("reel", "carousel", "card", "story_photo", "text_post", "comment_card", "response_episode", "episode_zero", "living_archive"):
+    if s in ("reel", "carousel", "card", "story_photo", "text_post", "comment_card", "response_episode", "episode_zero"):
         return s
 
     if active_slot_cfg and active_slot_cfg.get("default_format"):
-        # V4.49 (بند 2): «حصاد الشهر» مش بيتنشر خالص — بقى رسالة ملخص على تليجرام.
+        # V4.63 (بند ٦): الفورمات بييجي من جدول الـ13 موعد حرفياً — مفيش فروع صباحي/مسائي/بوست نصي.
         return active_slot_cfg["default_format"]
-
-    weekday = now_cairo().weekday()
-    if s in ("morning", "morning_auto"):
-        if weekday == 6:
-            return "text_post"
-        if weekday in (1, 4):
-            return "story_photo"
-        return "card"
-
-    if s in ("evening", "evening_auto"):
-        # V4.49 (بند 2): مفيش تحويل لحصاد الشهر في المساء كذلك.
-        return "carousel" if weekday in (0, 3) else "reel"
 
     return "reel"
 
@@ -571,22 +582,18 @@ def send_series_overdue_alerts(chat_id: str = "") -> list[dict]:
 
 
 # ==================== V4.62: مين مسموح له يوصّل لزر نشر ====================
-FIXTURE_STATUSES = ("local_fixture_skipped", "local_offline_fixture")
+# V4.63 (عيب ج): ثوابت المسودة المحلية اتشالت — مفيش حزمة مسودة محلية بتوصل لمسار النشر.
 
 
 def _publish_block_reason(content: dict) -> str:
     """
-    V4.62: سبب منع النشر (أو "" لو الحزمة قابلة للنشر):
+    V4.63 (عيب ج): سبب منع النشر (أو "" لو الحزمة قابلة للنشر):
       1. اقتباس حرفي مش متطابق مع المصدر المذكور، أو مصدره غير متحقق.
-      2. الحزمة أصلها مسودة محلية (زمن انقطاع المزوّدين) — ممنوع تنشر أبداً.
-      3. الكابشن ما بيحققش قاعدة الهاشتاجات (5 بالظبط و#fyp أولهم).
+      2. الكابشن ما بيحققش قاعدة الهاشتاجات (5 بالظبط و#fyp أولهم).
+    فرع «مسودة محلية» اتشال: الحالة دي مستحيلة بعد V4.62 — المسودة المحلية بتتولد بس في وضع
+    local_test المعزول اللي مابينشرش أصلاً، ومفيش مسار إنتاجي بيعمل generation_fallback محلي.
     """
     qv = content.get("quote_verification") or {}
-    src_ver = content.get("source_verification") or {}
-    status = str(qv.get("status") or src_ver.get("status") or "")
-    if status in FIXTURE_STATUSES or content.get("generation_fallback") == "local_offline_fixture" \
-            or content.get("offline_fixture") is True:
-        return "الحزمة دي مسودة محلية وقت انقطاع كل مزوّدي الـAI — ممنوع النشر."
     if content_has_literal_quote(content):
         if not qv.get("ok"):
             return f"الاقتباس مش متحقق من مصدره: {qv.get('reason') or describe_quote_verification(qv)}"
@@ -915,7 +922,9 @@ async def _run_generate_one_impl(
                         print(f"Anti-duplicate guard: skipping ({scheduled_slot_name}) — {reason_txt}")
                         return ""
                     if auto_publish:
-                        has_plat, plat_ref = has_recent_platform_post_within_hours(hours=1)
+                        # V4.63 (عيب د): 25 دقيقة مش ساعة — المواعيد الجديدة كل ساعة، ونافذة ساعة
+                        # كانت هتخبط مع السلوت اللي بعده وتحجب نشر سليم.
+                        has_plat, plat_ref = has_recent_platform_post_within_hours(hours=PLATFORM_DEDUP_WINDOW_HOURS)
                         if has_plat:
                             reason_txt = f"حارس التكرار (منشور حديث على ميتا: {plat_ref})"
                             record_skipped_slot(scheduled_slot_name or content_format, reason_txt, cairo_ts_str)
@@ -1015,7 +1024,6 @@ async def _run_generate_one_impl(
             reel_voice_name = ""
             reel_voice_speed = get_voice_speed()
             reel_voice_provider = ""
-            reel_voice_fallback_used = False
             local_artifacts: dict[str, str] = {}
             rendered_media_paths: list[Path] = []
             build_report: dict = {
@@ -1066,7 +1074,28 @@ async def _run_generate_one_impl(
                     )
                     if not isolated_local:
                         record_reel_attempt(content.get("title", "ريلز"), "ok", time.monotonic() - t0_reel)
+                except MediaSourceOutageError as media_err:
+                    # V4.63 (بند ٤): كل مصادر الميديا واقعة → هولد (مش فشل حزمة، ومفيش أي بديل زوم).
+                    if not isolated_local:
+                        record_reel_attempt(content.get("title", "ريلز"), "pending_media", time.monotonic() - t0_reel, error=str(media_err))
+                        _m_entry = save_pending_media_draft(
+                            pkg_id, content, theme=theme, reserved_ep_num=reserved_ep_num,
+                            is_scheduled=bool(is_scheduled), scheduled_slot_name=scheduled_slot_name,
+                            requested_auto_publish=bool(auto_publish), error=str(media_err),
+                        )
+                        notify(
+                            f"⏸️ الريل #{pkg_id} «{content.get('title', '')[:60]}» محفوظ: كل مصادر الميديا واقعة دلوقتي.\n"
+                            f"• هيُستكمل تلقائياً لحد {VOICE_HOLD_MAX_HOURS} ساعة، وبعدها الفكرة ترجع للمخزون.",
+                            chat_id=CHAT_ID, silent=True,
+                        )
+                        finish_package_lifecycle(pkg_id, "pending_media", reason="بانتظار توفّر مصادر الميديا", fmt="reel")
+                        return pkg_id
+                    raise
                 except HamedVoiceUnavailableError as voice_err:
+                    # V4.63 (بند ١): انقطاع المزوّد = هولد لحد 72 ساعة. خطأ محلي = فشل عادي برسالة واحدة.
+                    _hold_kind = classify_voice_failure(voice_err)
+                    if _hold_kind != "provider_outage":
+                        raise
                     if not isolated_local:
                         record_reel_attempt(content.get("title", "ريلز"), "waiting_voice", time.monotonic() - t0_reel, error=str(voice_err))
                         entry, just_exhausted = save_pending_voice_reel_draft(
@@ -1078,6 +1107,7 @@ async def _run_generate_one_impl(
                             scheduled_slot_name=scheduled_slot_name,
                             requested_auto_publish=bool(auto_publish),
                             error=str(voice_err),
+                            reason=_hold_kind,
                         )
                         record_idea_status(
                             pkg_id,
@@ -1097,9 +1127,7 @@ async def _run_generate_one_impl(
                     if not isolated_local:
                         record_reel_attempt(content.get("title", "ريلز"), "failed", time.monotonic() - t0_reel, error=str(reel_err))
                     raise
-                # V4.45 (بند 1): لو الصوت اتولد بمزوّد بديل (Gemini/Piper) لازم تنبيه صريح للمالك قبل أي نشر.
-                if not isolated_local:
-                    announce_voice_fallback(meta, chat_id=CHAT_ID)
+                # V4.63 (بند ٢): مفيش تنبيه صوت بديل — مفيش صوت بديل أصلاً.
                 local_master_mp4 = master_mp4
                 rendered_media_paths = [master_mp4, preview_mp4, mp3_path]
                 clip_ids = meta.get("clip_ids") or []
@@ -1108,7 +1136,6 @@ async def _run_generate_one_impl(
                 reel_voice_name = str(meta.get("voice_name") or "")
                 reel_voice_speed = float(meta.get("voice_speed") or get_voice_speed())
                 reel_voice_provider = str(meta.get("voice_provider") or "")
-                reel_voice_fallback_used = bool(meta.get("voice_fallback_used"))
                 build_report.update({
                     "duration_s": meta.get("duration_s"),
                     "measured_lufs": meta.get("measured_lufs"),
@@ -1121,13 +1148,19 @@ async def _run_generate_one_impl(
                     "voice_speed": meta.get("voice_speed", get_voice_speed()),
                     "voice_attempts": meta.get("voice_attempts") or [],
                     "voice_provider": voice_provider_or_default(meta),
-                    "voice_fallback_used": bool(meta.get("voice_fallback_used")),
                     "tts_providers": meta.get("tts_providers"),
                     "karaoke_estimated_warning": meta.get("karaoke_estimated_warning"),
                     "master_gdrive_id": master_gdrive_id,
                     "master_upload_failed": master_upload_failed,
                 })
                 build_report["checks"]["video_qa"] = True
+                # V4.64 (بند ١): إسناد Coverr مرة واحدة في كابشن المنشور لو أي كليب من Coverr.
+                try:
+                    content["caption"] = ensure_coverr_credit(
+                        content.get("caption") or "", build_report.get("sources_sequence") or []
+                    )
+                except Exception as _credit_exc:  # noqa: BLE001
+                    log_warning("main", "coverr_credit", _credit_exc)
                 if isolated_local and local_media_dir is not None:
                     m_dest = local_media_dir / master_mp4.name
                     p_dest = local_media_dir / preview_mp4.name
@@ -1200,8 +1233,6 @@ async def _run_generate_one_impl(
                         slide_paths, content["caption"], pkg_id, theme,
                         defer_buttons=(defer_buttons and not effective_auto_pub), dry_run=False,
                     )
-                    if fmt == "living_archive":
-                        mark_living_archive_completed()
             elif effective_fmt == "text_post":
                 if isolated_local and local_media_dir is not None:
                     tp_file = local_media_dir / f"text_post_{pkg_id}.txt"
@@ -1220,11 +1251,24 @@ async def _run_generate_one_impl(
                 if requires_manual_review:
                     warn_lines = []
                     if not source_verified:
+                        # V4.64 (بند ٥ب): الرسالة بتحدد الكائن بالظبط — اقتباس البطاقة الأصلي مش محتاج
+                        # مرجع خارجي، واللي محتاج مرجع هو ادعاء الوصف.
+                        _quote_v = content.get("quote_verification") or {}
+                        _quote_ok = bool(_quote_v.get("ok")) if isinstance(_quote_v, dict) else False
+                        if not _quote_ok:
+                            _obj = "الاقتباس الأصلي في البطاقة"
+                            _need = ("الاقتباس الأصلي مش محتاج مرجع خارجي — اللي محتاج مرجع هو ادعاء الوصف. "
+                                     "المطلوب: تعديل الاقتباس أو استبداله بنص متحقق.")
+                        else:
+                            _obj = "الادعاء الواقعي في الوصف"
+                            _need = ("الادعاء ده محتاج مصدر يسانده (اسم مرجع + صفحة/رابط)، أو يتشال من الوصف خالص.")
                         warn_lines.append(
-                            f"⚠️ حالة المصدر: «{content.get('source_verification_label', 'غير متحقق منها')}» ({content.get('source_reference', '')})\n"
+                            f"⚠️ الكائن اللي عليه ملاحظة: {_obj}\n"
+                            f"• حالة التحقق: «{content.get('source_verification_label', 'غير متحقق منها')}» ({content.get('source_reference', '')})\n"
                             f"• المرجع موجود: {'نعم' if source_exists else 'لا'} | يُسند الادعاء: {'نعم' if claim_supported else 'لا'}\n"
                             f"• السبب: {src_ver.get('reason', 'تعذر إثبات سند الادعاء')}\n"
-                            f"• {describe_quote_verification(content.get('quote_verification') or {})}"
+                            f"• المطلوب: {_need}\n"
+                            f"• {describe_quote_verification(_quote_v)}"
                         )
                     if ambiguous_review_needed:
                         amb_list = [f for f in (content.get("safety_flags") or []) if str(f).startswith("review_required:")]
@@ -1254,7 +1298,6 @@ async def _run_generate_one_impl(
                 "voice_speed": reel_voice_speed if effective_fmt == "reel" else 0.0,
                 # V4.46 (بند 6): أي حزمة ريل بتطلع فيها المزوّد، وبافتراض edge-tts لو meta مالهاش مزوّد.
                 "voice_provider": voice_provider_or_default(reel_voice_provider) if effective_fmt == "reel" else "",
-                "voice_fallback_used": reel_voice_fallback_used if effective_fmt == "reel" else False,
                 "duration_variant": content.get("duration_variant", ""),
                 "pillar": content["pillar"],
                 "badge_ar": content["badge_ar"],
@@ -1416,7 +1459,9 @@ async def _run_generate_one_impl(
             if not isolated_local:
                 try:
                     finish_package_lifecycle(
-                        pkg_id, "failed", reason=f"{type(build_err).__name__}: {redact_secrets(str(build_err))[:400]}",
+                        pkg_id, "failed",
+                        reason=("كل مزوّدي الذكاء الاصطناعي فشلوا — " if isinstance(build_err, ProviderOutageError) else "")
+                        + f"{type(build_err).__name__}: {redact_secrets(str(build_err))[:400]}",
                         notify_failure=True, chat_id=CHAT_ID, fmt=fmt,
                         title=str(content.get("title") or ""),
                     )
@@ -1433,13 +1478,12 @@ def _notify_pending_voice_status(entry: dict, *, just_exhausted: bool, chat_id: 
     pid = str(entry.get("pkg_id") or "")
     title = str(entry.get("title") or pid)[:90]
     att = int(entry.get("attempts") or 1)
-    max_att = int(entry.get("max_attempts") or 3)
     err_s = redact_secrets(str(entry.get("last_error") or ""))[:150]
     cid = chat_id or CHAT_ID
 
     if just_exhausted:
         msg = (
-            f"⏸️ تعذّر تجهيز الصوت بكل الأصوات المؤهّلة للريل #{pid} «{title}» بعد {att}/{max_att} محاولات متباعدة.\n"
+            f"⏸️ تعذّر تجهيز الصوت بكل الأصوات المؤهّلة للريل #{pid} «{title}» بعد {att} محاولات متباعدة.\n"
             f"• تم حفظ نفس الريل بفكرته ونصّه وخطة مشاهده دون تبديل الصوت أو توليد فكرة جديدة.\n"
             f"• السبب الأخير: {err_s}\n"
             f"• اضغط الزر أدناه عند عودة الصوت لاستكمال تجهيز نفس الريل فقط (وليس للنشر)."
@@ -1452,8 +1496,8 @@ def _notify_pending_voice_status(entry: dict, *, just_exhausted: bool, chat_id: 
 
     if entry.get("status") == "waiting_voice" and att == 1:
         msg = (
-            f"🎙️ الريل #{pid} «{title}» محفوظ بانتظار توفّر صوت مؤهّل عبر edge-tts (محاولة {att}/{max_att}).\n"
-            f"• سيُستكمل نفس الريل تلقائياً من خطوة الصوت دون تبديل الصوت أو توليد فكرة جديدة."
+            f"🎙️ الريل #{pid} «{title}» محفوظ بانتظار توفّر صوت مؤهّل عبر edge-tts (محاولة {att}).\n"
+            f"• هيُستكمل نفس الريل تلقائياً لحد {VOICE_HOLD_MAX_HOURS} ساعة، وبعدها الفكرة ترجع للمخزون."
         )
         res = notify(msg, chat_id=cid, silent=True)
         mid = ((res.get("result") or {}).get("message_id")) if isinstance(res, dict) and res.get("ok") else None
@@ -1502,6 +1546,10 @@ async def resume_pending_voice_reel(
                 content, work_dir, clean_id, local_test=False, offline_fixture=False,
             )
         except HamedVoiceUnavailableError as voice_err:
+            # V4.63 (بند ١): نفس تصنيف الهولد في مسار الاستكمال.
+            _hold_kind = classify_voice_failure(voice_err)
+            if _hold_kind != "provider_outage":
+                raise
             record_reel_attempt(content.get("title", "ريلز"), "waiting_voice", time.monotonic() - t0, error=str(voice_err))
             entry, just_exhausted = save_pending_voice_reel_draft(
                 clean_id,
@@ -1512,6 +1560,7 @@ async def resume_pending_voice_reel(
                 scheduled_slot_name=scheduled_slot_name,
                 requested_auto_publish=requested_auto_publish,
                 error=str(voice_err),
+                reason=_hold_kind,
             )
             if just_exhausted:
                 _notify_pending_voice_status(entry, just_exhausted=True, chat_id=cid)
@@ -1525,8 +1574,6 @@ async def resume_pending_voice_reel(
             return {"ok": False, "pkg_id": clean_id, "status": entry["status"], "attempts": entry["attempts"]}
 
         record_reel_attempt(content.get("title", "ريلز"), "ok", time.monotonic() - t0)
-        # V4.45 (بند 1): تنبيه صريح قبل النشر لو الصوت اتعمل بمزوّد بديل.
-        announce_voice_fallback(meta, chat_id=cid)
 
         src_ver = content.get("source_verification") or {}
         source_exists = bool(src_ver.get("source_exists", False))
@@ -1558,7 +1605,8 @@ async def resume_pending_voice_reel(
         )
         if effective_auto_pub:
             has_loc, _ = has_recent_activity_within_hours(hours=1.5, slot_name=scheduled_slot_name)
-            has_plat, _ = has_recent_platform_post_within_hours(hours=1)
+            # V4.63 (عيب د): نفس نافذة 25 دقيقة في مسار استكمال الريل المنتظر للصوت.
+            has_plat, _ = has_recent_platform_post_within_hours(hours=PLATFORM_DEDUP_WINDOW_HOURS)
             if has_loc or has_plat:
                 effective_auto_pub = False
 
@@ -1588,7 +1636,6 @@ async def resume_pending_voice_reel(
             "voice_name": str(meta.get("voice_name") or ""),
             "voice_speed": float(meta.get("voice_speed") or get_voice_speed()),
             "voice_provider": voice_provider_or_default(meta),
-            "voice_fallback_used": bool(meta.get("voice_fallback_used")),
             "duration_variant": content.get("duration_variant", ""),
             "pillar": content["pillar"],
             "badge_ar": content["badge_ar"],
@@ -1653,7 +1700,6 @@ async def resume_pending_voice_reel(
             "voice_speed": meta.get("voice_speed", get_voice_speed()),
             "voice_attempts": meta.get("voice_attempts") or [],
             "voice_provider": voice_provider_or_default(meta),
-            "voice_fallback_used": bool(meta.get("voice_fallback_used")),
             "tts_providers": meta.get("tts_providers"),
             "duration_s": meta.get("duration_s"),
             "measured_lufs": meta.get("measured_lufs"),
@@ -1697,8 +1743,19 @@ async def resume_pending_voice_reel(
 
 
 async def process_due_voice_reels(max_per_run: int = 1, defer_buttons: bool = False, chat_id: str = "") -> list[dict]:
-    """يستكمل ريلًا واحداً على الأكثر من الريلز المستحقة لصوت مؤهّل في كل دورة مجدولة دون انتظار ضغطة وبلا تفريغ جماعي."""
-    due = get_due_pending_voice_reels(limit=max(1, int(max_per_run)))
+    """V4.63 (بند ١): يستكمل ريلًا واحداً من الهولدات المستحقة، بعد ما ينهي المنتهية مهلتها.
+    لو الصوت مش متاح (فحص بكاش 10 دقايق) بيتخطى بصمت — مفيش توليد ولا نداء LLM على الفاضي."""
+    try:
+        expired = expire_due_holds(chat_id=chat_id, notify_fn=lambda _txt: notify(_txt, chat_id=chat_id or CHAT_ID, silent=False))
+        if expired:
+            print(f"[voice_hold] expired={len(expired)}")
+    except Exception as exc:  # noqa: BLE001
+        log_warning("main", "expire_due_holds", exc)
+    probe = probe_tts_available()
+    if not probe.get("available"):
+        print(f"[voice_hold] tts unavailable — skip silently ({probe.get('detail') or 'no detail'})")
+        return []
+    due = get_due_holds(limit=max(1, int(max_per_run)))
     results = []
     for item in due:
         pid = str(item.get("pkg_id") or "")
@@ -1777,6 +1834,109 @@ async def rephrase_package(pkg_id: str, *, defer_buttons: bool = True, chat_id: 
             "original_pkg_id": clean, "new_pkg_id": new_pid or "", "rolled_back_episode": rolled}
 
 
+def _quarantine_unverified_packages(chat_id: str = "") -> dict:
+    """V4.65: مود تصحيحي بيعلم publish_blocked على أي حزمة قديمة اقتباسها/مصدرها غير متحقق.
+
+    الحزم اللي اتولدت من المسودة المحلية قبل ما المنع يتضاف كانت publish_blocked = null،
+    وrepair_buttons كان بيرجّع لها أزرار نشر. المود ده بيشتغل مرة مع الكرون الساعي، صامت،
+    وبيرسم كيبورد المنع على أي حزمة ليها رسالة تحكم.
+    """
+    scanned = quarantined = 0
+    ids: list[str] = []
+    failed: list[str] = []
+    try:
+        q_dir = Path(getattr(memory, "QUEUE_DIR", None) or QUEUE_DIR)
+    except Exception:
+        return {"scanned": 0, "quarantined": 0, "failed": [], "reason": "no_queue_dir"}
+    if not q_dir.exists():
+        return {"scanned": 0, "quarantined": 0, "failed": [], "reason": "queue_dir_missing"}
+    for p_path in sorted(q_dir.glob("pkg_*.json")):
+        scanned += 1
+        try:
+            pkg = load_package(p_path.stem.replace("pkg_", "", 1))
+            if not isinstance(pkg, dict) or not pkg:
+                continue
+            reason = unverified_source_reason(pkg)
+            if not reason:
+                continue
+            if not (pkg.get("publish_blocked") and str(pkg.get("publish_block_reason") or "") == reason):
+                pkg["publish_blocked"] = True
+                pkg["publish_block_reason"] = reason
+                save_package(pkg)
+            quarantined += 1
+            ids.append(str(pkg.get("pkg_id") or p_path.stem))
+            if pkg.get("control_message_id"):
+                activate_package_buttons(pkg)
+        except Exception as exc:  # noqa: BLE001
+            failed.append(p_path.name)
+            log_warning("main", f"quarantine_unverified({p_path.name})", exc)
+    if quarantined or failed:
+        append_audit_log({
+            "action": "unverified_packages_quarantined",
+            "scanned": scanned,
+            "quarantined": quarantined,
+            "pkg_ids": ids[:20],
+            "failed": failed[:10],
+            "chat_id": chat_id,
+        })
+    return {"scanned": scanned, "quarantined": quarantined, "pkg_ids": ids,
+            "failed": failed, "reason": "ok"}
+
+
+def _repair_stuck_buttons(chat_id: str = "") -> dict:
+    """V4.63 (إصلاح ٥): إصلاح أي حزمة معلّقة بأزرار مش متفعّلة.
+
+    بيشتغل على queue/*.json مباشرة — مش على .last_batch_pkg_ids.json (ملف gitignored مش موجود
+    في تشغيل جديد). أي حزمة published_state فاضي ومعاها control_message_id بترجّع أزرارها،
+    فالكيبورد المؤقت «⏳ جاري حفظ الحزمة...» ميفضلش معلّق للأبد.
+    """
+    scanned = repaired = blocked = 0
+    failed: list[str] = []
+    try:
+        # المسار بيتقرأ من memory وقت النداء (مش من config وقت الاستيراد) عشان أي عزل/تغيير يشتغل.
+        q_dir = Path(getattr(memory, "QUEUE_DIR", None) or QUEUE_DIR)
+    except Exception:
+        return {"scanned": 0, "repaired": 0, "failed": [], "reason": "no_queue_dir"}
+    if not q_dir.exists():
+        return {"scanned": 0, "repaired": 0, "failed": [], "reason": "queue_dir_missing"}
+    for p_path in sorted(q_dir.glob("pkg_*.json")):
+        scanned += 1
+        try:
+            pkg = load_package(p_path.stem.replace("pkg_", "", 1))
+            if not isinstance(pkg, dict) or not pkg:
+                continue
+            if str(pkg.get("published_state") or "").strip():
+                continue
+            if not pkg.get("control_message_id"):
+                continue
+            # V4.65: حزمة اقتباسها/مصدرها غير متحقق ممنوع ترجّع أزرار نشر — بنثبّت المنع
+            # على الحزمة القديمة (فلاجها كان null) وبنرسم كيبورد المنع بدل النشر.
+            _unv = unverified_source_reason(pkg)
+            if _unv and not pkg.get("publish_blocked"):
+                pkg["publish_blocked"] = True
+                pkg["publish_block_reason"] = _unv
+                save_package(pkg)
+            if _unv:
+                activate_package_buttons(pkg)
+                blocked += 1
+                continue
+            activate_package_buttons(pkg)
+            repaired += 1
+        except Exception as exc:  # noqa: BLE001
+            failed.append(p_path.name)
+            log_warning("main", f"repair_buttons({p_path.name})", exc)
+    if repaired or failed:
+        append_audit_log({
+            "action": "publish_buttons_repaired",
+            "scanned": scanned,
+            "repaired": repaired,
+            "blocked": blocked,
+            "failed": failed[:10],
+            "chat_id": chat_id,
+        })
+    return {"scanned": scanned, "repaired": repaired, "blocked": blocked, "failed": failed, "reason": "ok"}
+
+
 def _reactivate_batch_buttons(chat_id: str = "") -> int:
     """
     V4.58 (بند 3): بعد الاستئناف، أزرار النشر بترجع تلقائياً لكل حزم آخر دفعة اللي لسه مستنية الموافقة.
@@ -1806,10 +1966,11 @@ async def main():
     parser.add_argument(
         "--mode",
         choices=[
-            "preflight", "plan", "local_test", "generate", "activate_batch", "publish", "package_status", "resolve_uncertain", "resume_voice_reel", "process_voice_queue", "approve_package", "reject",
+            "preflight", "plan", "local_test", "generate", "activate_batch", "repair_buttons", "occasion_check", "occasion_cancel", "quarantine_unverified", "publish", "package_status", "resolve_uncertain", "resume_voice_reel", "process_voice_queue", "approve_package", "reject",
             "evolve", "archive_published", "sync_analytics", "check_tokens", "status_report", "smoke_test",
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
-            "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages",
+            "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages", "deps_check",
+            "model_check",
         ],
         required=False,
         default="",
@@ -1833,9 +1994,9 @@ async def main():
     parser.add_argument("--media-id", default="")
     parser.add_argument("--scheduled", action="store_true")
     parser.add_argument("--alert-only", action="store_true")
+    parser.add_argument("--force", action="store_true")
     parser.add_argument("--notify-summary", action="store_true")
     parser.add_argument("--part2-of", default=env_str("PART2_OF_PKG", ""))
-    parser.add_argument("--force", action="store_true")
     parser.add_argument("--idem-status", default="", metavar="PKG_ID")
     parser.add_argument("--idem-clear", default="", metavar="PKG_ID")
     parser.add_argument("--idem-audit", dest="idem_audit", action="store_true")
@@ -2042,6 +2203,93 @@ async def main():
                     mark_scheduled_slot_done(resolved_slot_name, cairo_now.date().isoformat())
             _raise_if_unexpected_package_exceptions()
 
+        elif args.mode == "occasion_check":
+            # V4.65: فحص نص الليل (00:00) وبعد المغرب — يقرأ إعلان دار الإفتاء عن بكرة،
+            # يثبّت المناسبة أو يلغيها، فالصبح يكون جاهز. مفيش إعلان واضح = مفيش نشر على شك.
+            from core import occasions as _occ
+
+            _ann_raw = env_str("OCCASION_ANNOUNCEMENTS", "").strip()
+            _ann = {}
+            if _ann_raw:
+                try:
+                    _ann = json.loads(_ann_raw)
+                except Exception:
+                    _ann = {}
+            _rep = _occ.apply_check(announcements=_ann)
+            print("OCCASION_CHECK:", json.dumps(_rep, ensure_ascii=False))
+            append_audit_log({"action": "occasion_check", **_rep})
+            # V4.65: المصدر واحد (أم القرى). المغرب = رسالة واحدة فيها يوم بكرة وزرار إلغاء.
+            # نص الليل = تثبيت صامت، ومبيتكلمش إلا لو إجابة التقويم اتغيّرت بين الفحصين.
+            _win = str(_rep.get("window") or "")
+            _action = str(_rep.get("action") or "")
+            _occ_key = str(_rep.get("occasion") or "")
+            _occ_date = str(_rep.get("date") or "")
+            _hijri = str(_rep.get("hijri") or "")
+            if not isolated_local and _occ_date:
+                if _action == "confirmed":
+                    _changed = _occ.calendar_changed(_occ_date, _hijri)
+                    if _win == "maghrib":
+                        _occ.record_calendar_snapshot(_occ_date, _hijri, _occ_key)
+                        notify(
+                            f"🌙 بكرة «{_occ_key}» ({_occ_date}) — الشغل جاهز والتقويم مؤكّد "
+                            f"(أم القرى {_hijri}).\nلو دار الإفتاء قالت غير كده اضغط الإلغاء.",
+                            chat_id=CHAT_ID, silent=False,
+                            reply_markup={"inline_keyboard": [[{
+                                "text": "❌ إلغاء مناسبة بكرة",
+                                "callback_data": f"occ_cancel:{_occ_date}",
+                            }]]},
+                        )
+                    elif _win == "midnight" and _changed:
+                        notify(
+                            f"⚠️ تقويم أم القرى اتغيّر بين المغرب ونص الليل: بكرة «{_occ_key}» "
+                            f"({_occ_date}) بقى {_hijri}. راجع قبل ما ينشر.",
+                            chat_id=CHAT_ID, silent=False,
+                        )
+                elif _action == "cancelled":
+                    if _win == "maghrib":
+                        _occ.record_calendar_snapshot(_occ_date, _hijri, _occ_key)
+                    notify(
+                        f"⚠️ تقويم أم القرى بيقول بكرة «{_occ_key}» ({_occ_date}) مش يوم المناسبة "
+                        f"(التقويم: {_hijri or 'غير متاح'}) — مفيش نشر عليها.",
+                        chat_id=CHAT_ID, silent=False,
+                    )
+                elif _action == "unverified":
+                    notify(
+                        f"❓ فحص المناسبات ({_win or 'يدوي'}): بكرة «{_occ_key}» ({_occ_date}) "
+                        f"بس تقويم أم القرى مش راجع إجابة مفهومة ({_rep.get('reason') or 'غير معروف'}) — "
+                        "مفيش نشر على المناسبة لحد ما يتأكد.",
+                        chat_id=CHAT_ID, silent=False,
+                    )
+
+        elif args.mode == "occasion_cancel":
+            # V4.65: زرار «إلغاء مناسبة بكرة» في رسالة فحص المغرب.
+            from core import occasions as _occ
+
+            _occ_date = env_str("OCC_DATE", "").strip()
+            _occ_key = env_str("OCC_KEY", "").strip()
+            if not _occ_date:
+                notify("⚠️ إلغاء المناسبة وصل من غير تاريخ — مفيش حاجة اتلغت.", chat_id=CHAT_ID, silent=False)
+            else:
+                _res = _occ.cancel_occasion(_occ_date, _occ_key)
+                print("OCCASION_CANCEL:", json.dumps(_res, ensure_ascii=False))
+                append_audit_log({"action": "occasion_cancel", **_res})
+                if _res.get("cancelled") and not isolated_local:
+                    notify(
+                        f"✅ اتلغت مناسبة {_occ_date} يدوياً — مفيش نشر عليها النهاردة.",
+                        chat_id=CHAT_ID, silent=False,
+                    )
+
+        elif args.mode == "repair_buttons":
+            # V4.63 (إصلاح ٥): إصلاح الأزرار المعلّقة من غير الاعتماد على .last_batch_pkg_ids.json.
+            _rb = _repair_stuck_buttons(CHAT_ID)
+            print(f"REPAIR_BUTTONS: scanned={_rb['scanned']} repaired={_rb['repaired']} failed={len(_rb['failed'])}")
+
+        elif args.mode == "quarantine_unverified":
+            # V4.65: تعليم الحزم القديمة اللي اقتباسها/مصدرها غير متحقق (صامت — مفيش رسالة).
+            _q = _quarantine_unverified_packages(CHAT_ID)
+            print(f"QUARANTINE_UNVERIFIED: scanned={_q['scanned']} quarantined={_q['quarantined']} "
+                  f"failed={len(_q['failed'])}")
+
         elif args.mode == "activate_batch":
             ids = [args.pkg_id] if args.pkg_id else load_batch_pkg_ids()
             for pid in ids:
@@ -2136,6 +2384,15 @@ async def main():
                               "yanked": [r["name"] for r in _rep.get("yanked") or []]})
             if not _rep["ok"]:
                 notify(_txt, chat_id=CHAT_ID, silent=False)
+
+        elif args.mode == "model_check":
+            # V4.63 (بند ١٠): فحص الموديلات كل يومين — ممنوع انتقال لموديل بفلوس، وممنوع أي انتقال
+            # قبل نداء عربي حقيقي، ورسالة واحدة بس لعبدالله لو فيه تغيير.
+            from core import model_health as _mh
+            _rep = _mh.run_model_health_check(force=bool(getattr(args, "force", False)))
+            print(_mh.format_report(_rep))
+            if _rep.get("ran") and _rep.get("notify_text"):
+                notify(_rep["notify_text"], chat_id=CHAT_ID, silent=False)
 
         elif args.mode == "check_tokens":
             check_system_health(chat_id=CHAT_ID, alert_only_if_warning=args.alert_only)

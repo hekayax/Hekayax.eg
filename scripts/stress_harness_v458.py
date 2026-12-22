@@ -127,7 +127,6 @@ def v458_ai_budget_cycles(cycles: int) -> dict:
         with patch.object(brain, "_call_groq", side_effect=fakes[0]), \
              patch.object(brain, "_call_gemini", side_effect=fakes[1]), \
              patch.object(brain, "_call_openrouter", side_effect=fakes[2]), \
-             patch.object(brain, "_call_pollinations", side_effect=fakes[3]), \
              patch.object(brain, "append_audit_log", side_effect=lambda d: audit.append(d)), \
              patch.object(brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
              patch.object(brain, "save_strategy"):

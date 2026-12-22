@@ -5,6 +5,10 @@ import time
 import core.config as _cfgmod
 from core.errors import ProviderOutageError, QualityGateError
 from core.config import (
+    CF_CALL_TIMEOUT_SEC,
+    CF_TEXT_MODELS,
+    CLOUDFLARE_ACCOUNT_ID,
+    CLOUDFLARE_API_TOKEN,
     APP_VERSION,
     BRAND_NAME_AR,
     BRAND_NAME_EN,
@@ -28,8 +32,10 @@ from core.config import (
     MAX_REEL_SCENES,
     MIN_REEL_SCENES,
     PILLARS,
-    POLLINATIONS_API_KEY,
     PREFERRED_GEMINI_MODEL,
+    PROTECTED_TASKS,
+    FIXED_PROVIDER_CHAIN,
+    TASK_PROVIDER_ROUTING,
     PSYCHOLOGY_DISCLAIMER,
     SOURCE_VERIFICATION_ENABLED,
     redact_secrets,
@@ -73,6 +79,7 @@ from core.quote_guard import (
     is_original_writing_source,
     verify_content_quotes,
 )
+from core import text_integrity as _ti
 from core.text_integrity import TextIntegrityError, sanitize_content
 from core import text_review as _text_review
 from core import source_grounding as _source_grounding
@@ -218,7 +225,6 @@ def _remaining_timeout(deadline_mono: float | None, default_s: float = LLM_PER_C
 
 
 # V4.62: أسماء الموديلات بتتقرأ من /models بتاع كل مزوّد وقت التشغيل بدل ما تكون مكتوبة باليد.
-# (Pollinations كان بينادي alias ميت وبيرجع 400 في أقل من ثانيتين وهو في السلسلة.)
 _MODEL_CACHE: dict[str, dict] = {}
 MODEL_CACHE_TTL_SEC = 6 * 3600
 
@@ -285,22 +291,6 @@ def _fetch_openrouter_models() -> list[str]:
     return out
 
 
-def _fetch_pollinations_models() -> list[str]:
-    r = HTTP_GET.get("https://text.pollinations.ai/models", timeout=6)
-    if r.status_code != 200:
-        return []
-    data = r.json()
-    names = []
-    for m in (data if isinstance(data, list) else []):
-        name = str(m.get("name") or "")
-        if name:
-            names.append(name)
-        for alias in (m.get("aliases") or []):
-            if alias:
-                names.append(str(alias))
-    return names
-
-
 def _preferred(order: list[str], available: list[str]) -> list[str]:
     low = {m.lower(): m for m in available}
     out = [low[p.lower()] for p in order if p.lower() in low]
@@ -310,32 +300,57 @@ def _preferred(order: list[str], available: list[str]) -> list[str]:
     return out
 
 
+def _drop_disabled_models(provider: str, models: list[str]) -> list[str]:
+    """V4.63 (بند ١٠): استبعاد أي موديل الفحص الدورى لقاه مدفوع/متشال — ممنوع الانتقال لموديل بفلوس."""
+    try:
+        from core.model_health import disabled_models
+
+        dead = disabled_models(provider)
+    except Exception:
+        return models
+    if not dead:
+        return models
+    kept = [m for m in models if m not in dead]
+    return kept or models
+
+
+def provider_chain_for_task(task: str) -> list[str]:
+    """V4.64 (بند ٤): سلسلة المزوّدين لمهمة معيّنة.
+
+    المهام المحمية (التحقق من المصادر، التشكيل، محكّم التشابه، كتابة السكريبت) بتاخد السلسلة
+    الثابتة دايماً ومستحيل الـrouting يحرّكها. المهام الإبداعية بتاخد ترتيبها الخاص، وأي مزوّد
+    مش موجود في الترتيب بيتحط في الآخر عشان السلسلة تفضل كاملة.
+    """
+    key = str(task or "").strip()
+    if key in PROTECTED_TASKS:
+        return list(FIXED_PROVIDER_CHAIN)
+    routed = TASK_PROVIDER_ROUTING.get(key)
+    if not routed:
+        return list(FIXED_PROVIDER_CHAIN)
+    chain = [p for p in routed if p in FIXED_PROVIDER_CHAIN]
+    chain += [p for p in FIXED_PROVIDER_CHAIN if p not in chain]
+    return chain
+
+
 def resolve_gemini_models() -> list[str]:
     models = _cached_models("gemini", _fetch_gemini_models)
     if not models:
         models = list(GEMINI_TEXT_MODELS)
-    return _preferred(list(GEMINI_TEXT_MODELS), models)[:3]
+    return _drop_disabled_models("gemini", _preferred(list(GEMINI_TEXT_MODELS), models))[:3]
 
 
 def resolve_groq_models() -> list[str]:
     models = _cached_models("groq", _fetch_groq_models)
     if not models:
         models = list(GROQ_MODELS)
-    return _preferred(list(GROQ_MODELS), models)[:2]
+    return _drop_disabled_models("groq", _preferred(list(GROQ_MODELS), models))[:2]
 
 
 def resolve_openrouter_models() -> list[str]:
     models = _cached_models("openrouter", _fetch_openrouter_models)
     if not models:
         models = list(OPENROUTER_TEXT_MODELS)
-    return _preferred(list(OPENROUTER_TEXT_MODELS), models)[:2]
-
-
-def resolve_pollinations_models() -> list[str]:
-    models = _cached_models("pollinations", _fetch_pollinations_models)
-    if not models:
-        models = ["openai-fast"]
-    return _preferred(["openai-fast"], models)[:1]
+    return _drop_disabled_models("openrouter", _preferred(list(OPENROUTER_TEXT_MODELS), models))[:2]
 
 
 # V4.62 (بند 15): إعادة المحاولة بتراجع عبر tenacity بدل الحلقات المكتوبة باليد.
@@ -378,6 +393,20 @@ def _post_with_retry(url: str, *, headers: dict, payload: dict, timeout: float, 
         return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
 
 
+def _finish_reason_truncated(payload: dict) -> bool:
+    """V4.63: هل الرد اتقطع بسبب سقف المخرجات؟ (length / MAX_TOKENS) — بيتحسب فشل مزوّد
+    عشان السلسلة تجرّب مزوّد تاني، بدل ما سكريبت ناقص يعدي كأنه نجاح."""
+    try:
+        ch = (payload.get("choices") or [{}])[0]
+        fr = str(ch.get("finish_reason") or "").lower()
+        if fr in ("length", "max_tokens"):
+            return True
+        cand = (payload.get("candidates") or [{}])[0]
+        return str(cand.get("finishReason") or "").upper() in ("MAX_TOKENS", "LENGTH")
+    except Exception:
+        return False
+
+
 def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GROQ_API_KEY:
         return None, "skipped"
@@ -394,8 +423,14 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                     timeout=to_s,
                 )
                 if r.status_code == 200:
+                    _payload = r.json()
+                    if _finish_reason_truncated(_payload):
+                        log_warning("brain", f"Groq output truncated ({model})",
+                                    f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                        last_kind = "truncated"
+                        continue
                     try:
-                        return extract_json(r.json()["choices"][0]["message"]["content"]), "none"
+                        return extract_json(_payload["choices"][0]["message"]["content"]), "none"
                     except Exception as parse_exc:
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
                         last_kind = "format_error"
@@ -447,7 +482,13 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     attempts=1,  # الحلقة الداخلية للمزوّد هي المسؤولة عن إعادة المحاولة/تبديل الموديل
                 )
                 if r.status_code == 200:
-                    cands = r.json().get("candidates", [])
+                    _gpayload = r.json()
+                    if _finish_reason_truncated(_gpayload):
+                        log_warning("brain", f"Gemini output truncated ({model_name})",
+                                    f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={LLM_MAX_OUTPUT_TOKENS}")
+                        last_kind = "truncated"
+                        continue
+                    cands = _gpayload.get("candidates", [])
                     if cands:
                         try:
                             return extract_json(cands[0]["content"]["parts"][0]["text"]), "none"
@@ -490,8 +531,14 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
                 timeout=to_s,
             )
             if r.status_code == 200:
+                _opayload = r.json()
+                if _finish_reason_truncated(_opayload):
+                    log_warning("brain", f"OpenRouter output truncated ({model})",
+                                f"finish_reason={(_opayload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                    last_kind = "truncated"
+                    continue
                 try:
-                    return extract_json(r.json()["choices"][0]["message"]["content"]), "none"
+                    return extract_json(_opayload["choices"][0]["message"]["content"]), "none"
                 except Exception as parse_exc:
                     log_warning("brain", f"OpenRouter JSON format error ({model})", parse_exc)
                     last_kind = "format_error"
@@ -505,48 +552,45 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
     return None, last_kind
 
 
-def _call_pollinations(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
-    """
-    V4.62: أسماء الموديل في Pollinations اتغيّرت — الاسم القديم `openai` بقى بيرجع
-    HTTP 400 «Invalid model or alias» (اتأكدنا منه حياً)، فالمزوّد كان ميت وهو في السلسلة.
-    الاسم الصح دلوقتي `openai-fast` (من /models)، وبنضيف نقطة gen.pollinations.ai المجهولة كاحتياطي.
-    """
-    endpoints = []
-    if POLLINATIONS_API_KEY:
-        endpoints.append(("https://gen.pollinations.ai/v1/chat/completions",
-                          {"Authorization": f"Bearer {POLLINATIONS_API_KEY}", "Content-Type": "application/json"},
-                          (resolve_pollinations_models() or ["openai-fast"])[0]))
-    _poll_model = (resolve_pollinations_models() or ["openai-fast"])[0]
-    endpoints.append(("https://text.pollinations.ai/openai", {"Content-Type": "application/json"}, _poll_model))
-    endpoints.append(("https://gen.pollinations.ai/v1/chat/completions", {"Content-Type": "application/json"}, _poll_model))
+def _call_cloudflare(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    """V4.63: Cloudflare Workers AI (متوافق OpenAI) — آخر السلسلة. مفتاحين: account id + API token."""
+    if not (CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN):
+        return None, "skipped"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions"
     last_kind = "provider_error"
     last_detail = ""
-    for url, headers, model in endpoints:
+    for model in _drop_disabled_models("cloudflare", list(CF_TEXT_MODELS))[:2]:
         try:
-            to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
-            r = HTTP_POST.post(url, headers=headers,
-                               json={"model": model, "messages": [{"role": "user", "content": prompt}],
-                                     "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
-                               timeout=to_s)
+            to_s = _remaining_timeout(deadline_mono, CF_CALL_TIMEOUT_SEC)
+            r = _post_with_retry(
+                url,
+                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"},
+                payload={"model": model, "messages": [{"role": "user", "content": prompt}],
+                         "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                timeout=to_s,
+            )
             if r.status_code == 200:
-                content = r.json().get("choices", [{}])[0].get("message", {}).get("content", "")
-                if content:
-                    try:
-                        return extract_json(content), "none"
-                    except Exception as parse_exc:
-                        log_warning("brain", "Pollinations JSON format error", parse_exc)
-                        last_kind = "format_error"
-                        last_detail = f"JSON: {str(parse_exc)[:120]}"
-                        continue
+                _payload = r.json()
+                if _finish_reason_truncated(_payload):
+                    log_warning("brain", f"Cloudflare output truncated ({model})",
+                                f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                    last_kind = "truncated"
+                    continue
+                try:
+                    return extract_json(_payload["choices"][0]["message"]["content"]), "none"
+                except Exception as parse_exc:
+                    log_warning("brain", f"Cloudflare JSON format error ({model})", parse_exc)
+                    last_kind = "format_error"
+                    continue
             last_kind = "provider_error"
             last_detail = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
         except TimeoutError:
             raise
         except Exception as exc:
-            log_warning("brain", "Pollinations text", exc)
+            log_warning("brain", f"Cloudflare ({model})", exc)
             last_kind = "provider_error"
             last_detail = f"{type(exc).__name__}: {str(exc)[:120]}"
-    _LAST_PROVIDER_DETAIL["pollinations"] = last_detail
+    _LAST_PROVIDER_DETAIL["cloudflare"] = last_detail
     return None, last_kind
 
 
@@ -559,7 +603,7 @@ PROVIDER_CHAIN = (
     ("gemini", None, 45.0),
     ("groq", None, 15.0),
     ("openrouter", None, 20.0),
-    ("pollinations", None, 12.0),
+    ("cloudflare", None, CF_CALL_TIMEOUT_SEC),
 )
 LLM_PROVIDER_LABELS = tuple(p[0] for p in PROVIDER_CHAIN)
 
@@ -570,7 +614,7 @@ def _provider_chain() -> tuple:
         ("gemini", _call_gemini, 45.0),
         ("groq", _call_groq, 15.0),
         ("openrouter", _call_openrouter, 20.0),
-        ("pollinations", _call_pollinations, 12.0),
+        ("cloudflare", _call_cloudflare, CF_CALL_TIMEOUT_SEC),
     )
 # V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
 LLM_LAST_FAILURES: list[dict] = []
@@ -578,6 +622,7 @@ _PROVIDER_FAILURE_HINTS = {
     "skipped": "المفتاح مش مضبوط في بيئة التشغيل",
     "provider_error": "المزوّد رجّع خطأ أو مهلة",
     "format_error": "رد المزوّد JSON ناقص/غير صالح",
+    "truncated": "الرد اتقطع على سقف المخرجات (max_tokens) — السكريبت ناقص",
 }
 
 
@@ -724,7 +769,7 @@ def generate_json_from_llm(
     raise ProviderOutageError(
         "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n"
         + report
-        + "\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY / POLLINATIONS_API_KEY) "
+        + "\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) "
           "ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء."
     )
 
@@ -2277,6 +2322,36 @@ def normalize_search_phrase(raw_phrase, title: str) -> str:
     return txt
 
 
+GENERIC_EVIDENCE_MARKERS = (
+    "التجارب الإنسانية المتراكمة",
+    "عبر التاريخ",
+    "منذ القدم",
+    "أجمع الحكماء",
+    "يقول الحكماء",
+    "من المعروف أن",
+    "من المعروف علمياً",
+    "تشير الدراسات",
+    "أثبتت الدراسات",
+)
+
+
+def evidence_is_real(evidence: str) -> bool:
+    """V4.64 (بند ٥أ): هل ده مصدر حقيقي ولا كلام عام؟
+
+    المرجع الحقيقي لازم فيه اسم مصدر أو رابط أو رقم صفحة/سنة. الكلام العام
+    («التجارب الإنسانية المتراكمة عبر التاريخ…») مش مصدر وبيتشال خالص بدل ما يتطبع.
+    """
+    ev = str(evidence or "").strip()
+    if len(ev) < 4:
+        return False
+    low = ev.lower()
+    real_markers = ("http", "www.", "كتاب", "مرجع", "صفحة", "سنة", "رواه", "أخرجه", "تقرير", "دراسة", "مصدر")
+    has_real = any(k in low for k in real_markers)
+    if any(m in ev for m in GENERIC_EVIDENCE_MARKERS) and not has_real:
+        return False
+    return has_real
+
+
 def build_structured_caption(
     header_line: str,
     idea: str,
@@ -2294,9 +2369,12 @@ def build_structured_caption(
     parts += [
         header_line.strip(),
         f"• الفكرة: {idea.strip()}",
-        f"• الدليل والمصدر: {evidence.strip()}",
-        f"• التطبيق العملي: {application.strip()}",
     ]
+    # V4.64 (بند ٥أ): مفيش مصدر متحقق = مفيش سطر «الدليل والمصدر» خالص.
+    evid_clean = str(evidence or "").strip()
+    if evidence_is_real(evid_clean):
+        parts.append(f"• الدليل والمصدر: {evid_clean}")
+    parts.append(f"• التطبيق العملي: {application.strip()}")
     if closing_question.strip():
         parts.append(f"💬 {closing_question.strip()}")
     parts.append(hashtags.strip())
@@ -2345,6 +2423,21 @@ def _deep_writing_constitution(avoid_titles: list[str]) -> str:
     avoid_str = " | ".join(avoid_titles[-25:]) if avoid_titles else "لا يوجد بعد"
     occ_hint = get_upcoming_occasion_hint()
     occ_line = f"\n- رادار المناسبات القادم: {occ_hint}" if occ_hint else ""
+    # V4.65: نوع المناسبة هو اللي بيحدد عدد البوستات المتأثرة.
+    try:
+        from core import occasions as _occ65
+
+        _plan = _occ65.day_plan()
+        if _plan.get("occasion") and _plan.get("confirmed"):
+            _name = str((_plan.get("occasion") or {}).get("name") or "")
+            if _plan.get("type") == "religious":
+                occ_line += (f"\n- مناسبة اليوم (دينية): «{_name}» — اليوم كله شغل على المناسبة، "
+                             f"وزاوية البوست بتتغيّر (تهنئة/حديث أو أثر/تاريخ/جغرافيا)، والقالب: {_plan.get('shape')}.")
+            else:
+                occ_line += (f"\n- مناسبة اليوم (وطنية): «{_name}» — أول بوست وتاني بوست بس على المناسبة، "
+                             f"والباقي شغل عادي، والقالب: {_plan.get('shape')}.")
+    except Exception:
+        pass
 
     return f"""
 الدستور التحريري الثابت لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}»:
@@ -2409,6 +2502,7 @@ def _regenerate_without_quote(content_format, topic, strategy, avoid_titles, ep_
     res2["body_excerpt"] = _extract_body_excerpt(res2)
     try:
         res2["text_integrity"] = sanitize_content(res2)
+        _ti.audit_sanitized(res2["text_integrity"], content_format=content_format)
     except TextIntegrityError as ti_exc:
         return None, rejected, f"النص البديل فيه حرف غريب: {ti_exc}"
     res2["source_attribution"] = ""
@@ -2470,6 +2564,7 @@ def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, e
     res2["body_excerpt"] = _extract_body_excerpt(res2)
     try:
         res2["text_integrity"] = sanitize_content(res2)
+        _ti.audit_sanitized(res2["text_integrity"], content_format=content_format)
     except TextIntegrityError as ti_exc:
         return None, f"النص الجديد فيه حرف غريب: {ti_exc}"
     try:
@@ -2625,13 +2720,12 @@ def regenerate_reel_script_for_duration(content: dict, duration_s: float, *, min
 
 def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
                      rephrase_of: str = "", rephrase_title: str = "") -> dict:
-    if content_format in ("comment_card", "episode_zero", "living_archive", "response_episode"):
+    # V4.63 (بند ٨): living_archive اتشال — مولّدها كان بيكمّل الشرائح بنصوص مكتوبة بالإيد (محتوى مختلق).
+    if content_format in ("comment_card", "episode_zero", "response_episode"):
         if content_format == "comment_card":
             res_sp = _build_comment_card(topic)
         elif content_format == "episode_zero":
             res_sp = _generate_episode_zero()
-        elif content_format == "living_archive":
-            res_sp = _generate_living_archive_carousel()
         else:
             res_sp = _generate_response_episode(topic, pkg_id=pkg_id, dry_plan=dry_plan)
         ground_sp = _source_grounding.ground_content(res_sp)
@@ -2668,6 +2762,8 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             multiplied_from = None
 
     rejection_reasons: list[str] = []
+    # V4.63: محاولة إعادة توليد واحدة بس لسبب «كلمة إنجليزية في النص».
+    language_retry_used = False
     for attempt in range(1, MAX_IDEA_RETRIES + 1):
         if time.monotonic() >= global_deadline - 3.0:
             raise TimeoutError(f"انتهت الميزانية الزمنية ({int(LLM_TOTAL_BUDGET_SEC)}ث) أثناء محاولة التوليد رقم {attempt}.")
@@ -2695,9 +2791,15 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             append_audit_log({"action": "text_integrity_rejected", "format": content_format, "reason": str(ti_exc)[:300]})
             continue
         _det_engines = det_review.get("engines") or {}
+        # V4.63: كل رمز زخرفي/إيموجي اتشال بيتسجل (action=text_sanitized) بالحرف وعدده.
+        try:
+            _ti.audit_sanitized(_det_engines.get("chars") or {}, content_format=content_format)
+        except Exception:
+            pass
         res["text_integrity"] = _det_engines.get("chars") or {}
         res["word_integrity"] = _det_engines.get("words") or {}
         res["grammar_guard"] = _det_engines.get("grammar") or {}
+
 
         # ==================== V4.52 (بند 1): تحقق حرفي من الاقتباس + وجود عنوان المصدر ====================
         quote_ver = verify_content_quotes(res)
@@ -2892,6 +2994,29 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
             res["source_verification_label"] = "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية"
         if res.get("safety_flags") and not dry_plan:
             log_safety_events(res["safety_flags"], res.get("title", ""))
+        # ==================== V4.63: عربي فقط في الكلام ====================
+        # اللاتيني مسموح في الهاشتاجات/الأرقام/الروابط بس. أول مرة: إعادة توليد بتعليمة تصريحية.
+        # لو رجعت تاني: الكلمة تتشال وتتسجل.
+        _latin_words = _ti.find_latin_words_in_content(res)
+        if _latin_words:
+            if not language_retry_used:
+                language_retry_used = True
+                append_audit_log({
+                    "action": "language_regenerate", "format": content_format,
+                    "attempt": attempt, "words": _latin_words[:8], "count": len(_latin_words),
+                })
+                rejection_reasons.append("اكتب عربي فقط، بدون أي كلمة إنجليزية")
+                log_warning("brain", "language_regenerate",
+                            f"كلمات لاتينية في النص ({', '.join(_latin_words[:5])}) — إعادة توليد بتعليمة «عربي فقط»")
+                continue
+            _removed_words = _ti.strip_latin_words_from_content(res)
+            append_audit_log({
+                "action": "text_sanitized", "format": content_format, "reason": "latin_word_removed",
+                "words": _removed_words[:8], "count": len(_removed_words),
+            })
+            log_warning("brain", "latin_words_stripped",
+                        f"الكلمات اللاتينية رجعت بعد إعادة التوليد — اتشالت ({', '.join(_removed_words[:5])})")
+
         return res
 
     # V4.49 (بند 7): لو الأفكار خلصت، خطوة بحث عن موضوع جديد — مش إعادة تدوير كروت قديمة ولا ضياع للسلوت.
@@ -3560,60 +3685,6 @@ def _generate_episode_zero() -> dict:
         "caption": build_structured_caption(f"🏛️ أهلاً بك في {BRAND_NAME_EN} | {BRAND_NAME_AR}", "مساحة عربية هادئة للقصص الموثّقة، وفهم النفس، والحكمة العملية — بدون موسيقى وبدون ضجيج.", "كل حلقة تستند لمصدر حقيقي أو دراسة موثّقة أو أصل تاريخي واضح.", "خصّص دقيقة واحدة يومياً لفكرة واحدة تطبّقها في واقعك.", "ما أول موضوع تتمنى أن نخصص له سلسلة كاملة؟", hashtags, "story_moral"),
         "hashtags_list": hashtags.split(),
         "scenes": scenes,
-        "safety_flags": [],
-    }
-
-
-def _generate_living_archive_carousel() -> dict:
-    history = load_published_history()
-    recent = history[-45:]
-    scored = [x for x in recent if float(x.get("last_score") or 0) > 0]
-    has_real_scores = len(scored) >= 2
-    pool = sorted(scored, key=lambda x: float(x.get("last_score") or 0), reverse=True) if has_real_scores else list(reversed(recent))
-
-    slides = []
-    seen_titles = set()
-    for it in pool:
-        t = str(it.get("title") or "").strip()
-        if not t or t in seen_titles:
-            continue
-        seen_titles.add(t)
-        excerpt = str(it.get("body_excerpt") or "").strip()
-        pillar_ar = PILLARS.get(it.get("pillar", "wisdom"), PILLARS["wisdom"])["badge_ar"]
-        body_txt = excerpt[:135] if len(excerpt) >= 25 else f"فكرة مختارة من محور {pillar_ar} ضمن حصاد {BRAND_NAME_AR} لهذا الشهر."
-        slides.append({"heading": t[:44], "body": body_txt})
-        if len(slides) >= 4:
-            break
-
-    defaults = [
-        ("قوة الهدوء", "الشخص الهادئ لا يفتقر للرد، بل يعرف أن الكلمة الهادئة بعد التفكير أقوى من عشرة ردود متسرعة."),
-        ("حدود اللطف", "الوضوح اللطيف يحمي علاقاتك الحقيقية ويمنح موافقتك قيمة حين تقول نعم."),
-        ("البناء الصامت", "الخطوة الصغيرة التي تداوم عليها يومياً تصنع ما تعجز عنه الحماسة المؤقتة."),
-        ("ميزان الوقت", "يومك يتشكل من أول ثلاثين دقيقة تختار فيها تركيزك بدل ضجيج الهاتف."),
-    ]
-    d_idx = 0
-    while len(slides) < 4:
-        slides.append({"heading": defaults[d_idx][0], "body": defaults[d_idx][1]})
-        d_idx += 1
-
-    subtitle = "الأفكار الأعلى حفظاً وتفاعلاً هذا الشهر" if has_real_scores else "مختارات من أبرز أفكارنا هذا الشهر"
-    hashtags, has_fyp = build_clean_hashtags(["#حصاد_الشهر", "#الأرشيف_الحي"], "wisdom")
-    return {
-        "format": "carousel",
-        "pillar": "wisdom",
-        "badge_ar": "الأرشيف الحيّ",
-        "hook_style": "hidden_rule",
-        "evo_tag": "living_archive",
-        "cover_hook": "حصاد الشهر",
-        "title": "مختارات هذا الشهر من حكاية X",
-        "cover_subtitle": subtitle,
-        "slides": slides,
-        "closing_takeaway": "كل شهر نجمع لك الأثر الذي يستحق أن يبقى معك.",
-        "closing_question": "أي فكرة من هذه المختارات كانت الأقرب لواقعك؟",
-        "source_reference": "أرشيف منشورات HekayaX | حكاية X للشهر الحالي",
-        "has_fyp": has_fyp,
-        "caption": build_structured_caption(f"📚 حصاد الشهر — {BRAND_NAME_EN} | {BRAND_NAME_AR}", f"{subtitle} في ألبوم واحد سهل الحفظ والمراجعة.", "اختيرت هذه الأفكار من أرشيف المنصة الفعلي لهذا الشهر.", "احفظ الألبوم واختر قاعدة واحدة منه تطبقها هذا الأسبوع.", "أي فكرة كانت الأقرب لواقعك؟", hashtags, "wisdom"),
-        "hashtags_list": hashtags.split(),
         "safety_flags": [],
     }
 
