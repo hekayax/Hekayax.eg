@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797954821,
+ "updated_at": 1797958652,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -487,6 +487,22 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-22 17:53"
+  },
+  {
+   "pkg_id": "43fbf233",
+   "started_at": 1797958472,
+   "started_at_cairo": "2026-12-22 18:54",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1797958652,
+   "reason": "TimeoutError: انتهت الميزانية الزمنية (180ث) أثناء محاولة التوليد رقم 3.",
+   "alerted_at": 1797958652,
+   "finished_at_cairo": "2026-12-22 18:57",
+   "alert_sent": true
   }
  ]
 }

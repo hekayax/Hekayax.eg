@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797929645,
+ "updated_at": 1797958581,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -121,14 +121,38 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1797929645
+  },
+  "جيراردوس": {
+   "word": "جيراردوس",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797958581
+  },
+  "مركاتور": {
+   "word": "مركاتور",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797958581
+  },
+  "لقارتنا": {
+   "word": "لقارتنا",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797958581
+  },
+  "تسطيح": {
+   "word": "تسطيح",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1797958581
   }
  },
  "corrections": {},
  "stats": {
-  "checks": 13,
+  "checks": 15,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 13
+  "unverified": 14
  }
 }

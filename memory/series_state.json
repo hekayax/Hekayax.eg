@@ -2,14 +2,15 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 5,
+  "reserved_episode_number": 6,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
     "d83bf986": 2,
     "18771f02": 3,
     "10b15551": 4,
-    "d4afacdc": 5
+    "d4afacdc": 5,
+    "43fbf233": 6
   },
   "total_published_ever": 4,
   "last_archive_at_count": 0,
@@ -86,6 +87,22 @@
       },
       "due_part": 2,
       "due_since": 1797887485
+    },
+    "arc:خرائط صنعت المصير": {
+      "name": "خرائط صنعت المصير",
+      "pillar": "geography",
+      "created_at": 1797958531,
+      "parts": {
+        "1": {
+          "pkg_id": "43fbf233",
+          "title": "كيف غيّرت خريطة واحدة مصير الأمم والحدود عبر التاريخ؟",
+          "status": "reserved",
+          "reserved_at": 1797958531,
+          "published_at": 0
+        }
+      },
+      "due_part": null,
+      "due_since": 0
     }
   },
   "series_parts_log": [
