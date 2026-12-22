@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1797966384,
+ "updated_at": 1797972696,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -533,6 +533,22 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-22 21:06"
+  },
+  {
+   "pkg_id": "18e04da5",
+   "started_at": 1797972517,
+   "started_at_cairo": "2026-12-22 22:48",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1797972696,
+   "reason": "QualityGateError: تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. المشاهد المتأثرة: [6, 8] (الحد 0.48، 3 محاولات لكل مشهد، وأي نص بيتغيّر كلامه بيترفض). مشهد 6: نسبة 0.07 وباقي 3 محاولات; مشهد 8: نسبة 0.03 وباقي 3 محاولات",
+   "alerted_at": 1797972696,
+   "finished_at_cairo": "2026-12-22 22:51",
+   "alert_sent": true
   }
  ]
 }
