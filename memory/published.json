@@ -92,5 +92,37 @@
     "last_score": 0.0,
     "fb_published_at": 1797887485,
     "ig_published_at": 1797887639
+  },
+  {
+    "pkg_id": "535a7821",
+    "published_at": 1797954895,
+    "published_hour_utc": 15,
+    "scheduled_slot": "slot_17_card",
+    "format": "card",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "story_moral",
+    "hook_style": "paradox",
+    "evo_tag": "experiment_10",
+    "theme": "ivory",
+    "title": "قوة المثابرة",
+    "core_concept": "قيمة المثابرة والعمل المستمر لتحقيق الأهداف",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "من جدّ وجد، ومن زرع حصد، فالمثابرة مفتاح كل غاية كلما استمرّ الإنسان في جهده، يقترب خطوةً إلى تحقيق أحلامه",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#مثابرة",
+      "#حكمة",
+      "#حكاية_وعبرة"
+    ],
+    "ig_media_id": "18081154322742123",
+    "fb_post_id": "1466864889850287_122112913929570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1797954892,
+    "fb_published_at": 1797954895
   }
 ]
