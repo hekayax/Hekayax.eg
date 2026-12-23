@@ -47,5 +47,26 @@
     "flags": [
       "review_required:unsupported_factual_claim"
     ]
+  },
+  {
+    "ts": 1798052221,
+    "title": "كيف ترد على من يتجاوز حدوده بصمت يزلزل مكانه؟",
+    "flags": [
+      "review_required:unsupported_factual_claim"
+    ]
+  },
+  {
+    "ts": 1798052366,
+    "title": "الهيبة والوعي الاجتماعي: صمت أم رد فعل؟",
+    "flags": [
+      "review_required:unsupported_factual_claim"
+    ]
+  },
+  {
+    "ts": 1798052528,
+    "title": "لماذا يربكك الهدوء المفاجئ أكثر من ألف كلمة؟",
+    "flags": [
+      "review_required:unsupported_factual_claim"
+    ]
   }
 ]
