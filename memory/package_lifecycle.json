@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798034655,
+ "updated_at": 1798037962,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -659,6 +659,38 @@
    "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 22.44ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.98ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.5ث)\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.11ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Auth",
    "alerted_at": 1798034655,
    "finished_at_cairo": "2026-12-23 16:04",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "da1f3bc5",
+   "started_at": 1798037892,
+   "started_at_cairo": "2026-12-23 16:58",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798037919,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 7.81ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.37ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.56ث)\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.09ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Auth",
+   "alerted_at": 1798037919,
+   "finished_at_cairo": "2026-12-23 16:58",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "43ac6dc8",
+   "started_at": 1798037919,
+   "started_at_cairo": "2026-12-23 16:58",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798037962,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 21.79ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 12.94ث)\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.51ث)\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.08ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Aut",
+   "alerted_at": 1798037962,
+   "finished_at_cairo": "2026-12-23 16:59",
    "alert_sent": true
   }
  ]

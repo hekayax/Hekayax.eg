@@ -1,12 +1,23 @@
 {
   "retry_1798034655_1": {
     "pkg_id": "retry_1798034655_1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798034655,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 22.44ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، ",
-    "next_at": 1798034955,
-    "updated_at": 1798034655
+    "next_at": 1798038862,
+    "updated_at": 1798037962,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 21.79ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، "
+  },
+  "retry_1798037919_1": {
+    "pkg_id": "retry_1798037919_1",
+    "attempts": 0,
+    "created_at": 1798037919,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 7.81ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 1",
+    "next_at": 1798038219,
+    "updated_at": 1798037919
   }
 }
