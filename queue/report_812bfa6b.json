@@ -1,0 +1,13 @@
+{
+  "pkg_id": "812bfa6b",
+  "app_version": "4.69",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.3ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are u\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.12ث) — HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details.\",\"typ\n• openrouter: الرد اتقطع على سقف المخرجات (max_tokens) — السكريبت ناقص (truncated، 82.0ث) — HTTP 429 {\"error\":{\"message\":\"Provider",
+  "generated_at": 1798049597
+}

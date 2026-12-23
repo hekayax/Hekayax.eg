@@ -6,8 +6,19 @@
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 7.81ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 1",
-    "next_at": 1798050310,
-    "updated_at": 1798048510,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798051397,
+    "updated_at": 1798049597,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 9.3ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"mess"
+  },
+  "retry_1798044958_1": {
+    "pkg_id": "retry_1798044958_1",
+    "attempts": 1,
+    "created_at": 1798044958,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "QualityGateError: تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. المشاهد المتأثرة: [1] (الحد 0.48، 3 محاولات لكل مشهد، وأي نص بيتغيّر كلامه بيترفض). مشهد 1: نسبة 0.00 وباقي 3 محاولات",
+    "next_at": 1798050357,
+    "updated_at": 1798049457,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 13.14ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"me"
   }
 }
