@@ -580,9 +580,9 @@
   "ig_media_id": "",
   "fb_post_id": "",
   "generated_content_hash": "92532bdebf8f82b469542967",
-  "reviewed_content_hash": "92532bdebf8f82b469542967",
-  "content_version_hash": "92532bdebf8f82b469542967",
-  "content_modified_since_generation": false,
+  "reviewed_content_hash": "b773975ee7f861793da20f05",
+  "content_version_hash": "b773975ee7f861793da20f05",
+  "content_modified_since_generation": true,
   "evidence_bound_hash": "",
   "created_at": 1797922770,
   "recovery_corrections": [
