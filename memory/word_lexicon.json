@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798044929,
+ "updated_at": 1798048506,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -241,6 +241,12 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798044929
+  },
+  "وانحسرت": {
+   "word": "وانحسرت",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798048506
   }
  },
  "corrections": {
@@ -261,13 +267,19 @@
    "src": "llm",
    "at": 1798044929,
    "word": "تتختار"
+  },
+  "الاطبا": {
+   "to": "الأطباق",
+   "src": "llm",
+   "at": 1798048506,
+   "word": "الأطبا"
   }
  },
  "stats": {
-  "checks": 25,
+  "checks": 31,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 24
+  "unverified": 26
  }
 }

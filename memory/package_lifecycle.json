@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798045189,
+ "updated_at": 1798048510,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -755,6 +755,37 @@
    "alerted_at": 1798045189,
    "finished_at_cairo": "2026-12-23 18:59",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "4ddae9ae",
+   "started_at": 1798048163,
+   "started_at_cairo": "2026-12-23 19:49",
+   "status": "failed",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "شجرة واحدة غيّرت اقتصاد بلد كامل: حكاية البنّ في اليمن",
+   "mode": "scheduled",
+   "slot": "slot_19_carousel",
+   "finished_at": 1798048425,
+   "reason": "RuntimeError: الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: «انتشر القهوة» المفروض «انتشرت القهوة» — . الحل: إعادة توليد النص، مش نشر نسخة فيها غلط.",
+   "alerted_at": 1798048425,
+   "finished_at_cairo": "2026-12-23 19:53",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "64d85145",
+   "started_at": 1798048425,
+   "started_at_cairo": "2026-12-23 19:53",
+   "status": "preview_sent",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_19_carousel",
+   "finished_at": 1798048510,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-23 19:55"
   }
  ]
 }
