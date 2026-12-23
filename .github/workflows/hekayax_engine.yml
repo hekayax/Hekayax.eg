@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.67 — Audited Production Engine
+name: HekayaX | حكاية X V4.68 — Audited Production Engine
 
 on:
   schedule:
@@ -666,6 +666,18 @@ jobs:
           HEKAYAX_ALERT_TEST_MODE: "1"
         run: |
           python tests/test_suite.py
+
+      - name: Commit Test Failure Report (V4.68)
+        # الفشل لازم يبان في الريبو: commit لملف التقرير اللي كتبته السويت، حتى لو الخطوة فشلت.
+        if: always()
+        env:
+          GH_PAT_BACKUP: ${{ secrets.GH_PAT_BACKUP }}
+        run: |
+          if [ -f memory/last_test_failure.json ]; then
+            git config user.name "HekayaX CI" || true
+            git config user.email "ci@hekayax.local" || true
+            bash scripts/safe_git_push.sh "chore(ci): record failing test [skip ci]" || true
+          fi
 
       - name: Preflight & Live Smoke Test
         # V4.50 (بند 6): الفحص الاستباقي والاختبار الحي بياخدوا IDEM_URL/IDEM_TOKEN فعلاً،

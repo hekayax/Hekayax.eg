@@ -132,6 +132,114 @@ def tg_call(method: str, payload: dict | None = None, files: dict | None = None,
     return {}
 
 
+# V4.68 (بند ٥): أخطاء تليجرام اللي معناها «الرسالة اللي بنعدّلها مش موجودة».
+# في الحالة دي مفيش فايدة من إعادة المحاولة — لازم تتبعت معاينة جديدة كاملة.
+_MISSING_MESSAGE_MARKERS = (
+    "message to edit not found",
+    "message can't be edited",
+    "message_id_invalid",
+    "message identifier not specified",
+    "message to edit not found",
+    "message not found",
+    "bad request: message",
+    "replied message not found",
+)
+
+
+def is_missing_message_error(exc_or_text) -> bool:
+    """هل الخطأ معناه إن الرسالة نفسها مش موجودة (مش مشكلة شبكة ولا صلاحية)؟"""
+    txt = str(exc_or_text or "").lower()
+    return any(marker in txt for marker in _MISSING_MESSAGE_MARKERS)
+
+
+def edit_reply_markup_status(
+    chat_id_val: str | int | None,
+    message_id_val: str | int | None,
+    reply_markup: dict,
+    *,
+    context: str = "edit_reply_markup",
+    tg_call_fn=None,
+) -> str:
+    """زي safe_edit_reply_markup بس بيرجّع الحالة: ok | missing | failed (V4.68)."""
+    cid = str(chat_id_val or "").strip()
+    mid_raw = str(message_id_val or "").strip()
+    if not cid or not mid_raw:
+        return "missing"
+    try:
+        mid_int = int(mid_raw)
+    except (ValueError, TypeError) as exc:
+        log_warning("telegram_ui", context, f"invalid non-numeric message_id={mid_raw!r}: {exc}")
+        return "missing"
+    caller = tg_call_fn if callable(tg_call_fn) else tg_call
+    try:
+        res = caller("editMessageReplyMarkup", {"chat_id": cid, "message_id": mid_int, "reply_markup": reply_markup})
+    except Exception as exc:  # noqa: BLE001
+        if is_missing_message_error(exc):
+            log_warning("telegram_ui", context, f"message gone ({mid_int}): {redact_secrets(str(exc))[:160]}")
+            return "missing"
+        log_warning("telegram_ui", context, redact_secrets(str(exc)))
+        return "failed"
+    if isinstance(res, dict) and res.get("ok") is False:
+        desc = f"{res.get('description') or ''} {res.get('error_code') or ''}"
+        if is_missing_message_error(desc):
+            log_warning("telegram_ui", context, f"message gone ({mid_int}): {redact_secrets(desc)[:160]}")
+            return "missing"
+        return "failed"
+    return "ok"
+
+
+def resend_package_preview(pkg: dict) -> dict:
+    """V4.68 (بند ٥): معاينة جديدة كاملة لما الرسالة القديمة مش موجودة، مع تحديث control_message_id."""
+    if not isinstance(pkg, dict):
+        return {"ok": False, "reason": "bad_pkg"}
+    pid = str(pkg.get("pkg_id") or "").strip()
+    chat = str(pkg.get("chat_id") or CHAT_ID or "").strip()
+    if not pid or not chat:
+        return {"ok": False, "reason": "no_chat_or_pkg"}
+    _unv = unverified_source_reason(pkg)
+    if pkg.get("publish_blocked") or _unv:
+        kb = build_blocked_keyboard(pid, str(pkg.get("publish_block_reason") or _unv or ""))
+    else:
+        kb = build_publish_keyboard(
+            str(pkg.get("format") or "reel"), pid,
+            already_published=pkg.get("published_state", ""),
+            platform_statuses=pkg.get("platform_statuses"),
+            tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""),
+        )
+    caption = str(pkg.get("preview_caption") or pkg.get("caption") or pkg.get("post_text") or pkg.get("title") or "")
+    text = f"♻️ معاينة جديدة — #{pid} (الرسالة القديمة مش موجودة في الشات)\n\n{caption}".strip()
+    file_ids = [str(x) for x in (pkg.get("file_ids") or []) if x]
+    fmt = str(pkg.get("format") or "")
+    try:
+        if fmt == "reel" and file_ids:
+            res = tg_call("sendVideo", {"chat_id": chat, "video": file_ids[0], "caption": text[:1024], "reply_markup": kb})
+        else:
+            res = tg_call("sendMessage", {"chat_id": chat, "text": text[:4000], "reply_markup": kb,
+                                          "disable_web_page_preview": True})
+    except Exception as exc:  # noqa: BLE001
+        log_warning("telegram_ui", f"resend_preview({pid})", redact_secrets(str(exc)))
+        return {"ok": False, "reason": "send_failed"}
+    mid = (res.get("result") or {}).get("message_id") if isinstance(res, dict) else None
+    if not mid:
+        log_warning("telegram_ui", f"resend_preview({pid})", "message_id مفقود من استجابة تليجرام")
+        return {"ok": False, "reason": "send_failed"}
+    pkg["control_message_id"] = mid
+    pkg["preview_resent_at"] = int(time.time())
+    pkg["preview_resend_count"] = int(pkg.get("preview_resend_count") or 0) + 1
+    try:
+        from core.memory import save_package
+
+        save_package(pkg)
+    except Exception as exc:  # noqa: BLE001 - الرسالة وصلت؛ الحفظ الفاشل بيتسجل ومش بيرجّعنا
+        log_warning("telegram_ui", f"resend_preview({pid}) save", exc)
+    return {"ok": True, "message_id": mid}
+
+
+# V4.68: آخر نتيجة تعديل أزرار (ok | missing | failed) — activate_package_buttons بيقراها عشان
+# يقرر: لو الرسالة نفسها مش موجودة يبعت معاينة جديدة كاملة بدل ما يفشل ويكمّل.
+_LAST_EDIT_RESULT: dict = {"token": 0, "status": "", "message_id": "", "context": ""}
+
+
 def safe_edit_reply_markup(
     chat_id_val: str | int | None,
     message_id_val: str | int | None,
@@ -141,22 +249,11 @@ def safe_edit_reply_markup(
     tg_call_fn=None,
 ) -> bool:
     """تعديل آمن لأزرار الرسالة في تليجرام يحمي من `message_id` غير الرقمي وأخطاء الشبكة دون كسر المسار (V4.20)."""
-    cid = str(chat_id_val or "").strip()
-    mid_raw = str(message_id_val or "").strip()
-    if not cid or not mid_raw:
-        return False
-    try:
-        mid_int = int(mid_raw)
-    except (ValueError, TypeError) as exc:
-        log_warning("telegram_ui", context, f"invalid non-numeric message_id={mid_raw!r}: {exc}")
-        return False
-    caller = tg_call_fn if callable(tg_call_fn) else tg_call
-    try:
-        res = caller("editMessageReplyMarkup", {"chat_id": cid, "message_id": mid_int, "reply_markup": reply_markup})
-        return bool(isinstance(res, dict) and res.get("ok", True))
-    except Exception as exc:
-        log_warning("telegram_ui", context, exc)
-        return False
+    status = edit_reply_markup_status(chat_id_val, message_id_val, reply_markup,
+                                     context=context, tg_call_fn=tg_call_fn)
+    _LAST_EDIT_RESULT.update(token=_LAST_EDIT_RESULT["token"] + 1, status=status,
+                             message_id=str(message_id_val or ""), context=context)
+    return status == "ok"
 
 
 def notify(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False) -> dict:
@@ -565,19 +662,38 @@ def send_text_post_preview(post_body: str, pkg_id: str, defer_buttons: bool = Tr
     return {"control_message_id": msg_id, "file_ids": [], "audio_file_id": "", "preview_caption": prev_cap}
 
 
-def activate_package_buttons(pkg: dict):
+def activate_package_buttons(pkg: dict) -> str:
+    """يرجّع الحالة: ok | resent | blocked | failed (V4.68).
+
+    لو الرسالة اللي بنعدّلها مش موجودة (اتمسحت/الشات اتعاد)، تتبعت معاينة جديدة كاملة
+    ويتحدّث control_message_id — بدل ما المسار يفشل ويكمّل والحزمة تقعد بلا أزرار.
+    """
     chat_id = pkg.get("chat_id") or CHAT_ID
     msg_id = pkg.get("control_message_id")
-    if not chat_id or not msg_id:
-        return
     # V4.65: بنعيد حساب المنع من حالة التحقق، فالفلاج المخزّن لوحده مش كفاية (حزم قديمة فلاجها null).
     _unverified = unverified_source_reason(pkg)
-    if pkg.get("publish_blocked") or _unverified:
+    _blocked = bool(pkg.get("publish_blocked") or _unverified)
+    if _blocked:
         # V4.62: ممنوع أي زر نشر لحزمة مصدرها غير متحقق — الأزرار تبقى رفض/إعادة توليد بس.
         kb = build_blocked_keyboard(pkg["pkg_id"], str(pkg.get("publish_block_reason") or _unverified or ""))
     else:
         kb = build_publish_keyboard(pkg["format"], pkg["pkg_id"], already_published=pkg.get("published_state", ""), platform_statuses=pkg.get("platform_statuses"), tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""))
-    safe_edit_reply_markup(chat_id, msg_id, kb, context=f"activate_package_buttons({pkg.get('pkg_id', '')})")
+    _ctx = f"activate_package_buttons({pkg.get('pkg_id', '')})"
+    _token_before = _LAST_EDIT_RESULT["token"]
+    _ok = safe_edit_reply_markup(chat_id, msg_id, kb, context=_ctx)
+    if _ok:
+        return "ok"
+    # لو الدالة اتستبدلت (اختبار أو غلاف) مفيش نتيجة مسجّلة — بنعاملها كتعديل عادي مش «رسالة ضايعة».
+    status = _LAST_EDIT_RESULT["status"] if _LAST_EDIT_RESULT["token"] != _token_before else "ok"
+    if status == "ok":
+        return "ok"
+    if _blocked:
+        # V4.68: الحزمة المقفولة نهائياً ممنوع تتبعت لها معاينة — الأزرار بس لو الرسالة موجودة.
+        return "blocked"
+    if status == "missing":
+        resent = resend_package_preview(pkg)
+        return "resent" if resent.get("ok") else "failed"
+    return "failed"
 
 
 # V4.65: حد Bot API لتنزيل الملفات. أي ملف أكبر منه بيرجع من getFile بلا file_path.

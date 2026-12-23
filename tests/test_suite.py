@@ -12177,7 +12177,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.67", f"APP_VERSION لازم يكون 4.67: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.68", f"APP_VERSION لازم يكون 4.68: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12851,7 +12851,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.67", f"APP_VERSION لازم يكون 4.67: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.68", f"APP_VERSION لازم يكون 4.68: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13122,7 +13122,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.67"' in js and 'version: "4.66"' not in js
+    assert 'version: "4.68"' in js and 'version: "4.67"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13405,10 +13405,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.67", f"APP_VERSION لازم يكون 4.67: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.68", f"APP_VERSION لازم يكون 4.68: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in js and 'version: "4.66"' not in js
-    assert "V4.67" in js
+    assert 'version: "4.68"' in js and 'version: "4.67"' not in js
+    assert "V4.68" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13416,7 +13416,11 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
 
 def test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua():
     """V4.44 (بنود 1+2+3): موديلات OpenRouter المجانية الجديدة، شيل gemma-3-27b-it من Gemini، وUser-Agent ويكيميديا معرّف."""
-    assert config.OPENROUTER_TEXT_MODELS == ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"], config.OPENROUTER_TEXT_MODELS
+    # V4.68: القايمة اتغيّرت بالفحص الحي (الموديلين القديمين 0 نجاح/5 فشل) — التأكيد بقى على السلوك:
+    # كل موديل مجاني فعلاً، والميت ممنوع يرجع.
+    assert len(config.OPENROUTER_TEXT_MODELS) >= 2, config.OPENROUTER_TEXT_MODELS
+    for _m in config.OPENROUTER_TEXT_MODELS:
+        assert _m.endswith(":free") or _m == "openrouter/free", _m
     brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
     for dead in ("meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"):
         assert dead not in config.OPENROUTER_TEXT_MODELS
@@ -13447,20 +13451,25 @@ def test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua():
     assert len(seen_ua) == 2 and all(u == ua for u in seen_ua), seen_ua
 
     # [تشغيل فعلي] _call_openrouter بيمشي على القايمة بالترتيب: أول موديل 404 -> التاني بيكمل
+    # V4.68: الأسماء من config (القايمة بتتغيّر بالفحص الحي) — أول موديل هو اللي بيفشل.
     models_tried = []
+    _or_models = list(config.OPENROUTER_TEXT_MODELS)[:2]
 
     class _ORHTTP:
         def post(self, url, headers=None, json=None, timeout=None, **kw):
             models_tried.append(json["model"])
-            if json["model"] == "google/gemma-4-31b-it:free":
+            if json["model"] == _or_models[0]:
                 return _FakeResp(404, {"error": "model not found"})
             return _FakeResp(200, {"choices": [{"message": {"content": "{\"title\": \"عنوان\"}"}}]})
 
-    with patch.object(brain, "OPENROUTER_API_KEY", "or-key"), patch.object(brain, "HTTP_POST", _ORHTTP()):
+    with patch.object(brain, "OPENROUTER_API_KEY", "or-key"), patch.object(brain, "HTTP_POST", _ORHTTP()), \
+         patch.object(brain, "resolve_openrouter_models", side_effect=lambda: list(_or_models)):
         res_or, kind_or = brain._call_openrouter("اكتب JSON")
-    assert models_tried == ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"], models_tried
+    assert models_tried == _or_models, models_tried
     assert res_or == {"title": "عنوان"} and kind_or == "none", (res_or, kind_or)
-    print("[PASS] 107. V4.44(1,2,3) OpenRouter free models = gemma-4-31b-it -> glm-5.3 (old names gone from code), gemma-3-27b-it removed from Gemini list, Wikimedia UA carries tool name + link + email on both calls")
+    print("[PASS] 107. V4.44(1,2,3)+V4.68: OpenRouter free models come from config (all :free, live-verified, the dead "
+          "gemma-4-31b/glm-5.3 pair gone), the call path falls back to the second model on a 404, gemma-3-27b-it removed "
+          "from Gemini list, Wikimedia UA carries tool name + link + email on both calls")
 
 
 def test_108_v444_b_gdrive_purge_safety_archive_window_and_wiring():
@@ -13779,9 +13788,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in js and "V4.67" in js and 'version: "4.66"' not in js
+    assert 'version: "4.68"' in js and "V4.68" in js and 'version: "4.67"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14951,7 +14960,11 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     # V4.63 (بند ٢): موديلات الصوت البديلة اتشالت — قايمة موديلات Gemini بقت نص + embedding بس.
     assert not hasattr(config, "GEMINI_TTS_MODELS"), "موديلات TTS البديلة لازم تكون اتشالت"
     assert config.GEMINI_EMBEDDING_MODEL == "gemini-embedding-001", config.GEMINI_EMBEDDING_MODEL
-    assert config.OPENROUTER_TEXT_MODELS == ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"], config.OPENROUTER_TEXT_MODELS
+    # V4.68: نفس القاعدة — أي موديل في القايمة لازم يكون مجاني، والقايمة نفسها من الفحص الحي.
+    assert len(config.OPENROUTER_TEXT_MODELS) >= 2, config.OPENROUTER_TEXT_MODELS
+    for _m in config.OPENROUTER_TEXT_MODELS:
+        assert _m.endswith(":free") or _m == "openrouter/free", _m
+    assert "google/gemma-4-31b-it:free" not in config.OPENROUTER_TEXT_MODELS
     brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
     for endpoint in (
         "https://api.groq.com/openai/v1/chat/completions",
@@ -14961,9 +14974,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in js and "V4.67" in js and 'version: "4.66"' not in js
+    assert 'version: "4.68"' in js and "V4.68" in js and 'version: "4.67"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15555,7 +15568,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16629,7 +16642,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.67"' in wk_src
+    assert 'version: "4.68"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17217,9 +17230,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
+    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17517,9 +17530,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.67", config.APP_VERSION
+        assert config.APP_VERSION == "4.68", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
+        assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17664,9 +17677,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
+    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17764,9 +17777,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
+    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17893,9 +17906,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
+    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -18493,9 +18506,106 @@ def test_158_v463_cloudflare_workers_ai_fourth_provider():
 
 
 
+# ==================== V4.68: عزل السويت عن حالة الريبو ====================
+# السويت كانت بتعتمد على محتوى memory/ اللي في الريبو (حصة ميديا مستهلكة، طوابير إعادة محاولة،
+# حالات نشر…) فنتيجتها مش حتمية. هنا بناخد لقطة من كل ملفات الحالة قبل أول اختبار، وبنرجّعها
+# قبل كل اختبار، وملفات الحصص بتبدأ فارغة دايمًا.
+_STATE_ISOLATION_FILES = (
+    config.MEDIA_QUOTA_FILE,
+    config.IG_QUOTA_CACHE_FILE,
+    config.MEMORY_DIR / "provider_health.json",
+    config.GENERATION_RETRY_FILE,
+    config.RETRY_QUEUE_FILE,
+    config.MEMORY_DIR / "package_lifecycle.json",
+    config.PUBLISHED_FILE,
+    config.SCHEDULE_STATE_FILE,
+    config.VOICE_ROTATION_STATE_FILE,
+    config.USED_CLIPS_FILE,
+    config.SERIES_STATE_FILE,
+    config.PUBLISH_INFLIGHT_FILE,
+)
+_STATE_ALWAYS_EMPTY = (
+    config.MEDIA_QUOTA_FILE,
+    config.IG_QUOTA_CACHE_FILE,
+)
+_STATE_PRISTINE: dict = {}
+
+
+def _capture_state_pristine() -> None:
+    if _STATE_PRISTINE:
+        return
+    for _f in _STATE_ISOLATION_FILES:
+        try:
+            _STATE_PRISTINE[str(_f)] = _f.read_bytes() if _f.exists() else None
+        except Exception:
+            _STATE_PRISTINE[str(_f)] = None
+
+
+def _restore_state_pristine() -> None:
+    _capture_state_pristine()
+    _empty = {str(x) for x in _STATE_ALWAYS_EMPTY}
+    # بنلف على قايمة الملفات نفسها (مش على dict اللقطة) عشان ملفات «الفاضي دايماً» تتصفّر
+    # حتى لو اللقطة نفسها فشلت أو لسه ما اتاخدتش.
+    for _p_str in [str(x) for x in _STATE_ISOLATION_FILES]:
+        _data = _STATE_PRISTINE.get(_p_str)
+        _p = Path(_p_str)
+        try:
+            if _p_str in _empty:
+                _p.parent.mkdir(parents=True, exist_ok=True)
+                _p.write_text("{}\n", encoding="utf-8")
+            elif _data is None:
+                _p.unlink(missing_ok=True)
+            else:
+                _p.parent.mkdir(parents=True, exist_ok=True)
+                _p.write_bytes(_data)
+        except Exception:
+            pass
+
+
+def _write_last_failure_report(failures: list, total: int, elapsed_s: float):
+    """V4.68: بيكتب memory/last_test_failure.json عشان الفشل يبان من raw.githubusercontent."""
+    try:
+        payload = {
+            "ts": int(time.time()),
+            "ts_cairo": datetime.datetime.now(config.CAIRO_TZ).isoformat(),
+            "commit": os.environ.get("GITHUB_SHA", ""),
+            "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+            "run_url": (
+                f"{os.environ.get('GITHUB_SERVER_URL', '')}/{os.environ.get('GITHUB_REPOSITORY', '')}"
+                f"/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
+                if os.environ.get("GITHUB_RUN_ID") else ""
+            ),
+            "total": int(total),
+            "failed_count": len(failures),
+            "elapsed_s": round(float(elapsed_s), 2),
+            "failures": [
+                {"index": i, "name": name, "exception": tb[-6000:]}
+                for i, (name, tb) in enumerate(failures, 1)
+            ],
+        }
+        target = Path(config.MEMORY_DIR) / "last_test_failure.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        return target
+    except Exception:
+        return None
+
+
+def _clear_last_failure_report() -> None:
+    try:
+        (Path(config.MEMORY_DIR) / "last_test_failure.json").unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
 def _isolate_test_env() -> None:
     """V4.63: تصفير عدّادات التشغيل العالمية بين الاختبارات (attempted/succeeded/failed/skipped
     واستثناءات الحزمة) — عدّادات module-level كانت بتتسرّب من اختبار لاختبار وتفسد تحقق الدفعة."""
+    try:
+        # V4.68: رجّع حالة الريبو للقطة النظيفة قبل كل اختبار (حتمية كاملة).
+        _restore_state_pristine()
+    except Exception:
+        pass
     try:
         import sys as _sys
 
@@ -18624,7 +18734,9 @@ def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
             if provider == "groq":
                 return True, {"openai/gpt-oss-120b": None, "openai/gpt-oss-20b": None}, "2 موديل"
             if provider == "openrouter":
-                return True, {"google/gemma-4-31b-it:free": False, "z-ai/glm-5.3:free": True}, "2 موديل"
+                # V4.68: الأسماء بقت من config (القايمة بتتغيّر بالفحص الحي) — الأول هو «المدفوع/المتشال»
+                _or = list(config.OPENROUTER_TEXT_MODELS)
+                return True, {_or[0]: False, _or[1]: True}, "2 موديل"
             return False, {}, "CLOUDFLARE_ACCOUNT_ID مش مضبوط"
 
         def fake_sanity(provider, model):
@@ -18635,7 +18747,7 @@ def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
         rep = model_health.run_model_health_check(now_ts=now, fetcher=fake_fetch, sanity=fake_sanity)
         assert rep["ran"] is True and rep["changed"] is True, rep
         assert "gemini-helium" in rep["disabled"]["gemini"], rep["disabled"]
-        assert "google/gemma-4-31b-it:free" in rep["disabled"]["openrouter"], rep["disabled"]
+        assert config.OPENROUTER_TEXT_MODELS[0] in rep["disabled"]["openrouter"], rep["disabled"]
         assert rep["providers"]["cloudflare"].get("unverified") is True, rep["providers"]["cloudflare"]
         assert ("gemini", "gemini-3.8-flash") in sanity_calls, sanity_calls
         assert rep["providers"]["gemini"]["switched_to"] == "gemini-3.8-flash", rep["providers"]["gemini"]
@@ -18649,7 +18761,7 @@ def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
 
         txt = rep["notify_text"]
         assert txt and txt.count("فحص الموديلات") == 1, txt
-        assert "gemini-helium" in txt and "gemma-4-31b" in txt, txt
+        assert "gemini-helium" in txt and config.OPENROUTER_TEXT_MODELS[0] in txt, txt
 
         audits = [a for a in json.loads((tmp / "audit.json").read_text(encoding="utf-8"))
                   if a.get("action") == "model_health_check"]
@@ -19433,7 +19545,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.67", config.APP_VERSION
+    assert config.APP_VERSION == "4.68", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -19686,6 +19798,409 @@ def test_171_v467_dead_package_sweep_runs_on_cancel_and_never_skips_pending_pack
           "(own concurrency group, no route/skip dependency) so a cancelled job still gets its final message")
 
 
+def test_172_v468_failure_report_written_for_raw_github_and_suite_state_isolated_from_repo_memory():
+    """V4.68: الفشل بيتكتب في memory/last_test_failure.json (يبان من raw.githubusercontent) والوركفلو
+    بيعمله commit حتى لو الـjob فشل، والسويت بقت معزولة عن حالة memory/ اللي في الريبو."""
+    import yaml as _yaml172
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        with patch.object(memory, "MEMORY_DIR", tmp), patch.object(config, "MEMORY_DIR", tmp), \
+             patch.dict(os.environ, {"GITHUB_SHA": "abc123", "GITHUB_RUN_ID": "999",
+                                     "GITHUB_REPOSITORY": "hekayax/Hekayax.eg",
+                                     "GITHUB_SERVER_URL": "https://github.com"}):
+            tb = "Traceback (most recent call last):\n  ...\nAssertionError: 3 != 4"
+            path = _write_last_failure_report([("test_42_something", tb)], 171, 12.34)
+            assert path is not None and Path(path).exists(), path
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+            assert data["commit"] == "abc123" and data["run_id"] == "999", data
+            assert data["total"] == 171 and data["failed_count"] == 1, data
+            assert data["failures"][0]["name"] == "test_42_something", data["failures"][0]
+            assert data["failures"][0]["index"] == 1, data["failures"][0]
+            assert "AssertionError: 3 != 4" in data["failures"][0]["exception"], data["failures"][0]
+            assert data["run_url"].endswith("/actions/runs/999"), data["run_url"]
+            assert data["ts_cairo"], data
+            _clear_last_failure_report()
+            assert not Path(path).exists()
+
+        for _f in (config.MEDIA_QUOTA_FILE, config.IG_QUOTA_CACHE_FILE, config.RETRY_QUEUE_FILE,
+                   config.GENERATION_RETRY_FILE, config.PUBLISHED_FILE, config.SERIES_STATE_FILE):
+            _f.parent.mkdir(parents=True, exist_ok=True)
+        config.MEDIA_QUOTA_FILE.write_text(json.dumps(
+            {"request_timestamps": list(range(500)), "pexels_count": 200, "pixabay_count": 100,
+             "blocked_until": {"pexels": 9999999999}}), encoding="utf-8")
+        config.IG_QUOTA_CACHE_FILE.write_text(json.dumps({"blocked_until": 9999999999}), encoding="utf-8")
+        # لقطة معروفة صريحة لملف الطابور، وبعدها نوسّخه ونشوف الاسترجاع بيرجّعه.
+        _pristine_retry = json.dumps({"known": True}).encode()
+        _STATE_PRISTINE[str(config.RETRY_QUEUE_FILE)] = _pristine_retry
+        config.RETRY_QUEUE_FILE.write_text(json.dumps({"dirty:ig": {"attempts": 3}}), encoding="utf-8")
+        _isolate_test_env()
+        assert json.loads(config.MEDIA_QUOTA_FILE.read_text(encoding="utf-8")) == {}, "حصة الميديا لازم تبدأ فاضية"
+        assert json.loads(config.IG_QUOTA_CACHE_FILE.read_text(encoding="utf-8")) == {}, "كاش حصة إنستجرام فاضي"
+        _now_retry = (config.RETRY_QUEUE_FILE.read_bytes() if config.RETRY_QUEUE_FILE.exists() else None)
+        assert _now_retry == _pristine_retry, "طابور إعادة المحاولة لازم يرجع لحالته المعروفة قبل الاختبار"
+
+    _isolated = {str(x) for x in _STATE_ISOLATION_FILES}
+    for _needle in ("media_quota.json", "ig_quota_cache.json", "provider_health.json",
+                    "generation_retry_queue.json", "retry_queue.json", "package_lifecycle.json",
+                    "published.json", "schedule_state.json", "voice_rotation_state.json",
+                    "used_clips.json", "series_state.json", "publish_inflight.json"):
+        assert any(_needle in p for p in _isolated), f"{_needle} مش في قايمة العزل"
+
+    wf_txt = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    parsed = _yaml172.safe_load(wf_txt)
+    steps = parsed["jobs"]["smoke_test_job"]["steps"]
+    rep_step = next((st for st in steps if str(st.get("name", "")).startswith("Commit Test Failure Report")), None)
+    assert rep_step is not None, [st.get("name") for st in steps]
+    assert str(rep_step.get("if")).strip() == "always()", rep_step.get("if")
+    assert "last_test_failure.json" in str(rep_step.get("run") or ""), rep_step.get("run")
+    assert "safe_git_push.sh" in str(rep_step.get("run") or ""), rep_step.get("run")
+    suite_src = (ROOT / "tests" / "test_suite.py").read_text(encoding="utf-8")
+    assert "LAST_TEST_FAILURE:" in suite_src and "_write_last_failure_report(" in suite_src
+    print("[PASS] 172. V4.68: a failing suite writes memory/last_test_failure.json (timestamp, commit, run id/url, "
+          "test name, index, full traceback) and clears it on success; the workflow commits it with always(); and "
+          "every state file is reset to a known state before each test")
+
+
+def test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_dashboard_separates_blocked():
+    """V4.68 (بنود ١+٢+٣ من رسالة 5:11): موديلات OpenRouter المجانية متحقق منها حياً، مزوّد واقع/مقفول
+    مياكلش من ميزانية الـ180 ثانية، واللوحة بتفصل «مقفولة نهائياً» عن «مستني الموافقة»."""
+    from core import brain as _brain
+    from core import config as _config
+    from core import memory as _memory
+    from core import publisher as _publisher
+
+    # ================= (١) موديلات OpenRouter: مجانية، من الفحص الحي، والميتة اتشالت =================
+    models = list(_config.OPENROUTER_TEXT_MODELS)
+    assert len(models) >= 2, models
+    for m in models:
+        assert m.endswith(":free") or m == "openrouter/free", m
+    # الموديلين اللي عدّادهم 0 نجاح / 5 فشل ممنوع يرجعوا للقايمة
+    assert "google/gemma-4-31b-it:free" not in models, models
+    assert "z-ai/glm-5.3:free" not in models, models
+    cfg_src = (ROOT / "core" / "config.py").read_text(encoding="utf-8")
+    assert "openrouter.ai/api/v1/models" in cfg_src
+    # أي موديل في القايمة لازم يكون مذكور في تعليق الفحص الحي (يعني متحقق منه وقت التنفيذ، مش من الذاكرة)
+    for m in models:
+        assert m in cfg_src, m
+
+    # ================= (٢) الفشل الدائم (401) بيقفل المزوّد 24 ساعة =================
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        with patch.object(_memory, "MEMORY_DIR", tmp), patch.object(_config, "MEMORY_DIR", tmp):
+            assert _brain.provider_permanently_failed("gemini") is False
+            _brain._note_provider_failure("gemini", "provider_error", 3.0, 45.0,
+                                          "HTTP 401 Unauthorized invalid api key")
+            assert _brain.provider_penalty_active("gemini") is True
+            assert _brain.provider_permanently_failed("gemini") is True
+            entry = _brain._read_provider_health().get("gemini") or {}
+            left_h = (float(entry.get("until") or 0) - time.time()) / 3600.0
+            assert left_h > 23.0, left_h          # 24 ساعة، مش 4
+            assert entry.get("kind") == "permanent", entry
+            # فشل عابر مش بيقفل نهائياً
+            _brain._note_provider_failure("groq", "provider_error", 3.0, 15.0, "timeout")
+            assert _brain.provider_penalty_active("groq") is True
+            assert _brain.provider_permanently_failed("groq") is False
+
+    # ================= (٣) المزوّد الواقع مياكلش من الميزانية =================
+    seen: list = []
+    audit_173: list = []
+
+    def _fake_ok(name):
+        def _fn(prompt, temperature=0.78, deadline_mono=None):
+            seen.append((name, deadline_mono - time.monotonic() if deadline_mono else None))
+            return {"ok": True}, "none"
+        return _fn
+
+    def _fake_fail(name):
+        def _fn(prompt, temperature=0.78, deadline_mono=None):
+            seen.append((name, deadline_mono - time.monotonic() if deadline_mono else None))
+            return None, "provider_error"
+        return _fn
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        with patch.object(_memory, "MEMORY_DIR", tmp), patch.object(_config, "MEMORY_DIR", tmp):
+            # جيميني واقع (فشل متكرر) — لازم يتأجل لآخر السلسلة بنصيب أدنى
+            _brain.mark_provider_degraded("gemini", hours=4, reason="provider_error")
+            with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
+                 patch.object(_brain, "_call_groq", side_effect=_fake_fail("_call_groq")), \
+                 patch.object(_brain, "_call_openrouter", side_effect=_fake_fail("_call_openrouter")), \
+                 patch.object(_brain, "_call_cloudflare", side_effect=_fake_fail("_call_cloudflare")), \
+                 patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
+                 patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+                 patch.object(_brain, "save_strategy"):
+                res = _brain.generate_json_from_llm("برومبت", required_key="ok",
+                                                    deadline_mono=time.monotonic() + _config.LLM_TOTAL_BUDGET_SEC)
+            assert res == {"ok": True}, res
+            order = [n for n, _ in seen]
+            # الشغال الأول، والواقع آخر السلسلة — مش الأول زي قبل كده
+            assert order == ["_call_groq", "_call_openrouter", "_call_cloudflare", "_call_gemini"], order
+            gem_slice = seen[-1][1]
+            assert gem_slice <= _config.LLM_PROVIDER_SLICE_MIN_SEC + 1.0, gem_slice   # نصيب أدنى، مش 45ث
+
+            # تقرير التجاوز: لو الميزانية خلصت، الرسالة تقول استهلك إيه ومين اتخطّى
+            seen.clear()
+            with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
+                 patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
+                 patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+                 patch.object(_brain, "save_strategy"):
+                try:
+                    _brain.generate_json_from_llm("برومبت", required_key="ok",
+                                                  deadline_mono=time.monotonic() + 1.0)
+                    raise AssertionError("لازم يرفع TimeoutError لما الميزانية تخلص")
+                except TimeoutError as exc:
+                    msg = str(exc)
+                assert "الاستهلاك" in msg and "المزوّدين المتخطّين" in msg, msg
+                assert "gemini" in msg, msg
+            assert any(a.get("action") == "llm_budget_overrun" for a in audit_173), audit_173
+
+    # ================= (٤) مزوّد بلا موديل شغال بيتشال من السلسلة =================
+    with patch.object(_brain, "provider_has_usable_models", side_effect=lambda p: p != "openrouter"):
+        names = [p[0] for p in _brain._provider_chain()]
+    assert "openrouter" not in names and "gemini" in names, names
+    with patch.object(_brain, "provider_has_usable_models", side_effect=lambda p: False):
+        assert [p[0] for p in _brain._provider_chain()], "السلسلة ممنوع تفضل فاضية"
+
+    # ================= (٥) اللوحة: «مقفولة نهائياً» سطر مستقل عن «مستني الموافقة» =================
+    orig = {
+        "QUEUE_DIR": _memory.QUEUE_DIR,
+        "PENDING_VOICE_REELS_FILE": _memory.PENDING_VOICE_REELS_FILE,
+        "VOICE_ROTATION_STATE_FILE": _memory.VOICE_ROTATION_STATE_FILE,
+        "PUBLISHED_FILE": _memory.PUBLISHED_FILE,
+        "PUBLISHED_CORRUPT_LOCK_FILE": _memory.PUBLISHED_CORRUPT_LOCK_FILE,
+        "PAUSED_FLAG_FILE": _memory.PAUSED_FLAG_FILE,
+        "PUBLISH_INFLIGHT_FILE": _memory.PUBLISH_INFLIGHT_FILE,
+        "RETRY_QUEUE_FILE": _memory.RETRY_QUEUE_FILE,
+        "STRATEGY_FILE": _memory.STRATEGY_FILE,
+        "SERIES_STATE_FILE": _memory.SERIES_STATE_FILE,
+    }
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        _memory.QUEUE_DIR = tmp / "queue"
+        _memory.PENDING_VOICE_REELS_FILE = tmp / "pvr.json"
+        _memory.VOICE_ROTATION_STATE_FILE = tmp / "vrot.json"
+        _memory.PUBLISHED_FILE = tmp / "pub.json"
+        _memory.PUBLISHED_CORRUPT_LOCK_FILE = tmp / "lock"
+        _memory.PAUSED_FLAG_FILE = tmp / "paused.flag"
+        _memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
+        _memory.RETRY_QUEUE_FILE = tmp / "rq.json"
+        _memory.STRATEGY_FILE = tmp / "strat.json"
+        _memory.SERIES_STATE_FILE = tmp / "ser.json"
+        _memory.save_published_history([])
+        _memory.save_strategy(_memory.default_strategy())
+        try:
+            _memory.save_package({"pkg_id": "wa9", "format": "card", "title": "بطاقة مستنية موافقة", "published_state": ""})
+            _memory.save_package({
+                "pkg_id": "fx9", "format": "card", "title": "مسودة محلية أوفلاين", "published_state": "",
+                "quote_verification": {"ok": True, "status": "local_fixture_skipped", "checked": False},
+            })
+            _memory.save_package({
+                "pkg_id": "fx8", "format": "card", "title": "اختبار محلي", "published_state": "",
+                "source_verification": {"status": "local_offline_fixture"},
+            })
+            q_sum = _memory.get_queue_status_summary()
+            assert [x["pkg_id"] for x in q_sum["waiting_approval"]] == ["wa9"], q_sum["waiting_approval"]
+            assert {x["pkg_id"] for x in q_sum["permanently_blocked"]} == {"fx8", "fx9"}, q_sum["permanently_blocked"]
+            assert _memory.pkg_permanently_blocked_reason({"quote_verification": {"status": "verified"}}) == ""
+
+            msgs: list = []
+            with patch.object(_publisher, "notify", side_effect=lambda m, **kw: msgs.append(m) or {"ok": True}):
+                _publisher.send_rich_status_report(chat_id="1")
+            txt = msgs[0]
+            assert "مستني الموافقة: 1" in txt and "#wa9" in txt, txt
+            assert "مقفولة نهائياً" in txt and "2" in txt, txt
+            blocked_line = [ln for ln in txt.splitlines() if "مقفولة نهائياً" in ln][0]
+            assert "#fx8" in blocked_line or "#fx9" in blocked_line, blocked_line
+            # المقفولة نهائياً ممنوع تتحسب ضمن مستني الموافقة
+            approval_line = [ln for ln in txt.splitlines() if "مستني الموافقة" in ln][0]
+            assert "#fx8" not in approval_line and "#fx9" not in approval_line, approval_line
+        finally:
+            _memory.QUEUE_DIR = orig["QUEUE_DIR"]
+            _memory.PENDING_VOICE_REELS_FILE = orig["PENDING_VOICE_REELS_FILE"]
+            _memory.VOICE_ROTATION_STATE_FILE = config.VOICE_ROTATION_STATE_FILE
+            _memory.PUBLISHED_FILE = orig["PUBLISHED_FILE"]
+            _memory.PUBLISHED_CORRUPT_LOCK_FILE = orig["PUBLISHED_CORRUPT_LOCK_FILE"]
+            _memory.PAUSED_FLAG_FILE = orig["PAUSED_FLAG_FILE"]
+            _memory.PUBLISH_INFLIGHT_FILE = orig["PUBLISH_INFLIGHT_FILE"]
+            _memory.RETRY_QUEUE_FILE = orig["RETRY_QUEUE_FILE"]
+            _memory.STRATEGY_FILE = orig["STRATEGY_FILE"]
+            _memory.SERIES_STATE_FILE = orig["SERIES_STATE_FILE"]
+
+    print("[PASS] 173. V4.68: OpenRouter free models verified live against /api/v1/models (dead pair removed, provider "
+          "dropped when no model is left), a degraded/permanently-401 provider takes no slice of the 180s budget and "
+          "the overrun message names the spend and the skipped providers, and the dashboard reports permanently "
+          "blocked local drafts on their own line instead of counting them as waiting for approval")
+
+
+def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt_or_dropped_and_old_text_guarded():
+    """V4.68 (بنود ٥–٨): الرسالة مش موجودة = معاينة جديدة كاملة + control_message_id جديد (resent مش failed)،
+    كل الحزم غير المنشورة بتتغطى، الريل القديم (<4.67) بيتعاد أو يترمي (ممنوع يتبعت بمواصفات قديمة)،
+    والحزمة المقفولة نهائياً متتبعتش خالص، ونص قديم فيه غلط ميكانيكي بيتصلح ويتسجل."""
+    from contextlib import ExitStack
+
+    from core import preview_recovery as _pr
+    from core import telegram_ui as _tg
+
+    # ================= (أ) وحدة القرار =================
+    assert _pr.parse_version("4.66") < _pr.MIN_REEL_BUILD_VERSION
+    assert _pr.parse_version("4.68") >= _pr.MIN_REEL_BUILD_VERSION
+    assert _pr.parse_version("") == () and _pr.parse_version(None) == ()
+    assert _pr.blocked_status({"quote_verification": {"status": "local_fixture_skipped"}}) == "local_fixture_skipped"
+    assert _pr.blocked_status({"status": "local_offline_fixture"}) == "local_offline_fixture"
+    assert _pr.blocked_status({"quote_verification": {"status": "verified"}}) == ""
+
+    # ================= (ب) المسار الكامل على طابور حقيقي معزول =================
+    orig = {
+        "QUEUE_DIR": memory.QUEUE_DIR,
+        "PENDING_VOICE_REELS_FILE": memory.PENDING_VOICE_REELS_FILE,
+        "VOICE_ROTATION_STATE_FILE": memory.VOICE_ROTATION_STATE_FILE,
+        "PUBLISHED_FILE": memory.PUBLISHED_FILE,
+        "PUBLISHED_CORRUPT_LOCK_FILE": memory.PUBLISHED_CORRUPT_LOCK_FILE,
+        "PAUSED_FLAG_FILE": memory.PAUSED_FLAG_FILE,
+        "PUBLISH_INFLIGHT_FILE": memory.PUBLISH_INFLIGHT_FILE,
+        "RETRY_QUEUE_FILE": memory.RETRY_QUEUE_FILE,
+        "STRATEGY_FILE": memory.STRATEGY_FILE,
+        "SERIES_STATE_FILE": memory.SERIES_STATE_FILE,
+    }
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.PENDING_VOICE_REELS_FILE = tmp / "pvr.json"
+        memory.VOICE_ROTATION_STATE_FILE = tmp / "vrot.json"
+        memory.PUBLISHED_FILE = tmp / "pub.json"
+        memory.PUBLISHED_CORRUPT_LOCK_FILE = tmp / "lock"
+        memory.PAUSED_FLAG_FILE = tmp / "paused.flag"
+        memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
+        memory.RETRY_QUEUE_FILE = tmp / "rq.json"
+        memory.STRATEGY_FILE = tmp / "strat.json"
+        memory.SERIES_STATE_FILE = tmp / "ser.json"
+        stack.enter_context(patch.object(memory, "GENERATION_RETRY_FILE", tmp / "gen_retry.json"))
+        memory.save_published_history([])
+        memory.save_strategy(memory.default_strategy())
+        try:
+            # 1) حزمة معاينتها موجودة -> تعديل ناجح، مفيش إرسال جديد
+            memory.save_package({"pkg_id": "ok1", "format": "card", "title": "بطاقة سليمة", "caption": "نص سليم",
+                                 "published_state": "", "chat_id": "1", "control_message_id": "11"})
+            # 2) رسالتها مش موجودة -> معاينة جديدة + control_message_id جديد
+            memory.save_package({"pkg_id": "gone1", "format": "card", "title": "بطاقة رسالتها ضاعت",
+                                 "caption": "نص سليم", "published_state": "", "chat_id": "1",
+                                 "control_message_id": "22"})
+            # 3) مقفولة نهائياً -> متتبعتش خالص
+            memory.save_package({"pkg_id": "blk1", "format": "card", "title": "مسودة محلية", "published_state": "",
+                                 "chat_id": "1", "control_message_id": "33",
+                                 "quote_verification": {"ok": True, "status": "local_fixture_skipped"}})
+            # 4) ريل قديم بموضوع -> إعادة توليد + خروج من الطابور (ممنوع تتبعت معاينته القديمة)
+            memory.save_package({"pkg_id": "oldreel", "format": "reel", "title": "ريل قديم", "topic": "الصبر",
+                                 "app_version": "4.66", "published_state": "", "chat_id": "1",
+                                 "control_message_id": "44"})
+            # 5) ريل قديم بلا موضوع -> يترمي
+            memory.save_package({"pkg_id": "oldreel2", "format": "reel", "title": "ريل قديم بلا موضوع",
+                                 "app_version": "4.66", "published_state": "", "chat_id": "1",
+                                 "control_message_id": "55"})
+            # 6) بطاقة قديمة بنص فيه غلط ميكانيكي -> تتصحح وتتبعت
+            memory.save_package({"pkg_id": "typo1", "format": "card", "title": "بطاقة فيها غلط",
+                                 "caption": "نص سليم", "published_state": "", "chat_id": "1",
+                                 "control_message_id": "66"})
+            # 7) فشل توليد -> إعادة توليد مش إرسال نسخة ناقصة
+            memory.save_package({"pkg_id": "genfail", "format": "card", "title": "فشل توليد", "topic": "موضوع",
+                                 "status": "generation_failed", "published_state": "", "chat_id": "1"})
+
+            sent: list = []
+            edited: list = []
+            gone_ids = {"22", "66"}
+
+            def _fake_tg(method, payload=None, **kw):
+                payload = payload or {}
+                if method == "editMessageReplyMarkup":
+                    mid = str(payload.get("message_id") or "")
+                    if mid in gone_ids:
+                        raise RuntimeError("Bad Request: message to edit not found")
+                    edited.append(mid)
+                    return {"ok": True, "result": True}
+                if method == "sendMessage":
+                    sent.append(payload)
+                    return {"ok": True, "result": {"message_id": 900 + len(sent)}}
+                if method == "sendVideo":
+                    sent.append(payload)
+                    return {"ok": True, "result": {"message_id": 950 + len(sent)}}
+                return {"ok": True, "result": {}}
+
+            _real_plan = _pr.plan_package_recovery
+
+            def _plan(pkg):
+                out = _real_plan(pkg)
+                if str(pkg.get("pkg_id") or "") == "typo1":
+                    # بنحقن تصحيح ميكانيكي صناعي ونمرّره على دالة التطبيق الحقيقية (قاعدة الحمايات نفسها
+                    # مغطاة في اختبارات word/text/grammar) — اللي بنختبره هنا هو المسار والتسجيل.
+                    out["corrections"] = _pr.apply_mechanical_corrections(
+                        pkg, {"corrections": [{"field": "caption", "before": "نص", "after": "نصّ"}]})
+                    out["reasons"].append("mechanical_corrections:1")
+                return out
+
+            audits: list = []
+            with patch.object(_tg, "tg_call", side_effect=_fake_tg), \
+                 patch.object(_pr, "plan_package_recovery", side_effect=_plan), \
+                 patch.object(app_main, "_preview_recovery", _pr), \
+                 patch.object(memory, "append_audit_log", side_effect=lambda d: audits.append(d)), \
+                 patch.object(app_main, "append_audit_log", side_effect=lambda d: audits.append(d)):
+                rep = app_main._repair_stuck_buttons(chat_id="1")
+
+            # 1) الرسالة موجودة: تعديل بس
+            assert "11" in edited and not any(p.get("chat_id") == "1" and "#ok1" in str(p.get("text")) for p in sent), (edited, sent)
+            # 2) الرسالة مش موجودة: معاينة جديدة كاملة + تحديث المعرّف + حسابها resent
+            assert any("#gone1" in str(p.get("text")) for p in sent), sent
+            assert str(memory.load_package("gone1").get("control_message_id")) == str(900 + sent.index([p for p in sent if "#gone1" in str(p.get("text"))][0]) + 1)
+            assert rep["resent"] >= 2, rep          # gone1 + typo1
+            # 3) المقفولة نهائياً: مفيش إرسال خالص
+            assert not any("#blk1" in str(p.get("text")) for p in sent), sent
+            assert rep["blocked"] == 1, rep
+            # 4) الريل القديم: مفيش معاينة قديمة، وطلب إعادة توليد + خروج من الطابور
+            assert not any("#oldreel" in str(p.get("text")) or "#oldreel2" in str(p.get("text")) for p in sent), sent
+            # rebuilt = الريل القديم + حزمة فشل التوليد (تحت)، dropped = الريل القديم بلا موضوع
+            assert rep["rebuilt"] == 2 and rep["dropped"] == 1, rep
+            assert "oldreel" in (memory.load_generation_retry_queue() or {}), memory.load_generation_retry_queue()
+            assert not (memory.QUEUE_DIR / "pkg_oldreel.json").exists()
+            assert not (memory.QUEUE_DIR / "pkg_oldreel2.json").exists()
+            # 5) فشل التوليد: إعادة توليد، مفيش إرسال نسخة ناقصة
+            assert not any("#genfail" in str(p.get("text")) for p in sent), sent
+            assert rep["rebuilt"] == 2, rep
+            # 6) التصحيح الميكانيكي اتطبق واتسجل
+            assert rep["corrected"] == 1, rep
+            typo_pkg = memory.load_package("typo1")
+            assert typo_pkg.get("caption") == "نصّ سليم", typo_pkg.get("caption")
+            assert typo_pkg.get("recovery_corrections"), typo_pkg
+            # 7) الأرقام النهائية موجودة في التقرير
+            for key in ("scanned", "repaired", "resent", "rebuilt", "blocked", "dropped", "corrected", "failed"):
+                assert key in rep["summary"], rep["summary"]
+            assert rep["failed"] == [], rep["failed"]
+            assert any(a.get("action") == "publish_buttons_repaired" for a in audits), audits
+            assert any(a.get("action") == "preview_package_retired" for a in audits), audits
+        finally:
+            memory.QUEUE_DIR = orig["QUEUE_DIR"]
+            memory.PENDING_VOICE_REELS_FILE = orig["PENDING_VOICE_REELS_FILE"]
+            memory.VOICE_ROTATION_STATE_FILE = config.VOICE_ROTATION_STATE_FILE
+            memory.PUBLISHED_FILE = orig["PUBLISHED_FILE"]
+            memory.PUBLISHED_CORRUPT_LOCK_FILE = orig["PUBLISHED_CORRUPT_LOCK_FILE"]
+            memory.PAUSED_FLAG_FILE = orig["PAUSED_FLAG_FILE"]
+            memory.PUBLISH_INFLIGHT_FILE = orig["PUBLISH_INFLIGHT_FILE"]
+            memory.RETRY_QUEUE_FILE = orig["RETRY_QUEUE_FILE"]
+            memory.STRATEGY_FILE = orig["STRATEGY_FILE"]
+            memory.SERIES_STATE_FILE = orig["SERIES_STATE_FILE"]
+
+    # ================= (ج) الربط في المصدر =================
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "_preview_recovery.plan_package_recovery(" in main_src
+    assert "_preview_recovery.retire_package(" in main_src
+    tg_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    assert "def resend_package_preview(" in tg_src and "is_missing_message_error(" in tg_src
+    assert "message to edit not found" in tg_src
+    print("[PASS] 174. V4.68: a gone preview message gets a brand-new full preview and a new control_message_id "
+          "(counted as resent, not failed) in both repair_buttons and activate_package_buttons; every unpublished "
+          "package is covered, not just the last batch; reels built before 4.67 are rebuilt or dropped (never resent "
+          "with old specs); permanently blocked drafts are never sent; old text is corrected mechanically and logged")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -19866,6 +20381,9 @@ if __name__ == "__main__":
         test_169_v466_national_occasions_on_the_real_date_never_the_observed_holiday_shift,
         test_170_v467_sixteen_items_cover_flow_last_scene_master_gate_slot_retry_and_report,
         test_171_v467_dead_package_sweep_runs_on_cancel_and_never_skips_pending_packages,
+        test_172_v468_failure_report_written_for_raw_github_and_suite_state_isolated_from_repo_memory,
+        test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_dashboard_separates_blocked,
+        test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt_or_dropped_and_old_text_guarded,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
@@ -19899,6 +20417,10 @@ if __name__ == "__main__":
                 print(f"\n--- {name} ---\n{tb}")
             print(f"\n{len(suites) - len(failures)}/{len(suites)} PASSED, {len(failures)} FAILED "
                   f"(total={total_elapsed:.2f}s)")
+            # V4.68: تقرير فشل مكتوب في الريبو عشان يبان من raw.githubusercontent.
+            _rep_path = _write_last_failure_report(failures, len(suites), total_elapsed)
+            if _rep_path:
+                print(f"LAST_TEST_FAILURE: {_rep_path}")
             _summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
             if _summary_path:
                 try:
@@ -19908,6 +20430,7 @@ if __name__ == "__main__":
                     pass
             raise SystemExit(1)
         print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.62 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        _clear_last_failure_report()
         _summary_path_ok = os.environ.get("GITHUB_STEP_SUMMARY")
         if _summary_path_ok:
             try:

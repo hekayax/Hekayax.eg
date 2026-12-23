@@ -436,6 +436,7 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
                         last_kind = "format_error"
                         continue
+                _LAST_PROVIDER_DETAIL["groq"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
                 if r.status_code == 429:
                     last_kind = "provider_error"
                     break
@@ -500,6 +501,7 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                 if r.status_code == 400 and "JSON mode" in r.text and use_json_mode:
                     use_json_mode = False
                     continue
+                _LAST_PROVIDER_DETAIL["gemini"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
                 if r.status_code in (400, 403, 404, 429):
                     last_kind = "provider_error"
                     break
@@ -519,8 +521,8 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
     if not OPENROUTER_API_KEY:
         return None, "skipped"
     last_kind = "provider_error"
-    # V4.44 (بند 1): الموديلين المجانيين القديمين اتلغوا من OpenRouter؛ القايمة الحالية من core.config
-    # (google/gemma-4-31b-it:free ثم z-ai/glm-5.3:free) متحقق منها من /api/v1/models?max_price=0.
+    # V4.68 (بند ١): القايمة من core.config ومتحقق منها حياً من https://openrouter.ai/api/v1/models
+    # (الموديلين القديمين كانوا 0 نجاح / 5 فشل، فاتشالوا). أي موديل اتقفل من الفحص الدورى بيتشال من السلسلة.
     for model in resolve_openrouter_models():
         try:
             to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
@@ -544,11 +546,13 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
                     log_warning("brain", f"OpenRouter JSON format error ({model})", parse_exc)
                     last_kind = "format_error"
                     continue
+            _LAST_PROVIDER_DETAIL["openrouter"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
             last_kind = "provider_error"
         except TimeoutError:
             raise
         except Exception as exc:
             log_warning("brain", f"OpenRouter ({model})", exc)
+            _LAST_PROVIDER_DETAIL["openrouter"] = f"{type(exc).__name__}: {str(exc)[:120]}"
             last_kind = "provider_error"
     return None, last_kind
 
@@ -614,6 +618,18 @@ LLM_PROVIDER_LABELS = tuple(p[0] for p in PROVIDER_CHAIN)
 # الشغال بيتقدم. قبل كده الترتيب كان ثابت، فكل نداء كان بيضيع لحد 45 ثانية على جيميني الواقع
 # قبل ما يروح لجروك، والحزمة بتضرب ميزانية الـ180 ثانية وتفشل.
 PROVIDER_PENALTY_HOURS = 4.0
+# V4.68 (بند ٢): الفشل الدائم (401 / مفتاح مرفوض / صلاحية ناقصة) مش زي الفشل العابر.
+# المزوّد ده بيتقفل 24 ساعة لحد ما صاحب الحساب يصلح المفتاح، ومش بياخد ولا ثانية من ميزانية الحزمة.
+PERMANENT_FAILURE_HOURS = 24.0
+_PERMANENT_FAILURE_MARKERS = (
+    "401", "unauthorized", "invalid api key", "invalid_api_key", "api_key_invalid",
+    "permission_denied", "invalid authentication",
+)
+
+
+def _is_permanent_failure_detail(detail: str) -> bool:
+    low = str(detail or "").lower()
+    return any(m in low for m in _PERMANENT_FAILURE_MARKERS)
 
 
 def _provider_health_path() -> Path:
@@ -629,14 +645,19 @@ def _read_provider_health() -> dict:
         return {}
 
 
-def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS, reason: str = "") -> dict:
-    """تأخير مزوّد لآخر السلسلة لمدة ساعات — بيتنادى عند أي فشل نداء أو فشل فحص صحة."""
+def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS, reason: str = "",
+                           kind: str = "degraded") -> dict:
+    """تأخير مزوّد لآخر السلسلة لمدة ساعات — بيتنادى عند أي فشل نداء أو فشل فحص صحة.
+
+    V4.68: `kind="permanent"` معناه فشل دائم (401) — المزوّد بيتقفل 24 ساعة ومش بياخد من الميزانية.
+    """
     name = str(provider or "").strip()
     if not name:
         return {}
     data = _read_provider_health()
     now = time.time()
-    entry = {"until": now + max(0.0, float(hours)) * 3600.0, "reason": str(reason)[:200], "at": int(now)}
+    entry = {"until": now + max(0.0, float(hours)) * 3600.0, "reason": str(reason)[:200],
+             "at": int(now), "kind": str(kind or "degraded")}
     data[name] = entry
     data = {k: v for k, v in data.items()
             if isinstance(v, dict) and float(v.get("until") or 0) > now}
@@ -656,11 +677,41 @@ def provider_penalty_active(provider: str) -> bool:
         return False
 
 
+def provider_permanently_failed(provider: str) -> bool:
+    """V4.68: هل المزوّد مقفول نهائياً (401/مفتاح مرفوض) لحد ما صاحب الحساب يصلحه؟"""
+    entry = _read_provider_health().get(str(provider or ""))
+    try:
+        return (bool(entry) and str(entry.get("kind") or "") == "permanent"
+                and float(entry.get("until") or 0) > time.time())
+    except Exception:
+        return False
+
+
 def order_chain_by_health(chain: list[str]) -> list[str]:
     """الشغال الأول، والواقع آخر السلسلة (الترتيب النسبي جوّه كل مجموعة زي ما هو)."""
     healthy = [p for p in chain if not provider_penalty_active(p)]
     degraded = [p for p in chain if provider_penalty_active(p)]
     return healthy + degraded
+
+
+def provider_has_usable_models(provider: str) -> bool:
+    """V4.68 (بند ١): لو كل موديلات المزوّد اتقفلت من الفحص الدورى، المزوّد بيتشال من السلسلة خالص.
+
+    OpenRouter بس اللي بيتطبّق عليه دلوقتي (قايمة الموديلات المجانية بتتغيّر باستمرار).
+    لو الفحص نفسه مش متاح، بنفترض إن فيه موديل شغال (fail-open) عشان مفيش تعطيل بلا دليل.
+    """
+    name = str(provider or "").strip()
+    if name != "openrouter":
+        return True
+    try:
+        from core.model_health import disabled_models
+
+        dead = set(disabled_models("openrouter") or [])
+    except Exception:
+        return True
+    if not dead:
+        return True
+    return any(m not in dead for m in OPENROUTER_TEXT_MODELS)
 
 
 def _provider_chain(task: str = "") -> tuple:
@@ -680,7 +731,10 @@ def _provider_chain(task: str = "") -> tuple:
     order = order_chain_by_health(routed)
     chain = tuple(by_name[n] for n in order if n in by_name)
     missing = tuple(p for p in base if p[0] not in {c[0] for c in chain})
-    return chain + missing
+    full = chain + missing
+    # V4.68 (بند ١): مزوّد بلا أي موديل شغال بيتشال من السلسلة (طول ما فيه مزوّد تاني).
+    alive = tuple(p for p in full if provider_has_usable_models(p[0]))
+    return alive or full
 # V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
 LLM_LAST_FAILURES: list[dict] = []
 _PROVIDER_FAILURE_HINTS = {
@@ -703,7 +757,12 @@ def _note_provider_failure(provider: str, kind: str, elapsed_s: float, slice_s: 
     LLM_LAST_FAILURES.append(rec)
     # V4.65: أي فشل مزوّد بيأخّره لآخر السلسلة كام ساعة — عشان النداء الجاي ميضيّعش نصيبه تاني.
     try:
-        if kind in ("provider_error", "skipped", "timeout"):
+        if _is_permanent_failure_detail(detail):
+            # V4.68 (بند ٢): فشل دائم — قفل 24 ساعة برسالة واضحة للمالك، مش تأخير 4 ساعات.
+            mark_provider_degraded(provider, hours=PERMANENT_FAILURE_HOURS,
+                                   reason=f"permanent: {kind}: {str(detail or '')[:120]}", kind="permanent")
+            print(f"LLM_PROVIDER_DISABLED_PERMANENT: {provider} — {str(detail or '')[:120]}", flush=True)
+        elif kind in ("provider_error", "skipped", "timeout"):
             mark_provider_degraded(provider, reason=f"{kind}: {str(detail or '')[:120]}")
     except Exception:
         pass
@@ -774,20 +833,49 @@ def generate_json_from_llm(
             )
 
     chain = _provider_chain(task)
+    # V4.68 (بند ٢): المزوّد الواقع (فشل متكرر) أو المقفول نهائياً (401) ممنوع ياكل من الميزانية.
+    # بيتأجل لآخر السلسلة بنصيب أدنى (5 ثواني) كملاذ أخير بس، ولو فيه مزوّد سليم واحد بيتخطّى خالص.
+    healthy_chain = tuple(c for c in chain if not provider_penalty_active(c[0]))
+    degraded_chain = tuple(c for c in chain if provider_penalty_active(c[0]))
+    if healthy_chain:
+        chain = healthy_chain + tuple(
+            (n, f, min(c, LLM_PROVIDER_SLICE_MIN_SEC)) for n, f, c in degraded_chain
+        )
+        if degraded_chain:
+            print("LLM_BUDGET_SKIP_DEGRADED: " + " ".join(n for n, _f, _c in degraded_chain), flush=True)
     print("LLM_BUDGET: total={:.0f}s order={}".format(
         eff_deadline - time.monotonic(), " ".join(f"{n}({int(c)}s)" for n, _fn, c in chain)), flush=True)
+    spent_s: dict = {}
     for idx, (label, provider, cap_s) in enumerate(chain):
         if provider in already_called:
             continue
         now_mono = time.monotonic()
         remaining = eff_deadline - now_mono
         if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
-            raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي.")
+            spent_txt = "، ".join(f"{k} {v}ث" for k, v in spent_s.items()) or "مفيش نداء كامل"
+            skipped_txt = "، ".join(n for n, _f, _c in degraded_chain) or "مفيش"
+            try:
+                append_audit_log({
+                    "action": "llm_budget_overrun",
+                    "spent_s": dict(spent_s),
+                    "remaining_s": round(remaining, 2),
+                    "skipped_degraded": [n for n, _f, _c in degraded_chain],
+                    "total_budget_s": LLM_TOTAL_BUDGET_SEC,
+                })
+            except Exception:
+                pass
+            print(f"LLM_BUDGET_OVERRUN: spent={spent_s} remaining={round(remaining, 2)}s "
+                  f"skipped_degraded={[n for n, _f, _c in degraded_chain]}", flush=True)
+            raise TimeoutError(
+                f"انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي ({int(LLM_TOTAL_BUDGET_SEC)}ث). "
+                f"الاستهلاك: {spent_txt}. المزوّدين المتخطّين (واقعين/مقفولين): {skipped_txt}."
+            )
         # V4.62: سقف ثابت لكل مزوّد (مش تقسيم متساوي)، ومحدود بالميزانية الباقية.
         slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - 1.0))
         slice_deadline = min(eff_deadline, now_mono + slice_budget)
         t_prov = time.monotonic()
         res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
+        spent_s[label] = round(time.monotonic() - t_prov, 2)
         if isinstance(res, dict) and res.get(required_key):
             if prev_fails > 0:
                 st["consecutive_llm_failures"] = 0

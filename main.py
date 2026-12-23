@@ -15,6 +15,7 @@ from core.audio_studio import (
     synthesize_voice_with_timings,
     voice_provider_or_default,
 )
+from core import preview_recovery as _preview_recovery
 from core.brain import GeneratorFaultError, generate_content, generate_local_offline_fixture
 from core.quote_guard import (
     content_has_literal_quote,
@@ -1893,8 +1894,9 @@ def _repair_stuck_buttons(chat_id: str = "") -> dict:
     في تشغيل جديد). أي حزمة published_state فاضي ومعاها control_message_id بترجّع أزرارها،
     فالكيبورد المؤقت «⏳ جاري حفظ الحزمة...» ميفضلش معلّق للأبد.
     """
-    scanned = repaired = blocked = 0
+    scanned = repaired = blocked = resent = rebuilt = dropped = corrected = 0
     failed: list[str] = []
+    decisions: list[dict] = []
     try:
         # المسار بيتقرأ من memory وقت النداء (مش من config وقت الاستيراد) عشان أي عزل/تغيير يشتغل.
         q_dir = Path(getattr(memory, "QUEUE_DIR", None) or QUEUE_DIR)
@@ -1910,7 +1912,30 @@ def _repair_stuck_buttons(chat_id: str = "") -> dict:
                 continue
             if str(pkg.get("published_state") or "").strip():
                 continue
-            if not pkg.get("control_message_id"):
+            # V4.68 (بند ٦): كل الحزم غير المنشورة بتتغطى — مش آخر دفعة بس، ومش بس اللي عندها
+            # control_message_id. القرار بيتاخد من preview_recovery قبل أي إرسال.
+            _plan = _preview_recovery.plan_package_recovery(pkg)
+            if _plan.get("action") == "blocked":
+                # مقفولة نهائياً: ممنوع تتبعت لها معاينة — بنرجّع كيبورد المنع بس لو الرسالة موجودة.
+                _unv_b = unverified_source_reason(pkg)
+                if _unv_b and not pkg.get("publish_blocked"):
+                    pkg["publish_blocked"] = True
+                    pkg["publish_block_reason"] = _unv_b
+                    save_package(pkg)
+                _st_b = activate_package_buttons(pkg)
+                blocked += 1
+                decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "blocked", "reasons": _plan.get("reasons") or []})
+                if _st_b == "failed":
+                    failed.append(p_path.name)
+                continue
+            if _plan.get("action") in ("rebuild", "drop"):
+                _ret = _preview_recovery.retire_package(pkg, _plan)
+                if _ret.get("decision") == "rebuild":
+                    rebuilt += 1
+                    decisions.append({"pkg_id": _ret.get("pkg_id"), "decision": "rebuilt", "reasons": _plan.get("reasons") or []})
+                else:
+                    dropped += 1
+                    decisions.append({"pkg_id": _ret.get("pkg_id"), "decision": "dropped", "reasons": _plan.get("reasons") or []})
                 continue
             # V4.65: حزمة اقتباسها/مصدرها غير متحقق ممنوع ترجّع أزرار نشر — بنثبّت المنع
             # على الحزمة القديمة (فلاجها كان null) وبنرسم كيبورد المنع بدل النشر.
@@ -1920,24 +1945,53 @@ def _repair_stuck_buttons(chat_id: str = "") -> dict:
                 pkg["publish_block_reason"] = _unv
                 save_package(pkg)
             if _unv:
-                activate_package_buttons(pkg)
+                # مصدر/اقتباس غير متحقق: الأزرار تبقى منع بس — مش «مصلّحة» ولا معاينة جديدة.
+                _st_u = activate_package_buttons(pkg)
                 blocked += 1
+                decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "blocked",
+                                  "reasons": [f"unverified_source:{_unv}"][:1]})
+                if _st_u == "failed":
+                    failed.append(p_path.name)
                 continue
-            activate_package_buttons(pkg)
-            repaired += 1
+            if _plan.get("corrections"):
+                corrected += 1
+                pkg["recovery_corrections"] = (_plan.get("corrections") or [])[:20]
+                pkg["recovery_corrected_at"] = int(time.time())
+                save_package(pkg)
+            _st = activate_package_buttons(pkg)
+            if not isinstance(_st, str):
+                _st = "ok"   # دالة مستبدلة (اختبار/غلاف) — تعديل عادي
+            if _st == "resent":
+                resent += 1
+                decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "resent",
+                                  "reasons": _plan.get("reasons") or [], "corrections": _plan.get("corrections") or []})
+            elif _st in ("ok", "blocked"):
+                repaired += 1
+                decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "repaired",
+                                  "corrections": _plan.get("corrections") or []})
+            else:
+                failed.append(p_path.name)
+                decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "failed"})
         except Exception as exc:  # noqa: BLE001
             failed.append(p_path.name)
             log_warning("main", f"repair_buttons({p_path.name})", exc)
-    if repaired or failed:
+    _summary = _preview_recovery.summarize(decisions)
+    if repaired or failed or resent or rebuilt or dropped:
         append_audit_log({
             "action": "publish_buttons_repaired",
             "scanned": scanned,
             "repaired": repaired,
+            "resent": resent,
+            "rebuilt": rebuilt,
+            "dropped": dropped,
+            "corrected": corrected,
             "blocked": blocked,
             "failed": failed[:10],
             "chat_id": chat_id,
         })
-    return {"scanned": scanned, "repaired": repaired, "blocked": blocked, "failed": failed, "reason": "ok"}
+    return {"scanned": scanned, "repaired": repaired, "resent": resent, "rebuilt": rebuilt,
+            "dropped": dropped, "corrected": corrected, "blocked": blocked,
+            "failed": failed, "summary": _summary, "decisions": decisions, "reason": "ok"}
 
 
 def _reactivate_batch_buttons(chat_id: str = "") -> int:

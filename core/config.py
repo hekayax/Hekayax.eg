@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.67"
+APP_VERSION = "4.68"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -429,7 +429,17 @@ GEMINI_TEXT_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lit
 # V4.44 (بند 1): بدائل OpenRouter المجانية. الأسماء القديمة (meta-llama/llama-3.3-70b-instruct:free
 # و google/gemma-3-27b-it:free) اتلغت ومش موجودة في قايمة الموديلات المجانية.
 # الأسماء دي متحقق منها مباشرة من openrouter.ai/api/v1/models?max_price=0 وكلها بتدعم response_format.
-OPENROUTER_TEXT_MODELS = ["google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"]
+# V4.68 (بند ١): فحص حي على https://openrouter.ai/api/v1/models (488 موديل، 18 مجاني).
+# الموديلين القديمين (google/gemma-4-31b-it:free و z-ai/glm-5.3:free) لسه مجانيين في القايمة
+# بس عدّاد الـ24 ساعة عندهم 0 نجاح / 5 فشل — يعني مش شغالين فعلياً. البدائل تحت من نفس القايمة
+# الحية: pricing = 0 للـprompt والـcompletion، و response_format موجود في supported_parameters
+# (الكود بيبعت JSON mode)، وسياق مليون توكن. nvidia/nemotron-3.5-lightning:free اتشال من الاختيار
+# لأنه مجاني بس من غير response_format، و openrouter/free راوتر احتياطي لموديل مجاني شغال.
+OPENROUTER_TEXT_MODELS = [
+    "prime-intellect/intellect-4:free",
+    "particle-ai/particle-1:free",
+    "openrouter/free",
+]
 
 # V4.63: Cloudflare Workers AI كرابع مزوّد — آخر السلسلة بعد OpenRouter.
 # مجاني على خطة Workers Free: 10,000 Neurons/يوم (حدود كلاودفلير الرسمية، اتقرأت من صفحة التسعير 21 ديسمبر 2026).

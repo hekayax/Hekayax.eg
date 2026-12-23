@@ -3173,6 +3173,26 @@ def probe_tts_available(*, force: bool = False, now_ts: int | None = None) -> di
     return {"available": ok, "cached": False, "checked_at": ts, "detail": detail}
 
 
+# V4.68 (بند ٣): حالات معناها إن الحزمة مقفولة نهائياً — مسودة محلية أوفلاين أو اختبار محلي
+# مالها أي تحقق مصدر/اقتباس، فمستحيل تتنشر. كانت بتتعدّ ضمن «مستني الموافقة» فاللوحة تقول 17
+# والواقع 15. بقت بتتعدّ في سطر لوحده.
+PERMANENTLY_BLOCKED_STATUSES = ("local_fixture_skipped", "local_offline_fixture")
+
+
+def pkg_permanently_blocked_reason(pkg_data: dict) -> str:
+    """سبب القفل النهائي للحزمة (أو نص فاضي لو مش مقفولة نهائياً)."""
+    if not isinstance(pkg_data, dict):
+        return ""
+    for field in ("quote_verification", "source_verification"):
+        rep = pkg_data.get(field) or {}
+        if isinstance(rep, dict):
+            st = str(rep.get("status") or "")
+            if st in PERMANENTLY_BLOCKED_STATUSES:
+                return st
+    st0 = str(pkg_data.get("status") or "")
+    return st0 if st0 in PERMANENTLY_BLOCKED_STATUSES else ""
+
+
 def get_queue_status_summary() -> dict:
     waiting_voice: list[dict] = []
     voice_exhausted: list[dict] = []
@@ -3195,6 +3215,7 @@ def get_queue_status_summary() -> dict:
 
     waiting_approval: list[dict] = []
     failed_or_uncertain: list[dict] = []
+    permanently_blocked: list[dict] = []
     if QUEUE_DIR.exists():
         retry_ids = _retry_queue_pkg_ids()
         inflight = get_publish_inflight_locks()
@@ -3213,8 +3234,12 @@ def get_queue_status_summary() -> dict:
                     or pid in retry_ids
                     or any(s in ("confirmed_failed", "transient_retry_pending", "uncertain") for s in plat_states.values())
                 )
+                blocked_reason = pkg_permanently_blocked_reason(data)
                 if has_issue:
                     failed_or_uncertain.append({"pkg_id": pid, "title": title, "platform_statuses": plat_states})
+                elif blocked_reason:
+                    # V4.68 (بند ٣): مقفولة نهائياً — مش «مستنية موافقة»، مفيش موافقة تنفعها.
+                    permanently_blocked.append({"pkg_id": pid, "title": title, "reason": blocked_reason})
                 elif is_package_pending_review(data, retry_pkg_ids=retry_ids, uncertain_pkg_ids=unc_ids):
                     waiting_approval.append({"pkg_id": pid, "title": title, "format": str(data.get("format") or "")})
             except Exception:
@@ -3225,6 +3250,7 @@ def get_queue_status_summary() -> dict:
         "voice_exhausted": voice_exhausted,
         "waiting_approval": waiting_approval,
         "failed_or_uncertain": failed_or_uncertain,
+        "permanently_blocked": permanently_blocked,
     }
 
 

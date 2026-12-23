@@ -5990,6 +5990,7 @@ def send_rich_status_report(chat_id: str = ""):
     we_list = q_sum["voice_exhausted"]
     wa_list = q_sum["waiting_approval"]
     fu_list = q_sum["failed_or_uncertain"]
+    pb_list = q_sum.get("permanently_blocked") or []
 
     voice_wait_str = (
         f"{len(wv_list)} تلقائي (" + "، ".join(f"#{x['pkg_id']} [محاولة {x['attempts']}]" for x in wv_list[:3]) + ")"
@@ -6007,6 +6008,11 @@ def send_rich_status_report(chat_id: str = ""):
         f"{len(fu_list)} (" + "، ".join(f"#{x['pkg_id']}" for x in fu_list[:4]) + ")"
         if fu_list else "0"
     )
+    # V4.68 (بند ٣): المقفولة نهائياً (مسودة محلية غير متحققة) مالهاش علاقة بالموافقة — سطر مستقل.
+    pb_str = (
+        f"{len(pb_list)} (" + "، ".join(f"#{x['pkg_id']}" for x in pb_list[:4]) + ")"
+        if pb_list else "0"
+    )
     v_rot = load_voice_rotation_state()
     next_v_id = VOICE_ROTATION_IDS[int(v_rot.get("next_index") or 0) % len(VOICE_ROTATION_IDS)]
     last_ig_v = get_last_published_reel_voice_for_platform("ig").get("voice") or "—"
@@ -6016,6 +6022,7 @@ def send_rich_status_report(chat_id: str = ""):
         f"• 🎙️ مستني الصوت (تدوير 4 أصوات): {voice_wait_str}{voice_exh_str}\n"
         f"• 🔁 دور الصوت القادم: {format_voice_label_ar(next_v_id)} | آخر منشور IG={format_voice_label_ar(last_ig_v)} | FB={format_voice_label_ar(last_fb_v)} | TG={format_voice_label_ar(last_tg_v)}\n"
         f"• ⏳ مستني الموافقة: {approval_str}\n"
+        f"• 🔒 مقفولة نهائياً (مسودة محلية غير متحققة): {pb_str}\n"
         f"• ⚠️ فشل / غير مؤكد: {failed_str}\n"
     )
 
