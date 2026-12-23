@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798048510,
+ "updated_at": 1798049194,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -757,35 +757,49 @@
    "alert_sent": true
   },
   {
-   "pkg_id": "4ddae9ae",
-   "started_at": 1798048163,
-   "started_at_cairo": "2026-12-23 19:49",
-   "status": "failed",
-   "fmt": "carousel",
-   "topic": "",
-   "title": "شجرة واحدة غيّرت اقتصاد بلد كامل: حكاية البنّ في اليمن",
-   "mode": "scheduled",
-   "slot": "slot_19_carousel",
-   "finished_at": 1798048425,
-   "reason": "RuntimeError: الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: «انتشر القهوة» المفروض «انتشرت القهوة» — . الحل: إعادة توليد النص، مش نشر نسخة فيها غلط.",
-   "alerted_at": 1798048425,
-   "finished_at_cairo": "2026-12-23 19:53",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "64d85145",
-   "started_at": 1798048425,
-   "started_at_cairo": "2026-12-23 19:53",
+   "pkg_id": "ecd5f3db",
+   "started_at": 1798048580,
+   "started_at_cairo": "2026-12-23 19:56",
    "status": "preview_sent",
    "fmt": "carousel",
    "topic": "",
    "title": "",
-   "mode": "scheduled",
-   "slot": "slot_19_carousel",
-   "finished_at": 1798048510,
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798048945,
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-23 19:55"
+   "finished_at_cairo": "2026-12-23 20:02"
+  },
+  {
+   "pkg_id": "738499da",
+   "started_at": 1798048945,
+   "started_at_cairo": "2026-12-23 20:02",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "كيف ترد على من يتجاوز حدوده معك دون صراخ؟",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798049194,
+   "reason": "RuntimeError: الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: «ورد» المفروض «رد» — . الحل: إعادة توليد النص، مش نشر نسخة فيها غلط.",
+   "alerted_at": 1798049194,
+   "finished_at_cairo": "2026-12-23 20:06",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "a1df40a2",
+   "started_at": 1798049194,
+   "started_at_cairo": "2026-12-23 20:06",
+   "status": "started",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 0,
+   "reason": "",
+   "alerted_at": 0
   }
  ]
 }
