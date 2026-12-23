@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798049069,
+ "updated_at": 1798048506,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -242,35 +242,11 @@
    "src": "llm",
    "at": 1798044929
   },
-  "ايسوب": {
-   "word": "إيسوب",
+  "وانحسرت": {
+   "word": "وانحسرت",
    "verdict": "correct",
    "src": "llm",
-   "at": 1798048762
-  },
-  "متواتره": {
-   "word": "متواترة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798048762
-  },
-  "اذبلته": {
-   "word": "أذبلته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798048762
-  },
-  "والمقتضب": {
-   "word": "والمقتضب",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798048991
-  },
-  "يزلزل": {
-   "word": "يزلزل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798049069
+   "at": 1798048506
   }
  },
  "corrections": {
@@ -291,6 +267,12 @@
    "src": "llm",
    "at": 1798044929,
    "word": "تتختار"
+  },
+  "الاطبا": {
+   "to": "الأطباق",
+   "src": "llm",
+   "at": 1798048506,
+   "word": "الأطبا"
   }
  },
  "stats": {
@@ -298,6 +280,6 @@
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 29
+  "unverified": 26
  }
 }

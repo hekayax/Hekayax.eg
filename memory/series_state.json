@@ -3,14 +3,16 @@
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
   "reserved_episode_number": 7,
-  "recycled_episodes": [],
+  "recycled_episodes": [
+    4,
+    5
+  ],
   "reserved_packages": {
     "5ffec5c2": 1,
     "d83bf986": 2,
     "43fbf233": 6,
     "18e04da5": 7,
-    "2809e9cf": 3,
-    "738499da": 5
+    "2809e9cf": 3
   },
   "total_published_ever": 6,
   "last_archive_at_count": 0,
@@ -71,17 +73,17 @@
           "published_at": 0
         },
         "4": {
-          "pkg_id": "738499da",
-          "title": "كيف ترد على من يتجاوز حدوده معك دون صراخ؟",
+          "pkg_id": "10b15551",
+          "title": "لماذا يفقرك المال كلما زاد في جيبك؟",
           "status": "reserved",
-          "reserved_at": 1798049045,
+          "reserved_at": 1797844445,
           "published_at": 0
         },
         "5": {
-          "pkg_id": "738499da",
-          "title": "كيف ترد على من يتجاوز حدوده معك دون صراخ؟",
+          "pkg_id": "d4afacdc",
+          "title": "كيف رد الوزير على غضب المأمون بحكمة أذهلت الجميع؟",
           "status": "reserved",
-          "reserved_at": 1798049189,
+          "reserved_at": 1797885506,
           "published_at": 0
         }
       },
