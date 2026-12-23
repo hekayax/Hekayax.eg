@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798052267,
+ "updated_at": 1798053897,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -855,15 +855,16 @@
    "pkg_id": "5742c484",
    "started_at": 1798052267,
    "started_at_cairo": "2026-12-23 20:57",
-   "status": "started",
+   "status": "died_alerted",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 0,
-   "reason": "",
-   "alerted_at": 0
+   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "alerted_at": 1798053897,
+   "alert_sent": true
   }
  ]
 }
