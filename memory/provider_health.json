@@ -1,26 +1,26 @@
 {
   "gemini": {
-    "until": 1798059365.929255,
+    "until": 1798066794.9998188,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798044965,
+    "at": 1798052394,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798059378.9678864,
+    "until": 1798066810.2066891,
     "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
-    "at": 1798044978,
+    "at": 1798052410,
     "kind": "degraded"
   },
   "cloudflare": {
-    "until": 1798131466.4613178,
+    "until": 1798138941.2190077,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798045066,
+    "at": 1798052541,
     "kind": "permanent"
   },
   "openrouter": {
-    "until": 1798062821.5257645,
+    "until": 1798066941.1132267,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798048421,
+    "at": 1798052541,
     "kind": "degraded"
   }
 }

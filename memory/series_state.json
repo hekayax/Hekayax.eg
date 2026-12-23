@@ -2,19 +2,18 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 7,
-  "recycled_episodes": [
-    4,
-    5
-  ],
+  "reserved_episode_number": 8,
+  "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
     "d83bf986": 2,
     "43fbf233": 6,
     "18e04da5": 7,
-    "2809e9cf": 3
+    "2809e9cf": 3,
+    "278725ec": 4,
+    "5742c484": 8
   },
-  "total_published_ever": 6,
+  "total_published_ever": 7,
   "last_archive_at_count": 0,
   "last_closing_question": "لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟",
   "last_reel_title": "أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية",
@@ -73,17 +72,17 @@
           "published_at": 0
         },
         "4": {
-          "pkg_id": "10b15551",
-          "title": "لماذا يفقرك المال كلما زاد في جيبك؟",
+          "pkg_id": "278725ec",
+          "title": "كيف ترد على من يتجاوز حدوده بصمت يزلزل مكانه؟",
           "status": "reserved",
-          "reserved_at": 1797844445,
+          "reserved_at": 1798052221,
           "published_at": 0
         },
         "5": {
-          "pkg_id": "d4afacdc",
-          "title": "كيف رد الوزير على غضب المأمون بحكمة أذهلت الجميع؟",
+          "pkg_id": "5742c484",
+          "title": "الهيبة والوعي الاجتماعي: صمت أم رد فعل؟",
           "status": "reserved",
-          "reserved_at": 1797885506,
+          "reserved_at": 1798052360,
           "published_at": 0
         }
       },
@@ -92,7 +91,7 @@
     },
     "arc:خرائط صنعت المصير": {
       "name": "خرائط صنعت المصير",
-      "pillar": "story_moral",
+      "pillar": "society",
       "created_at": 1797958531,
       "parts": {
         "1": {
@@ -107,6 +106,13 @@
           "title": "لماذا تدمرك أشهر نصيحة في التنمية البشرية دون أن تدري؟",
           "status": "reserved",
           "reserved_at": 1797972636,
+          "published_at": 0
+        },
+        "3": {
+          "pkg_id": "5742c484",
+          "title": "لماذا يربكك الهدوء المفاجئ أكثر من ألف كلمة؟",
+          "status": "reserved",
+          "reserved_at": 1798052528,
           "published_at": 0
         }
       },
