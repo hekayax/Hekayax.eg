@@ -1,0 +1,323 @@
+{
+  "app_version": "4.69",
+  "status": "ok",
+  "mode": "production",
+  "format": "carousel",
+  "pillar": "facts",
+  "title": "كيف غيّر اكتشاف عشوائي طب البشرية للأبد؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 23,
+    "corrections": [
+      {
+        "type": "garbled_word",
+        "field": "body_excerpt",
+        "before": "الأطبا",
+        "after": "الأطباق",
+        "position": 214,
+        "reason": "حرف القاف محذوف خطأً والصحيح الأطباق سياقاً",
+        "method": "llm"
+      }
+    ],
+    "issues": [],
+    "claims_flagged": [
+      {
+        "type": "accuracy",
+        "field": "caption",
+        "text": "#معلومة_موثّقة",
+        "suggestion": "",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "وصف المحتوى بمعلومة موثقة بدون ذكر المصدر أو المرجع داخل النص يخالف قواعد الدقة"
+      }
+    ],
+    "unverified": [
+      "الأطبا",
+      "وانحسرت"
+    ],
+    "llm": {
+      "status": "ok",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 23,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "الأطبا",
+        "وانحسرت"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 23,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 23,
+          "words_checked": 260,
+          "unknown_words": 2,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "الأطبا",
+            "وانحسرت"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          }
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 22,
+          "chars_checked": 1551,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 22,
+      "issues": [],
+      "corrections": [
+        {
+          "type": "garbled_word",
+          "field": "body_excerpt",
+          "before": "الأطبا",
+          "after": "الأطباق",
+          "position": 214,
+          "reason": "حرف القاف محذوف خطأً والصحيح الأطباق سياقاً",
+          "method": "llm"
+        }
+      ],
+      "unverified": [
+        "وانحسرت"
+      ],
+      "claims_flagged": [
+        {
+          "type": "accuracy",
+          "field": "caption",
+          "text": "#معلومة_موثّقة",
+          "suggestion": "",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "وصف المحتوى بمعلومة موثقة بدون ذكر المصدر أو المرجع داخل النص يخالف قواعد الدقة"
+        }
+      ],
+      "llm": {
+        "status": "ok",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 23,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 23,
+      "words_checked": 260,
+      "unknown_words": 2,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "الأطبا",
+        "وانحسرت"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      }
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 22,
+      "chars_checked": 1551,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 1 («الأطبا» ← «الأطباق») | غير متحقق منه: 2 | المراجعة التحريرية: ok",
+  "source_grounding": {
+    "status": "no_factual_claim",
+    "checked": true,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
+    "at": 1798048506
+  },
+  "source_grounding_line": "🔎 المصدر: مفيش ادعاء واقعي (تأمل/نصيحة) — مش محتاج مصدر",
+  "text_integrity": {
+    "fields_checked": 23,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 23,
+    "words_checked": 260,
+    "unknown_words": 2,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "الأطبا",
+      "وانحسرت"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    }
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 260 | تصحيحات: 0 | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 22,
+    "chars_checked": 1551,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_19_carousel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": false,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 0,
+      "remaining_day": 600,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8044,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "carousel_images_qa": true
+  },
+  "slides_count": 6,
+  "generated_content_hash": "bb463f424aedae1dcc521b63",
+  "reviewed_content_hash": "bb463f424aedae1dcc521b63",
+  "content_version_hash": "bb463f424aedae1dcc521b63",
+  "media_sha256": "e40ddebbecac13f48214b711",
+  "pkg_id": "64d85145",
+  "generated_at": 1798048510
+}

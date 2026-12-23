@@ -16,5 +16,11 @@
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
     "at": 1798045066,
     "kind": "permanent"
+  },
+  "openrouter": {
+    "until": 1798062821.5257645,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
+    "at": 1798048421,
+    "kind": "degraded"
   }
 }
