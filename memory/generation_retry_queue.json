@@ -1,1 +1,12 @@
-{}
+{
+  "retry_1798034655_1": {
+    "pkg_id": "retry_1798034655_1",
+    "attempts": 0,
+    "created_at": 1798034655,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 22.44ث)\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، ",
+    "next_at": 1798034955,
+    "updated_at": 1798034655
+  }
+}
