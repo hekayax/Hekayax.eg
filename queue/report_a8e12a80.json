@@ -1,0 +1,13 @@
+{
+  "pkg_id": "a8e12a80",
+  "app_version": "4.69",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generation_guards",
+  "format": "story_photo",
+  "title": "لماذا يندم من استبدل المشورة برأيه المنفرد؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "error_type": "RuntimeError",
+  "error": "الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: «تركن» المفروض «تركت» — . الحل: إعادة توليد النص، مش نشر نسخة فيها غلط.",
+  "generated_at": 1798055888
+}
