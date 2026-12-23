@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798052267,
+ "updated_at": 1798056040,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -855,15 +855,47 @@
    "pkg_id": "5742c484",
    "started_at": 1798052267,
    "started_at_cairo": "2026-12-23 20:57",
-   "status": "started",
+   "status": "died_alerted",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 0,
-   "reason": "",
-   "alerted_at": 0
+   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "alerted_at": 1798053897,
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "a8e12a80",
+   "started_at": 1798055868,
+   "started_at_cairo": "2026-12-23 21:57",
+   "status": "failed",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "لماذا يندم من استبدل المشورة برأيه المنفرد؟",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798055888,
+   "reason": "RuntimeError: الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: «تركن» المفروض «تركت» — . الحل: إعادة توليد النص، مش نشر نسخة فيها غلط.",
+   "alerted_at": 1798055889,
+   "finished_at_cairo": "2026-12-23 21:58",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "82bd807d",
+   "started_at": 1798055889,
+   "started_at_cairo": "2026-12-23 21:58",
+   "status": "preview_sent",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798056040,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-23 22:00"
   }
  ]
 }

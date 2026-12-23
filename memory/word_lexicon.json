@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798052357,
+ "updated_at": 1798055941,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -271,6 +271,54 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798052357
+  },
+  "يغره": {
+   "word": "يغره",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055878
+  },
+  "تحصن": {
+   "word": "تحصن",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055878
+  },
+  "استشر": {
+   "word": "استشر",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055878
+  },
+  "وعثاء": {
+   "word": "وعثاء",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055928
+  },
+  "ويقيك": {
+   "word": "ويقيك",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055931
+  },
+  "تباغتك": {
+   "word": "تباغتك",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055937
+  },
+  "يحتدم": {
+   "word": "يحتدم",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055941
+  },
+  "والموزونه": {
+   "word": "والموزونة",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798055941
   }
  },
  "corrections": {
@@ -297,13 +345,19 @@
    "src": "llm",
    "at": 1798048506,
    "word": "الأطبا"
+  },
+  "وانب": {
+   "to": "الجوانب",
+   "src": "llm",
+   "at": 1798055931,
+   "word": "وانب"
   }
  },
  "stats": {
-  "checks": 34,
+  "checks": 40,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 28
+  "unverified": 34
  }
 }
