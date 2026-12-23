@@ -124,5 +124,37 @@
     "last_score": 0.0,
     "ig_published_at": 1797954892,
     "fb_published_at": 1797954895
+  },
+  {
+    "pkg_id": "0b4933ed",
+    "published_at": 1798042101,
+    "published_hour_utc": 16,
+    "scheduled_slot": "slot_17_card",
+    "format": "card",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "geography",
+    "hook_style": "hidden_rule",
+    "evo_tag": "value_70",
+    "theme": "ivory",
+    "title": "كيف تشكل الجغرافيا خريطة قراراتنا اليومية؟",
+    "core_concept": "قيمة التأني والتروي في قراءة تفاصيل الأماكن وفهم تأثير الجغرافيا على مسار حياة الإنسان والمجتمعات",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "حين تتأمل خريطة الأرض، تدرك أن التمهل في اختيار المسار يحميك من وعورة الطرق وظلمة التيه. رب خطوة متسرعة في مكان خاطئ، تُبقيك أسيراً للمسافة طوال العمر.",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#حكايةX",
+      "#حكمة",
+      "#أطلس_وجغرافيا"
+    ],
+    "ig_media_id": "17967231237055499",
+    "fb_post_id": "1466864889850287_122113297239570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1798042096,
+    "fb_published_at": 1798042101
   }
 ]

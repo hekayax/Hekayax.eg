@@ -4,7 +4,6 @@
   "episode_number": 1,
   "reserved_episode_number": 7,
   "recycled_episodes": [
-    3,
     4,
     5
   ],
@@ -12,9 +11,10 @@
     "5ffec5c2": 1,
     "d83bf986": 2,
     "43fbf233": 6,
-    "18e04da5": 7
+    "18e04da5": 7,
+    "2809e9cf": 3
   },
-  "total_published_ever": 4,
+  "total_published_ever": 5,
   "last_archive_at_count": 0,
   "last_closing_question": "لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟",
   "last_reel_title": "أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية",
@@ -48,7 +48,7 @@
   "series_parts": {
     "arc:الهيبة والوعي الاجتماعي": {
       "name": "الهيبة والوعي الاجتماعي",
-      "pillar": "facts",
+      "pillar": "society",
       "created_at": 1797691592,
       "parts": {
         "1": {
@@ -66,10 +66,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "18771f02",
-          "title": "كيف يغسل دماغك نفسه في أعمق ساعات الليل؟",
+          "pkg_id": "2809e9cf",
+          "title": "كيف ترد على من يتجاوز حدوده معك دون أن ترفع صوتك؟",
           "status": "reserved",
-          "reserved_at": 1797801029,
+          "reserved_at": 1798044935,
           "published_at": 0
         },
         "4": {
