@@ -562,7 +562,7 @@
     "review_required:unsupported_factual_claim"
   ],
   "chat_id": "5419294097",
-  "control_message_id": 870,
+  "control_message_id": 952,
   "file_ids": [
     "AgACAgQAAxkDAAIDLWsqyi_vzgzLurpMwG7kqA94vYQZAALAEWsbEDpZUYwTHd4c1N5WAQADAgADdwADPQQ"
   ],
@@ -577,6 +577,6 @@
   "content_modified_since_generation": true,
   "evidence_bound_hash": "",
   "created_at": 1797966384,
-  "preview_resent_at": 1798041163,
-  "preview_resend_count": 1
+  "preview_resent_at": 1798044804,
+  "preview_resend_count": 2
 }

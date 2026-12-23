@@ -389,7 +389,7 @@
   "master_upload_failed": false,
   "safety_flags": [],
   "chat_id": "5419294097",
-  "control_message_id": 866,
+  "control_message_id": 948,
   "file_ids": [
     "AgACAgQAAxkDAAICL2sn6jFspfPDQwcpr2C7xNfdr4lcAAJ9EGsbDh9AUfaGVChRI3evAQADAgADdwADPQQ"
   ],
@@ -417,6 +417,6 @@
     }
   ],
   "recovery_corrected_at": 1798041161,
-  "preview_resent_at": 1798041161,
-  "preview_resend_count": 1
+  "preview_resent_at": 1798044803,
+  "preview_resend_count": 2
 }

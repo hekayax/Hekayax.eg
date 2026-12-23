@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "until": 1798059365.929255,
+    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
+    "at": 1798044965,
+    "kind": "degraded"
+  },
+  "groq": {
+    "until": 1798059378.9678864,
+    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
+    "at": 1798044978,
+    "kind": "degraded"
+  },
+  "cloudflare": {
+    "until": 1798131466.4613178,
+    "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
+    "at": 1798045066,
+    "kind": "permanent"
+  }
+}
