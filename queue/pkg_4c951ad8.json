@@ -107,7 +107,7 @@
   "advice_skipped": [],
   "evidence_url": "",
   "evidence_excerpt": "صياغة أصلية — حكاية X",
-  "review_warning_shown": false,
+  "review_warning_shown": true,
   "manual_approval": null,
   "has_fyp": true,
   "idea_embedding": [
@@ -394,9 +394,9 @@
   "ig_media_id": "",
   "fb_post_id": "",
   "generated_content_hash": "9b72b32fb4f675c289f7262f",
-  "reviewed_content_hash": "9b72b32fb4f675c289f7262f",
-  "content_version_hash": "9b72b32fb4f675c289f7262f",
-  "content_modified_since_generation": false,
+  "reviewed_content_hash": "7f00b7761df8605314fdc4c8",
+  "content_version_hash": "7f00b7761df8605314fdc4c8",
+  "content_modified_since_generation": true,
   "evidence_bound_hash": "9b72b32fb4f675c289f7262f",
   "created_at": 1797783038,
   "recovery_corrections": [
