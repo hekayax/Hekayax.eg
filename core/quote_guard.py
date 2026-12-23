@@ -458,7 +458,15 @@ def _collect_documents(content: dict, quotes: list[dict]) -> tuple[list[dict], i
 
 
 # V4.65: حالات معناها إن الاقتباس/المصدر مش متحقق أصلاً (مسودة محلية أوفلاين) — ممنوع النشر.
-UNVERIFIED_SOURCE_STATUSES = ("local_fixture_skipped", "local_offline_fixture")
+# V4.67 (بند ١٥): اتوسّعت — أي حالة معناها إن الاقتباس مش متحقق حرفياً ممنوعة من النشر.
+UNVERIFIED_SOURCE_STATUSES = (
+    "local_fixture_skipped",
+    "local_offline_fixture",
+    "quote_mismatch",
+    "source_not_found",
+    "network_error",
+    "unverified",
+)
 
 
 def unverified_source_reason(pkg: dict) -> str:

@@ -680,6 +680,21 @@ def _inspect_mp4_boxes_pure_python(data: bytes) -> dict:
     }
 
 
+def validate_cover_before_publish(cover_path: Path) -> tuple[bool, list[str]]:
+    """V4.67 (بند ٣): الغلاف المصمم لازم يكون PNG بمقاس الريل 1080×1920 بالظبط."""
+    try:
+        p = Path(cover_path)
+        if not p.exists() or p.stat().st_size <= 0:
+            return False, ["ملف الغلاف مش موجود أو فاضي"]
+        from PIL import Image as _Image
+        with _Image.open(p) as im:
+            w, h = im.size
+    except Exception as exc:  # noqa: BLE001
+        return False, [f"تعذر قراءة الغلاف: {type(exc).__name__}: {str(exc)[:120]}"]
+    issues = [] if (int(w), int(h)) == (1080, 1920) else [f"الغلاف مقاسه {w}×{h} — لازم 1080×1920"]
+    return (not issues), issues
+
+
 def validate_media_before_publish(
     media_path: Path,
     media_kind: str = "image",

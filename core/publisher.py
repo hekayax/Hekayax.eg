@@ -15,6 +15,11 @@ import uuid
 from pathlib import Path
 
 from core.config import (
+    ALLOW_PREVIEW_AS_MASTER,
+    FPS,
+    MASTER_VIDEO_CRF,
+    PREVIEW_VIDEO_CRF,
+    VIDEO_GOP_FRAMES,
     MAX_PUBLISH_RETRY_CYCLES,
     STORY_FORMATS,
     DAILY_MIN_POSTS,
@@ -72,7 +77,7 @@ from core.config import (
     now_cairo,
     redact_secrets,
 )
-from core.qa_gate import validate_media_before_publish
+from core.qa_gate import validate_cover_before_publish, validate_media_before_publish
 from core.quote_guard import unverified_source_reason
 from core.memory import (
     is_cairo_slot_window_now,
@@ -1529,8 +1534,9 @@ def ensure_ig_compatible_video(path: Path, work_dir: Path) -> tuple[Path, dict]:
         cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
     cmd += [
         "-c:v", "libx264", "-profile:v", "main", "-level", "4.0", "-pix_fmt", "yuv420p",
-        "-crf", "20", "-preset", "medium", "-r", "24",
-        "-g", "48", "-keyint_min", "48", "-sc_threshold", "0",
+        # V4.67 (بند ٩): ممنوع أرقام مكتوبة بالإيد — من الإعداد المركزي.
+        "-crf", str(MASTER_VIDEO_CRF), "-preset", "medium", "-r", str(FPS),
+        "-g", str(VIDEO_GOP_FRAMES), "-keyint_min", str(VIDEO_GOP_FRAMES), "-sc_threshold", "0",
         "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
         "-movflags", "+faststart",
     ]
@@ -1753,7 +1759,11 @@ def publish_fb_reel(video_path: Path, title: str, caption: str) -> tuple[bool, s
 
             fin = _fb_with_page_token(lambda tok_page: HTTP_POST.post(
                 f"https://graph.facebook.com/{GRAPH_API_VERSION}/{FB_PAGE_ID}/video_reels",
-                data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED", "description": caption[:2200], "access_token": tok_page},
+                # V4.67 (بند ٤): توثيق Reels Publishing API بيدعم `title` في خطوة النشر — بنمرّره.
+                # مفيش باراميتر غلاف للريل على فيسبوك في الـAPI، فالغلاف لإنستجرام بس.
+                data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED",
+                      "description": caption[:2200], "title": str(title or "")[:255],
+                      "access_token": tok_page},
                 timeout=60,
             ))
             fd = fin.json() if fin.text else {}
@@ -4191,7 +4201,9 @@ def execute_publish_package(
         return "blocked"
     # V4.49 (بند 11): الشغل المجدول بيتحقق من توقيت Africa/Cairo المحلي قبل النشر (الكرونات UTC بتزح ساعة في الصيف).
     if is_auto and not manual_approved and pkg.get("is_scheduled") and pkg.get("scheduled_slot"):
-        slot_ok, slot_detail = is_cairo_slot_window_now(str(pkg.get("scheduled_slot")))
+        # V4.67 (بند ١٠): نفس الحزمة/نفس السلوت = إعادة محاولة، بتتقبل حتى لو برّه النافذة.
+        _same_slot_retry = any(get_retry_queue_entry(pkg_id, _pl) for _pl in ("ig", "fb", "tg"))
+        slot_ok, slot_detail = is_cairo_slot_window_now(str(pkg.get("scheduled_slot")), same_slot_retry=_same_slot_retry)
         if not slot_ok:
             append_audit_log({"action": "publish_skipped_outside_local_slot", "pkg_id": pkg_id, "slot": pkg.get("scheduled_slot"), "detail": slot_detail})
             notify(
@@ -4944,6 +4956,19 @@ def execute_publish_package(
                     "تم إيقاف النشر حمايةً للجودة: فشل رفع الماستر الكامل إلى Google Drive أثناء التوليد، "
                     "ولن يتم نشر نسخة المعاينة المضغوطة. راجع توكن Google Drive وأعد توليد الريل."
                 )
+            elif file_ids and not ALLOW_PREVIEW_AS_MASTER:
+                # V4.67 (بند ٧): مفيش ماستر محلي ولا Drive → المعاينة crf23 مش ماستر. ممنوع تنشر بصمت.
+                _prev_mb = 0.0
+                try:
+                    _prev_mb = round(float(pkg.get("preview_size_mb") or 0), 2)
+                except Exception:
+                    _prev_mb = 0.0
+                raise RuntimeError(
+                    "تم منع النشر: مفيش ماستر كامل للحزمة (لا ملف محلي ولا Google Drive)، والمتاح "
+                    f"معاينة تليجرام مضغوطة (crf{PREVIEW_VIDEO_CRF}"
+                    + (f"، {_prev_mb}MB" if _prev_mb else "") + "). ارفع الماستر على Google Drive "
+                    "أو أعد التوليد بمحرك ينتج ماستر، وبعدها انشر."
+                )
             elif file_ids:
                 download_telegram_file_local(file_ids[0], local_mp4)
                 master_src_label = "معاينة تليجرام المضغوطة (مفيش ماستر كامل)"
@@ -4972,6 +4997,10 @@ def execute_publish_package(
             if do_ig and REEL_COVER_MODE == "cover_url" and pkg.get("cover_file_id"):
                 try:
                     cov_local = download_telegram_file_local(pkg["cover_file_id"], work_dir / "reel_cover.png")
+                    # V4.67 (بند ٣): الغلاف لازم يكون 1080×1920 قبل أي رفع.
+                    _cov_ok, _cov_issues = validate_cover_before_publish(cov_local)
+                    if not _cov_ok:
+                        raise RuntimeError("غلاف غير صالح: " + " | ".join(_cov_issues))
                     # V4.43 (بند 1): غلاف الريل بيتقرأ من `cover_url` كصورة، فبنرفعه JPEG (أصل إنستجرام فقط)
                     cov_jpg, _cov_jerr = prepare_ig_jpeg(cov_local, work_dir)
                     up_cov = (
@@ -4982,7 +5011,15 @@ def execute_publish_package(
                     cover_cdn_url = (up_cov[1] if len(up_cov) >= 2 else "") or ""
                     cover_cdn_url = cover_cdn_url or ""
                 except Exception as cov_exc:
-                    log_warning("publisher", "reel cover_url upload fallback to thumb_offset", cov_exc)
+                    # V4.67 (بند ٣): فشل الغلاف تنبيه للمالك مش سطر لوج صامت.
+                    log_warning("publisher", "reel_cover_upload_failed", cov_exc)
+                    notify(
+                        f"⚠️ غلاف الريل للحزمة #{pkg_id} فشل رفعه: {str(cov_exc)[:200]}\n"
+                        "الريل هيتنشر بغلاف إنستجرام الافتراضي — راجع الغلاف.",
+                        chat_id=chat_id or pkg.get("chat_id", ""), silent=False,
+                    )
+                    append_audit_log({"action": "reel_cover_upload_failed", "pkg_id": pkg_id,
+                                      "reason": str(cov_exc)[:300]})
                     cover_cdn_url = ""
 
             if do_ig:

@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.65"
+APP_VERSION = "4.67"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -125,11 +125,11 @@ PLATFORM_DEDUP_WINDOW_HOURS = 25 / 60.0
 
 # ==================== ثوابت الصوت والفيديو (V4.2) ====================
 GRAPH_API_VERSION = "v27.0"
-FPS = 24
-VIDEO_GOP_FRAMES = FPS * 2         # نقطة بداية (IDR Keyframe) كل ثانيتين بالضبط عند 24fps = 48 فريم
+FPS = 30  # V4.66: إنستجرام بتفضل 30 لـ1080×1920 (كانت 24)
+VIDEO_GOP_FRAMES = FPS * 2         # نقطة بداية (IDR Keyframe) كل ثانيتين بالضبط (60 فريم عند 30fps)
 MASTER_VIDEO_PROFILE = "main"      # H.264 Main لتوافق كامل مع الموبايلات ومنصات ميتا وتليجرام
 MASTER_VIDEO_LEVEL = "4.0"
-MASTER_VIDEO_CRF = 20
+MASTER_VIDEO_CRF = 18  # V4.66: الماستر اللي بيتنشر لازم أنضف (كان 20)
 MASTER_VIDEO_MAXRATE_K = 6000
 PREVIEW_VIDEO_PROFILE = "main"
 PREVIEW_VIDEO_LEVEL = "4.0"
@@ -167,7 +167,7 @@ KARAOKE_DEV_EST_MS = 150
 MIN_REEL_SCENES = 7
 MAX_REEL_SCENES = 12
 MIN_SCENE_SEC = 1.25
-XFADE_SEC = 0.167                  # 4 فريمات @ 24fps متناغمة مع وقفة 120ms
+XFADE_SEC = 0.167                  # ~5 فريمات @ 30fps متناغمة مع وقفة 120ms
 REEL_TARGET_MIN_SEC = 45.0
 REEL_TARGET_MAX_SEC = 60.0
 # V4.49 (بند 4): هامش صغير جداً حول 45–60 فقط (نصف ثانية) — أي ريل خارجه يُرفض في بوابة الجودة.
@@ -331,6 +331,8 @@ MEDIA_SOURCE_CAPS = {
 MEDIA_SOURCE_WEIGHTS = {"pexels": 45, "pixabay": 35, "coverr": 20}
 # المشهد الأول لازم يكون 1080p على الأقل (كليب أقل من كده بيبان مشوّش أول ثانية).
 MEDIA_FIRST_SCENE_MIN_HEIGHT = env_int("MEDIA_FIRST_SCENE_MIN_HEIGHT", 1080, 480, 2160)
+# V4.66: كل مشهد لازم يكون بعرض 1080 على الأقل — الأقل بيترفض من الاختيار، مش بيتكبّر.
+MEDIA_MIN_SOURCE_WIDTH = env_int("MEDIA_MIN_SOURCE_WIDTH", 1080, 480, 2160)
 # إسناد Coverr مطلوب مرة واحدة في كابشن المنشور (مش لكل كليب) حسب ترخيص الفئة المجانية.
 COVERR_ATTRIBUTION = "Videos by Coverr (coverr.co)"
 TEXT_FOREIGN_MIN_LETTERS = env_int("TEXT_FOREIGN_MIN_LETTERS", 3, 1, 100)
@@ -442,7 +444,10 @@ CF_CALL_TIMEOUT_SEC = env_float("CF_CALL_TIMEOUT_SEC", 20.0, 5.0, 60.0)
 
 # V4.49 (بند 4): مدة الريل ثابتة 45–60 ثانية — اتشال ab_test والمدد 25–35 و60–85 نهائياً.
 REEL_DURATION_MODE = "standard"
-REEL_COVER_MODE = env_str("REEL_COVER_MODE", "thumb_offset").lower()
+# V4.67: الغلاف المصمم لكل ريل — cover_url هو الافتراضي (كان thumb_offset).
+REEL_COVER_MODE = env_str("REEL_COVER_MODE", "cover_url").lower()
+# V4.67 (بند ٧): ممنوع نشر معاينة تليجرام (crf23) كأنها ماستر. الافتراضي منع تام.
+ALLOW_PREVIEW_AS_MASTER = env_str("ALLOW_PREVIEW_AS_MASTER", "false").lower() == "true"
 REEL_THUMB_OFFSET_MS = env_int("REEL_THUMB_OFFSET_MS", 500, 0, 5000)
 # V4.49 (بند 14): #fyp أول هاشتاج دايماً (اتشال التبادل ab_test).
 INCLUDE_FYP_HASHTAG = "true"

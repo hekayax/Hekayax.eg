@@ -1,5 +1,6 @@
 import asyncio
 import math
+import re
 import time
 import shutil
 import subprocess
@@ -57,6 +58,7 @@ from core.design_studio import (
     render_reel_subtitle_overlay,
     verify_all_editorial_fonts,
 )
+from core.errors import MediaSceneEmptyError
 from core.media_studio import acquire_reel_media_assets, record_reel_clips
 from core.memory import (
     append_audit_log,
@@ -76,9 +78,10 @@ def compute_audio_master_xfade_plan(
     scene_spans_s: list[tuple[float, float]],
     total_audio_dur_s: float,
 ) -> tuple[list[dict], list[float]]:
-    """الصوت هو المرجع المطلق؛ عدد فريمات الفيديو يساوي ceil(طول الصوت × 24fps) بالضبط بدون +3 وبدون -shortest حتى لا يُقص أي فريم من مشهد النهاية."""
+    """الصوت هو المرجع المطلق؛ عدد فريمات الفيديو يساوي ceil(طول الصوت × FPS) بالضبط بدون +3 وبدون -shortest حتى لا يُقص أي فريم من مشهد النهاية."""
     n = len(scene_spans_s)
-    default_ov = max(3, min(4, int(round(XFADE_SEC * FPS))))  # 4 فريمات (167ms)
+    # V4.67: الانتقال لازم يطابق XFADE_SEC بالظبط — عند 30fps = 5 فريمات (167ms)، مش 4.
+    default_ov = max(3, int(round(XFADE_SEC * FPS)))
 
     cut_frames: list[int] = [0]
     for i in range(n - 1):
@@ -453,6 +456,58 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     return out
 
 
+def acquire_scene_media_with_quality_fallback(
+    scenes: list[dict],
+    work_dir: Path,
+    *,
+    current_reel_number: int,
+    visual_family: str = "",
+    topic_tag: str = "",
+    commit_clips: bool = False,
+) -> tuple[list[dict], list[dict], dict]:
+    """V4.66: الجودة أهم من عدد المشاهد.
+
+    كل مشهد لازم كليب بعرض 1080 على الأقل (ممنوع تكبير كليب أصغر وتسميته 1080p). لو مشهد
+    مش لاقي مصدر مطابق، بنشيل مشاهد من الآخر لحد ما التحصيل ينجح، بحد أدنى MIN_REEL_SCENES.
+    بيرجّع (المشاهد اللي اتحصلت فعلاً، الميديا، الإحصائيات) عشان اللي بعده يبني على العدد الحقيقي.
+    """
+    work_scenes = list(scenes)
+    while True:
+        try:
+            media, stats = acquire_reel_media_assets(
+                work_scenes, work_dir, current_reel_number=current_reel_number,
+                visual_family=visual_family, topic_tag=topic_tag, commit_clips=commit_clips,
+            )
+            break
+        except MediaSceneEmptyError as scene_exc:
+            if len(work_scenes) <= MIN_REEL_SCENES:
+                raise
+            # V4.67 (بند ١): ممنوع نفقد المشهد الأخير — هو اللي فيه السؤال التفاعلي، وبوابة الجودة
+            # بترفض الريل من غيره. بنشيل المشهد اللي فشل لو مش الأخير، وإلا اللي قبله.
+            _drop_at = None
+            _m = re.search(r"المشهد\s+(\d+)", str(scene_exc))
+            if _m:
+                _failed_idx = int(_m.group(1)) - 1
+                if 0 <= _failed_idx < len(work_scenes) - 1:
+                    _drop_at = _failed_idx
+            if _drop_at is None:
+                _drop_at = max(0, len(work_scenes) - 2)
+            _dropped = work_scenes.pop(_drop_at)
+            log_warning("video_studio", "scene_dropped_for_quality",
+                        f"عدد المشاهد بقى {len(work_scenes)} (اتشال المشهد {_drop_at + 1} مش الأخير): {scene_exc}")
+    stats = dict(stats or {})
+    if len(work_scenes) != len(scenes):
+        stats["scenes_dropped_for_quality"] = True
+        stats["scenes_before_quality_drop"] = len(scenes)
+        try:
+            append_audit_log({"action": "reel_scenes_dropped_for_quality",
+                              "scenes": len(work_scenes), "before": len(scenes),
+                              "reason": "no_1080p_source"})
+        except Exception:
+            pass
+    return work_scenes, media, stats
+
+
 async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
     """بناء الريل مرة واحدة (الدالة الداخلية). المتدخل الخارجي هو `build_editorial_reel` اللي بيعمل محاولة التعديل."""
     verify_all_editorial_fonts()
@@ -536,8 +591,9 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         from core.brain import apply_tts_diacritics_guard
         scenes, tts_diacritics_report = apply_tts_diacritics_guard(scenes)
 
-        scene_media, media_stats = acquire_reel_media_assets(
-            scenes, work_dir, current_reel_number=current_reel_num, visual_family=visual_family, topic_tag=topic_tag, commit_clips=False,
+        scenes, scene_media, media_stats = acquire_scene_media_with_quality_fallback(
+            scenes, work_dir, current_reel_number=current_reel_num,
+            visual_family=visual_family, topic_tag=topic_tag,
         )
 
         spoken_texts: list[str] = []
@@ -771,6 +827,9 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 "scene": i + 1,
                 "clip_id": scene_media[i]["clip_id"],
                 "source": scene_media[i]["source"],
+                # V4.67 (بند ١١): الـquery والعائلة البصرية اللي اتختار عليها الكليب.
+                "query": str(scenes[i].get("stock_query") or ""),
+                "visual_family": str(scenes[i].get("visual_family") or visual_family or ""),
                 "media_kind": scene_media[i]["media_kind"],
                 "audio_start_s": round(scene_spans_s[i][0], 3),
                 "audio_end_s": round(scene_spans_s[i][1], 3),

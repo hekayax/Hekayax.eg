@@ -3993,8 +3993,14 @@ def series_parts_overdue(now_ts: int | None = None) -> list[dict]:
     return out
 
 
-def is_cairo_slot_window_now(slot_name: str, now_dt: datetime.datetime | None = None, grace_min: int | None = None) -> tuple[bool, str]:
-    """V4.49 (بند 11): هل إحنا فعلاً جوه نافذة السلوت بتوقيت القاهرة (بتوقيت محلي حقيقي، مش UTC ثابت)؟"""
+def is_cairo_slot_window_now(slot_name: str, now_dt: datetime.datetime | None = None, grace_min: int | None = None,
+                             same_slot_retry: bool = False) -> tuple[bool, str]:
+    """V4.49 (بند 11): هل إحنا فعلاً جوه نافذة السلوت بتوقيت القاهرة؟
+
+    V4.67 (بند ١٠): إعادة محاولة نفس الحزمة/نفس السلوت بتتقبل برّه النافذة كمان.
+    """
+    if same_slot_retry:
+        return True, f"same_slot_retry:{slot_name}"
     dt = now_dt or now_cairo()
     grace = CAIRO_SLOT_GRACE_MIN if grace_min is None else int(grace_min)
     for cfg in DAILY_SLOTS_SCHEDULE:

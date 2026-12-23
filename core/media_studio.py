@@ -34,6 +34,7 @@ from core.config import (
     COVERR_API_KEY,
     MEDIA_SOURCE_WEIGHTS,
     MEDIA_FIRST_SCENE_MIN_HEIGHT,
+    MEDIA_MIN_SOURCE_WIDTH,
     COVERR_ATTRIBUTION,
     MEDIA_SOURCE_CAPS,
     USED_CLIPS_FILE,
@@ -536,6 +537,7 @@ def apply_local_cache_filters(
     current_reel_number: int,
     allow_relaxed_cooldown: bool = False,
     min_height: int = 0,
+    min_width: int = 0,
 ) -> list[dict]:
     q_words = {w.lower() for w in (query or "").split() if len(w) >= 3}
     fam_words = {w.lower() for w in (visual_family or "").split() if len(w) >= 3}
@@ -547,6 +549,10 @@ def apply_local_cache_filters(
             continue
         # V4.64 (بند ١): المشهد الأول لازم 1080p على الأقل — الكليب الأصغر بيتخطى هناك بس.
         if int(min_height or 0) > 0 and int(c.get("height") or 0) < int(min_height):
+            continue
+        # V4.66: كل مشهد لازم يكون بعرض 1080 على الأقل. الكليب الأقل بيترفض من الاختيار خالص —
+        # ممنوع نكبّره 1.5× ونسميه 1080p (ده اللي خلى ٥ من ٩ مشاهد في الريل المنشور تبان سيئة).
+        if int(min_width or 0) > 0 and int(c.get("width") or 0) < int(min_width):
             continue
         in_cd = is_clip_in_cooldown(cid, current_reel_number, last_reel_map)
         if in_cd and not allow_relaxed_cooldown:
@@ -867,7 +873,7 @@ def acquire_reel_media_assets(
         for s_pos, src in enumerate(src_order):
             use_cache_only = (s_pos > 0 and not can_spend_extra)
             pool = _safe_search(src, "video", raw_q, cache_only=use_cache_only)
-            ranked = apply_local_cache_filters(pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0))
+            ranked = apply_local_cache_filters(pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0), min_width=MEDIA_MIN_SOURCE_WIDTH)
             _enqueue(ranked[:5])
             chosen, out_path = _try_download_from_queue()
             if chosen is not None:
@@ -876,7 +882,7 @@ def acquire_reel_media_assets(
         if chosen is None and broad_q != raw_q:
             for src in src_order:
                 pool = _safe_search(src, "video", broad_q, cache_only=(not can_spend_extra))
-                ranked = apply_local_cache_filters(pool, query=broad_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0))
+                ranked = apply_local_cache_filters(pool, query=broad_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0), min_width=MEDIA_MIN_SOURCE_WIDTH)
                 _enqueue(ranked[:5])
                 chosen, out_path = _try_download_from_queue()
                 if chosen is not None:
@@ -884,21 +890,21 @@ def acquire_reel_media_assets(
 
         if chosen is None:
             cached_vids = _collect_all_cached_candidates(cache, src_order, "video")
-            ranked = apply_local_cache_filters(cached_vids, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True)
+            ranked = apply_local_cache_filters(cached_vids, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
             _enqueue(ranked[:6])
             chosen, out_path = _try_download_from_queue()
 
         if chosen is None and not is_first_scene:
             for src in src_order:
                 photo_pool = _safe_search(src, "photo", raw_q, cache_only=(not can_spend_extra))
-                ranked_p = apply_local_cache_filters(photo_pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True)
+                ranked_p = apply_local_cache_filters(photo_pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
                 _enqueue(ranked_p[:5])
                 chosen, out_path = _try_download_from_queue()
                 if chosen is not None:
                     break
             if chosen is None:
                 cached_photos = _collect_all_cached_candidates(cache, src_order, "photo")
-                ranked_cp = apply_local_cache_filters(cached_photos, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True)
+                ranked_cp = apply_local_cache_filters(cached_photos, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
                 _enqueue(ranked_cp[:5])
                 chosen, out_path = _try_download_from_queue()
 

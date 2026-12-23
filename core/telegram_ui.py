@@ -5,7 +5,7 @@ from pathlib import Path
 
 import requests
 
-from core.config import BASE_DIR, CHAT_ID, HTTP_GET, HTTP_POST, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TG_429_MAX_INLINE_WAIT_SEC, redact_secrets
+from core.config import FPS, BASE_DIR, CHAT_ID, HTTP_GET, HTTP_POST, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, TG_429_MAX_INLINE_WAIT_SEC, redact_secrets
 from core.memory import alerts_test_mode, log_alert_locally, log_warning
 from core.quote_guard import unverified_source_reason
 
@@ -410,7 +410,7 @@ def send_reel_preview(
     timing_line = f"\n{timing_note}" if timing_note else ""
     notify(
         f"🎬 ريلز جديد اجتاز بوابة الجودة بنجاح{dry_tag}\n"
-        f"🎞️ 1080×1920 @24fps | ⏱️ {meta.get('duration_s', 0)}ث{lufs_str} | 🎙️ {', '.join(meta.get('tts_providers') or ['edge-tts'])}\n"
+        f"🎞️ 1080×1920 @{FPS}fps | ⏱️ {meta.get('duration_s', 0)}ث{lufs_str} | 🎙️ {', '.join(meta.get('tts_providers') or ['edge-tts'])}\n"
         f"{storage_note}\n"
         f"🎥 لقطات حقيقية: {meta.get('stock_clips_used', 0)}/{meta.get('total_scenes', 0)} (فيديو: {meta.get('stock_videos_used', 0)}، صور بزوم: {meta.get('stock_photos_used', 0)}) | 🔇 بدون موسيقى\n"
         f"🔊 المؤثرات: {sfx_str}{est_warn}{timing_line}\n"
@@ -452,16 +452,16 @@ def send_reel_preview(
     cover_file_id = ""
     if standalone_cover_path and standalone_cover_path.exists():
         with open(standalone_cover_path, "rb") as cf:
+            # V4.67 (بند ٣): sendDocument مش sendPhoto — تليجرام بيعيد ضغط الصور في sendPhoto.
             cres = tg_call(
-                "sendPhoto",
+                "sendDocument",
                 payload={"chat_id": CHAT_ID, "caption": "🖼️ غلاف الريلز المنفصل (يُرفع وقت النشر عبر cover_url — غير محروق في الفيديو).", "disable_notification": "true"},
-                files={"photo": (standalone_cover_path.name, cf, "image/png")},
+                files={"document": (standalone_cover_path.name, cf, "image/png")},
                 timeout=60,
             )
         if cres.get("ok"):
-            c_photos = (cres.get("result") or {}).get("photo") or []
-            if c_photos:
-                cover_file_id = c_photos[-1].get("file_id", "")
+            c_doc = (cres.get("result") or {}).get("document") or {}
+            cover_file_id = c_doc.get("file_id", "")
 
     return {
         "control_message_id": msg_id,
@@ -580,11 +580,32 @@ def activate_package_buttons(pkg: dict):
     safe_edit_reply_markup(chat_id, msg_id, kb, context=f"activate_package_buttons({pkg.get('pkg_id', '')})")
 
 
+# V4.65: حد Bot API لتنزيل الملفات. أي ملف أكبر منه بيرجع من getFile بلا file_path.
+TELEGRAM_BOT_DOWNLOAD_LIMIT_MB = 20.0
+
+
 def download_telegram_file_local(file_id: str, out_path: Path) -> Path:
     info = tg_call("getFile", {"file_id": file_id}, timeout=25)
-    fpath = info.get("result", {}).get("file_path")
+    result = info.get("result") or {}
+    fpath = result.get("file_path")
+    size_mb = 0.0
+    try:
+        size_mb = round(float(result.get("file_size") or 0) / (1024 * 1024), 2)
+    except Exception:
+        size_mb = 0.0
     if not fpath:
-        raise RuntimeError("تعذر تنزيل الملف من تليجرام (تأكد أن الحجم تحت 20 ميجابايت).")
+        # V4.65: رسالة واضحة بالحجم الفعلي والحد بدل «تأكد أن الحجم تحت 20 ميجابايت» المبهمة.
+        size_txt = f"{size_mb} ميجابايت" if size_mb else "غير معروف (تليجرام بيرفض حتى الإبلاغ بالحجم فوق الحد)"
+        raise RuntimeError(
+            f"تعذر تنزيل الملف من تليجرام: الحجم الفعلي {size_txt}، والحد الأقصى للتنزيل عبر Bot API "
+            f"{TELEGRAM_BOT_DOWNLOAD_LIMIT_MB} ميجابايت. الحل: أعد ترميز الملف بحجم أصغر، أو ارفع الماستر "
+            "على Google Drive عشان النشر يستخدمه بدل معاينة تليجرام."
+        )
+    if size_mb and size_mb > TELEGRAM_BOT_DOWNLOAD_LIMIT_MB:
+        raise RuntimeError(
+            f"تعذر تنزيل الملف من تليجرام: الحجم الفعلي {size_mb} ميجابايت أكبر من حد Bot API "
+            f"({TELEGRAM_BOT_DOWNLOAD_LIMIT_MB} ميجابايت). أعد ترميز الملف بحجم أصغر أو ارفع الماستر على Drive."
+        )
     url = f"https://api.telegram.org/file/bot{TELEGRAM_BOT_TOKEN}/{fpath}"
     r = HTTP_GET.get(url, timeout=120)
     r.raise_for_status()

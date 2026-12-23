@@ -96,10 +96,17 @@ def check_github_tokens() -> dict:
     كل توكن بيتفحص بـ GET /user: 200 = صالح، 401/403 = مرفوض/منتهي، غياب المتغيّر = غير مضبوط.
     """
     out: dict = {}
+    # V4.65: في GitHub Actions التوكن بييجي من actions/checkout مباشرة (مش متغير بيئة)،
+    # والدفع شغال بيه. فالغياب هنا مش عطل — الحكم الحقيقي على فشل دفع فعلي، مش على وجود متغير.
+    _in_actions = str(os.environ.get("GITHUB_ACTIONS", "") or "").strip().lower() == "true"
     for label, env_name in (("primary", "GITHUB_TOKEN"), ("backup", "GH_PAT_BACKUP")):
         tok = str(os.environ.get(env_name, "") or "").strip()
         if not tok:
-            out[label] = {"env": env_name, "configured": False, "ok": False, "status": 0, "detail": "غير مضبوط"}
+            if label == "primary" and _in_actions:
+                out[label] = {"env": env_name, "configured": True, "ok": True, "status": 0,
+                              "detail": "توكن Actions المدمج (بيوفره actions/checkout) — مش محتاج متغيّر بيئة"}
+            else:
+                out[label] = {"env": env_name, "configured": False, "ok": False, "status": 0, "detail": "غير مضبوط"}
             continue
         try:
             r = HTTP_GET.get(

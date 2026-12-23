@@ -8,6 +8,7 @@ import datetime
 import functools
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -82,6 +83,11 @@ for _key_mod in (config, brain, memory):
 _REAL_GET_PAGE_TOKEN = publisher.get_page_access_token
 _PAGE_TOKEN_STUB = patch.object(publisher, "get_page_access_token", return_value="PAGE_TOK")
 _PAGE_TOKEN_STUB.start()
+
+# V4.67 (بند ٧): النشر من معاينة تليجرام ممنوع في الإنتاج. اختبارات النشر هنا بتجرّب ميكانيكا
+# النشر نفسها (مش سياسة الماستر)، فبنفتح الاستثناء افتراضيًا؛ وtest_170 بيقفله ويتأكد إن المنع شغال.
+_PREVIEW_AS_MASTER_STUB = patch.object(publisher, "ALLOW_PREVIEW_AS_MASTER", True)
+_PREVIEW_AS_MASTER_STUB.start()
 
 
 @contextlib.contextmanager
@@ -266,7 +272,9 @@ def test_01_workflow_yaml_strict_queue_max_and_python_ast():
         parsed = yaml.safe_load(yml_txt)
         assert isinstance(parsed, dict) and "jobs" in parsed
         jobs = parsed["jobs"]
-        assert set(jobs.keys()) == {"local_test_job", "generate_job", "publish_job", "evolve_job", "smoke_test_job", "control_and_check_job", "restore_backup_job"}
+        # V4.67 (بند ٥): sweep_job اتضاف عن قصد كمسار مستقل لضمانة «كل حزمة بدأت توصلها رسالة».
+        assert set(jobs.keys()) == {"local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job",
+                                    "smoke_test_job", "control_and_check_job", "restore_backup_job"}
         assert jobs["local_test_job"]["permissions"]["contents"] == "read"
         for jname, jcfg in jobs.items():
             assert jcfg["concurrency"]["queue"] == "max", f"Missing queue: max in {jname}"
@@ -712,7 +720,7 @@ def test_07_audio_zero_alimiter_gain_invariant_relative_pauses_and_delivered_mp4
             assert st_pure["pure_noise_or_silent"] is True and st_pure["leading_silence_ms"] >= 990.0, f"Pure {pure_db}dBFS noise misclassified: {st_pure}"
 
         plan, cuts = video_studio.compute_audio_master_xfade_plan(spans, total_dur_s)
-        assert plan[0]["overlap_frames"] == 4
+        assert plan[0]["overlap_frames"] == int(round(config.XFADE_SEC * config.FPS))
         assert abs(cuts[0] - (spans[0][1] - 0.02)) <= (0.5 / config.FPS) + 1e-4
 
         fake_mp4 = tmp / "out.mp4"
@@ -1136,8 +1144,10 @@ def test_16_v4_4_wrangler_toml_do_migrations_and_health_warning():
 
 
 def test_17_v4_5_exact_frame_mux_zero_shortest_60ms_end_gate_and_pure_noise_msg():
-    # 1) Exact 24fps ceiling (NO +3 extra frames!) across Instinct's 3 edge durations: 34.15s, 34.20s, 34.25s
-    for audio_dur, expected_frames in ((34.15, 820), (34.20, 821), (34.25, 822)):
+    # 1) Exact ceiling (NO +3 extra frames!) across Instinct's 3 edge durations — العدد محسوب من FPS
+    #    الفعلي (30 بعد V4.66) مش رقم ثابت، عشان الاختبار يفحص العلاقة نفسها.
+    for audio_dur in (34.15, 34.20, 34.25):
+        expected_frames = int(math.ceil(audio_dur * config.FPS))
         spans = [(0.0, 17.0), (17.12, audio_dur)]
         plan, _ = video_studio.compute_audio_master_xfade_plan(spans, audio_dur)
         tot_frames = sum(p["slot_frames"] for p in plan)
@@ -1160,10 +1170,10 @@ def test_17_v4_5_exact_frame_mux_zero_shortest_60ms_end_gate_and_pure_noise_msg(
     assert len(captured_cmds) == 2, f"Expected 2-step A/V mux, got {len(captured_cmds)} commands"
     v_cmd, mux_cmd = captured_cmds[0], captured_cmds[1]
     assert "-shortest" not in v_cmd and "-an" in v_cmd
-    assert "-frames:v" in v_cmd and v_cmd[v_cmd.index("-frames:v") + 1] == "821"
+    assert "-frames:v" in v_cmd and v_cmd[v_cmd.index("-frames:v") + 1] == str(int(math.ceil(34.20 * config.FPS)))
     assert v_cmd[v_cmd.index("-profile:v") + 1] == "main"
     assert v_cmd[v_cmd.index("-level") + 1] == "4.0"
-    assert v_cmd[v_cmd.index("-g") + 1] == "48" and v_cmd[v_cmd.index("-keyint_min") + 1] == "48"
+    assert v_cmd[v_cmd.index("-g") + 1] == str(config.VIDEO_GOP_FRAMES) and v_cmd[v_cmd.index("-keyint_min") + 1] == str(config.VIDEO_GOP_FRAMES)
     assert v_cmd[v_cmd.index("-sc_threshold") + 1] == "0"
 
     assert "-shortest" not in mux_cmd and "-frames:v" not in mux_cmd and "-t" not in mux_cmd
@@ -1180,7 +1190,7 @@ def test_17_v4_5_exact_frame_mux_zero_shortest_60ms_end_gate_and_pure_noise_msg(
             def __init__(self, stdout="", stderr="", returncode=0):
                 self.stdout, self.stderr, self.returncode = stdout, stderr, returncode
         def make_sub(a_dur_s: float):
-            probe = json.dumps({"format": {"duration": "34.208"}, "streams": [{"codec_type": "video", "width": 1080, "height": 1920, "profile": "Main", "pix_fmt": "yuv420p", "nb_frames": "821", "start_time": "0.000", "duration": "34.2083"}, {"codec_type": "audio", "start_time": "0.000", "duration": f"{a_dur_s:.4f}"}]})
+            probe = json.dumps({"format": {"duration": "34.208"}, "streams": [{"codec_type": "video", "width": 1080, "height": 1920, "profile": "Main", "pix_fmt": "yuv420p", "nb_frames": str(int(math.ceil(34.20 * config.FPS))), "start_time": "0.000", "duration": "34.2083"}, {"codec_type": "audio", "start_time": "0.000", "duration": f"{a_dur_s:.4f}"}]})
             def _fn(cmd, **kw):
                 if cmd[0] == "ffprobe":
                     if "nokey" in cmd:
@@ -1423,16 +1433,17 @@ def test_20_v4_6_mobile_preview_encoding_and_full_decode_qa_gate():
         tmp = Path(td)
         m_mp4 = tmp / "master.mp4"
         m_mp4.write_bytes(b"\x00" * (4 * 1024 * 1024))  # Small 4MB master MUST STILL be transcoded to mobile Main/2s-GOP preview!
+        _pv_frames = int(math.ceil(34.25 * config.FPS))
         with patch.object(video_studio.subprocess, "run", side_effect=fake_run):
-            video_studio._create_telegram_preview_copy(m_mp4, tmp / "preview.mp4", duration_s=34.25, expected_video_frames=822)
+            video_studio._create_telegram_preview_copy(m_mp4, tmp / "preview.mp4", duration_s=34.25, expected_video_frames=_pv_frames)
     assert len(captured) == 2, f"Expected 2-step preview encode+mux, got {len(captured)} commands"
     pv_cmd, pm_cmd = captured[0], captured[1]
     assert "-an" in pv_cmd and "-shortest" not in pv_cmd
     assert pv_cmd[pv_cmd.index("-profile:v") + 1] == "main"
     assert pv_cmd[pv_cmd.index("-level") + 1] == "4.0"
-    assert pv_cmd[pv_cmd.index("-g") + 1] == "48" and pv_cmd[pv_cmd.index("-keyint_min") + 1] == "48"
+    assert pv_cmd[pv_cmd.index("-g") + 1] == str(config.VIDEO_GOP_FRAMES) and pv_cmd[pv_cmd.index("-keyint_min") + 1] == str(config.VIDEO_GOP_FRAMES)
     assert pv_cmd[pv_cmd.index("-sc_threshold") + 1] == "0"
-    assert pv_cmd[pv_cmd.index("-frames:v") + 1] == "822"
+    assert pv_cmd[pv_cmd.index("-frames:v") + 1] == str(_pv_frames)
     assert pm_cmd[pm_cmd.index("-c:v") + 1] == "copy" and pm_cmd[pm_cmd.index("-c:a") + 1] == "aac"
     assert "-shortest" not in pm_cmd and "-frames:v" not in pm_cmd and "-t" not in pm_cmd and "+faststart" in pm_cmd
 
@@ -1457,12 +1468,12 @@ def test_20_v4_6_mobile_preview_encoding_and_full_decode_qa_gate():
 
         with patch.object(qa_gate, "inspect_media_audio_pauses_and_peak", return_value={"leading_silence_ms": 2.0, "trailing_silence_ms": 10.0, "max_internal_pause_ms": 120.0, "pause_variance_ms": 0.0, "peak_linear": 0.80, "peak_dbfs": -1.94, "pure_noise_or_silent": False}), \
              patch.object(qa_gate.subprocess, "run", side_effect=bad_sub):
-            ok_m, iss_m = qa_gate.inspect_video_quality_gate(fake_mp4, expected_video_frames=822, require_mobile_compat=True, min_dur=10.0, max_dur=95.0)
+            ok_m, iss_m = qa_gate.inspect_video_quality_gate(fake_mp4, expected_video_frames=int(math.ceil(34.25 * config.FPS)), require_mobile_compat=True, min_dur=10.0, max_dur=95.0)
         assert not ok_m
         jm = "\n".join(iss_m)
-        for must_have in ("H.264 Main", "yuv420p", "819 != المتوقع 822", "فك التشفير الكامل"):
+        for must_have in ("H.264 Main", "yuv420p", f"819 != المتوقع {int(math.ceil(34.25 * config.FPS))}", "فك التشفير الكامل"):
             assert must_have in jm, f"Missing expected mobile QA rejection {must_have!r} in:\n{jm}"
-    print("[PASS] 20. V4.6 mobile preview (H.264 Main / 2s GOP / 822 exact frames) & full-decode QA gate verified")
+    print(f"[PASS] 20. V4.6 mobile preview (H.264 Main / 2s GOP / {int(math.ceil(34.25 * config.FPS))} exact frames at {config.FPS}fps) & full-decode QA gate verified")
 
 
 
@@ -1586,7 +1597,7 @@ def test_22_v4_7_post_encode_mp4_lufs_and_keyframe_interval_qa():
         mp4 = Path(td) / "preview.mp4"
         mp4.write_bytes(b"\x00" * (300 * 1024))
         good_probe = json.dumps({"format": {"duration": "34.250"}, "streams": [
-            {"codec_type": "video", "width": 1080, "height": 1920, "profile": "Main", "pix_fmt": "yuv420p", "nb_frames": "822", "start_time": "0.000", "duration": "34.2500"},
+            {"codec_type": "video", "width": 1080, "height": 1920, "profile": "Main", "pix_fmt": "yuv420p", "nb_frames": str(int(math.ceil(34.25 * config.FPS))), "start_time": "0.000", "duration": "34.2500"},
             {"codec_type": "audio", "start_time": "0.000", "duration": "34.2760"},
         ]})
 
@@ -1609,7 +1620,7 @@ def test_22_v4_7_post_encode_mp4_lufs_and_keyframe_interval_qa():
         with patch.object(qa_gate, "inspect_media_audio_pauses_and_peak", return_value=clean_audio), \
              patch.object(qa_gate, "measure_integrated_lufs", return_value=-13.25), \
              patch.object(qa_gate.subprocess, "run", side_effect=make_sub(bad_kf)):
-            ok_bad, iss_bad = qa_gate.inspect_video_quality_gate(mp4, measured_lufs=None, expected_video_frames=822, require_mobile_compat=True, min_dur=10.0, max_dur=95.0)
+            ok_bad, iss_bad = qa_gate.inspect_video_quality_gate(mp4, measured_lufs=None, expected_video_frames=int(math.ceil(34.25 * config.FPS)), require_mobile_compat=True, min_dur=10.0, max_dur=95.0)
         assert not ok_bad
         jb = "\n".join(iss_bad)
         assert "-13.25 LUFS" in jb and "Keyframes = 3.50ث" in jb
@@ -1619,9 +1630,9 @@ def test_22_v4_7_post_encode_mp4_lufs_and_keyframe_interval_qa():
         with patch.object(qa_gate, "inspect_media_audio_pauses_and_peak", return_value=clean_audio), \
              patch.object(qa_gate, "measure_integrated_lufs", return_value=-16.05), \
              patch.object(qa_gate.subprocess, "run", side_effect=make_sub(good_kf)):
-            ok_good, iss_good = qa_gate.inspect_video_quality_gate(mp4, measured_lufs=None, expected_video_frames=822, require_mobile_compat=True, metrics_out=metrics, min_dur=10.0, max_dur=95.0)
+            ok_good, iss_good = qa_gate.inspect_video_quality_gate(mp4, measured_lufs=None, expected_video_frames=int(math.ceil(34.25 * config.FPS)), require_mobile_compat=True, metrics_out=metrics, min_dur=10.0, max_dur=95.0)
         assert ok_good, f"Valid preview MP4 rejected: {iss_good}"
-        assert metrics["measured_lufs"] == -16.05 and metrics["max_keyframe_interval_s"] == 2.0 and metrics["nb_frames"] == 822
+        assert metrics["measured_lufs"] == -16.05 and metrics["max_keyframe_interval_s"] == 2.0 and metrics["nb_frames"] == int(math.ceil(34.25 * config.FPS))
     print("[PASS] 22. V4.7 post-encode MP4 LUFS (-13.25 rejected on preview) & keyframe interval (<=2.05s) QA verified")
 
 
@@ -3639,11 +3650,11 @@ def test_43_v4_13_scene_report_trimmed_audio_separation_and_short_clip_render():
             out_pp = tmp / "out_pingpong.mp4"
             video_studio._render_scene_clip(sc_20, True, [], 62, out_sm, scene_idx=2, x264_preset="veryfast", is_last_scene=False)
             video_studio._render_scene_clip(sc_15, True, [], 74, out_pp, scene_idx=3, x264_preset="veryfast", is_last_scene=False)
-            assert out_sm.exists() and abs(audio_studio.get_media_duration(out_sm) - (62 / 24.0)) < 0.08
-            assert out_pp.exists() and abs(audio_studio.get_media_duration(out_pp) - (74 / 24.0)) < 0.08
+            assert out_sm.exists() and abs(audio_studio.get_media_duration(out_sm) - (62 / float(config.FPS))) < 0.08
+            assert out_pp.exists() and abs(audio_studio.get_media_duration(out_pp) - (74 / float(config.FPS))) < 0.08
         else:
-            in_sm, fc_sm, m_sm = video_studio._build_short_clip_filter_and_inputs(sc_20, 62 / 24.0, 62, source_dur_s=d20)
-            in_pp, fc_pp, m_pp = video_studio._build_short_clip_filter_and_inputs(sc_15, 74 / 24.0, 74, source_dur_s=d15)
+            in_sm, fc_sm, m_sm = video_studio._build_short_clip_filter_and_inputs(sc_20, 62 / float(config.FPS), 62, source_dur_s=d20)
+            in_pp, fc_pp, m_pp = video_studio._build_short_clip_filter_and_inputs(sc_15, 74 / float(config.FPS), 74, source_dur_s=d15)
             assert m_sm == "smooth_slowmo" and "setpts=" in fc_sm and "-stream_loop" not in in_sm
             assert m_pp == "pingpong" and "reverse" in fc_pp and "-stream_loop" not in in_pp
 
@@ -6534,7 +6545,7 @@ def test_67_v4_21_workflow_yaml_structural_publish_job_reject_rc_and_partial_unc
     alert_step = next((s for s in pub_steps if "Alert Telegram on Failure" in str(s.get("name") or "")), None)
     assert pub_step is not None and pub_step.get("id") == "pub"
     assert persist_step is not None and persist_step.get("if") == "always()"
-    assert alert_step is not None and alert_step.get("if") == "failure()"
+    assert alert_step is not None and "failure()" in str(alert_step.get("if")) and "cancelled()" in str(alert_step.get("if")), alert_step.get("if")
     assert "steps.pub.outputs.outcome" in str(alert_step.get("run") or "") or "steps.pub.outputs.outcome" in str(alert_step.get("env") or "")
 
     pub_run = str(pub_step.get("run") or "")
@@ -12166,7 +12177,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.65", f"APP_VERSION لازم يكون 4.65: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.67", f"APP_VERSION لازم يكون 4.67: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12822,8 +12833,11 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     try:
         import yaml as _yaml_v442
         parsed_v442 = _yaml_v442.safe_load(yml_txt)
+        # V4.67 (بند ٥): sweep_job اتضاف عن قصد — مسار مستقل بيضمن إن أي حزمة بدأت توصلها رسالة
+        # حتى لو الـjob اتلغى. أي جوب تاني غير كده لسه ممنوع.
         assert set(parsed_v442["jobs"].keys()) == {
-            "local_test_job", "generate_job", "publish_job", "evolve_job", "smoke_test_job", "control_and_check_job", "restore_backup_job",
+            "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
+            "control_and_check_job", "restore_backup_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         for _jn, _jc in parsed_v442["jobs"].items():
             assert _jc["concurrency"]["queue"] == "max", f"queue: max مفقود في {_jn}"
@@ -12837,7 +12851,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.65", f"APP_VERSION لازم يكون 4.65: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.67", f"APP_VERSION لازم يكون 4.67: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13088,8 +13102,9 @@ def test_101_v443_c_prep_cron_moved_to_minute_07_only():
         parsed = _yaml_v443.safe_load(yml_txt)
         crons = [item["cron"] for item in parsed[True]["schedule"]]
         assert new_cron in crons and old_cron not in crons and eight_cron not in crons
+        # V4.67 (بند ٥): sweep_job مسار مستقل لضمانة الرسالة الأخيرة.
         assert set(parsed["jobs"].keys()) == {
-            "local_test_job", "generate_job", "publish_job", "evolve_job", "smoke_test_job",
+            "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
             "control_and_check_job", "restore_backup_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         gen_if = parsed["jobs"]["generate_job"]["if"]
@@ -13107,7 +13122,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.65"' in js and 'version: "4.64"' not in js
+    assert 'version: "4.67"' in js and 'version: "4.66"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13390,10 +13405,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.65", f"APP_VERSION لازم يكون 4.65: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.67", f"APP_VERSION لازم يكون 4.67: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in js and 'version: "4.64"' not in js
-    assert "V4.65" in js
+    assert 'version: "4.67"' in js and 'version: "4.66"' not in js
+    assert "V4.67" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13764,9 +13779,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in js and "V4.65" in js and 'version: "4.64"' not in js
+    assert 'version: "4.67"' in js and "V4.67" in js and 'version: "4.66"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14946,9 +14961,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in js and "V4.65" in js and 'version: "4.64"' not in js
+    assert 'version: "4.67"' in js and "V4.67" in js and 'version: "4.66"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15540,7 +15555,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16614,7 +16629,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.65"' in wk_src
+    assert 'version: "4.67"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17202,9 +17217,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
+    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17502,9 +17517,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.65", config.APP_VERSION
+        assert config.APP_VERSION == "4.67", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
+        assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17614,9 +17629,11 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
         assert slice_left >= 0, (name, slice_left)
     # المزوّد الأخير لسه عنده وقت كافي (المزوّدين اللي فشلوا ما استنزفوش الميزانية)
     assert seen[-1][1] > 5, seen[-1]
-    # سقوف السلسلة معرّفة في مكان واحد والترتيب مطابق للقرار
-    assert [n for n, _fn, _c in br._provider_chain()] == ["gemini", "groq", "openrouter", "cloudflare"]
-    assert [c for _n, _fn, c in br._provider_chain()] == [45.0, 15.0, 20.0, config.CF_CALL_TIMEOUT_SEC]
+    # سقوف السلسلة معرّفة في مكان واحد والترتيب مطابق للقرار.
+    # V4.67: الترتيب بيتحرك بحسب صحة المزوّدين — بنقيس الترتيب الأساسي على حالة صحية نظيفة.
+    with patch.object(br, "_read_provider_health", return_value={}):
+        assert [n for n, _fn, _c in br._provider_chain()] == ["gemini", "groq", "openrouter", "cloudflare"]
+        assert [c for _n, _fn, c in br._provider_chain()] == [45.0, 15.0, 20.0, config.CF_CALL_TIMEOUT_SEC]
     assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "openrouter" for a in audit_146), audit_146
     # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
     assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
@@ -17647,9 +17664,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
+    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17747,9 +17764,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
+    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17876,9 +17893,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.65", config.APP_VERSION
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.65"' in wk_js and "V4.65" in wk_js and 'version: "4.64"' not in wk_js
+    assert 'version: "4.67"' in wk_js and "V4.67" in wk_js and 'version: "4.66"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -18482,6 +18499,13 @@ def _isolate_test_env() -> None:
     try:
         import sys as _sys
 
+        # V4.67: تأخير المزوّدين (provider_health.json) حالة عالمية بتتكتب في مجلد الذاكرة —
+        # لو اتسرّبت من اختبار لاختبار بتقلب ترتيب السلسلة وتفشّل اختبارات تانية.
+        try:
+            from core import brain as _brain_mod
+            _brain_mod._provider_health_path().unlink(missing_ok=True)
+        except Exception:
+            pass
         _app_main = _sys.modules.get("app_main") or _sys.modules.get("main")
         if _app_main is not None:
             _app_main._RUN_BATCH_STATS.clear()
@@ -18772,7 +18796,8 @@ def test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_t
     steps = parsed["jobs"]["generate_job"]["steps"]
     gen_step = next(st for st in steps if str(st.get("name", "")).startswith("Generate Content"))
     assert int(gen_step.get("timeout-minutes") or 0) == 12, gen_step.get("timeout-minutes")
-    assert gen_step.get("continue-on-error") is True, "خطوة التوليد لازم continue-on-error"
+    # V4.67 (بند ٦): continue-on-error اتشال عن قصد — كان بيخلّي الـjob أخضر والتوليد فاشل.
+    assert gen_step.get("continue-on-error") in (False, "false", None), gen_step.get("continue-on-error")
     btn_step = next(st for st in steps if str(st.get("name", "")).startswith("Activate Telegram Publish Buttons"))
     assert str(btn_step.get("if") or "").strip().startswith("always()"), btn_step.get("if")
     assert "python main.py --mode repair_buttons" in yml
@@ -19311,6 +19336,356 @@ def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_sk
           "normal package passes, quarantine mode flags legacy packages on the hourly cron")
 
 
+def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram_download_limit():
+    """V4.65: الترتيب الحقيقي للمزوّدين + تأخير الواقع + إنذار توكن GitHub الكاذب + رسالة حد التنزيل."""
+    import os as _os
+    from contextlib import ExitStack
+
+    from core import brain as _brain
+    from core import health_check as _hc
+    from core import telegram_ui as _tg
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(config, "MEMORY_DIR", tmp))
+
+        # (١) الترتيب الأساسي: جيميني الأول (زي الثابت القديم)
+        order0 = [p[0] for p in _brain._provider_chain()]
+        assert order0[0] == "gemini", order0
+
+        # (٢) مزوّد واقع بيتأخر لآخر السلسلة، والشغال بيتقدم
+        _brain.mark_provider_degraded("gemini", hours=4, reason="provider_error")
+        assert _brain.provider_penalty_active("gemini") is True
+        order1 = [p[0] for p in _brain._provider_chain()]
+        assert order1[-1] == "gemini", order1
+        assert order1[0] == "groq", order1
+        assert set(order1) == {"gemini", "groq", "openrouter", "cloudflare"}, order1
+
+        # (٣) أي فشل نداء بيسجل التأخير تلقائياً
+        _brain._note_provider_failure("groq", "provider_error", 15.0, 15.0, "timeout")
+        assert _brain.provider_penalty_active("groq") is True
+
+        # (٤) الـrouting الحقيقي: المهمة الإبداعية بتبدأ من مزوّدها، والمحمية بتفضل على الثابت
+        assert _brain.provider_chain_for_task("titles_captions")[0] == "openrouter"
+        assert _brain.provider_chain_for_task("source_verification")[0] == "gemini"
+        routed = [p[0] for p in _brain._provider_chain("titles_captions")]
+        assert routed[0] == "openrouter", routed
+
+        # (٥) بعد انتهاء مدة التأخير المزوّد بيرجع مكانه
+        _brain._provider_health_path().write_text(json.dumps(
+            {"gemini": {"until": time.time() - 5, "reason": "old", "at": 0}}), encoding="utf-8")
+        assert _brain.provider_penalty_active("gemini") is False
+        assert [p[0] for p in _brain._provider_chain()][0] == "gemini"
+
+    # (٦) توكن GitHub في Actions: التوكن المدمج مش "غير مضبوط" — والبره Actions الإنذار بيفضل
+    with patch.dict(_os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_TOKEN": "", "GH_PAT_BACKUP": ""}):
+        toks = _hc.check_github_tokens()
+    assert toks["primary"]["ok"] is True and toks["primary"]["configured"] is True, toks
+    assert "Actions" in str(toks["primary"].get("detail") or ""), toks
+    with patch.dict(_os.environ, {"GITHUB_ACTIONS": "false", "GITHUB_TOKEN": "", "GH_PAT_BACKUP": ""}):
+        toks2 = _hc.check_github_tokens()
+    assert toks2["primary"]["ok"] is False and toks2["primary"]["detail"] == "غير مضبوط", toks2
+
+    # (٧) حد تنزيل تليجرام: رسالة فيها الحجم الفعلي والحد
+    with patch.object(_tg, "tg_call", return_value={"result": {"file_size": int(25.5 * 1024 * 1024)}}):
+        try:
+            _tg.download_telegram_file_local("fid", Path(tempfile.gettempdir()) / "x.mp4")
+            raise AssertionError("لازم يفشل فوق الحد")
+        except RuntimeError as exc:
+            msg = str(exc)
+        assert "25.5" in msg and "20.0" in msg and "ميجابايت" in msg, msg
+        assert "أعد ترميز" in msg, msg
+    # ولما الحجم تمام بينزّل عادي
+    class _R:
+        content = b"x" * 16
+        def raise_for_status(self):
+            return None
+    with tempfile.TemporaryDirectory() as td2:
+        out = Path(td2) / "ok.mp4"
+        with patch.object(_tg, "tg_call", return_value={"result": {"file_path": "videos/ok.mp4", "file_size": 3 * 1024 * 1024}}),              patch.object(_tg, "HTTP_GET") as hg:
+            hg.get.return_value = _R()
+            got = _tg.download_telegram_file_local("fid", out)
+        assert got == out and out.exists(), got
+
+    # (٨) الربط: السلسلة بقت بتتنده بالمهمة، وفشل المزوّد بيسجل تأخير، ومسار الضغط البديل موجود
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "_provider_chain(task)" in brain_src
+    assert "mark_provider_degraded(" in brain_src and "order_chain_by_health" in brain_src
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    # V4.67 (بند ٨): التصغير اتشال — ممنوع ننشر نسخة أسوأ. المطلوب رفض برسالة واضحة.
+    assert "_shrink_local_video_for_upload" not in pub_src
+    assert "الحجم الفعلي" in (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    print("[PASS] 167. V4.65 provider chain: dead routing wired into the real call path, failed/unhealthy provider "
+          "moved to the end of the chain for hours while the working one leads, GitHub Actions built-in token is not "
+          "a false 'not configured' alarm, and the Telegram download failure names the real size and the 20 MB limit")
+
+
+def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
+    """V4.66: جودة الريل — 30fps، ماستر crf 18، وكل مشهد لازم يكون بعرض 1080 (الأقل بيترفض مش بيتكبّر)،
+    ولو مفيش بدايل كافية عدد المشاهد يقل مش الجودة."""
+    from core import media_studio as _ms
+    from core import video_studio as _vs
+    from core.errors import MediaSceneEmptyError
+
+    # (١) الثوابت
+    assert config.FPS == 30, config.FPS
+    assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
+    assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
+    assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
+    assert config.APP_VERSION == "4.67", config.APP_VERSION
+
+    # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
+    cands = [
+        {"clip_id": "sd720", "width": 720, "height": 1280, "duration": 6.0, "media_kind": "video", "tags": "city"},
+        {"clip_id": "fhd1080", "width": 1080, "height": 1920, "duration": 6.0, "media_kind": "video", "tags": "city"},
+        {"clip_id": "qhd1440", "width": 1440, "height": 2560, "duration": 6.0, "media_kind": "video", "tags": "city"},
+    ]
+    kept = _ms.apply_local_cache_filters(
+        cands, query="city", visual_family="", used_in_reel=set(), last_reel_map={},
+        current_reel_number=1, allow_relaxed_cooldown=False, min_width=config.MEDIA_MIN_SOURCE_WIDTH,
+    )
+    ids = [c["clip_id"] for c in kept]
+    assert "sd720" not in ids, ids
+    assert "fhd1080" in ids and "qhd1440" in ids, ids
+    # ونفس الكليب بيرجع لو الفلتر مش مفعّل (يعني الرفض سببه العرض)
+    kept_all = _ms.apply_local_cache_filters(
+        cands, query="city", visual_family="", used_in_reel=set(), last_reel_map={},
+        current_reel_number=1, allow_relaxed_cooldown=False,
+    )
+    assert "sd720" in [c["clip_id"] for c in kept_all]
+
+    # (٣) تقليل عدد المشاهد بدل تقليل الجودة
+    with tempfile.TemporaryDirectory() as td, patch.object(
+        _vs, "acquire_reel_media_assets",
+        side_effect=lambda scenes, wd, **kw: (
+            ([{"scene": i} for i in range(len(scenes))], {"ok": True})
+            if len(scenes) <= config.MIN_REEL_SCENES
+            else (_ for _ in ()).throw(MediaSceneEmptyError("مفيش كليب 1080 للمشهد"))
+        ),
+    ):
+        scenes = [{"narration": f"مشهد {i}"} for i in range(config.MIN_REEL_SCENES + 3)]
+        kept_scenes, media, stats = _vs.acquire_scene_media_with_quality_fallback(
+            scenes, Path(td), current_reel_number=1,
+        )
+    assert len(kept_scenes) == config.MIN_REEL_SCENES, len(kept_scenes)
+    assert len(media) == config.MIN_REEL_SCENES, media
+    assert stats.get("scenes_dropped_for_quality") is True, stats
+    assert stats.get("scenes_before_quality_drop") == config.MIN_REEL_SCENES + 3, stats
+
+    # (٤) ولو إحنا أصلاً على الحد الأدنى، الفشل بيطلع (مش بننزّل لأقل من كده)
+    with tempfile.TemporaryDirectory() as td, patch.object(
+        _vs, "acquire_reel_media_assets", side_effect=MediaSceneEmptyError("مفيش مصدر 1080"),
+    ):
+        try:
+            _vs.acquire_scene_media_with_quality_fallback(
+                [{"narration": "x"} for _ in range(config.MIN_REEL_SCENES)], Path(td), current_reel_number=1,
+            )
+            raise AssertionError("لازم يفشل عند الحد الأدنى")
+        except MediaSceneEmptyError:
+            pass
+
+    # (٥) الربط: كل مسارات الاختيار بتمرر العرض الأدنى، والريل بيستخدم الدالة الجديدة
+    ms_src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert ms_src.count("min_width=MEDIA_MIN_SOURCE_WIDTH") >= 5, ms_src.count("min_width=MEDIA_MIN_SOURCE_WIDTH")
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "acquire_scene_media_with_quality_fallback(" in vs_src
+    assert "ceil(طول الصوت × FPS)" in vs_src
+    tg_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    assert "@{FPS}fps" in tg_src, "رسالة المعاينة لازم تقول الـfps الفعلي"
+    print("[PASS] 168. V4.66 reel quality: 30fps + 2s GOP(60) + master crf 18, every scene must be >=1080 wide "
+          "(720p clips rejected, never upscaled), and the reel drops scenes down to the minimum instead of "
+          "lowering quality")
+
+
+def test_169_v466_national_occasions_on_the_real_date_never_the_observed_holiday_shift():
+    """V4.66: المناسبات الوطنية بتتنزل يوم المناسبة نفسه (تاريخ ميلادي ثابت)، ومفيش أي منطق بيزحها
+    على العطلة الرسمية — مثال: ٢٥ يناير ٢٠٢٦ مناسبة، و٢٩ يناير (العطلة المزحزحة في مصر) مش مناسبة."""
+    import datetime as _dt
+
+    from core import occasions as occ
+
+    jan25 = _dt.date(2026, 1, 25)
+    jan29 = _dt.date(2026, 1, 29)
+    keys_25 = [str(o.get("key") or o.get("name")) for o in occ.occasions_on(jan25)]
+    keys_29 = [str(o.get("key") or o.get("name")) for o in occ.occasions_on(jan29)]
+    assert "egypt_jan25" in keys_25, keys_25
+    assert keys_29 == [], f"٢٩ يناير مش يوم المناسبة — مفيش أي إزاحة للعطلة: {keys_29}"
+    # ونفس الحاجة على ٦ أكتوبر (تاريخ ثابت) — يوم المناسبة نفسه
+    assert "egypt_oct6" in [str(o.get("key") or o.get("name")) for o in occ.occasions_on(_dt.date(2026, 10, 6))]
+    # الخطة على اليوم الحقيقي: وطني = أول بوستين
+    occ.confirm_occasion("egypt_jan25", jan25.isoformat(), confirmed=True, source="umm_al_qura")
+    plan = occ.day_plan(jan25)
+    assert plan.get("type") == occ.TYPE_NATIONAL and plan.get("posts_affected") == 2, plan
+
+    # مفيش منطق عطلات/إزاحة أيام في المحرك
+    src = (ROOT / "core" / "occasions.py").read_text(encoding="utf-8")
+    assert "weekday(" not in src, "ممنوع أي منطق بيزح المناسبة على يوم عطلة/ويك إند"
+    assert "holiday" not in src.lower() and "عطلة" not in src, "مفيش قراءة للعطلات الرسمية"
+    print("[PASS] 169. V4.66 national occasions publish on the fixed calendar date itself (25 Jan is the "
+          "occasion, the 29 Jan observed holiday is not), with no holiday/weekday shifting logic in the engine")
+
+
+def test_170_v467_sixteen_items_cover_flow_last_scene_master_gate_slot_retry_and_report():
+    """V4.67: الـ16 بند — الغلاف، آخر مشهد، الماستر، النافذة، التقرير، الإعداد المركزي، والوركفلو."""
+    import datetime as _dt
+
+    from core import qa_gate as _qa
+    from core import video_studio as _vs
+
+    # (١) الغلاف: cover_url افتراضي، ومفيش thumb_offset في الوركفلو
+    assert config.REEL_COVER_MODE == "cover_url", config.REEL_COVER_MODE
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "thumb_offset" not in wf, "الغلاف بقى cover_url — ممنوع تمرير thumb_offset"
+    assert "REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}" in wf
+    tg_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    assert '"sendDocument"' in tg_src, "الغلاف لازم يتبعت كـdocument"
+    assert '"document": (standalone_cover_path.name' in tg_src, "ملف الغلاف لازم يتبعت في حقل document"
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert "validate_cover_before_publish(" in pub_src
+    with tempfile.TemporaryDirectory() as td:
+        from PIL import Image as _Im
+        good = Path(td) / "good.png"
+        _Im.new("RGB", (1080, 1920)).save(good)
+        bad = Path(td) / "bad.png"
+        _Im.new("RGB", (720, 1280)).save(bad)
+        assert _qa.validate_cover_before_publish(good)[0] is True
+        ok_bad, iss_bad = _qa.validate_cover_before_publish(bad)
+        assert ok_bad is False and "1080" in " ".join(iss_bad), iss_bad
+
+    # (٢) بند ١: التقليل مبيشيلش آخر مشهد
+    from core.errors import MediaSceneEmptyError
+
+    def _fake_acquire(scenes, wd, **kw):
+        if len(scenes) > config.MIN_REEL_SCENES:
+            raise MediaSceneEmptyError("تعذر العثور على ميديا للمشهد 3")
+        return ([{"i": i} for i in range(len(scenes))], {})
+    with tempfile.TemporaryDirectory() as td, patch.object(_vs, "acquire_reel_media_assets", side_effect=_fake_acquire):
+        scenes = [{"narration": f"مشهد {i}", "last": i == 6} for i in range(7)]
+        kept, _media, _stats = _vs.acquire_scene_media_with_quality_fallback(scenes, Path(td), current_reel_number=1)
+    assert kept[-1].get("last") is True, "آخر مشهد (السؤال) لازم يفضل"
+
+    # (٣) بند ١٦: الانتقال = XFADE_SEC بالظبط
+    plan, _ov = _vs.compute_audio_master_xfade_plan([(0.0, 17.0), (17.12, 34.2)], 34.2)
+    assert int(round(config.XFADE_SEC * config.FPS)) == 5
+    assert plan[0]["overlap_frames"] == 5, plan[0]  # المشهد الأخير دايمًا overlap=0
+
+    # (٤) بند ٨ + ٧ + ٩
+    assert "_shrink_local_video_for_upload" not in pub_src
+    assert config.ALLOW_PREVIEW_AS_MASTER is False
+    assert "ALLOW_PREVIEW_AS_MASTER" in pub_src and "مفيش ماستر كامل" in pub_src
+    assert '"-r", str(FPS)' in pub_src and 'str(MASTER_VIDEO_CRF)' in pub_src and 'str(VIDEO_GOP_FRAMES)' in pub_src
+
+    # (٥) بند ١٠
+    _slot = str(config.DAILY_SLOTS_SCHEDULE[0]["slot"])
+    _hour = int(config.DAILY_SLOTS_SCHEDULE[0]["cairo_start"])
+    late = _dt.datetime(2026, 12, 23, (_hour + 5) % 24, 15, tzinfo=config.CAIRO_TZ)
+    ok_win, _d = memory.is_cairo_slot_window_now(_slot, now_dt=late)
+    assert ok_win is False, (ok_win, _d, _slot)
+    ok_retry, detail = memory.is_cairo_slot_window_now(_slot, now_dt=late, same_slot_retry=True)
+    assert ok_retry is True and "same_slot_retry" in detail, detail
+
+    # (٦) بند ١١ + ١٢
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert '"query": str(scenes[i].get("stock_query")' in vs_src
+    assert '"visual_family": str(scenes[i].get("visual_family")' in vs_src
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"sources_sequence": meta.get("sources_sequence")' in main_src
+    assert "ensure_coverr_credit(" in main_src and 'build_report.get("sources_sequence")' in main_src
+
+    # (٧) بند ١٥
+    from core import quote_guard as _qg
+    assert set(_qg.UNVERIFIED_SOURCE_STATUSES) == {
+        "local_fixture_skipped", "local_offline_fixture", "quote_mismatch",
+        "source_not_found", "network_error", "unverified",
+    }, _qg.UNVERIFIED_SOURCE_STATUSES
+    for st in ("quote_mismatch", "source_not_found", "network_error", "unverified"):
+        assert _qg.unverified_source_reason({"quote_verification": {"status": st}}), st
+
+    # (٨) بند ٥ + ٦ + ١٣ + ١٤
+    assert "continue-on-error: false" in wf
+    assert wf.count("failure() || cancelled()") >= 3, wf.count("failure() || cancelled()")
+    assert "COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}" in wf
+    # بند ١٤ (بعد تعديل عبدالله): اللوجو مش لازم يبقى جوه الزيب — التأكيد على السلوك:
+    # الكود بيدوّر على logo.png في جذر المشروع (وبعده assets/)، ولو مش موجود بيرجع لنص «HekayaX».
+    from PIL import Image as _Im2
+    from core import design_studio as _ds
+    assert _ds.resolve_logo_path("ملف_مش_موجود.png") is None, "مسار لوجو غير موجود لازم يرجّع None"
+    with tempfile.TemporaryDirectory() as td_logo:
+        _canvas = _Im2.new("RGB", (1080, 1350), (10, 20, 30))
+        with patch.object(_ds, "resolve_logo_path", return_value=None):
+            assert _ds.composite_brand_logo_top_right(_canvas, right_margin=40, top_y=20) is False, \
+                "من غير logo.png لازم يرجع لنص HekayaX (False)"
+        _tmp_logo = Path(td_logo) / "logo.png"
+        _Im2.new("RGBA", (256, 256), (255, 255, 255, 255)).save(_tmp_logo)
+        with patch.object(_ds, "resolve_logo_path", return_value=_tmp_logo):
+            assert _ds.composite_brand_logo_top_right(_canvas, right_margin=40, top_y=20) is True, \
+                "لما اللوجو موجود لازم يتركّب"
+    _ds_src = (ROOT / "core" / "design_studio.py").read_text(encoding="utf-8")
+    assert "falling back to HekayaX text" in _ds_src, "لازم يكون فيه fallback صريح لنص HekayaX"
+    print("[PASS] 170. V4.67 sixteen items: designed cover via cover_url (sendDocument, 1080x1920 gate, loud failure), "
+          "scene drop never loses the last question scene, xfade = 5 frames at 30fps, preview-as-master blocked, "
+          "no quality shrink, IG-compat from config, same-slot retry allowed, scene report has query/visual_family, "
+          "6 unverified statuses, workflow cancelled()/continue-on-error/COVERR_API_KEY, and the logo resolving from the "
+          "project root with a HekayaX text fallback when the file is absent")
+
+
+def test_171_v467_dead_package_sweep_runs_on_cancel_and_never_skips_pending_packages():
+    """V4.67 (بند ٥): السحب بيلقط الحزمة المعلقة وينبّه مرة واحدة، والوركفلو بيسحبه من مسار مستقل
+    بيشتغل حتى لو الـjob اتلغى، ومش بيتخطاه لما الـroute يرجّع skip=true."""
+    import yaml as _yaml171
+
+    from core import package_lifecycle as _pl
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        with patch.object(memory, "MEMORY_DIR", tmp), patch.object(config, "MEMORY_DIR", tmp):
+            _pl.mark_package_started("pkg_dead_1", fmt="reel", title="حزمة معلقة", topic="اختبار")
+            # السجل شكله {"version":1,"entries":[...]} — بنقرأ الـentries ونرجّعها مكتوبة بالشكل الصح.
+            entries = _pl._read()
+            for e in entries:
+                if str(e.get("pkg_id")) == "pkg_dead_1":
+                    e["started_at"] = int(time.time()) - 3600
+            _pl._write(entries)
+
+            sent: list[str] = []
+            rep = _pl.sweep_dead_packages(notify_fn=lambda msg: (sent.append(msg), True)[1])
+            assert rep["count"] == 1, rep
+            assert "pkg_dead_1" in sent[0], sent
+            assert rep.get("sent") is True, rep
+            after = {str(e.get("pkg_id")): e for e in _pl._read()}
+            assert after["pkg_dead_1"]["status"] == "died_alerted", after["pkg_dead_1"]
+
+            rep2 = _pl.sweep_dead_packages(notify_fn=lambda msg: (sent.append(msg), True)[1])
+            assert rep2["count"] == 0 and rep2.get("message") == "", rep2
+            assert len(sent) == 1, sent
+
+            _pl.mark_package_started("pkg_done_1", fmt="card", title="خلصت")
+            _pl.finish_package("pkg_done_1", "preview_sent", reason="تم")
+            rep3 = _pl.sweep_dead_packages(notify_fn=lambda msg: (sent.append(msg), True)[1])
+            assert rep3["count"] == 0, rep3
+
+    wf_txt = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    parsed = _yaml171.safe_load(wf_txt)
+    jobs = parsed["jobs"]
+    assert "sweep_job" in jobs, list(jobs)
+    sweep = jobs["sweep_job"]
+    assert str(sweep.get("if") or "").strip().startswith("always()"), sweep.get("if")
+    assert "needs" not in sweep, "السحب المستقل ممنوع يعتمد على جوب تاني"
+    assert (sweep.get("concurrency") or {}).get("group") == "hekayax-sweep", sweep.get("concurrency")
+    sweep_run = "\n".join(str(st.get("run") or "") for st in sweep.get("steps") or [])
+    assert "--mode sweep_dead_packages" in sweep_run, sweep_run
+    gen_steps = jobs["generate_job"]["steps"]
+    old_step = next(st for st in gen_steps if str(st.get("name", "")).startswith("Sweep Dead Packages"))
+    assert "always()" in str(old_step.get("if")), old_step.get("if")
+    assert "steps.plan.outputs.skip" not in str(old_step.get("if")), old_step.get("if")
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "SWEEP_CLEAN" in main_src and "SWEEP_ALERTED" in main_src
+    print("[PASS] 171. V4.67 dead-package sweep: alerts a started-but-unfinished package once then stays quiet, "
+          "finished packages are never alerted, and the workflow sweeps from an independent always() job "
+          "(own concurrency group, no route/skip dependency) so a cancelled job still gets its final message")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -19486,12 +19861,17 @@ if __name__ == "__main__":
         test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_year_confirmation_and_year_variation,
         test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garbage_override_cancel_and_change,
         test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_skip_and_quarantine_mode,
+        test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram_download_limit,
+        test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene,
+        test_169_v466_national_occasions_on_the_real_date_never_the_observed_holiday_shift,
+        test_170_v467_sixteen_items_cover_flow_last_scene_master_gate_slot_retry_and_report,
+        test_171_v467_dead_package_sweep_runs_on_cancel_and_never_skips_pending_packages,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
     t_all_start = time.monotonic()
     try:
-        for fn in suites:
+        for _idx, fn in enumerate(suites, 1):
             _isolate_test_env()
             t_s = time.monotonic()
             try:
@@ -19502,14 +19882,40 @@ if __name__ == "__main__":
             except Exception as exc:
                 dt_s = time.monotonic() - t_s
                 suite_timings.append((fn.__name__, dt_s))
-                failures.append((fn.__name__, traceback.format_exc()))
-                print(f"[FAIL] {fn.__name__} ({dt_s:.3f}s): {exc}")
+                _tb = traceback.format_exc()
+                failures.append((fn.__name__, _tb))
+                # V4.65: سطر واحد واضح لكل فاشل — رقمه في السويت + اسمه + أول ٣٠٠ حرف من الاستثناء،
+                # عشان أي فشل يبان في لوج الـrun أو في صفحة الـsummary من غير صلاحية أدمن.
+                print(f"[FAIL #{_idx}/{len(suites)}] {fn.__name__} ({dt_s:.3f}s): {str(exc)[:300]}")
         total_elapsed = time.monotonic() - t_all_start
         if failures:
+            _summary = [f"## ❌ Behavioral suite — {len(failures)} فشل من {len(suites)}", ""]
+            for _i, (name, tb) in enumerate(failures, 1):
+                _lines = [ln for ln in tb.strip().splitlines() if ln.strip()]
+                _last = _lines[-1] if _lines else "استثناء من غير رسالة"
+                print(f"[FAILED #{_i}] {name}: {_last[:300]}")
+                _summary.append(f"- `{name}` — {_last[:300]}")
             for name, tb in failures:
                 print(f"\n--- {name} ---\n{tb}")
+            print(f"\n{len(suites) - len(failures)}/{len(suites)} PASSED, {len(failures)} FAILED "
+                  f"(total={total_elapsed:.2f}s)")
+            _summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+            if _summary_path:
+                try:
+                    with open(_summary_path, "a", encoding="utf-8") as _fh:
+                        _fh.write("\n".join(_summary) + "\n")
+                except Exception:  # noqa: BLE001 - الـsummary مش حرج
+                    pass
             raise SystemExit(1)
         print(f"\nALL {len(suites)}/{len(suites)} BEHAVIORAL V4.62 QA SUITES PASSED 100%! (total={total_elapsed:.2f}s)")
+        _summary_path_ok = os.environ.get("GITHUB_STEP_SUMMARY")
+        if _summary_path_ok:
+            try:
+                with open(_summary_path_ok, "a", encoding="utf-8") as _fh:
+                    _fh.write(f"## ✅ Behavioral suite — {len(suites)}/{len(suites)} PASSED "
+                              f"(total={total_elapsed:.2f}s)\n")
+            except Exception:  # noqa: BLE001
+                pass
         missing_tools = [t for t in ("ffmpeg", "ffprobe", "node", "git") if shutil.which(t) is None]
         try:
             import yaml as _yaml_chk  # noqa: F401

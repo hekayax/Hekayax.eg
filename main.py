@@ -1152,6 +1152,9 @@ async def _run_generate_one_impl(
                     "karaoke_estimated_warning": meta.get("karaoke_estimated_warning"),
                     "master_gdrive_id": master_gdrive_id,
                     "master_upload_failed": master_upload_failed,
+                    # V4.67 (بند ١٢): الإسناد بيقرأ sources_sequence — لازم تكون في التقرير فعلاً.
+                    "sources_sequence": meta.get("sources_sequence") or [],
+                    "clip_ids": meta.get("clip_ids") or [],
                 })
                 build_report["checks"]["video_qa"] = True
                 # V4.64 (بند ١): إسناد Coverr مرة واحدة في كابشن المنشور لو أي كليب من Coverr.
@@ -2356,6 +2359,11 @@ async def main():
             # V4.55 (بند 4): أي حزمة بدأت وماخلصتش لازم يطلع لها تنبيه — بيتنادى من خطوة if: always().
             rep_sw = sweep_dead_packages_lifecycle(chat_id=CHAT_ID)
             print("SWEEP_RESULT:", json.dumps({k: v for k, v in rep_sw.items() if k != "alerted"}, ensure_ascii=False))
+            # V4.67 (بند ٥): سطر صريح بيفرّق بين «مفيش حزم معلقة» و«فيه حزم اتنبهت».
+            if int(rep_sw.get("count") or 0) == 0:
+                print("SWEEP_CLEAN: مفيش أي حزمة معلقة — مفيش تنبيه.")
+            else:
+                print(f"SWEEP_ALERTED: {int(rep_sw.get('count') or 0)} حزمة معلقة اتنبه عنها.")
             for e in rep_sw.get("alerted") or []:
                 print(f"  - dead pkg #{e.get('pkg_id')} ({e.get('fmt')}) started {e.get('started_at_cairo')}")
 

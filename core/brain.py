@@ -1,6 +1,7 @@
 import json
 import re
 import time
+from pathlib import Path
 
 import core.config as _cfgmod
 from core.errors import ProviderOutageError, QualityGateError
@@ -608,14 +609,78 @@ PROVIDER_CHAIN = (
 LLM_PROVIDER_LABELS = tuple(p[0] for p in PROVIDER_CHAIN)
 
 
-def _provider_chain() -> tuple:
-    """السلسلة مربوطة بالدوال وقت النداء (مش وقت التعريف) عشان الاختبارات تقدر تستبدلها."""
-    return (
+# ==================== V4.65: ترتيب السلسلة بحسب صحة المزوّدين ====================
+# أي مزوّد فشل (أو فحص صحته فشل) بيتأخر لآخر السلسلة لمدة PROVIDER_PENALTY_HOURS، والمزوّد
+# الشغال بيتقدم. قبل كده الترتيب كان ثابت، فكل نداء كان بيضيع لحد 45 ثانية على جيميني الواقع
+# قبل ما يروح لجروك، والحزمة بتضرب ميزانية الـ180 ثانية وتفشل.
+PROVIDER_PENALTY_HOURS = 4.0
+
+
+def _provider_health_path() -> Path:
+    # المسار بيتقرأ وقت النداء من _cfgmod (مش وقت الاستيراد) عشان العزل في الاختبارات يشتغل.
+    return Path(_cfgmod.MEMORY_DIR) / "provider_health.json"
+
+
+def _read_provider_health() -> dict:
+    try:
+        data = json.loads(_provider_health_path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS, reason: str = "") -> dict:
+    """تأخير مزوّد لآخر السلسلة لمدة ساعات — بيتنادى عند أي فشل نداء أو فشل فحص صحة."""
+    name = str(provider or "").strip()
+    if not name:
+        return {}
+    data = _read_provider_health()
+    now = time.time()
+    entry = {"until": now + max(0.0, float(hours)) * 3600.0, "reason": str(reason)[:200], "at": int(now)}
+    data[name] = entry
+    data = {k: v for k, v in data.items()
+            if isinstance(v, dict) and float(v.get("until") or 0) > now}
+    try:
+        _provider_health_path().parent.mkdir(parents=True, exist_ok=True)
+        _provider_health_path().write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    return entry
+
+
+def provider_penalty_active(provider: str) -> bool:
+    entry = _read_provider_health().get(str(provider or ""))
+    try:
+        return bool(entry) and float(entry.get("until") or 0) > time.time()
+    except Exception:
+        return False
+
+
+def order_chain_by_health(chain: list[str]) -> list[str]:
+    """الشغال الأول، والواقع آخر السلسلة (الترتيب النسبي جوّه كل مجموعة زي ما هو)."""
+    healthy = [p for p in chain if not provider_penalty_active(p)]
+    degraded = [p for p in chain if provider_penalty_active(p)]
+    return healthy + degraded
+
+
+def _provider_chain(task: str = "") -> tuple:
+    """السلسلة مربوطة بالدوال وقت النداء (مش وقت التعريف) عشان الاختبارات تقدر تستبدلها.
+
+    V4.65: الترتيب بقى من `provider_chain_for_task` (الـrouting الحقيقي بدل الكود الميت) وبعده
+    بيتحرك بحسب صحة المزوّدين.
+    """
+    base = (
         ("gemini", _call_gemini, 45.0),
         ("groq", _call_groq, 15.0),
         ("openrouter", _call_openrouter, 20.0),
         ("cloudflare", _call_cloudflare, CF_CALL_TIMEOUT_SEC),
     )
+    by_name = {p[0]: p for p in base}
+    routed = provider_chain_for_task(task) if task else [p[0] for p in base]
+    order = order_chain_by_health(routed)
+    chain = tuple(by_name[n] for n in order if n in by_name)
+    missing = tuple(p for p in base if p[0] not in {c[0] for c in chain})
+    return chain + missing
 # V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
 LLM_LAST_FAILURES: list[dict] = []
 _PROVIDER_FAILURE_HINTS = {
@@ -636,6 +701,12 @@ def _note_provider_failure(provider: str, kind: str, elapsed_s: float, slice_s: 
         "detail": str(detail or "")[:200],
     }
     LLM_LAST_FAILURES.append(rec)
+    # V4.65: أي فشل مزوّد بيأخّره لآخر السلسلة كام ساعة — عشان النداء الجاي ميضيّعش نصيبه تاني.
+    try:
+        if kind in ("provider_error", "skipped", "timeout"):
+            mark_provider_degraded(provider, reason=f"{kind}: {str(detail or '')[:120]}")
+    except Exception:
+        pass
     return rec
 
 
@@ -661,6 +732,7 @@ def generate_json_from_llm(
     required_key: str,
     temperature: float = 0.78,
     deadline_mono: float | None = None,
+    task: str = "",
 ) -> dict:
     # V4.53 (بند 2): في وضع الأوفلاين/الاختبار المحلي ممنوع أي نداء LLM أو شبكة خالص.
     # الحارس هنا (مش في الاختبار) عشان يغطي كل مسارات الـLLM في المشروع من نقطة واحدة.
@@ -701,7 +773,7 @@ def generate_json_from_llm(
                 f"راجع صلاحية مفاتيح Groq/Gemini ثم أعد التشغيل."
             )
 
-    chain = _provider_chain()
+    chain = _provider_chain(task)
     print("LLM_BUDGET: total={:.0f}s order={}".format(
         eff_deadline - time.monotonic(), " ".join(f"{n}({int(c)}s)" for n, _fn, c in chain)), flush=True)
     for idx, (label, provider, cap_s) in enumerate(chain):

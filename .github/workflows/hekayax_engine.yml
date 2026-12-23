@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.65 — Audited Production Engine
+name: HekayaX | حكاية X V4.67 — Audited Production Engine
 
 on:
   schedule:
@@ -260,10 +260,10 @@ jobs:
 
       - name: Generate Content or Dry-Run Plan & Run Quality Gates
         if: steps.plan.outputs.skip != 'true'
-        # V4.63 (إصلاح ٣): مهلة 12 دقيقة + continue-on-error عشان الـjob مايتلغيش ويتحوّل لتشغيل فاشل،
-        # وكل الحزم والطوابير بتتحفظ في خطوات always() اللي بعده.
+        # V4.63 (إصلاح ٣): مهلة 12 دقيقة عشان الـjob مايتلغيش ويتحوّل لتشغيل فاشل.
+        # V4.67 (بند ٦): continue-on-error اتشال — كان بيخلّي الـjob أخضر والتوليد فاشل فالحزم تعلق بصمت.
         timeout-minutes: 12
-        continue-on-error: true
+        continue-on-error: false
         env:
           TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}
           PART2_OF_PKG: ${{ github.event.client_payload.part2_of || '' }}
@@ -289,10 +289,10 @@ jobs:
           VOICE_RETRY_MAX_ATTEMPTS: ${{ vars.VOICE_RETRY_MAX_ATTEMPTS || '3' }}
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           FFMPEG_RENDER_WORKERS: ${{ vars.FFMPEG_RENDER_WORKERS || '1' }}
-          REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'thumb_offset' }}
-          REEL_THUMB_OFFSET_MS: ${{ vars.REEL_THUMB_OFFSET_MS || '500' }}
+          REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
@@ -362,7 +362,7 @@ jobs:
           fi
 
       - name: Alert Telegram on Any Failure
-        if: failure() && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
+        if: (failure() || cancelled()) && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -372,11 +372,56 @@ jobs:
       # V4.55 (بند 4): ضمانة «كل حزمة تبدأ لازم تنتهي برسالة» — حتى لو الـjob مات/اتقطع،
       # الخطوة دي بتدور على أي حزمة بدأت وماخلصتش وبتنبّه عنها (بتشتغل always).
       - name: Sweep Dead Packages (final-message guarantee)
-        if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
+        # V4.67 (بند ٥): اتشال شرط skip — السحب بيرجّع count=0 لو مفيش حاجة معلقة، فمفيش داعي يتخطى.
+        if: always() && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python main.py --mode sweep_dead_packages || true
+
+  sweep_job:
+    # V4.67 (بند ٥): مسار مستقل لضمانة «كل حزمة بدأت لازم تنتهي برسالة». الجوب ده مالوش أي اعتماد
+    # على generate_job ولا على مخرجات الـroute، فبيشتغل حتى لو التوليد اتلغى أو اتقطع أو اتخطى.
+    if: >-
+      always() &&
+      github.event.inputs.dry_run != 'true' &&
+      github.event.inputs.mode != 'local_test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: hekayax-sweep
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Sweep dead packages (runs even if the generate job was cancelled)
+        env:
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python main.py --mode sweep_dead_packages
+
+      - name: Persist sweep state
+        if: always()
+        env:
+          GH_PAT: ${{ secrets.GH_PAT_BACKUP || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --porcelain memory/ || true)" ]; then
+            bash scripts/safe_git_push.sh "chore(lifecycle): sweep dead packages [skip ci]" || true
+          fi
 
   publish_job:
     if: >-
@@ -427,8 +472,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || vars.TELEGRAM_CHANNEL_ID || '' }}
           AUTO_CROSSPOST_TG: ${{ vars.AUTO_CROSSPOST_TG || 'false' }}
-          REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'thumb_offset' }}
-          REEL_THUMB_OFFSET_MS: ${{ vars.REEL_THUMB_OFFSET_MS || '500' }}
+          REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
@@ -467,7 +511,7 @@ jobs:
           bash scripts/safe_git_push.sh "chore(publish): update state and queue [skip ci]"
 
       - name: Alert Telegram on Failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -561,7 +605,7 @@ jobs:
           git gc --auto || true
 
       - name: Alert Telegram on Failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -618,6 +662,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           HEKAYAX_ALERT_TEST_MODE: "1"
         run: |
           python tests/test_suite.py
@@ -640,6 +685,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           IDEM_URL: ${{ vars.IDEM_URL || secrets.IDEM_URL || vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
           CLOUDFLARE_KV_URL: ${{ vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
           IDEM_TOKEN: ${{ secrets.IDEM_TOKEN }}
@@ -659,7 +705,7 @@ jobs:
         run: python3 scripts/ci_helpers.py alert_success smoke_test_job "${{ github.event.action || github.event.inputs.mode || 'preflight' }}" || true
 
       - name: Alert Telegram on Failure
-        if: failure()
+        if: failure() || cancelled()
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -718,6 +764,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
