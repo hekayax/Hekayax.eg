@@ -188,5 +188,37 @@
     "last_score": 0.0,
     "ig_published_at": 1798047549,
     "fb_published_at": 1798047554
+  },
+  {
+    "pkg_id": "64d85145",
+    "published_at": 1798049729,
+    "published_hour_utc": 18,
+    "scheduled_slot": "slot_19_carousel",
+    "format": "carousel",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "facts",
+    "hook_style": "hidden_rule",
+    "evo_tag": "engagement_20",
+    "theme": "navy",
+    "title": "كيف غيّر اكتشاف عشوائي طب البشرية للأبد؟",
+    "core_concept": "كيف غيّر اكتشاف البنسلين مسار الطب البشري وأنقذ الملايين من الموت بالعدوى البكتيرية",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "مختبر مهمل تماماً ترك العالم ألكسندر فليمنج أطباق بتري مكتظة بالبكتيريا على طاولته قبل أن يذهب في إجازة قصيرة، ليعود ويجد مفاجأة غير متوقعة غيرت كل شيء. عفن غريب الشكل لاحظ فليمنج نمو نوع غريب من الفطريات داخل أحد الأطباق",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#معلومات",
+      "#تاريخ",
+      "#معلومة_موثّقة"
+    ],
+    "ig_media_id": "18139642555814968",
+    "fb_post_id": "1466864889850287_122113333929570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1798049725,
+    "fb_published_at": 1798049729
   }
 ]
