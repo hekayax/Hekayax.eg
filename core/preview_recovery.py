@@ -21,6 +21,33 @@ from typing import Any
 
 from core import memory
 
+# V4.69 (عيب ١): نافذة منع التكرار — أي حزمة اتبعتت لها معاينة في آخر ساعة ممنوع تتبعت تاني،
+# حتى لو الرسالة مش موجودة. الإرسال المكرر لعبدالله (13 حزمة مرتين) كان أخطر من رسالة ناقصة.
+PREVIEW_DEDUPE_WINDOW_SEC = 3600
+
+
+def last_preview_sent_at(pkg: dict) -> int:
+    """وقت آخر إرسال معاينة (أصلي أو معاد) — 0 لو مش معروف."""
+    if not isinstance(pkg, dict):
+        return 0
+    best = 0
+    for key in ("preview_sent_at", "preview_resent_at"):
+        try:
+            best = max(best, int(pkg.get(key) or 0))
+        except Exception:  # noqa: BLE001
+            continue
+    return best
+
+
+def preview_sent_recently(pkg: dict, window_sec: int = PREVIEW_DEDUPE_WINDOW_SEC, now_ts: int | None = None) -> bool:
+    """هل اتبعتت معاينة للحزمة دي في آخر `window_sec` ثانية؟"""
+    sent_at = last_preview_sent_at(pkg)
+    if sent_at <= 0:
+        return False
+    now = int(now_ts if now_ts is not None else time.time())
+    return 0 <= (now - sent_at) < max(0, int(window_sec))
+
+
 # أقل نسخة اتبنى فيها الريل بمواصفات 4.67 (1080 عرض، 30 فريم، crf 18، غلاف مصمم).
 MIN_REEL_BUILD_VERSION = (4, 67)
 # الحزم المقفولة نهائياً: مسودة محلية/اختبار بلا أي تحقق مصدر — مستحيل تتنشر.
@@ -150,6 +177,21 @@ def plan_package_recovery(pkg: dict) -> dict:
         plan["action"] = "rebuild" if topic else "drop"
         return plan
 
+    # V4.69 (عيب ٢): قبل أي إرسال لحزمة قديمة، نصها بيعدّي حارس المعنى كمان — خطأ معنى = إعادة توليد.
+    try:
+        from core import meaning_guard as _meaning_guard
+
+        _mg = _meaning_guard.guard_content(_content_view(pkg))
+        if _mg.get("corrected"):
+            plan["corrections"] = list(plan.get("corrections") or []) + list(_mg.get("corrected") or [])
+            plan["reasons"].append(f"meaning_guard_corrected:{len(_mg.get('corrected') or [])}")
+        if not _mg.get("ok"):
+            plan["reasons"].append(f"meaning_issues:{len(_mg.get('issues') or [])}")
+            plan["action"] = "rebuild" if topic else "drop"
+            return plan
+    except Exception:  # noqa: BLE001 - الحارس مش حرج؛ المسح الحتمي جوه review_package_text بيفضل شغّال
+        pass
+
     report = review_package_text(pkg)
     corrections = apply_mechanical_corrections(pkg, report)
     if corrections:
@@ -198,7 +240,7 @@ def retire_package(pkg: dict, plan: dict) -> dict:
 def summarize(decisions: list[dict]) -> dict:
     """أرقام التقرير النهائي: كام تتبعت، كام اتعاد، كام مقفولة، كام اترمت."""
     out = {"send": 0, "resent": 0, "repaired": 0, "rebuilt": 0, "blocked": 0, "dropped": 0,
-           "corrected": 0, "failed": 0, "scanned": len(decisions)}
+           "corrected": 0, "failed": 0, "skipped_recent": 0, "scanned": len(decisions)}
     for d in decisions:
         act = str(d.get("decision") or "")
         if act in out:

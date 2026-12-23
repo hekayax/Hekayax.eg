@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.68"
+APP_VERSION = "4.69"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -461,6 +461,14 @@ ALLOW_PREVIEW_AS_MASTER = env_str("ALLOW_PREVIEW_AS_MASTER", "false").lower() ==
 REEL_THUMB_OFFSET_MS = env_int("REEL_THUMB_OFFSET_MS", 500, 0, 5000)
 # V4.49 (بند 14): #fyp أول هاشتاج دايماً (اتشال التبادل ab_test).
 INCLUDE_FYP_HASHTAG = "true"
+# V4.69 (عيب ٣): هاشتاج العلامة كان بيتكتب بأشكال مختلفة (#حكايةX، #حكاية_إكس، #حكاية_X).
+# الشكل القانوني واحد هنا، وأي شكل تاني بيتحوّل ليه قبل النشر أو إعادة إرسال المعاينة.
+BRAND_HASHTAG_AR = "#حكايةX"
+BRAND_HASHTAG_EN = "#HekayaX"
+BRAND_HASHTAG_VARIANTS = (
+    "#حكاية_إكس", "#حكاية_X", "#حكايه_إكس", "#حكايهX", "#حكايةإكس", "#حكايه_X", "#حكايهإكس",
+    "#حكاية_اكس", "#حكايه_اكس", "#حكاية إكس", "#حكاية X",
+)
 SOURCE_VERIFICATION_ENABLED = env_str("SOURCE_VERIFICATION_ENABLED", "true").lower() == "true"
 # V4.52 (بند 1): التحقق الحرفي من الاقتباسات بنداء شبكة حقيقي — الافتراضي شغّال، ولو اتعطّل الاقتباس بيترفض (fail-closed).
 QUOTE_VERIFICATION_ENABLED = env_str("QUOTE_VERIFICATION_ENABLED", "true").lower() == "true"
@@ -471,6 +479,12 @@ QUOTE_VERIFICATION_TIMEOUT_SEC = env_int("QUOTE_VERIFICATION_TIMEOUT_SEC", 12, 3
 # مستوى الكلمة: قايمة كلمات عربية + تصحيح حتمي ضيق + حكم لغوي من نفس مزوّدي الـAI المجانيين.
 # الإيجابية الكاذبة (رفض نص سليم) أغلى من تفويت خطأ، فكل مسار «مش متأكد» بيعدّي النص ويسجّل الحالة.
 WORD_INTEGRITY_ENABLED = env_str("WORD_INTEGRITY_ENABLED", "true").lower() == "true"
+# V4.69 (عيب ٢): حارس المعنى — كلمة صحيحة إملائياً بس غلط في السياق (التاني/التأني).
+# المسح الحتمي شغّال دايماً؛ مراجعة الموديل الرخيصة اختيارية (لو فشلت مفيش حجب بلا دليل).
+MEANING_GUARD_ENABLED = env_str("MEANING_GUARD_ENABLED", "true").lower() == "true"
+MEANING_LLM_REVIEW_ENABLED = env_str("MEANING_LLM_REVIEW_ENABLED", "true").lower() == "true"
+# مهلة نداء مراجعة المعنى — قصيرة عن قصد: ده فحص رخيص مش توليد.
+MEANING_REVIEW_TIMEOUT_SEC = env_int("MEANING_REVIEW_TIMEOUT_SEC", 25, 5, 60)
 # الحكم اللغوي بالـLLM (مجاني — نفس المزوّدين الموجودين). لو اتقفل أو مفيش مفاتيح، الفحص بيعدّي
 # الكلمات المجهولة ويسجلها «غير متحقق منها» (fail-open) بدل ما يرفض نص سليم.
 WORD_INTEGRITY_LLM_ENABLED = env_str("WORD_INTEGRITY_LLM_ENABLED", "true").lower() == "true"

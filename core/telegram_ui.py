@@ -196,6 +196,16 @@ def resend_package_preview(pkg: dict) -> dict:
     chat = str(pkg.get("chat_id") or CHAT_ID or "").strip()
     if not pid or not chat:
         return {"ok": False, "reason": "no_chat_or_pkg"}
+    # V4.69 (عيب ١): حاجز التكرار — معاينة اتبعتت في آخر ساعة = ممنوع إرسال تاني.
+    try:
+        from core.preview_recovery import preview_sent_recently
+
+        if preview_sent_recently(pkg):
+            log_warning("telegram_ui", f"resend_preview({pid})",
+                        "اتخطّى: معاينة اتبعتت للحزمة دي في آخر ساعة (منع التكرار V4.69)")
+            return {"ok": False, "reason": "recent"}
+    except Exception:  # noqa: BLE001 - الحاجز مش حرج؛ لو وقع بنكمل بالمسار العادي
+        pass
     _unv = unverified_source_reason(pkg)
     if pkg.get("publish_blocked") or _unv:
         kb = build_blocked_keyboard(pid, str(pkg.get("publish_block_reason") or _unv or ""))
@@ -225,6 +235,7 @@ def resend_package_preview(pkg: dict) -> dict:
         return {"ok": False, "reason": "send_failed"}
     pkg["control_message_id"] = mid
     pkg["preview_resent_at"] = int(time.time())
+    pkg["preview_sent_at"] = pkg["preview_resent_at"]
     pkg["preview_resend_count"] = int(pkg.get("preview_resend_count") or 0) + 1
     try:
         from core.memory import save_package
@@ -579,10 +590,14 @@ def send_card_preview(image_path: Path, caption: str, pkg_id: str, theme: str, f
     label_ar = "حكاية في صورة" if fmt == "story_photo" else "بطاقة حكمة (جاهزة للسكرين شوت)"
     prev_cap, was_truncated = _make_tg_media_preview_caption(caption)
     markup = _pending_keyboard() if (defer_buttons and not dry_run) else build_publish_keyboard(fmt, pkg_id, dry_run=dry_run)
+    # V4.69 (عيب ٤): رسالة واحدة بس فيها الصورة والنص. قبل كده كان بيتبعت بعدها تنبيه نصي
+    # «جاهزة للمعاينة» لوحده، فكان بيوصل كرسالة فاضية من غير صورة واضحة.
+    photo_caption = f"{prev_cap}\n\n🖼️ {label_ar} ({theme_ar} — 1080×1350) | ✏️ لتعديل الوصف: اعمل Reply على الصورة نفسها."
+    photo_caption, _cap_trimmed = _make_tg_media_preview_caption(photo_caption)
     with open(image_path, "rb") as pf:
         res = tg_call(
             "sendPhoto",
-            payload={"chat_id": CHAT_ID, "caption": prev_cap, "reply_markup": json.dumps(markup, ensure_ascii=False)},
+            payload={"chat_id": CHAT_ID, "caption": photo_caption, "reply_markup": json.dumps(markup, ensure_ascii=False)},
             files={"photo": (image_path.name, pf, "image/png")},
             timeout=90,
         )
@@ -594,9 +609,8 @@ def send_card_preview(image_path: Path, caption: str, pkg_id: str, theme: str, f
     msg_id = msg.get("message_id")
     if not msg_id or not photo_file_id:
         raise RuntimeError(f"استجابة غير مكتملة من تليجرام عند إرسال الصورة: {redact_secrets(str(res))[:200]}")
-    if was_truncated:
+    if was_truncated or _cap_trimmed:
         notify(f"📖 النص الكامل المحفوظ للنشر ({len(caption)} حرفاً — سيُنشر كاملاً على إنستجرام وفيسبوك دون اقتطاع):\n\n{caption[:3900]}", silent=True)
-    notify(f"🖼️ {label_ar} ({theme_ar} — 1080×1350) جاهزة للمعاينة.\n✏️ لتعديل الوصف: اعمل Reply على الصورة نفسها.", silent=True)
     return {
         "control_message_id": msg_id,
         "file_ids": [photo_file_id],
@@ -692,7 +706,10 @@ def activate_package_buttons(pkg: dict) -> str:
         return "blocked"
     if status == "missing":
         resent = resend_package_preview(pkg)
-        return "resent" if resent.get("ok") else "failed"
+        if resent.get("ok"):
+            return "resent"
+        # V4.69: معاينة اتبعتت في آخر ساعة -> مش فشل، ده منع تكرار مقصود.
+        return "skipped_recent" if resent.get("reason") == "recent" else "failed"
     return "failed"
 
 

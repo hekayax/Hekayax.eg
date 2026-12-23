@@ -15,6 +15,8 @@ from core.audio_studio import (
     synthesize_voice_with_timings,
     voice_provider_or_default,
 )
+from core import config as config
+from core import meaning_guard as _meaning_guard
 from core import preview_recovery as _preview_recovery
 from core.brain import GeneratorFaultError, generate_content, generate_local_offline_fixture
 from core.quote_guard import (
@@ -135,7 +137,7 @@ from core.publisher import (
     send_package_publish_status,
     send_rich_status_report,
 )
-from core.qa_gate import hashtag_rule_issues, inspect_image_quality_gate, validate_caption_quality
+from core.qa_gate import hashtag_rule_issues, inspect_image_quality_gate, normalize_brand_hashtags, validate_caption_quality
 from core.safety import has_ambiguous_review_flags
 from core.telegram_ui import (
     activate_package_buttons,
@@ -607,8 +609,18 @@ def _publish_block_reason(content: dict) -> str:
 
 
 def _enforce_hashtag_rule(content: dict) -> list[str]:
-    """V4.62: تسجيل مخالفة قاعدة الهاشتاجات (5 بالظبط و#fyp أولهم) — والمخالفة معناها نشر مقفول."""
-    issues = hashtag_rule_issues(str(content.get("caption") or ""))
+    """V4.62: تسجيل مخالفة قاعدة الهاشتاجات (5 بالظبط و#fyp أولهم) — والمخالفة معناها نشر مقفول.
+
+    V4.69 (عيب ٣): قبل الفحص، كل أشكال هاشتاج العلامة بتتوحّد للشكل القانوني الواحد من config.
+    """
+    caption = str(content.get("caption") or "")
+    normalized, brand_changes = normalize_brand_hashtags(caption)
+    if brand_changes:
+        content["caption"] = normalized
+        content["brand_hashtag_normalized"] = brand_changes
+        append_audit_log({"action": "brand_hashtag_normalized", "changes": brand_changes[:4]})
+        caption = normalized
+    issues = hashtag_rule_issues(caption)
     if issues:
         flags = content.setdefault("safety_flags", [])
         if "publish_blocked:hashtag_rule" not in flags:
@@ -633,6 +645,25 @@ def _enforce_generation_guards(content: dict) -> dict:
     content["text_integrity"] = (det_review.get("engines") or {}).get("chars") or {}
     content["word_integrity"] = (det_review.get("engines") or {}).get("words") or {}
     content["grammar_guard"] = (det_review.get("engines") or {}).get("grammar") or {}
+    # V4.69 (عيب ٢): حارس المعنى — كلمة صحيحة إملائياً بس غلط في السياق (التاني/التأني وأمثالها).
+    # خطأ الرسم بيتصلّح ويتسجل؛ خطأ المعنى بيوقف الحزمة وتتعاد توليدها — ممنوع تتبعت.
+    if bool(getattr(config, "MEANING_GUARD_ENABLED", True)):
+        _mg = _meaning_guard.guard_content(content)
+        content["meaning_guard"] = {
+            "ok": bool(_mg.get("ok")),
+            "corrected": _mg.get("corrected") or [],
+            "issues": _mg.get("issues") or [],
+            "llm_checked": bool(_mg.get("llm_checked")),
+        }
+        if _mg.get("corrected"):
+            append_audit_log({"action": "meaning_guard_corrected", "corrected": (_mg.get("corrected") or [])[:8]})
+        if not _mg.get("ok"):
+            _first = (_mg.get("issues") or [{}])[0]
+            raise RuntimeError(
+                "الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: "
+                f"«{_first.get('found', '')}» المفروض «{_first.get('suggested', '')}» — {_first.get('reason', '')}. "
+                "الحل: إعادة توليد النص، مش نشر نسخة فيها غلط."
+            )
     qv = content.get("quote_verification") or {}
     # V4.62: «local_fixture_skipped» اتشالت من القائمة — مسودة محلية مالهاش أي تحقق، وممنوع تعدّي كأنها متحققة.
     verified_status = qv.get("status") in ("verified", "regenerated_without_quote", "no_quote")
@@ -1361,6 +1392,8 @@ async def _run_generate_one_impl(
                 "safety_flags": content.get("safety_flags") or [],
                 "chat_id": "" if isolated_local else CHAT_ID,
                 "control_message_id": delivery["control_message_id"],
+                # V4.69 (عيب ١): وقت إرسال المعاينة — أساس حاجز منع التكرار.
+                "preview_sent_at": int(time.time()) if delivery.get("control_message_id") else 0,
                 "file_ids": delivery["file_ids"],
                 "audio_file_id": delivery.get("audio_file_id", ""),
                 "cover_file_id": delivery.get("cover_file_id", ""),
@@ -1680,6 +1713,8 @@ async def resume_pending_voice_reel(
             "safety_flags": content.get("safety_flags") or [],
             "chat_id": cid,
             "control_message_id": delivery["control_message_id"],
+            # V4.69 (عيب ١): وقت إرسال المعاينة — أساس حاجز منع التكرار.
+            "preview_sent_at": int(time.time()) if delivery.get("control_message_id") else 0,
             "file_ids": delivery["file_ids"],
             "audio_file_id": delivery.get("audio_file_id", ""),
             "cover_file_id": delivery.get("cover_file_id", ""),
@@ -1961,6 +1996,11 @@ def _repair_stuck_buttons(chat_id: str = "") -> dict:
             _st = activate_package_buttons(pkg)
             if not isinstance(_st, str):
                 _st = "ok"   # دالة مستبدلة (اختبار/غلاف) — تعديل عادي
+            if _st == "skipped_recent":
+                # V4.69 (عيب ١): معاينة اتبعتت في آخر ساعة — مفيش إرسال تاني ولا فشل.
+                decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "skipped_recent"})
+                repaired += 1
+                continue
             if _st == "resent":
                 resent += 1
                 decisions.append({"pkg_id": pkg.get("pkg_id"), "decision": "resent",
@@ -1990,7 +2030,7 @@ def _repair_stuck_buttons(chat_id: str = "") -> dict:
             "chat_id": chat_id,
         })
     return {"scanned": scanned, "repaired": repaired, "resent": resent, "rebuilt": rebuilt,
-            "dropped": dropped, "corrected": corrected, "blocked": blocked,
+            "dropped": dropped, "corrected": corrected, "blocked": blocked, "skipped_recent": 0,
             "failed": failed, "summary": _summary, "decisions": decisions, "reason": "ok"}
 
 

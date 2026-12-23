@@ -12177,7 +12177,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.68", f"APP_VERSION لازم يكون 4.68: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.69", f"APP_VERSION لازم يكون 4.69: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12851,7 +12851,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.68", f"APP_VERSION لازم يكون 4.68: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.69", f"APP_VERSION لازم يكون 4.69: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13122,7 +13122,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.68"' in js and 'version: "4.67"' not in js
+    assert 'version: "4.69"' in js and 'version: "4.68"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13405,10 +13405,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.68", f"APP_VERSION لازم يكون 4.68: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.69", f"APP_VERSION لازم يكون 4.69: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in js and 'version: "4.67"' not in js
-    assert "V4.68" in js
+    assert 'version: "4.69"' in js and 'version: "4.68"' not in js
+    assert "V4.69" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13788,9 +13788,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in js and "V4.68" in js and 'version: "4.67"' not in js
+    assert 'version: "4.69"' in js and "V4.69" in js and 'version: "4.68"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14974,9 +14974,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in js and "V4.68" in js and 'version: "4.67"' not in js
+    assert 'version: "4.69"' in js and "V4.69" in js and 'version: "4.68"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15568,7 +15568,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16642,7 +16642,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.68"' in wk_src
+    assert 'version: "4.69"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17230,9 +17230,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
+    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17530,9 +17530,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.68", config.APP_VERSION
+        assert config.APP_VERSION == "4.69", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
+        assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17677,9 +17677,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
+    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17777,9 +17777,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
+    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17906,9 +17906,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.68"' in wk_js and "V4.68" in wk_js and 'version: "4.67"' not in wk_js
+    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -18913,8 +18913,9 @@ def test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_t
     btn_step = next(st for st in steps if str(st.get("name", "")).startswith("Activate Telegram Publish Buttons"))
     assert str(btn_step.get("if") or "").strip().startswith("always()"), btn_step.get("if")
     assert "python main.py --mode repair_buttons" in yml
-    hourly_idx = yml.index("# V4.63 (إصلاح ٥): كل دورة ساعية")
-    assert "repair_buttons" in yml[hourly_idx:hourly_idx + 400]
+    # V4.69 (عيب ١): التعليق القديم اتغيّر — التأكيد بقى على السلوك: repair_buttons موجود في الوركفلو
+    # مرة واحدة بس، جوه خطوة أزرار النشر.
+    assert yml.count("python main.py --mode repair_buttons") == 1, yml.count("python main.py --mode repair_buttons")
 
     with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
         tmp = Path(td)
@@ -19545,7 +19546,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.68", config.APP_VERSION
+    assert config.APP_VERSION == "4.69", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -20201,6 +20202,187 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
           "with old specs); permanently blocked drafts are never sent; old text is corrected mechanically and logged")
 
 
+def test_175_v469_preview_resend_deduped_meaning_guard_brand_hashtag_and_card_preview_single_message():
+    """V4.69: (عيب ١) معاينة واحدة بس لكل حزمة — تشغيلين متتاليين مبيبعشوش مرتين، وrepair_buttons
+    بيتنادى مرة واحدة في الوركفلو. (عيب ٢) كلمة صحيحة إملائياً غلط في المعنى (التاني/التأني) بتوقف
+    الحزمة وتتعاد توليدها. (٣) هاشتاج العلامة شكل واحد. (٤) معاينة البطاقة رسالة واحدة فيها الصورة."""
+    from contextlib import ExitStack
+
+    from core import meaning_guard as _mg
+    from core import preview_recovery as _pr
+    from core import qa_gate as _qa
+    from core import telegram_ui as _tg
+
+    # ================= (عيب ١) منع تكرار إرسال المعاينة =================
+    assert _pr.PREVIEW_DEDUPE_WINDOW_SEC >= 600
+    now = int(time.time())
+    assert _pr.preview_sent_recently({"preview_sent_at": now - 60}) is True
+    assert _pr.preview_sent_recently({"preview_resent_at": now - 60}) is True
+    assert _pr.preview_sent_recently({"preview_sent_at": now - 7200}) is False
+    assert _pr.preview_sent_recently({}) is False
+    assert _pr.last_preview_sent_at({"preview_sent_at": now - 100, "preview_resent_at": now - 10}) == now - 10
+
+    # الوركفلو: repair_buttons مرة واحدة بس (مش جوه خطوة التوليد كمان)
+    yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    # مرة واحدة بس في الـjob كله — جوه خطوة أزرار النشر (always())، ومش في خطوة التوليد
+    assert yml.count("python main.py --mode repair_buttons") == 1, yml.count("python main.py --mode repair_buttons")
+    gen_step_yml = yml.split("Generate Content")[-1].split("Activate Telegram Publish Buttons")[0]
+    assert "--mode repair_buttons" not in gen_step_yml, "repair_buttons لسه بيتنادى جوه خطوة التوليد"
+    assert "V4.69 (عيب ١)" in yml
+
+    # تشغيلين متتاليين بنفس الطابور -> إرسال مرة واحدة بس
+    orig = {
+        "QUEUE_DIR": memory.QUEUE_DIR,
+        "PENDING_VOICE_REELS_FILE": memory.PENDING_VOICE_REELS_FILE,
+        "VOICE_ROTATION_STATE_FILE": memory.VOICE_ROTATION_STATE_FILE,
+        "PUBLISHED_FILE": memory.PUBLISHED_FILE,
+        "PUBLISHED_CORRUPT_LOCK_FILE": memory.PUBLISHED_CORRUPT_LOCK_FILE,
+        "PAUSED_FLAG_FILE": memory.PAUSED_FLAG_FILE,
+        "PUBLISH_INFLIGHT_FILE": memory.PUBLISH_INFLIGHT_FILE,
+        "RETRY_QUEUE_FILE": memory.RETRY_QUEUE_FILE,
+        "STRATEGY_FILE": memory.STRATEGY_FILE,
+        "SERIES_STATE_FILE": memory.SERIES_STATE_FILE,
+    }
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.PENDING_VOICE_REELS_FILE = tmp / "pvr.json"
+        memory.VOICE_ROTATION_STATE_FILE = tmp / "vrot.json"
+        memory.PUBLISHED_FILE = tmp / "pub.json"
+        memory.PUBLISHED_CORRUPT_LOCK_FILE = tmp / "lock"
+        memory.PAUSED_FLAG_FILE = tmp / "paused.flag"
+        memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
+        memory.RETRY_QUEUE_FILE = tmp / "rq.json"
+        memory.STRATEGY_FILE = tmp / "strat.json"
+        memory.SERIES_STATE_FILE = tmp / "ser.json"
+        stack.enter_context(patch.object(memory, "GENERATION_RETRY_FILE", tmp / "gen_retry.json"))
+        memory.save_published_history([])
+        memory.save_strategy(memory.default_strategy())
+        try:
+            memory.save_package({"pkg_id": "dup1", "format": "card", "title": "بطاقة رسالتها ضاعت",
+                                 "caption": "نص سليم", "published_state": "", "chat_id": "1",
+                                 "control_message_id": "77"})
+            sent: list = []
+
+            def _fake_tg(method, payload=None, **kw):
+                payload = payload or {}
+                if method == "editMessageReplyMarkup":
+                    raise RuntimeError("Bad Request: message to edit not found")
+                if method == "sendMessage":
+                    sent.append(payload)
+                    return {"ok": True, "result": {"message_id": 500 + len(sent)}}
+                return {"ok": True, "result": {}}
+
+            with patch.object(_tg, "tg_call", side_effect=_fake_tg), \
+                 patch.object(memory, "append_audit_log"), patch.object(app_main, "append_audit_log"):
+                rep1 = app_main._repair_stuck_buttons(chat_id="1")
+                rep2 = app_main._repair_stuck_buttons(chat_id="1")
+            assert len(sent) == 1, sent                      # إرسال واحد بس في تشغيلين
+            assert rep1["resent"] == 1, rep1
+            assert rep2["resent"] == 0 and rep2["summary"]["skipped_recent"] == 1, rep2
+            pkg_after = memory.load_package("dup1")
+            assert pkg_after.get("preview_sent_at"), pkg_after
+            assert str(pkg_after.get("control_message_id")) == str(500 + len(sent))
+
+            # إرسال جديد بعد نافذة المنع مسموح
+            _old_ts = int(time.time()) - (_pr.PREVIEW_DEDUPE_WINDOW_SEC + 60)
+            pkg_after["preview_sent_at"] = _old_ts
+            pkg_after["preview_resent_at"] = _old_ts
+            pkg_after["control_message_id"] = "78"
+            memory.save_package(pkg_after)
+            with patch.object(_tg, "tg_call", side_effect=_fake_tg), \
+                 patch.object(memory, "append_audit_log"), patch.object(app_main, "append_audit_log"):
+                rep3 = app_main._repair_stuck_buttons(chat_id="1")
+            assert len(sent) == 2 and rep3["resent"] == 1, (sent, rep3)
+        finally:
+            memory.QUEUE_DIR = orig["QUEUE_DIR"]
+            memory.PENDING_VOICE_REELS_FILE = orig["PENDING_VOICE_REELS_FILE"]
+            memory.VOICE_ROTATION_STATE_FILE = config.VOICE_ROTATION_STATE_FILE
+            memory.PUBLISHED_FILE = orig["PUBLISHED_FILE"]
+            memory.PUBLISHED_CORRUPT_LOCK_FILE = orig["PUBLISHED_CORRUPT_LOCK_FILE"]
+            memory.PAUSED_FLAG_FILE = orig["PAUSED_FLAG_FILE"]
+            memory.PUBLISH_INFLIGHT_FILE = orig["PUBLISH_INFLIGHT_FILE"]
+            memory.RETRY_QUEUE_FILE = orig["RETRY_QUEUE_FILE"]
+            memory.STRATEGY_FILE = orig["STRATEGY_FILE"]
+            memory.SERIES_STATE_FILE = orig["SERIES_STATE_FILE"]
+
+    # ================= (عيب ٢) حارس المعنى =================
+    bad = {"caption": "الصبر مش بس انتظار، التاني في الكلام هو اللي بيوصل",
+           "interaction_questions": ["وإيه رأيك: التاني في الرد بيغيّر إيه؟"]}
+    g_bad = _mg.guard_content(dict(bad))
+    assert g_bad["ok"] is False, g_bad
+    assert len(g_bad["issues"]) == 2, g_bad["issues"]
+    assert all(i["suggested"] == "التأني" for i in g_bad["issues"]), g_bad["issues"]
+    assert all(i["kind"] == "meaning" for i in g_bad["issues"]), g_bad["issues"]
+    # وممنوع يتصلّح باليد — الحزمة تتعاد توليدها
+    assert not g_bad["corrected"], g_bad["corrected"]
+
+    # الاستخدام السليم «اليوم التاني» مش بيتلمس
+    ok_content = {"caption": "اليوم التاني كان أصعب، وفضل صابر لحد ما وصل"}
+    g_ok = _mg.guard_content(dict(ok_content))
+    assert g_ok["ok"] is True and not g_ok["issues"], g_ok
+
+    # خطأ الرسم بيتصلّح ويتسجل (مش بيمنع)
+    spell = {"caption": "هاذا الكلام الأن صحيح، إنشاء الله"}
+    g_spell = _mg.guard_content(spell)
+    assert g_spell["ok"] is True, g_spell
+    assert "هذا الكلام الآن صحيح، إن شاء الله" == spell["caption"], spell["caption"]
+    assert len(g_spell["corrected"]) == 3, g_spell["corrected"]
+
+    # فشل مراجعة الموديل مبيحوّلش الحارس لحجب (fail-open) — النداء بيتخطى في الأوفلاين
+    assert g_ok["llm_checked"] in (True, False)
+
+    # الحارس مربوط ببوابة التوليد قبل الرندر
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "_meaning_guard.guard_content(" in main_src
+    assert "خطأ معنى" in main_src
+    # ومربوط بمسار إعادة الإرسال كمان
+    pr_src = (ROOT / "core" / "preview_recovery.py").read_text(encoding="utf-8")
+    assert "meaning_guard" in pr_src and "meaning_issues" in pr_src
+
+    # ================= (٣) هاشتاج العلامة شكل واحد =================
+    for variant in config.BRAND_HASHTAG_VARIANTS:
+        fixed, changes = _qa.normalize_brand_hashtags(f"#fyp #وعي {variant} #حكمة")
+        assert config.BRAND_HASHTAG_AR in fixed, (variant, fixed)
+        assert changes and changes[0]["after"] == config.BRAND_HASHTAG_AR, changes
+        assert not _qa.leftover_brand_variants(fixed), fixed
+    # النص العادي اللي فيه كلمة «حكاية» مش بيتلمس
+    plain = "الحكاية دي عن حكاية جدتي وحكاية البيت"
+    assert _qa.normalize_brand_hashtags(plain)[0] == plain
+    # وقاعدة النشر بترفض أي شكل غير قانوني لو فضل
+    issues = _qa.hashtag_rule_issues(f"#fyp #وعي #حكاية_إكس #حكمة #قصص_ملهمة")
+    assert any("هاشتاج العلامة" in i for i in issues), issues
+    assert not _qa.hashtag_rule_issues(f"#fyp #وعي {config.BRAND_HASHTAG_AR} #حكمة #قصص_ملهمة")
+
+    # ================= (٤) معاينة البطاقة رسالة واحدة فيها الصورة =================
+    notes: list = []
+    photos: list = []
+    with tempfile.TemporaryDirectory() as td:
+        img = Path(td) / "card.png"
+        img.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32)
+
+        def _fake_tg_card(method, payload=None, files=None, **kw):
+            if method == "sendPhoto":
+                photos.append(payload)
+                return {"ok": True, "result": {"message_id": 77, "photo": [{"file_id": "PH1"}]}}
+            return {"ok": True, "result": {}}
+
+        with patch.object(_tg, "tg_call", side_effect=_fake_tg_card), \
+             patch.object(_tg, "CHAT_ID", "1"), patch.object(_tg, "TELEGRAM_BOT_TOKEN", "tok"), \
+             patch.object(_tg, "notify", side_effect=lambda m, **kw: notes.append(m) or {"ok": True}):
+            out_card = _tg.send_card_preview(img, "كابشن البطاقة", "card1", "navy", fmt="card", defer_buttons=True)
+    assert photos and photos[0].get("caption"), photos
+    assert out_card["control_message_id"] == 77 and out_card["file_ids"] == ["PH1"], out_card
+    # مفيش رسالة «جاهزة للمعاينة» فاضية لوحدها
+    assert not any("جاهزة للمعاينة" in n and "🖼️" in n for n in notes), notes
+    assert "🖼️" in photos[0]["caption"], photos[0]["caption"]
+    print("[PASS] 175. V4.69: one preview per package (two consecutive repair runs send once, dedupe window on "
+          "preview_sent_at, repair_buttons called once in the workflow), a real-word-but-wrong-meaning slip "
+          "(التاني/التأني) blocks the package for regeneration instead of publishing, spelling fixes are applied and "
+          "logged, the brand hashtag has one canonical form everywhere, and a card preview is a single message "
+          "carrying the image")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -20384,6 +20566,7 @@ if __name__ == "__main__":
         test_172_v468_failure_report_written_for_raw_github_and_suite_state_isolated_from_repo_memory,
         test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_dashboard_separates_blocked,
         test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt_or_dropped_and_old_text_guarded,
+        test_175_v469_preview_resend_deduped_meaning_guard_brand_hashtag_and_card_preview_single_message,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

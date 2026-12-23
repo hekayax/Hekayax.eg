@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.68 — Audited Production Engine
+name: HekayaX | حكاية X V4.69 — Audited Production Engine
 
 on:
   schedule:
@@ -315,9 +315,9 @@ jobs:
             python main.py --mode local_test --format "${{ steps.plan.outputs.format }}"
           else
             VOICE_RC=0
-            # V4.63 (إصلاح ٥): كل دورة ساعية بتصلّح أي أزرار معلّقة، فأي تعليق بيتصلّح في أقل من ساعة
-            # من غير ما نعتمد على .last_batch_pkg_ids.json.
-            python main.py --mode repair_buttons || echo "WARN repair_buttons failed (non-fatal)"
+            # V4.69 (عيب ١): repair_buttons اتشال من هنا — كان بيتنادى مرتين في نفس التشغيل (هنا وفي
+            # خطوة Activate Telegram Publish Buttons) وكل نداء بيلف على كل الحزم فيعيد الإرسال.
+            # بقى بيتنادى مرة واحدة بس في خطوة الأزرار (always())، ومعاه حاجز تكرار بالوقت.
             if [ "${{ steps.plan.outputs.has_due_voice_reel }}" = "true" ]; then
               python main.py --mode process_voice_queue --defer-buttons || VOICE_RC=$?
             fi

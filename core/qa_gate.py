@@ -120,6 +120,33 @@ def validate_caption_quality(caption: str, hashtags_list: list[str] | None = Non
 EXACT_HASHTAG_COUNT = 5
 
 
+# V4.69 (عيب ٣): هاشتاج العلامة اتكتب بأشكال مختلفة (#حكايةX، #حكاية_إكس، #حكاية_X).
+# الشكل القانوني واحد في config، وأي شكل تاني بيتحوّل ليه قبل النشر أو إعادة الإرسال.
+def normalize_brand_hashtags(caption: str) -> tuple[str, list[dict]]:
+    """يرجّع (الكابشن بعد التوحيد، التغييرات). بيمسّ الهاشتاجات بس — النص العادي مش بيتلمس."""
+    from core.config import BRAND_HASHTAG_AR, BRAND_HASHTAG_VARIANTS
+
+    body = str(caption or "")
+    changes: list[dict] = []
+    for variant in BRAND_HASHTAG_VARIANTS:
+        raw = str(variant)
+        tag = raw if raw.startswith("#") else f"#{raw}"
+        if tag in body:
+            body = body.replace(tag, BRAND_HASHTAG_AR)
+            changes.append({"before": tag, "after": BRAND_HASHTAG_AR})
+    # أي هاشتاج بيبدأ بـ«حكاية» أو «حكايه» بصيغة تانية (مثل #حكايةX_جديدة) مش من أصل العلامة -> مش بنلمسه.
+    return body, changes
+
+
+def leftover_brand_variants(caption: str) -> list[str]:
+    """أشكال هاشتاج العلامة غير القانونية اللي لسه موجودة بعد التوحيد."""
+    from core.config import BRAND_HASHTAG_VARIANTS
+
+    body = str(caption or "")
+    return [str(v) if str(v).startswith("#") else f"#{v}" for v in BRAND_HASHTAG_VARIANTS
+            if (str(v) if str(v).startswith("#") else f"#{v}") in body]
+
+
 def hashtag_rule_issues(caption: str) -> list[str]:
     """
     V4.62: خمسة هاشتاجات بالظبط، و#fyp أولهم، بلا تكرار — وإلا الكابشن مش قابل للنشر.
@@ -138,6 +165,10 @@ def hashtag_rule_issues(caption: str) -> list[str]:
         issues.append("فيه هاشتاج متكرر في الكابشن — لازم 5 مختلفين.")
     if uniq and uniq[0].lower() != "#fyp":
         issues.append(f"أول هاشتاج لازم يكون #fyp — الموجود {uniq[0]}.")
+    # V4.69 (عيب ٣): شكل هاشتاج العلامة لازم يكون القانوني الواحد.
+    leftovers = leftover_brand_variants(caption)
+    if leftovers:
+        issues.append(f"شكل هاشتاج العلامة غير موحّد: {'، '.join(leftovers)} — المطلوب شكل واحد.")
     return issues
 
 

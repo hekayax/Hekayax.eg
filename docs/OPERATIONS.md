@@ -127,6 +127,16 @@
 - **الاسترجاع:** الملف المحذوف بيفضل في سلة Google Drive 30 يوم كمان، فلو احتجت ترجّعه قبل ما السلة تفضى ارجعه من الدرايف نفسه.
 
 ## 9. ملاحظات V4.44 السريعة (النماذج والحدود وإعادة المحاولة)
+- **إعادة إرسال المعاينات (V4.69):** `repair_buttons` بيتنادى مرة واحدة في الـjob (خطوة أزرار النشر بـalways()).
+  أي حزمة ليها `preview_sent_at` في آخر ساعة (`PREVIEW_DEDUPE_WINDOW_SEC = 3600`) ممنوع تتبعت لها معاينة تانية —
+  المعاينة الواحدة بتتحسب `resent` مرة واحدة، واللي بعدها `skipped_recent`. الحزم المقفولة نهائياً
+  (`local_fixture_skipped` / `local_offline_fixture`) متتبعتش خالص، والريل اللي `app_version < 4.67` بيتعاد
+  توليده أو يترمي من الطابور.
+- **حارس المعنى (V4.69):** `core/meaning_guard.py` بيمسك الكلمة الصحيحة إملائياً والغلط في السياق
+  (التاني/التأني وأمثالها). خطأ الرسم بيتصلّح ويتسجل، وخطأ المعنى بيوقف الحزمة وتتعاد توليدها.
+  مراجعة الموديل الرخيصة (`MEANING_LLM_REVIEW_ENABLED`) لو فشلت مفيش حجب بلا دليل.
+- **هاشتاج العلامة (V4.69):** شكل واحد قانوني `BRAND_HASHTAG_AR` في `core/config.py`، وأي شكل تاني
+  بيتحوّل ليه قبل النشر أو إعادة الإرسال (`normalize_brand_hashtags`).
 - **موديلات OpenRouter المجانية:** `prime-intellect/intellect-4:free` ثم `particle-ai/particle-1:free` ثم `openrouter/free` (القايمة في `core/config.py` → `OPENROUTER_TEXT_MODELS`). الموديلين القديمين (`google/gemma-4-31b-it:free` و`z-ai/glm-5.3:free`) لسه مجانيين في القايمة بس عدّاد الـ24 ساعة عندهم 0 نجاح / 5 فشل فاتشالوا في V4.68. الأسماء القديمة (`meta-llama/llama-3.3-70b-instruct:free` و`google/gemma-3-27b-it:free`) اتلغت من OpenRouter. أي اسم مستقبلاً بيتأكد من `https://openrouter.ai/api/v1/models?max_price=0` (لازم `response_format` في `supported_parameters`).
 - **موديلات Gemini:** `gemma-3-27b-it` اتشال من `GEMINI_TEXT_MODELS` (صفحته 404 والموديل discontinued)؛ الباقي `gemini-3.5-flash-lite` و`gemini-3.8-flash`.
 - **مساحة درايف:** `check_tokens` بيقرا `about.get(storageQuota)` وبيضيف سطر المساحة في التقرير، وبيعتبر التقرير تحذيراً (وبيرن) عند `GDRIVE_QUOTA_ALERT_PERCENT`% (افتراضي 80%) مع قيد `gdrive_quota_warning` في `audit_log.json`.
