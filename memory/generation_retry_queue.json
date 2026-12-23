@@ -1,1 +1,12 @@
-{}
+{
+  "retry_1798058890_1": {
+    "pkg_id": "retry_1798058890_1",
+    "attempts": 0,
+    "created_at": 1798058890,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.4ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"mess",
+    "next_at": 1798059190,
+    "updated_at": 1798058890
+  }
+}

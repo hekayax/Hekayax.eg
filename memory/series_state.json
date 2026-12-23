@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 8,
+  "reserved_episode_number": 9,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -11,7 +11,8 @@
     "18e04da5": 7,
     "2809e9cf": 3,
     "278725ec": 4,
-    "5742c484": 8
+    "5742c484": 8,
+    "b85d791b": 9
   },
   "total_published_ever": 7,
   "last_archive_at_count": 0,
@@ -91,7 +92,7 @@
     },
     "arc:خرائط صنعت المصير": {
       "name": "خرائط صنعت المصير",
-      "pillar": "society",
+      "pillar": "geography",
       "created_at": 1797958531,
       "parts": {
         "1": {
@@ -113,6 +114,13 @@
           "title": "لماذا يربكك الهدوء المفاجئ أكثر من ألف كلمة؟",
           "status": "reserved",
           "reserved_at": 1798052528,
+          "published_at": 0
+        },
+        "4": {
+          "pkg_id": "b85d791b",
+          "title": "كيف غيّرت الخرائط وجه العالم القديم والحديث؟",
+          "status": "reserved",
+          "reserved_at": 1798058764,
           "published_at": 0
         }
       },

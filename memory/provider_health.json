@@ -1,20 +1,20 @@
 {
   "gemini": {
-    "until": 1798066794.9998188,
+    "until": 1798073176.4671147,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798052394,
+    "at": 1798058776,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798066810.2066891,
+    "until": 1798073187.6305046,
     "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
-    "at": 1798052410,
+    "at": 1798058787,
     "kind": "degraded"
   },
   "cloudflare": {
-    "until": 1798138941.2190077,
+    "until": 1798145290.5062542,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798052541,
+    "at": 1798058890,
     "kind": "permanent"
   },
   "openrouter": {
