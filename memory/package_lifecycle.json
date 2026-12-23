@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798023240,
+ "updated_at": 1798026464,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -611,6 +611,22 @@
    "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
    "alerted_at": 1798023240,
    "finished_at_cairo": "2026-12-23 12:54",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "afc12f35",
+   "started_at": 1798026414,
+   "started_at_cairo": "2026-12-23 13:46",
+   "status": "failed",
+   "fmt": "text_post",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798026464,
+   "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 1798026464,
+   "finished_at_cairo": "2026-12-23 13:47",
    "alert_sent": true
   }
  ]
