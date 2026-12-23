@@ -652,9 +652,9 @@
   "ig_media_id": "",
   "fb_post_id": "",
   "generated_content_hash": "a9d02f9b1f5d615d8dfade60",
-  "reviewed_content_hash": "a9d02f9b1f5d615d8dfade60",
-  "content_version_hash": "a9d02f9b1f5d615d8dfade60",
-  "content_modified_since_generation": false,
+  "reviewed_content_hash": "06ec0a4bde1efccdf6d6fc84",
+  "content_version_hash": "06ec0a4bde1efccdf6d6fc84",
+  "content_modified_since_generation": true,
   "evidence_bound_hash": "",
   "created_at": 1797929650,
   "recovery_corrections": [
