@@ -1,0 +1,42 @@
+{
+  "checked_at": 1798010917,
+  "interval_sec": 172800,
+  "providers": {
+    "gemini": {
+      "ok": true,
+      "detail": "50 موديل",
+      "listed": 50,
+      "disabled": [],
+      "sanity": {}
+    },
+    "groq": {
+      "ok": true,
+      "detail": "11 موديل",
+      "listed": 11,
+      "disabled": [],
+      "sanity": {}
+    },
+    "openrouter": {
+      "ok": false,
+      "detail": "OPENROUTER_API_KEY مش مضبوط",
+      "listed": 0,
+      "disabled": [],
+      "sanity": {},
+      "unverified": true
+    },
+    "cloudflare": {
+      "ok": false,
+      "detail": "CLOUDFLARE_API_TOKEN مش مضبوط",
+      "listed": 0,
+      "disabled": [],
+      "sanity": {},
+      "unverified": true
+    }
+  },
+  "disabled": {
+    "gemini": [],
+    "groq": [],
+    "openrouter": [],
+    "cloudflare": []
+  }
+}
