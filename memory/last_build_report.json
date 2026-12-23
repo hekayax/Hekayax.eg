@@ -1,13 +1,13 @@
 {
-  "pkg_id": "afc12f35",
+  "pkg_id": "83cbf3dc",
   "app_version": "4.65",
   "mode": "production",
   "status": "failed",
   "stage": "generate_content",
-  "format": "text_post",
+  "format": "card",
   "title": "",
   "source_reference": "",
   "error_type": "TimeoutError",
   "error": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-  "generated_at": 1798026464
+  "generated_at": 1798030835
 }
