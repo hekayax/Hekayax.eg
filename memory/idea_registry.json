@@ -829,10 +829,10 @@
     ],
     "pillar": "geography",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798014041,
-    "updated_at": 1798014041
+    "updated_at": 1798047554
   },
   {
     "pkg_id": "0b4933ed",

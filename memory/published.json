@@ -156,5 +156,37 @@
     "last_score": 0.0,
     "ig_published_at": 1798042096,
     "fb_published_at": 1798042101
+  },
+  {
+    "pkg_id": "cf9f2a66",
+    "published_at": 1798047554,
+    "published_hour_utc": 17,
+    "scheduled_slot": "slot_10_card",
+    "format": "card",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "geography",
+    "hook_style": "question",
+    "evo_tag": "value_70",
+    "theme": "ivory",
+    "title": "مضيق هرمز.. مفتاح الطاقة الذي يتحكم بخريطة العالم",
+    "core_concept": "كيف غيّر مضيق هرمز خريطة الطاقة العالمية وأصبح مفتاحاً رئيسياً للتجارة الدولية",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "ممر مائي واحد بضعة أميال عرضاً يمسك بمفاتيح طاقة الأرض ويدير عجلة الاقتصاد العالمي. بعض المساحات الضيقة على الخريطة تحمل ثقلاً يزن قارات بأكملها.",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#حكايةX",
+      "#جغرافيا",
+      "#أطلس_وجغرافيا"
+    ],
+    "ig_media_id": "18113841911225334",
+    "fb_post_id": "1466864889850287_122113322979570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1798047549,
+    "fb_published_at": 1798047554
   }
 ]
