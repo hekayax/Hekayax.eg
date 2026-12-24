@@ -585,7 +585,7 @@
     "review_required:unsupported_factual_claim"
   ],
   "chat_id": "5419294097",
-  "control_message_id": 953,
+  "control_message_id": 1162,
   "file_ids": [
     "AgACAgQAAxUHayq4gTXRGaeS0enLCjkVgcRgRlEAAowRaxsQOllRr4EmygeeaPEBAAMCAAN3AAM9BA",
     "AgACAgQAAxUHayq4gY6cJsbhjKyRl1q9MMGHC1cAAosRaxsQOllRfiuLhjdL_OcBAAMCAAN3AAM9BA",
@@ -600,11 +600,12 @@
   "ig_media_id": "",
   "fb_post_id": "",
   "generated_content_hash": "386e063a5b0f4e3ee8b06906",
-  "reviewed_content_hash": "43109b26c6e8d3de9e187a0c",
-  "content_version_hash": "43109b26c6e8d3de9e187a0c",
-  "content_modified_since_generation": true,
+  "reviewed_content_hash": "386e063a5b0f4e3ee8b06906",
+  "content_version_hash": "386e063a5b0f4e3ee8b06906",
+  "content_modified_since_generation": false,
   "evidence_bound_hash": "",
   "created_at": 1797961858,
-  "preview_resent_at": 1798044805,
-  "preview_resend_count": 2
+  "preview_resent_at": 1798106776,
+  "preview_resend_count": 3,
+  "preview_sent_at": 1798106776
 }
