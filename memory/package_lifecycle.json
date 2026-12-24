@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798058890,
+ "updated_at": 1798100490,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -912,6 +912,37 @@
    "alerted_at": 1798058890,
    "finished_at_cairo": "2026-12-23 22:48",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "33f4ddb6",
+   "started_at": 1798100171,
+   "started_at_cairo": "2026-12-24 10:16",
+   "status": "failed",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_10_card",
+   "finished_at": 1798100323,
+   "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 1798100323,
+   "finished_at_cairo": "2026-12-24 10:18",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "e73e25da",
+   "started_at": 1798100323,
+   "started_at_cairo": "2026-12-24 10:18",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_10_card",
+   "finished_at": 1798100490,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-24 10:21"
   }
  ]
 }
