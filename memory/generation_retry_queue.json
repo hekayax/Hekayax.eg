@@ -1,12 +1,13 @@
 {
   "retry_1798121008_1": {
     "pkg_id": "retry_1798121008_1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798121008,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 20.97ث) — HTTP 413 {\"error\":{\"message\":\"Request too large fo",
-    "next_at": 1798121308,
-    "updated_at": 1798121008
+    "next_at": 1798126463,
+    "updated_at": 1798125563,
+    "last_reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• ذروة الصوت بعد AAC تجاوزت الحد (1.0000 > 0.995 — خطر clipping).\n• مدة الفيديو (90.87ث) خارج النطاق المعتمد (44.5–60.5ث)"
   }
 }

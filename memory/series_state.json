@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 13,
+  "reserved_episode_number": 12,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -13,8 +13,7 @@
     "278725ec": 4,
     "5742c484": 8,
     "b85d791b": 9,
-    "5d2766cf": 11,
-    "306df7f4": 13
+    "5d2766cf": 11
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -149,17 +148,17 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "306df7f4",
-          "title": "كيف أوقف وزير غضب الخليفة بكلمة؟",
+          "pkg_id": "bf01ef7b",
+          "title": "كيف ترد على الغضب بحكمة لا تقهر؟",
           "status": "reserved",
-          "reserved_at": 1798124206,
+          "reserved_at": 1798125088,
           "published_at": 0
         },
         "3": {
-          "pkg_id": "306df7f4",
-          "title": "لماذا يدمر التسرع أجمل ما بنيته في حياتك؟",
+          "pkg_id": "bf01ef7b",
+          "title": "لماذا تُنهي الكلمة العجلى صاحبها قبل خصمه؟",
           "status": "reserved",
-          "reserved_at": 1798124250,
+          "reserved_at": 1798125141,
           "published_at": 0
         }
       },
