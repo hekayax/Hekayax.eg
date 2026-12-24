@@ -18,9 +18,9 @@
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798135387.0263689,
-    "reason": "provider_error: HTTP 413 {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kqw",
-    "at": 1798120987,
+    "until": 1798145551.5264285,
+    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
+    "at": 1798131151,
     "kind": "degraded"
   }
 }
