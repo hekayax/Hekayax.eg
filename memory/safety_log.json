@@ -77,18 +77,10 @@
     ]
   },
   {
-    "ts": 1798125044,
-    "title": "كيف أنقذت رسالة جريئة عرش الأندلس من الانهيار السريع؟",
+    "ts": 1798124206,
+    "title": "كيف أوقف وزير غضب الخليفة بكلمة؟",
     "flags": [
-      "review_required:unsupported_factual_claim"
-    ]
-  },
-  {
-    "ts": 1798125141,
-    "title": "لماذا تُنهي الكلمة العجلى صاحبها قبل خصمه؟",
-    "flags": [
-      "policy:تقتل",
-      "review_required:unsupported_factual_claim"
+      "word:تافهة"
     ]
   }
 ]

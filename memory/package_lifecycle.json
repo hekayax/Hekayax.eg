@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798125563,
+ "updated_at": 1798127657,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -1037,35 +1037,34 @@
    "alert_sent": true
   },
   {
-   "pkg_id": "23920267",
-   "started_at": 1798124944,
-   "started_at_cairo": "2026-12-24 17:09",
-   "status": "preview_sent",
-   "fmt": "carousel",
-   "topic": "",
-   "title": "",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1798125062,
-   "reason": "معاينة اتبعتت للمالك",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-24 17:11"
-  },
-  {
-   "pkg_id": "bf01ef7b",
-   "started_at": 1798125062,
-   "started_at_cairo": "2026-12-24 17:11",
-   "status": "failed",
+   "pkg_id": "306df7f4",
+   "started_at": 1798124111,
+   "started_at_cairo": "2026-12-24 16:55",
+   "status": "died_alerted",
    "fmt": "reel",
    "topic": "",
-   "title": "لماذا تُنهي الكلمة العجلى صاحبها قبل خصمه؟",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1798125563,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• ذروة الصوت بعد AAC تجاوزت الحد (1.0000 > 0.995 — خطر clipping).\n• مدة الفيديو (90.87ث) خارج النطاق المعتمد (44.5–60.5ث)",
-   "alerted_at": 1798125563,
-   "finished_at_cairo": "2026-12-24 17:19",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 0,
+   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "alerted_at": 1798125612,
    "alert_sent": true
+  },
+  {
+   "pkg_id": "7d48aca5",
+   "started_at": 1798127617,
+   "started_at_cairo": "2026-12-24 17:53",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_17_card",
+   "finished_at": 1798127657,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-24 17:54"
   }
  ]
 }
