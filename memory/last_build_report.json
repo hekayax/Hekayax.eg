@@ -2,14 +2,14 @@
   "app_version": "4.69",
   "status": "ok",
   "mode": "production",
-  "format": "card",
-  "pillar": "society",
-  "title": "لماذا تفتح الكلمة الطيبة مغاليق القلوب؟",
+  "format": "carousel",
+  "pillar": "facts",
+  "title": "أثر السكون على الإبداع",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
-  "source_verified": false,
-  "source_verification_label": "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية",
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
   "source_verification": {
     "verified": true,
     "source_exists": true,
@@ -22,7 +22,7 @@
     "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
     "advice_skipped": [
-      "احرص على انتقاء ألفاظك اللينة في نقاشاتك اليومية ولا تهمل أثر الابتسامة"
+      "جرب اليوم: خذ دقيقة من الصمت، سجل ما يخرج من عقلك"
     ],
     "supported_claims": [],
     "unsupported_claims": [],
@@ -48,16 +48,33 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 14,
+    "fields_checked": 23,
     "corrections": [],
     "issues": [],
-    "claims_flagged": [],
-    "unverified": [
-      "مغاليق"
+    "claims_flagged": [
+      {
+        "type": "accuracy",
+        "field": "badge_ar",
+        "text": "معلومة موثّقة",
+        "suggestion": "تجربة مقترحة",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "وصف المحتوى بأنه معلومة موثّقة بلا مرجع علمي محدد يمثل ادعاءً غير مسند."
+      },
+      {
+        "type": "accuracy",
+        "field": "hashtags_list[4]",
+        "text": "#معلومة_موثّقة",
+        "suggestion": "#تأملات",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "استخدام وسم معلومة موثّقة بلا استناد لمرجع علمي دقيق."
+      }
     ],
+    "unverified": [],
     "llm": {
-      "status": "unavailable",
-      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "status": "ok",
+      "reason": "",
       "applied": 0,
       "rejected": 0
     },
@@ -65,15 +82,13 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 14,
+      "fields_checked": 23,
       "corrections": [],
       "issues": [],
-      "unverified": [
-        "مغاليق"
-      ],
+      "unverified": [],
       "engines": {
         "chars": {
-          "fields_checked": 14,
+          "fields_checked": 23,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -81,17 +96,15 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 14,
-          "words_checked": 139,
-          "unknown_words": 2,
+          "fields_checked": 23,
+          "words_checked": 222,
+          "unknown_words": 0,
           "corrections": [],
           "unresolved": [],
-          "unverified": [
-            "مغاليق"
-          ],
+          "unverified": [],
           "llm": {
-            "status": "skipped",
-            "reason": "allow_llm=False"
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
           },
           "lexicon": {
             "available": true,
@@ -102,8 +115,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 11,
-          "chars_checked": 815,
+          "fields_checked": 22,
+          "chars_checked": 1325,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -118,22 +131,39 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 12,
+      "fields_checked": 22,
       "issues": [],
       "corrections": [],
-      "unverified": [
-        "مغاليق"
+      "unverified": [],
+      "claims_flagged": [
+        {
+          "type": "accuracy",
+          "field": "badge_ar",
+          "text": "معلومة موثّقة",
+          "suggestion": "تجربة مقترحة",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "وصف المحتوى بأنه معلومة موثّقة بلا مرجع علمي محدد يمثل ادعاءً غير مسند."
+        },
+        {
+          "type": "accuracy",
+          "field": "hashtags_list[4]",
+          "text": "#معلومة_موثّقة",
+          "suggestion": "#تأملات",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "استخدام وسم معلومة موثّقة بلا استناد لمرجع علمي دقيق."
+        }
       ],
-      "claims_flagged": [],
       "llm": {
-        "status": "unavailable",
-        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "status": "ok",
+        "reason": "",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 14,
+      "fields_checked": 23,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -141,17 +171,15 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 14,
-      "words_checked": 139,
-      "unknown_words": 2,
+      "fields_checked": 23,
+      "words_checked": 222,
+      "unknown_words": 0,
       "corrections": [],
       "unresolved": [],
-      "unverified": [
-        "مغاليق"
-      ],
+      "unverified": [],
       "llm": {
-        "status": "skipped",
-        "reason": "allow_llm=False"
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
       },
       "lexicon": {
         "available": true,
@@ -162,8 +190,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 11,
-      "chars_checked": 815,
+      "fields_checked": 22,
+      "chars_checked": 1325,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -174,38 +202,23 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | المراجعة التحريرية: ok",
   "source_grounding": {
-    "status": "unsupported",
+    "status": "no_factual_claim",
     "checked": true,
-    "claims": [
-      {
-        "text": "محتوى توعوي عام — وليس استشارة نفسية متخصصة",
-        "field": "caption",
-        "kind": "تاريخ",
-        "reasons": [
-          "تاريخ"
-        ]
-      }
-    ],
+    "claims": [],
     "supported": [],
-    "unsupported": [
-      {
-        "claim": "محتوى توعوي عام — وليس استشارة نفسية متخصصة",
-        "kind": "تاريخ",
-        "reason": "مفيش مصدر بيسند الادعاء"
-      }
-    ],
+    "unsupported": [],
     "source_reference": "",
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «محتوى توعوي عام — وليس استشارة نفسية متخصصة»",
-    "at": 1798100487
+    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
+    "at": 1798106173
   },
-  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "source_grounding_line": "🔎 المصدر: مفيش ادعاء واقعي (تأمل/نصيحة) — مش محتاج مصدر",
   "text_integrity": {
-    "fields_checked": 14,
+    "fields_checked": 23,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -214,17 +227,15 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 139,
-    "unknown_words": 2,
+    "fields_checked": 23,
+    "words_checked": 222,
+    "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
-    "unverified": [
-      "مغاليق"
-    ],
+    "unverified": [],
     "llm": {
-      "status": "skipped",
-      "reason": "allow_llm=False"
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
     },
     "lexicon": {
       "available": true,
@@ -233,12 +244,12 @@
     }
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 139 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 222 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 11,
-    "chars_checked": 815,
+    "fields_checked": 22,
+    "chars_checked": 1325,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -249,15 +260,15 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [
-    "احرص على انتقاء ألفاظك اللينة في نقاشاتك اليومية ولا تهمل أثر الابتسامة"
+    "جرب اليوم: خذ دقيقة من الصمت، سجل ما يخرج من عقلك"
   ],
-  "ambiguous_arabic_review_needed": true,
-  "requires_manual_review": true,
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_10_card",
+  "scheduled_slot": "slot_11_carousel",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -280,17 +291,18 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8473,
+    "max_sim": 0.8225,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
-    "image_qa": true
+    "carousel_images_qa": true
   },
-  "generated_content_hash": "7a6646f7343f5bd87f2a878a",
-  "reviewed_content_hash": "7a6646f7343f5bd87f2a878a",
-  "content_version_hash": "7a6646f7343f5bd87f2a878a",
-  "media_sha256": "723b5f2cc289f063eebb8edb",
-  "pkg_id": "e73e25da",
-  "generated_at": 1798100490
+  "slides_count": 6,
+  "generated_content_hash": "6c054302fd8b8987a4d0bf7d",
+  "reviewed_content_hash": "6c054302fd8b8987a4d0bf7d",
+  "content_version_hash": "6c054302fd8b8987a4d0bf7d",
+  "media_sha256": "467303deadbf44473cc89dea",
+  "pkg_id": "effed942",
+  "generated_at": 1798106176
 }
