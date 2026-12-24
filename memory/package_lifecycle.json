@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798141736,
+ "updated_at": 1798142483,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -880,14 +880,14 @@
    "pkg_id": "a8e12a80",
    "started_at": 1798055868,
    "started_at_cairo": "2026-12-23 21:57",
-   "status": "failed",
+   "status": "archived",
    "fmt": "story_photo",
    "topic": "",
    "title": "لماذا يندم من استبدل المشورة برأيه المنفرد؟",
    "mode": "scheduled",
    "slot": "slot_21_story",
    "finished_at": 1798055888,
-   "reason": "RuntimeError: الحزمة فيها خطأ معنى (كلمة صحيحة إملائياً بس غلط في السياق) — اتلغت قبل الرندر: «تركن» المفروض «تركت» — . الحل: إعادة توليد النص، مش نشر نسخة فيها غلط.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798055889,
    "finished_at_cairo": "2026-12-23 21:58",
    "alert_sent": true
@@ -896,16 +896,17 @@
    "pkg_id": "82bd807d",
    "started_at": 1798055889,
    "started_at_cairo": "2026-12-23 21:58",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "story_photo",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_21_story",
    "finished_at": 1798056040,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-23 22:00"
+   "finished_at_cairo": "2026-12-23 22:00",
+   "abandoned_at": 1798142483
   },
   {
    "pkg_id": "b85d791b",
