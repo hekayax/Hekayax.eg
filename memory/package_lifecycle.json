@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798145189,
+ "updated_at": 1798146085,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -912,14 +912,14 @@
    "pkg_id": "b85d791b",
    "started_at": 1798058740,
    "started_at_cairo": "2026-12-23 22:45",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_22_reel",
    "finished_at": 1798058890,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.4ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are u\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.16ث) — HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Pleas",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798058890,
    "finished_at_cairo": "2026-12-23 22:48",
    "alert_sent": true
