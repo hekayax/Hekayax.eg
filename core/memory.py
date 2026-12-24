@@ -5076,7 +5076,20 @@ def evaluate_publish_verification_gate(pkg: dict, *, effective_caption: str = ""
                 fail_reasons.append("ينقص رابط الدليل أو المقطع المرجعي الداعم للادعاء")
 
     if has_ambiguous_flag:
-        fail_reasons.append("يحتوي النص على صيغة عربية ملتبسة تتطلب مراجعة بشرية (" + ", ".join(str(f) for f in safety_flags if str(f).startswith("review_required:")) + ")")
+        # V4.70: مش كل review_required: «صيغة عربية ملتبسة» — التسمية بقت حسب نوع الفلاج نفسه.
+        _flag_labels = {
+            "review_required:unsupported_factual_claim": "ادعاء واقعي بلا مصدر متحقق",
+            "review_required:ambiguous_arabic": "صيغة عربية ملتبسة تحتاج مراجعة بشرية",
+        }
+        _flags = [str(f) for f in safety_flags if str(f).startswith("review_required:")]
+        _labels: list[str] = []
+        for _f in _flags:
+            _label = _flag_labels.get(_f)
+            if not _label:
+                _label = "صيغة عربية ملتبسة" if "ambiguous" in _f or "arabic" in _f else "ملاحظة تحريرية تحتاج مراجعة"
+            if _label not in _labels:
+                _labels.append(_label)
+        fail_reasons.append("يحتوي النص على " + "، ".join(_labels) + " (" + ", ".join(_flags) + ")")
 
     ev_bound_hash = str(pkg.get("evidence_bound_hash") or "")
     if is_verified_ok and ev_bound_hash and ev_bound_hash != current_hash:
@@ -5099,6 +5112,44 @@ def evaluate_publish_verification_gate(pkg: dict, *, effective_caption: str = ""
         return False, "الموافقة اليدوية المسجّلة لا تطابق نسخة المحتوى الحالية (تم تعديل النص بعد الموافقة — يلزم مراجعة جديدة).", False
 
     return False, " | ".join(fail_reasons) or "المحتوى غير متحقق منه ويتطلب مراجعة يدوية صريحة.", False
+
+
+def approve_current_version(pkg_id: str, *, approved_by: str = "owner", note: str = "") -> dict:
+    """V4.70: موافقة بضغطة واحدة على النسخة الحالية من الحزمة.
+
+    المشكلة: أي تعديل بعد التحقق (تعديل كابشن/نص) بيخلّي `evidence_bound_hash` مختلف، فبوابة النشر
+    بترفض برسالة «اتعدل المحتوى بعد التحقق» — ومفيش أي زر يخلي المالك يوافق على النسخة المعدلة.
+    الدالة دي بتسجّل الموافقة على الهاش الحالي وتفتح الطريق للنشر، مع تسجيل واضح في الـaudit.
+    """
+    pkg = load_package(pkg_id)
+    current_hash = compute_content_version_hash(pkg)
+    gen_hash = str(pkg.get("generated_content_hash") or pkg.get("content_version_hash") or current_hash)
+    pkg["generated_content_hash"] = gen_hash
+    pkg["reviewed_content_hash"] = current_hash
+    pkg["content_version_hash"] = current_hash
+    pkg["content_modified_since_generation"] = (current_hash != gen_hash)
+    pkg["evidence_bound_hash"] = current_hash
+    pkg["review_warning_shown"] = True
+    pkg["manual_approval"] = {
+        "approved": True,
+        "warning_shown": True,
+        "generated_content_hash": gen_hash,
+        "reviewed_content_hash": current_hash,
+        "content_version_hash": current_hash,
+        "approved_by": str(approved_by or "owner"),
+        "approved_at": int(time.time()),
+        "approved_current_version": True,
+        "note": str(note or "موافقة على النسخة المعدلة بعد التحقق")[:200],
+    }
+    save_package(pkg)
+    append_audit_log({
+        "action": "explicit_manual_approval_current_version",
+        "pkg_id": pkg_id,
+        "generated_content_hash": gen_hash,
+        "reviewed_content_hash": current_hash,
+        "approved_by": pkg["manual_approval"]["approved_by"],
+    })
+    return pkg
 
 
 def record_explicit_manual_approval(pkg_id: str, *, approved_by: str = "owner", note: str = "") -> dict:

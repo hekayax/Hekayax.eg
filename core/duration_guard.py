@@ -10,11 +10,15 @@ from __future__ import annotations
 
 import re
 
-from core.config import MAX_REEL_SCENES, MAX_REEL_SEC, MIN_REEL_SCENES, MIN_REEL_SEC
+from core.config import MAX_REEL_SCENES, MAX_REEL_SEC, MIN_REEL_SCENES, MIN_REEL_SEC, env_str
 
 # معايرة تقدير المدة لسرد عربي طبيعي على edge-tts بسرعة 1.0× (حروف/ثانية).
-# (نص عربي متوسط ~15 حرف/ثانية؛ الرقم ده مقاس على الريلز الحقيقية للنظام 44–60ث.)
-ARABIC_CHARS_PER_SEC = 15.0
+# V4.70 (بند ب): الرقم القديم (15.0) كان بيقدّر المدة أطول من الحقيقة بحوالي 25%، فالسكربت كان
+# بيطلع 33.12ث والتقدير بيقول 44ث. القياس الفعلي على الريلز المنشورة ≈20 حرف/ثانية.
+# الرقم قابل للتغيير من البيئة عشان المعايرة المستقبلية تبقى بلا نشر كود.
+ARABIC_CHARS_PER_SEC = float(env_str("ARABIC_CHARS_PER_SEC", "20.0") or "20.0")
+# هامش قبول ناعم: الفرق الصغير تحت الحد الأدنى بيتعالج بالسرعة أو بيتقبل بتحذير بدل إلغاء الريل.
+DURATION_SOFT_TOLERANCE_SEC = float(env_str("DURATION_SOFT_TOLERANCE_SEC", "1.5") or "1.5")
 # هامش الأمان: أقل من (الحد الأدنى - الهامش) = «قصير بشكل واضح» ويستحق تطويل قبل الرندر
 CLEARLY_SHORT_MARGIN_SEC = 4.0
 # نطاق تعديل السرعة المسموح كتعديل دقيق (مش حل للمدى البعيد)

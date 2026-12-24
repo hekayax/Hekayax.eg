@@ -313,18 +313,18 @@ def v451_diacritics_cycles(cycles: int) -> dict:
         assert ready_calls == [] and rep_ready["repaired_scenes"] == [], (cyc, rep_ready)
         out["no_call_when_ready"] += 1
 
-        try:
-            brain.apply_tts_diacritics_guard(scenes, llm_fn=changed)
-            raise AssertionError("نص متغيّر لازم يترفض")
-        except RuntimeError as exc:
-            assert "تشكيل" in str(exc) and "الحزمة اتلغت" in str(exc), str(exc)
+        # V4.70 (بند أ): النص المتغيّر لسه مرفوض كإصلاح (مش بيتقبل)، لكن الحزمة مش بتتلغي —
+        # بترجع بتشكيل أقل + تقرير degraded + سبب رفض مسجّل لكل محاولة.
+        fixed_changed, rep_changed = brain.apply_tts_diacritics_guard(scenes, llm_fn=changed)
+        assert rep_changed["degraded"] is True and rep_changed["failed_indices"], (cyc, rep_changed)
+        assert any("الكلام نفسه اتغيّر" in r
+                   for sc in rep_changed["scenes"] for r in (sc.get("rejected_reasons") or [])), rep_changed
+        assert len(fixed_changed) == n_scenes, (cyc, fixed_changed)
         out["changed_text_rejected"] += 1
 
-        try:
-            brain.apply_tts_diacritics_guard(scenes, llm_fn=lambda t: t)
-            raise AssertionError("نص غير مشكّل لازم يفشل الحزمة")
-        except RuntimeError as exc:
-            assert "تشكيل" in str(exc), str(exc)
+        # V4.70 (بند أ): مفيش إلغاء للحزمة بسبب التشكيل — بتتنشر بتشكيل أقل مع تقرير degraded.
+        _fixed_plain, _rep_plain = brain.apply_tts_diacritics_guard(scenes, llm_fn=lambda t: t)
+        assert _rep_plain["degraded"] is True and _rep_plain["failed_indices"], (cyc, _rep_plain)
         out["package_failed_all_attempts"] += 1
     return out
 

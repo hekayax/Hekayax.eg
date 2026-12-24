@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.69"
+APP_VERSION = "4.70"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -198,7 +198,7 @@ CLIP_COOLDOWN_REELS = 40
 
 MAX_HASHTAGS = 5
 MAX_IDEA_RETRIES = 5
-LLM_TOTAL_BUDGET_SEC = 180.0
+LLM_TOTAL_BUDGET_SEC = 240.0
 # V4.58 (بند 2): 40ث للمحاولة كان بيسمح لمزوّد واحد (Gemini) يحرق 160ث في 4 موديلات
 # ويوصل التشغيل للميزانية قبل ما يشوف Groq/OpenRouter. 25ث كافية لتوليد JSON،
 # وأي مزوّد محروق بيتقفل بنصيبه (LLM_PROVIDER_SLICE_MIN_SEC) عشان الباقي ياخد فرصة.
@@ -347,7 +347,7 @@ GENERATION_RETRY_MAX_ATTEMPTS = env_int("GENERATION_RETRY_MAX_ATTEMPTS", 3, 1, 5
 FAILED_TOPIC_COOLDOWN_DAYS = env_int("FAILED_TOPIC_COOLDOWN_DAYS", 7, 1, 60)
 # V4.62: سقف مخرجات صريح لكل نداء LLM. كان مفيش max_tokens خالص في V4.61، فالموديل كان ممكن
 # يقطع الرد (10 خطافات + 12 مشهد + الكابشن) ويطلع «سكريبت أقصر من المطلوب» أو JSON ناقص.
-LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 4096, 512, 16384)
+LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 8192, 512, 16384)
 
 
 # ==================== V4.53 (بند 2): وضع الأوفلاين/الاختبار المحلي ====================

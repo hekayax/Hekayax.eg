@@ -216,8 +216,13 @@ def resend_package_preview(pkg: dict) -> dict:
             platform_statuses=pkg.get("platform_statuses"),
             tg_crosspost_status=str(pkg.get("tg_crosspost_status") or ""),
         )
-    caption = str(pkg.get("preview_caption") or pkg.get("caption") or pkg.get("post_text") or pkg.get("title") or "")
-    text = f"♻️ معاينة جديدة — #{pid} (الرسالة القديمة مش موجودة في الشات)\n\n{caption}".strip()
+    caption = str(pkg.get("caption") or pkg.get("preview_caption") or pkg.get("post_text") or pkg.get("title") or "")
+    # V4.70: ممنوع أي سطر واجهة جوه نص الرسالة — الـworker بياخد نص الرسالة كـoverride_caption وقت
+    # الضغط على «نشر»، فأي سطر هنا بيوصل للكابشن المنشور (ده اللي حصل في #47103b95).
+    from core.caption_guard import guard_caption as _guard_caption
+
+    caption = _guard_caption(caption)["caption"] or caption
+    text = caption.strip()
     file_ids = [str(x) for x in (pkg.get("file_ids") or []) if x]
     fmt = str(pkg.get("format") or "")
     try:

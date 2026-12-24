@@ -69,7 +69,17 @@ _NUM_CLAIM_RE = re.compile(
     r"|\d+\s*(مليون|مليار|ألف|الف|أضعاف|ضعف|درجة|كيلو|متر|كم|طن)"
     r"|(أكثر|أقل|نحو|حوالي|يزيد|يقل)\s+(من\s+)?\d+)"
 )
-DATE_CUES = ("سنة", "عام", "القرن", "قبل الميلاد", "بعد الميلاد", "هجري", "ميلادي", "في عام", "في سنة")
+# V4.70 (عيب ٣): «عام» و«سنة» لوحدهم مش دليل تاريخ — «معرفة عامة» و«الشكل العام» كانوا بيتصنفوا
+# ادعاءً تاريخياً بلا سبب. العلامة التاريخية بقت: كلمة سنة/عام + رقم سنة بعدها (أرقام عربية أو هندية)،
+# أو «القرن» / «قبل الميلاد» / «بعد الميلاد» / «هجري» / «ميلادي».
+DATE_CUES = ("القرن", "قبل الميلاد", "بعد الميلاد", "هجري", "ميلادي")
+_YEAR_NUMBER_RE = re.compile(r"(?:^|\s)(?:عام|سنة|سنه)\s*[0-9\u0660-\u0669]{3,4}\b")
+# V4.70 (عيب ٣): جملة بتوصف مصدر النص أو نوعه = تحريرية، مش ادعاء واقعي عن العالم.
+EDITORIAL_SOURCE_PHRASES = (
+    "معرفه عامه", "معرفة عامة", "من التراث", "التراث الشعبي", "من تقليد", "تقليد حكايات",
+    "إعادة صياغة", "اعادة صياغه", "صياغة أصلية", "صياغه اصليه", "حكاية شعبية", "حكايه شعبي",
+    "فولكلور", "الفولكلور", "مأخوذة عن", "ماخوذه عن", "مقتبسة من فكرة",
+)
 # النسبة لازم تكون لعلم/جهة مسمّاة بصيغة «قال فلان إن…» — مش أي «قال» في مثل أو حكمة.
 _ATTRIBUTION_RE = re.compile(
     r"\b(قال|ذكر|أكد|اكد|أشار|اشار|كتب|روى|يروى)\s+(ال)?[\u0621-\u064A]{3,}\s+(إن|ان|أن)\b"
@@ -142,6 +152,10 @@ def _is_advice_or_reflective(sentence: str) -> bool:
     # تعريف/حكمة بأسلوب «ليس X بل Y» أو «من يفعل… فهو…» = كلام تأملي مش ادعاء تجريبي
     if norm.startswith(("ليس", "ليست")) or " بل " in f" {norm} ":
         return True
+    # V4.70: أي جملة بتوصف مصدر النص/نوعه (معرفة عامة، من التراث، من تقليد، صياغة أصلية، فولكلور)
+    # تحريرية — مش ادعاء عن العالم يحتاج مصدراً.
+    if any(phrase in norm for phrase in EDITORIAL_SOURCE_PHRASES):
+        return True
     # «لو … فاصمت» = نصيحة مشروطة
     if any(norm.startswith(c) for c in CONDITIONAL_STARTS):
         words = norm.split()
@@ -161,7 +175,7 @@ def _claim_kind(sentence: str) -> tuple[str, list[str]]:
         # رقم مُدّعى (نسبة/سنة/كمية بوحدة) — ولو وصف تقني (45-60 ثانية / 7 مشاهد) مش ادعاء
         if not (_SPEC_NUMBER_RE.search(norm) and not science_hit):
             reasons.append("رقم")
-    if any(c in norm for c in (_norm(c) for c in DATE_CUES)):
+    if any(c in norm for c in (_norm(c) for c in DATE_CUES)) or _YEAR_NUMBER_RE.search(norm):
         reasons.append("تاريخ")
     if science_hit:
         reasons.append("مؤشر علمي")
@@ -398,6 +412,14 @@ def ground_content(content: dict, *, allow_network: bool | None = None, extra_cl
     if str(content.get("evo_tag") or "") == "local_test_fixture":
         report.update(status="local_fixture_skipped", checked=False,
                       reason="مسودة اختبار محلي معزولة — مش بتتنشر.")
+        content["source_grounding"] = report
+        return report
+    # V4.70 (توحيد البوابتين): لو بوابة التحقق من المصدر قالت «تحريري داخلي» (بيان التأسيس/صياغة أصلية/
+    # أرشيف حكاية)، يبقى مفيش مصدر خارجي مطلوب — وممنوع نضيف فلاج «ادعاء واقعي بلا مصدر» على نفس الحزمة.
+    _sv = content.get("source_verification") if isinstance(content.get("source_verification"), dict) else {}
+    if str(_sv.get("status") or "") in ("editorial_internal", "advice_only_no_claim"):
+        report.update(status="editorial_internal", checked=False,
+                      reason="تحريري داخلي حسب بوابة التحقق من المصدر — مفيش مصدر خارجي مطلوب.")
         content["source_grounding"] = report
         return report
     claims = detect_factual_claims(content, extra_texts=extra_claims)

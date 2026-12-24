@@ -765,9 +765,26 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
     if not qa_ok:
         _dur_issues = [i for i in qa_issues if "مدة الفيديو" in i]
         if _dur_issues and len(_dur_issues) == len(qa_issues):
-            # V4.55 (بند 3): المدة لوحدها بره النطاق -> محاولة تعديل واحدة في build_editorial_reel
-            raise DurationOutOfRangeError(float(qa_metrics.get("duration_s") or get_media_duration(master_mp4)),
-                                          MIN_REEL_SEC, MAX_REEL_SEC, qa_issues)
+            _measured = float(qa_metrics.get("duration_s") or get_media_duration(master_mp4))
+            # V4.70 (بند ب): العجز الصغير تحت الحد الأدنى بيتقبل بتحذير بدل إلغاء الريل — الملف موجود
+            # والمشاهد عدّت بوابة الجودة؛ الفرق الصغير مش سبب كافٍ لرمي محتوى كامل.
+            from core import duration_guard as _dg_dur
+
+            _tol = float(getattr(_dg_dur, "DURATION_SOFT_TOLERANCE_SEC", 1.5))
+            if 0 < (MIN_REEL_SEC - _measured) <= _tol:
+                append_audit_log({
+                    "action": "reel_duration_soft_accepted",
+                    "pkg_id": pkg_id,
+                    "duration_s": round(_measured, 2),
+                    "min_s": float(MIN_REEL_SEC),
+                    "tolerance_s": _tol,
+                })
+                log_warning("video_studio", "duration_soft_accepted",
+                            f"مدة {_measured:.2f}ث أقل من الحد بـ{MIN_REEL_SEC - _measured:.2f}ث — اتقبلت بتحذير")
+                qa_metrics["duration_soft_accepted"] = {"duration_s": round(_measured, 2), "tolerance_s": _tol}
+            else:
+                # V4.55 (بند 3): المدة لوحدها بره النطاق -> محاولة تعديل واحدة في build_editorial_reel
+                raise DurationOutOfRangeError(_measured, MIN_REEL_SEC, MAX_REEL_SEC, qa_issues)
         raise RuntimeError("فشل فحص بوابة الجودة قبل التسليم:\n• " + "\n• ".join(qa_issues))
 
     dur = get_media_duration(master_mp4)

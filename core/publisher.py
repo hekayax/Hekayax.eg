@@ -79,6 +79,7 @@ from core.config import (
 )
 from core.qa_gate import validate_cover_before_publish, validate_media_before_publish
 from core.quote_guard import unverified_source_reason
+from core.caption_guard import guard_caption, starts_with_meta
 from core.memory import (
     is_cairo_slot_window_now,
     mark_series_part_published,
@@ -4156,6 +4157,65 @@ def _maybe_defer_ig_for_quota(pkg_id: str, pkg: dict, fmt: str, target: str, cha
     return out
 
 
+def resolve_publish_caption(pkg_id: str, override_caption: str = "", pkg: dict | None = None) -> str:
+    """V4.70: الكابشن اللي هيتنشر فعلاً — كابشن المحتوى بعد شيل أي سطر واجهة بوت.
+
+    القرار:
+      1. الكابشن الجاي من رسالة تليجرام (override) بيتنضّف من سطور الواجهة.
+      2. لو النضيف مختلف عن كابشن المعاينة المحفوظ ومش مجرد اقتطاع، يبقى المستخدم عدّله فعلاً -> نستخدمه.
+      3. غير كده: الكابشن المحفوظ الكامل، ولو هو نفسه متلوّث بيتنضّف ويتحفظ نضيف.
+      4. كابشن فاضي بعد التنضيف أو لسه بيبدأ بواجهة -> RuntimeError (ممنوع النشر).
+    """
+    cur = pkg if isinstance(pkg, dict) else load_package(pkg_id)
+    full_saved_cap = (cur.get("caption") or "").strip()
+    preview_cap = (cur.get("preview_caption") or "").strip()
+    # مفيش fallback هنا: override فاضي معناه «مفيش تعديل من المستخدم»، مش «خُد الكابشن المحفوظ».
+    _override_guard = guard_caption((override_caption or "").strip())
+    override_clean = _override_guard["caption"]
+    if _override_guard["changed"]:
+        append_audit_log({
+            "action": "publish_caption_sanitized",
+            "pkg_id": pkg_id,
+            "source": "override_caption",
+            "removed": _override_guard["removed"][:6],
+        })
+    # كابشن الحزمة هو الأصل دايماً. الـoverride بيُقبل بس لو بعد التنضيف مختلف فعلاً عن نص المعاينة
+    # وعن كابشن الحزمة — يعني المستخدم عدّل النص بيده من الرد على الرسالة.
+    preview_cap_clean = guard_caption(preview_cap)["caption"]
+    _override_is_real_edit = bool(
+        override_clean
+        and override_clean != preview_cap_clean
+        and override_clean != full_saved_cap
+        and override_clean != full_saved_cap[:1000].strip()
+        and not starts_with_meta(override_clean)
+    )
+    if _override_is_real_edit:
+        caption = override_clean
+    else:
+        caption = full_saved_cap or override_clean
+    _final_guard = guard_caption(caption, fallback=full_saved_cap)
+    if _final_guard["changed"]:
+        caption = _final_guard["caption"]
+        append_audit_log({
+            "action": "publish_caption_sanitized",
+            "pkg_id": pkg_id,
+            "source": "final_caption",
+            "removed": _final_guard["removed"][:6],
+        })
+        if full_saved_cap and starts_with_meta(full_saved_cap):
+            cur["caption"] = caption
+            cur["caption_sanitized_at"] = int(time.time())
+            try:
+                save_package(cur)
+            except Exception as exc:  # noqa: BLE001 - الحفظ مش حرج للنشر نفسه
+                log_warning("publisher", f"caption_sanitized_save({pkg_id})", exc)
+    if not caption.strip():
+        raise RuntimeError(f"كابشن الحزمة #{pkg_id} فاضي بعد التنضيف — ممنوع النشر بلا نص.")
+    if starts_with_meta(caption):
+        raise RuntimeError(f"كابشن الحزمة #{pkg_id} لسه بيبدأ بسطر واجهة بعد التنضيف — النشر اتوقف.")
+    return caption
+
+
 def execute_publish_package(
     pkg_id: str,
     target: str = "both",
@@ -4212,14 +4272,9 @@ def execute_publish_package(
                 chat_id=chat_id or pkg.get("chat_id", ""), silent=True,
             )
             return "skipped_outside_local_slot"
-    full_saved_cap = (pkg.get("caption") or "").strip()
-    preview_cap = (pkg.get("preview_caption") or "").strip()
-    override_clean = (override_caption or "").strip()
-    # لا نستبدل الكابشن الكامل بالمعاينة المقتطعة (1000 حرف) إلا إذا قام المستخدم فعلياً بتعديل النص عبر Reply!
-    if override_clean and override_clean != preview_cap and override_clean != full_saved_cap[:1000].strip():
-        caption = override_clean
-    else:
-        caption = full_saved_cap or override_clean
+    # V4.70: الكابشن النهائي بيتحدد في دالة واحدة (resolve_publish_caption) وبيمر على حاجز
+    # سطور واجهة البوت قبل أي نداء نشر — المصدر الفعلي للتلوّث موثّق في core/caption_guard.py.
+    caption = resolve_publish_caption(pkg_id, override_caption=override_caption, pkg=pkg)
     title = pkg.get("title") or caption.split("\n")[0][:100]
 
     if dry_run:
@@ -4259,10 +4314,17 @@ def execute_publish_package(
 
     ver_ok, ver_reason, used_manual_app = evaluate_publish_verification_gate(pkg, effective_caption=caption)
     if not ver_ok:
+        # V4.70: زرار واحد للموافقة على النسخة المعدلة — قبل كده كانت الحزمة بتتحجب ومفيش أي طريق للمالك.
+        _approve_kb = {"inline_keyboard": [[
+            {"text": "✅ أوافق على النسخة الحالية", "callback_data": f"approve_ver:{pkg_id}"},
+            {"text": "🗑️ رفض", "callback_data": f"reject:{pkg_id}"},
+        ]]}
         warn_res = notify(
             f"🛡️ تم إيقاف النشر للحزمة #{pkg_id} «{title}»:\n"
             f"السبب: {ver_reason}\n"
-            f"لن يُنشر هذا المحتوى تلقائياً. راجعه وسجّل موافقة يدوية صريحة على نفس النسخة قبل إعادة النشر.",
+            f"لن يُنشر هذا المحتوى تلقائياً. راجعه وسجّل موافقة يدوية صريحة على نفس النسخة قبل إعادة النشر.\n"
+            f"لو النسخة الحالية هي اللي عايزها: اضغط «✅ أوافق على النسخة الحالية» وبعدها زرار النشر.",
+            reply_markup=_approve_kb,
             chat_id=chat_id,
             silent=False,
         )

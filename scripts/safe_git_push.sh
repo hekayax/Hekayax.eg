@@ -67,7 +67,9 @@ for i in 1 2 3; do
     ALL_MERGED=1
     while IFS= read -r cfile; do
       [ -z "$cfile" ] && continue
-      if [[ "$cfile" == memory/*.json ]]; then
+      # V4.70 (بند هـ): تعارض queue/*.json كان بيروح لفرع الفشل (exit 1) ويفشل 12 تشغيلة في دقيقتين.
+      # الحزم ملفات JSON مستقلة، فدمجها بنفس منطق memory/*.json آمن — ولو الدمج فشل بنفشل بصوت عالٍ.
+      if [[ "$cfile" == memory/*.json || "$cfile" == queue/*.json ]]; then
         TMP_OURS=$(mktemp)
         TMP_THEIRS=$(mktemp)
         git show ":2:$cfile" > "$TMP_OURS"

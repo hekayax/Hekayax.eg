@@ -12177,7 +12177,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.69", f"APP_VERSION لازم يكون 4.69: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.70", f"APP_VERSION لازم يكون 4.70: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12851,7 +12851,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.69", f"APP_VERSION لازم يكون 4.69: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.70", f"APP_VERSION لازم يكون 4.70: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13122,7 +13122,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.69"' in js and 'version: "4.68"' not in js
+    assert 'version: "4.70"' in js and 'version: "4.69"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13405,10 +13405,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.69", f"APP_VERSION لازم يكون 4.69: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.70", f"APP_VERSION لازم يكون 4.70: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in js and 'version: "4.68"' not in js
-    assert "V4.69" in js
+    assert 'version: "4.70"' in js and 'version: "4.69"' not in js
+    assert "V4.70" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13788,9 +13788,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in js and "V4.69" in js and 'version: "4.68"' not in js
+    assert 'version: "4.70"' in js and "V4.70" in js and 'version: "4.69"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14974,9 +14974,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in js and "V4.69" in js and 'version: "4.68"' not in js
+    assert 'version: "4.70"' in js and "V4.70" in js and 'version: "4.69"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15450,13 +15450,12 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
         wrong_calls.append(text)
         return _diacritize(text) + " زِيَادَةٌ"
 
-    raised = ""
-    try:
-        brain.apply_tts_diacritics_guard(json.loads(json.dumps(plain_scenes)), llm_fn=fake_wrong)
-    except RuntimeError as exc:
-        raised = str(exc)
-    assert raised and "تشكيل" in raised and "الحزمة اتلغت" in raised, raised
-    assert "[1, 2]" in raised, raised
+    # V4.70 (بند أ): القرار تغيّر بأمر المالك — التشكيل الناقص مش سبب لإلغاء ريل كامل.
+    # الحارس بقى يرجّع المشاهد بتشكيل أقل + تقرير degraded + تحذير/audit، بدل ما يرمي استثناء.
+    deg_scenes, deg_rep = brain.apply_tts_diacritics_guard(json.loads(json.dumps(plain_scenes)), llm_fn=fake_wrong)
+    assert deg_rep["degraded"] is True and deg_rep["failed_indices"] == [1, 2], deg_rep
+    assert len(deg_scenes) == 2 and all(sc.get("narration_tts") for sc in deg_scenes), deg_scenes
+    assert "الحزمة اتلغت" not in str(deg_rep.get("degraded_reason") or ""), deg_rep
     assert len(wrong_calls) == 2 * brain.TTS_DIACRITICS_REPAIR_ATTEMPTS, wrong_calls
 
     # ===== (3) مسار التوليد الفعلي: مشهد الخطاف المحقون + السؤال التفاعلي بيتصلّحوا كلهم =====
@@ -15506,8 +15505,11 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     # مشهد الخطاف المحقون كان بيوصل للنطق بنسبة 0.00 في التشغيل الحي — دلوقتي متشكّل ومطابق للعرض
     assert "الميراث" in content["scenes"][0]["narration"], content["scenes"][0]
     assert content["scenes"][0]["narration_tts"].strip() != "", content["scenes"][0]
-    assert 1 in content["tts_diacritics"]["repaired_scenes"], content["tts_diacritics"]
-    assert gen_calls and long_hook in gen_calls, "نص الخطاف المحقون لازم يتبعت للإصلاح بنفس كلامه"
+    # V4.70 (بند أ): الخطاف بقى بيتشكّل **قبل** الحقن (في _diacritize_hook_once)، فالمشهد الأول
+    # بيوصل للحارس متشكّل أصلاً ومش محتاج إصلاح — ده أفضل من إن الحارس يصلّحه بعد الحقن.
+    assert 1 not in content["tts_diacritics"]["repaired_scenes"], content["tts_diacritics"]
+    assert audio_studio.is_fully_diacritized_arabic(content["scenes"][0]["narration_tts"]), content["scenes"][0]
+    assert gen_calls and long_hook in gen_calls, "نص الخطاف المحقون لازم يتبعت للتشكيل بنفس كلامه"
     # السؤال التفاعلي في النص المنطوق كمان
     assert "؟" in content["scenes"][-1]["narration_tts"] and "؟" in content["scenes"][-1]["narration"], content["scenes"][-1]
 
@@ -15516,19 +15518,19 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
         return _diacritize(text) + " زِيَادَةٌ"
 
     raised_gen = ""
+    # V4.70 (بند أ): حتى في مسار التوليد، فشل التشكيل مبقاش يلغي الحزمة — بترجع بتشكيل أقل + تقرير degraded.
     with patch.object(brain, "generate_json_from_llm", return_value=json.loads(json.dumps(script))), \
          patch.object(brain, "_llm_rediacritize_text", side_effect=gen_wrong):
-        try:
-            brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_51_test", "", "", None)
-        except RuntimeError as exc:
-            raised_gen = str(exc)
-    assert "تشكيل" in raised_gen and "الحزمة اتلغت" in raised_gen, raised_gen
+        content_deg = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_51_test", "", "", None)
+    assert isinstance(content_deg, dict) and content_deg.get("scenes"), content_deg
+    assert content_deg["tts_diacritics"]["degraded"] is True, content_deg.get("tts_diacritics")
 
     # حارس قبل الرندر في video_studio (شبكة أمان للحزم القديمة) + حقن الخطاف بيكتب narration_tts
     vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     assert "apply_tts_diacritics_guard" in vs_src, "video_studio لازم يستدعي حارس التشكيل قبل الرندر"
     brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
-    assert '"narration_tts": winning_hook' in brain_src, "حقن الخطاف لازم يكتب في narration_tts"
+    # V4.70: الخطاف بيتشكّل قبل الحقن، فالسطر بقى "narration_tts": hook_tts (نفس الفكرة: الحقن بيكتب في narration_tts)
+    assert '"narration_tts": hook_tts' in brain_src and "_diacritize_hook_once" in brain_src, "حقن الخطاف لازم يكتب في narration_tts"
 
     # ===== (4) رسالة نجاح الـpreflight: وضع الاختبار = سجل محلي بصفر إرسال =====
     import scripts.ci_helpers as cih_v451
@@ -15568,7 +15570,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16642,7 +16644,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.69"' in wk_src
+    assert 'version: "4.70"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17230,9 +17232,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
+    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17530,9 +17532,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.69", config.APP_VERSION
+        assert config.APP_VERSION == "4.70", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
+        assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17677,9 +17679,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
+    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17777,9 +17779,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
+    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17854,21 +17856,21 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
             raised_148c = True
     assert raised_148c, "فشل بوابة الجودة لازم يطلع للخارج (مفيش رجوع صامت لنص قديم)"
 
-    # ===== (د) حارس التشكيل بيرمي QualityGateError، والـjob بيفضل أخضر =====
+    # ===== (د) V4.70 (بند أ): حارس التشكيل مبقاش يرمي QualityGateError ولا يلغي الريل =====
+    # (القرار ده بأمر المالك: التشكيل الناقص مش سبب كافٍ لإلغاء محتوى كامل — يتنشر بتشكيل أقل + تحذير)
     scenes_bad = [{"narration": plain}, {"narration": plain}]
-    with patch.object(br, "_llm_rediacritize_text", side_effect=lambda t: t):
-        try:
-            br.apply_tts_diacritics_guard(scenes_bad)
-            raise AssertionError("لازم يرفض")
-        except vs.QualityGateError as exc_dia:
-            msg_dia = str(exc_dia)
-            dia_is_qg = isinstance(exc_dia, RuntimeError)
-    assert "تشكيل" in msg_dia and dia_is_qg is True, (msg_dia, dia_is_qg)
+    with patch.object(br, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         patch.object(br, "append_audit_log") as _aud148:
+        _out148, _rep148 = br.apply_tts_diacritics_guard(scenes_bad)
+    assert _rep148["degraded"] is True and _rep148["failed_indices"] == [1, 2], _rep148
+    assert len(_out148) == 2 and all(sc.get("narration_tts") for sc in _out148), _out148
+    assert any(c.args and c.args[0].get("action") == "tts_diacritics_degraded" for c in _aud148.call_args_list)
     app_main._RUN_UNEXPECTED_EXCEPTIONS.clear()
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
     app_main._RUN_BATCH_STATS.update({"attempted": 1, "succeeded": 0, "failed": 1, "skipped": 0})
     with patch.object(app_main, "append_audit_log"), patch.object(app_main, "notify", return_value={"ok": True}):
-        app_main.record_quality_gate_failure("7e9c591e", "reel", vs.QualityGateError(msg_dia), stage="generate_loop[1/1]")
+        app_main.record_quality_gate_failure("7e9c591e", "reel",
+                                             vs.QualityGateError("تعذّر إصلاح تشكيل نص السرد"), stage="generate_loop[1/1]")
         app_main._raise_if_unexpected_package_exceptions()  # ممنوع SystemExit
     assert app_main._RUN_UNEXPECTED_EXCEPTIONS == []
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
@@ -17889,8 +17891,12 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     # سكربت قصير -> إعادة توليد واحدة، وبعدها بيرجع النص الجديد
     short_reel = [{"narration": "كلام قصير " * 3, "narration_tts": "كَلَامٌ قَصِيرٌ", "stock_query": "x y", "mood": "deep", "sfx": "none"} for _ in range(8)]
     vocal_line = "الصَّبْرُ مِفْتَاحُ الْفَرَجِ وَالْهُدُوءُ يَحْفَظُ الْقَرَارَ فِي كُلِّ مَوْقِفٍ صَعْبٍ. "
-    good_reel = [{"narration": "الصبر مفتاح الفرج والهدوء يحفظ القرار في كل موقف صعب.",
-                  "narration_tts": vocal_line * 2, "stock_query": "x y", "mood": "deep", "sfx": "none"} for _ in range(10)]
+    # V4.70: معدل الحروف اتغيّر من 15 إلى 20 حرف/ث، فنص المشهد لازم يبقى أطول عشان التقدير يقع
+    # جوه النطاق (44.5–60.5ث) بعد التعديل — 10 مشاهد × ~100 حرف ≈ 50 ثانية.
+    _long_line = ("الصبر مفتاح الفرج والهدوء يحفظ القرار في كل موقف صعب، والتروي في الكلام "
+                  "يحمي صاحبه من خطأ لا يمكن إصلاحه بعد أن يقع. ")
+    good_reel = [{"narration": _long_line, "narration_tts": _long_line * 2,
+                  "stock_query": "x y", "mood": "deep", "sfx": "none"} for _ in range(10)]
     seq_148 = [{"scenes": short_reel}, {"scenes": good_reel}]
     calls_148b: list = []
     def _llm_148(prompt, key, **kw):
@@ -17906,9 +17912,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.69"' in wk_js and "V4.69" in wk_js and 'version: "4.68"' not in wk_js
+    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -19546,7 +19552,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.69", config.APP_VERSION
+    assert config.APP_VERSION == "4.70", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -20150,21 +20156,23 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
             # 1) الرسالة موجودة: تعديل بس
             assert "11" in edited and not any(p.get("chat_id") == "1" and "#ok1" in str(p.get("text")) for p in sent), (edited, sent)
             # 2) الرسالة مش موجودة: معاينة جديدة كاملة + تحديث المعرّف + حسابها resent
-            assert any("#gone1" in str(p.get("text")) for p in sent), sent
-            assert str(memory.load_package("gone1").get("control_message_id")) == str(900 + sent.index([p for p in sent if "#gone1" in str(p.get("text"))][0]) + 1)
+            # V4.70: نص المعاينة بقى كابشن المحتوى نفسه (مفيش سطر «معاينة جديدة — #pkg» جواه).
+            assert any(str(p.get("text")) == "نص سليم" for p in sent), sent
+            _gone_pkg = memory.load_package("gone1")
+            assert str(_gone_pkg.get("control_message_id")) != "22" and _gone_pkg.get("preview_resent_at"), _gone_pkg
             assert rep["resent"] >= 2, rep          # gone1 + typo1
             # 3) المقفولة نهائياً: مفيش إرسال خالص
-            assert not any("#blk1" in str(p.get("text")) for p in sent), sent
+            assert not any("مسودة محلية" in str(p.get("text")) for p in sent), sent
             assert rep["blocked"] == 1, rep
             # 4) الريل القديم: مفيش معاينة قديمة، وطلب إعادة توليد + خروج من الطابور
-            assert not any("#oldreel" in str(p.get("text")) or "#oldreel2" in str(p.get("text")) for p in sent), sent
+            assert not any("ريل قديم" in str(p.get("text")) for p in sent), sent
             # rebuilt = الريل القديم + حزمة فشل التوليد (تحت)، dropped = الريل القديم بلا موضوع
             assert rep["rebuilt"] == 2 and rep["dropped"] == 1, rep
             assert "oldreel" in (memory.load_generation_retry_queue() or {}), memory.load_generation_retry_queue()
             assert not (memory.QUEUE_DIR / "pkg_oldreel.json").exists()
             assert not (memory.QUEUE_DIR / "pkg_oldreel2.json").exists()
             # 5) فشل التوليد: إعادة توليد، مفيش إرسال نسخة ناقصة
-            assert not any("#genfail" in str(p.get("text")) for p in sent), sent
+            assert not any("فشل توليد" in str(p.get("text")) for p in sent), sent
             assert rep["rebuilt"] == 2, rep
             # 6) التصحيح الميكانيكي اتطبق واتسجل
             assert rep["corrected"] == 1, rep
@@ -20383,6 +20391,294 @@ def test_175_v469_preview_resend_deduped_meaning_guard_brand_hashtag_and_card_pr
           "carrying the image")
 
 
+def test_176_v470_published_caption_never_starts_with_bot_ui_and_clean_caption_passes_untouched():
+    """V4.70: الكابشن المنشور هو كابشن المحتوى — أي سطر واجهة بوت بيتشال قبل كل نداء نشر،
+    وأول سطر بيبقى العنوان الحقيقي، والكابشن النضيف بيعدي زي ما هو."""
+    from contextlib import ExitStack
+
+    from core import caption_guard as _cg
+    from core import publisher as _pub
+
+    # ================= (أ) دالة التنضيف =================
+    dirty = ("♻️ معاينة جديدة — #47103b95 (الرسالة القديمة مش موجودة في الشات)\n\n"
+             "لماذا يحمي التأني خطوات الإنسان؟\n\nالجملة التانية من الكابشن.\n\n#fyp #وعي")
+    clean, removed = _cg.sanitize_publish_caption(dirty)
+    assert clean.startswith("لماذا يحمي التأني"), clean
+    assert "معاينة جديدة" not in clean and "#47103b95" not in clean, clean
+    assert removed and "♻️" in removed[0], removed
+    assert not _cg.starts_with_meta(clean)
+
+    for junk in ("(النص الكامل محفوظ للنشر ↓)", "✏️ لتعديل الوصف: اعمل Reply على الصورة نفسها.",
+                 "⏳ جاري النشر على إنستجرام...", "🖼️ بطاقة حكمة (كحلي ليلي — 1080×1350) جاهزة للمعاينة."):
+        out, rem = _cg.sanitize_publish_caption(f"{junk}\n\nنص المحتوى الحقيقي\n\n#fyp")
+        assert out.startswith("نص المحتوى"), (junk, out)
+        assert rem, junk
+
+    clean_cap = "عنوان الحكاية\n\nمحتوى الحكاية كامل.\n\n#fyp #وعي #حكمة #قصص_ملهمة #تطوير_الذات"
+    g = _cg.guard_caption(clean_cap)
+    assert g["caption"] == clean_cap and g["changed"] is False and g["starts_with_meta"] is False, g
+
+    body_cap = "معاينة الحقيقة بتبدأ بالسؤال\n\n#fyp #وعي"
+    assert _cg.guard_caption(body_cap)["caption"] == body_cap
+
+    assert _cg.sanitize_publish_caption("♻️ معاينة جديدة — #abc12345", fallback="الكابشن الأصلي")[0] == "الكابشن الأصلي"
+
+    # ================= (ب) المسار الحقيقي =================
+    orig = {
+        "QUEUE_DIR": memory.QUEUE_DIR,
+        "PUBLISHED_FILE": memory.PUBLISHED_FILE,
+        "PAUSED_FLAG_FILE": memory.PAUSED_FLAG_FILE,
+        "PUBLISH_INFLIGHT_FILE": memory.PUBLISH_INFLIGHT_FILE,
+        "RETRY_QUEUE_FILE": memory.RETRY_QUEUE_FILE,
+        "STRATEGY_FILE": memory.STRATEGY_FILE,
+        "SERIES_STATE_FILE": memory.SERIES_STATE_FILE,
+        "PUBLISHED_CORRUPT_LOCK_FILE": memory.PUBLISHED_CORRUPT_LOCK_FILE,
+        "PENDING_VOICE_REELS_FILE": memory.PENDING_VOICE_REELS_FILE,
+        "VOICE_ROTATION_STATE_FILE": memory.VOICE_ROTATION_STATE_FILE,
+    }
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.PUBLISHED_FILE = tmp / "pub.json"
+        memory.PAUSED_FLAG_FILE = tmp / "paused.flag"
+        memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
+        memory.RETRY_QUEUE_FILE = tmp / "rq.json"
+        memory.STRATEGY_FILE = tmp / "strat.json"
+        memory.SERIES_STATE_FILE = tmp / "ser.json"
+        memory.PUBLISHED_CORRUPT_LOCK_FILE = tmp / "lock"
+        memory.PENDING_VOICE_REELS_FILE = tmp / "pvr.json"
+        memory.VOICE_ROTATION_STATE_FILE = tmp / "vrot.json"
+        memory.save_published_history([])
+        memory.save_strategy(memory.default_strategy())
+        try:
+            good_cap = "عنوان نضيف\n\nمحتوى نضيف كامل.\n\n#fyp #وعي #حكمة #قصص_ملهمة #تطوير_الذات"
+            memory.save_package({"pkg_id": "capclean", "format": "card", "title": "عنوان نضيف", "caption": good_cap,
+                                 "published_state": "", "chat_id": "1", "control_message_id": "1"})
+            memory.save_package({"pkg_id": "capstored", "format": "card", "title": "عنوان الحكاية",
+                                 "caption": "♻️ معاينة جديدة — #capstored (الرسالة القديمة مش موجودة في الشات)\n\n" + good_cap,
+                                 "published_state": "", "chat_id": "1", "control_message_id": "3"})
+            audits: list = []
+            stack.enter_context(patch.object(_pub, "append_audit_log", side_effect=lambda d: audits.append(d)))
+            stack.enter_context(patch.object(memory, "append_audit_log", side_effect=lambda d: audits.append(d)))
+
+            cap_clean = _pub.resolve_publish_caption("capclean", override_caption="")
+            assert cap_clean == good_cap, cap_clean
+
+            dirty_override = "♻️ معاينة جديدة — #capclean (الرسالة القديمة مش موجودة في الشات)\n\n" + good_cap
+            cap_dirty = _pub.resolve_publish_caption("capclean", override_caption=dirty_override)
+            assert cap_dirty == good_cap, cap_dirty
+
+            cap_trunc = _pub.resolve_publish_caption(
+                "capclean", override_caption="عنوان نضيف\n(النص الكامل محفوظ للنشر ↓)\n\nمحتوى نضيف كامل.")
+            assert "النص الكامل محفوظ" not in cap_trunc and cap_trunc.startswith("عنوان نضيف"), cap_trunc
+
+            cap_stored = _pub.resolve_publish_caption("capstored", override_caption="")
+            assert not _cg.starts_with_meta(cap_stored), cap_stored
+            assert memory.load_package("capstored")["caption"].startswith("عنوان نضيف"), memory.load_package("capstored")["caption"]
+            assert any(a.get("action") == "publish_caption_sanitized" for a in audits), audits[-3:]
+        finally:
+            memory.QUEUE_DIR = orig["QUEUE_DIR"]
+            memory.PUBLISHED_FILE = orig["PUBLISHED_FILE"]
+            memory.PAUSED_FLAG_FILE = orig["PAUSED_FLAG_FILE"]
+            memory.PUBLISH_INFLIGHT_FILE = orig["PUBLISH_INFLIGHT_FILE"]
+            memory.RETRY_QUEUE_FILE = orig["RETRY_QUEUE_FILE"]
+            memory.STRATEGY_FILE = orig["STRATEGY_FILE"]
+            memory.SERIES_STATE_FILE = orig["SERIES_STATE_FILE"]
+            memory.PUBLISHED_CORRUPT_LOCK_FILE = orig["PUBLISHED_CORRUPT_LOCK_FILE"]
+            memory.PENDING_VOICE_REELS_FILE = orig["PENDING_VOICE_REELS_FILE"]
+            memory.VOICE_ROTATION_STATE_FILE = config.VOICE_ROTATION_STATE_FILE
+
+    # ================= (ج) الربط =================
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert "guard_caption(" in pub_src and "starts_with_meta(" in pub_src
+    assert "publish_caption_sanitized" in pub_src
+    tg_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    resend_block = tg_src.split("def resend_package_preview(")[1].split("def safe_edit_reply_markup(")[0]
+    assert 'f"♻️ معاينة جديدة' not in resend_block, "مسار الـresend لسه بيبني سطر واجهة في نص الرسالة"
+    assert "text = caption.strip()" in resend_block, resend_block[:400]
+    print("[PASS] 176. V4.70: the published caption is the content caption — every bot-UI line (resend header, "
+          "truncation note, edit hint, pending/publish status, card-ready note) is stripped before any platform "
+          "call, a stored caption that got polluted is cleaned and saved back, the clean caption passes untouched, "
+          "and the resend path no longer writes any UI line into the message text that worker.js reads back")
+
+
+def test_177_v470_date_cue_needs_a_year_editorial_source_phrases_pass_and_gates_agree():
+    """V4.70: «عام»/«سنة» علامة تاريخ بس مع رقم سنة، وجمل وصف مصدر النص تحريرية مش ادعاء واقعي،
+    وبوابتا التحقق والمصدر بيتفقوا (editorial_internal ممنوع ياخد فلاج ادعاء)، وتسمية الفلاج صح."""
+    from core import source_grounding as _sg
+
+    for ok_sentence in (
+        "وهي معرفة عامة متواترة لا اقتباس حرفي منها",
+        "الحكاية من التراث الشعبي، والشكل العام معروف عند كثير من الثقافات",
+        "من تقليد حكايات إيسوب اليونانية القديمة",
+        "إعادة صياغة أصلية بقلم حكاية X",
+        "الحكاية دي فولكلور شعبي متوارث",
+    ):
+        kind, reasons = _sg._claim_kind(ok_sentence)
+        assert kind == "" and reasons == [], (ok_sentence, kind, reasons)
+
+    for bad_sentence, expected in (
+        ("نُشرت الحكاية عام 1990 في مجلة عربية", "رقم"),
+        ("في سنة 2019 صدر الكتاب الأول", "رقم"),
+        # ملاحظة: نمط النسبة الحالي بيمسك «قال + كلمة واحدة + إن» (زي «قال الدكتور إن»)، ومش بيمسك
+        # الأسماء المركبة («قال ابن خلدون إن»). ده نقص موجود قبل V4.70 ومسجّل في التقرير كمخاطرة (fail-open).
+        ("قال الدكتور إن الصبر مفتاح الفرج", "نسبة لجهة"),
+    ):
+        kind, reasons = _sg._claim_kind(bad_sentence)
+        assert kind == expected, (bad_sentence, kind, reasons)
+
+    content = {
+        "title": "حكاية الغراب والثعلب",
+        "caption": "من تقليد حكايات إيسوب اليونانية القديمة، وهي معرفة عامة متواترة؛ الصياغة أصلية بقلم حكاية X.",
+        "source_verification": {"status": "editorial_internal", "verified": True, "reason": "صيغة تحريرية داخلية"},
+        "source_reference": "صياغة أصلية — حكاية X",
+    }
+    rep = _sg.ground_content(dict(content), allow_network=False)
+    assert rep["status"] == "editorial_internal", rep
+    assert rep["unsupported"] == [], rep
+    content2 = dict(content)
+    content2.pop("source_verification")
+    rep2 = _sg.ground_content(content2, allow_network=False)
+    assert rep2["status"] == "no_factual_claim", rep2
+
+    pkg = {
+        "pkg_id": "claim1", "format": "card", "caption": "نص", "title": "عنوان",
+        "source_verification": {"status": "editorial_internal", "verified": True},
+        "safety_flags": ["review_required:unsupported_factual_claim"],
+        "content_version_hash": "", "reviewed_content_hash": "",
+    }
+    ok_gate, reason_gate, _used = memory.evaluate_publish_verification_gate(pkg, effective_caption="نص")
+    assert ok_gate is False, (ok_gate, reason_gate)
+    assert "ادعاء واقعي بلا مصدر" in reason_gate, reason_gate
+    assert "صيغة عربية ملتبسة" not in reason_gate, reason_gate
+    pkg_amb = dict(pkg, safety_flags=["review_required:ambiguous_arabic"])
+    _ok_a, reason_a, _u = memory.evaluate_publish_verification_gate(pkg_amb, effective_caption="نص")
+    assert "صيغة عربية ملتبسة" in reason_a, reason_a
+
+    sg_src = (ROOT / "core" / "source_grounding.py").read_text(encoding="utf-8")
+    assert "EDITORIAL_SOURCE_PHRASES" in sg_src and "_YEAR_NUMBER_RE" in sg_src
+    assert "editorial_internal" in sg_src.split("def ground_content")[1][:2500]
+    print("[PASS] 177. V4.70: a bare «عام»/«سنة» is no longer a date claim (only with a year number), sentences that "
+          "describe the text's own source or genre (common knowledge, folklore, retelling, original wording) are "
+          "editorial not factual claims, an editorial_internal source verification stops source_grounding from "
+          "flagging the same package, and the publish gate names each review_required flag for what it is")
+
+
+def test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_truncation_budget_and_queue_merge():
+    """V4.70: التشكيل الناقص مبيلغيش ريل، معدل الحروف معاير (20 حرف/ث) وفيه مسار قبول للعجز الصغير،
+    سقف المخرجات 8192 والقطع بيعيد بسقف أعلى مش فشل مزوّد، الميزانية 240ث بوقت فعلي محجوز للباقي،
+    وتعارض queue/*.json بيتدمج بدل ما يفشل، والموافقة على النسخة المعدلة بضغطة واحدة."""
+    from contextlib import ExitStack
+
+    from core import brain as _brain
+    from core import duration_guard as _dg
+    from core import video_studio as _vs
+
+    # ================= (أ) التشكيل لا يلغي الريل =================
+    scenes = [{"narration": "الصبر مفتاح الفرج", "narration_tts": "الصبر مفتاح الفرج"}]
+    with patch.object(_brain, "_llm_rediacritize_text", side_effect=RuntimeError("provider down")), \
+         patch.object(_brain, "append_audit_log") as aud_d:
+        out_scenes, rep_d = _brain.apply_tts_diacritics_guard(scenes)
+    assert out_scenes and out_scenes[0]["narration_tts"], out_scenes      # مفيش استثناء ومفيش مشهد ضايع
+    assert rep_d["degraded"] is True and rep_d["failed_indices"] == [1], rep_d
+    assert "استُخدمت" in rep_d["degraded_reason"] and "وباقي" not in rep_d["degraded_reason"], rep_d["degraded_reason"]
+    assert any(c.args and c.args[0].get("action") == "tts_diacritics_degraded" for c in aud_d.call_args_list), aud_d.call_args_list
+
+    # الخطاف: بيتشكّل لو الإصلاح نجح، وبيرجع زي ما هو (بلا إلغاء) لو فشل
+    plain_hook = "الحكاية اللي غيرت كل حاجة"
+    with patch.object(_brain, "_llm_rediacritize_text", return_value="الْحِكَايَةُ الَّلِي غَيَّرَتْ كُلَّ حَاجَةٍ"):
+        assert _brain._diacritize_hook_once(plain_hook) != plain_hook
+    with patch.object(_brain, "_llm_rediacritize_text", side_effect=RuntimeError("down")):
+        assert _brain._diacritize_hook_once(plain_hook) == plain_hook
+
+    # ================= (ب) معدل الحروف + القبول الناعم =================
+    assert _dg.ARABIC_CHARS_PER_SEC >= 19.5, _dg.ARABIC_CHARS_PER_SEC
+    assert _dg.DURATION_SOFT_TOLERANCE_SEC >= 1.0, _dg.DURATION_SOFT_TOLERANCE_SEC
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "reel_duration_soft_accepted" in vs_src and "DURATION_SOFT_TOLERANCE_SEC" in vs_src
+    # تقدير 20 حرف/ث: 900 حرف ≈ 45 ثانية (مش 60)
+    assert abs(_dg.estimate_narration_seconds("ا" * 900) - 45.0) < 0.5, _dg.estimate_narration_seconds("ا" * 900)
+
+    # ================= (ج) سقف المخرجات والقطع =================
+    assert config.LLM_MAX_OUTPUT_TOKENS >= 8192, config.LLM_MAX_OUTPUT_TOKENS
+    assert _brain._truncation_retry_tokens(8192) > 8192
+    assert _brain._truncation_retry_tokens(8192) <= _brain.LLM_TRUNCATION_RETRY_CAP
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "LLM_TRUNCATION_RETRY" in brain_src and "llm_truncation_retry" in brain_src
+    assert "_max_out_tokens()" in brain_src
+
+    # ================= (د) الميزانية =================
+    assert config.LLM_TOTAL_BUDGET_SEC >= 240.0, config.LLM_TOTAL_BUDGET_SEC
+    assert "_reserve = LLM_PROVIDER_SLICE_MIN_SEC * max(0, _remaining_providers - 1)" in brain_src
+
+    # ================= (هـ) تعارض queue/*.json =================
+    push_src = (ROOT / "scripts" / "safe_git_push.sh").read_text(encoding="utf-8")
+    assert 'queue/*.json' in push_src, "safe_git_push لسه بيفشل على تعارض queue"
+    import subprocess as _sp
+    with tempfile.TemporaryDirectory() as td:
+        tdp = Path(td)
+        (tdp / "ours.json").write_text(json.dumps({"pkg_id": "q1", "title": "أ", "slides": [1]}, ensure_ascii=False), encoding="utf-8")
+        (tdp / "theirs.json").write_text(json.dumps({"pkg_id": "q1", "title": "أ", "slides": [1, 2]}, ensure_ascii=False), encoding="utf-8")
+        rc = _sp.run([sys.executable, str(ROOT / "scripts" / "merge_memory_state.py"),
+                      str(tdp / "ours.json"), str(tdp / "theirs.json"), str(tdp / "queue" / "pkg_q1.json")],
+                     capture_output=True, text=True)
+        assert rc.returncode == 0, (rc.returncode, rc.stderr[:300])
+
+    # ================= (و) الموافقة على النسخة المعدلة =================
+    orig = {"QUEUE_DIR": memory.QUEUE_DIR, "PUBLISHED_FILE": memory.PUBLISHED_FILE,
+            "STRATEGY_FILE": memory.STRATEGY_FILE, "SERIES_STATE_FILE": memory.SERIES_STATE_FILE,
+            "PUBLISH_INFLIGHT_FILE": memory.PUBLISH_INFLIGHT_FILE, "RETRY_QUEUE_FILE": memory.RETRY_QUEUE_FILE,
+            "PAUSED_FLAG_FILE": memory.PAUSED_FLAG_FILE}
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.PUBLISHED_FILE = tmp / "pub.json"
+        memory.STRATEGY_FILE = tmp / "strat.json"
+        memory.SERIES_STATE_FILE = tmp / "ser.json"
+        memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
+        memory.RETRY_QUEUE_FILE = tmp / "rq.json"
+        memory.PAUSED_FLAG_FILE = tmp / "paused.flag"
+        memory.save_published_history([])
+        memory.save_strategy(memory.default_strategy())
+        try:
+            pkg = {"pkg_id": "mod1", "format": "card", "title": "عنوان", "caption": "نص معدّل",
+                   "source_verification": {"status": "editorial_internal", "verified": True},
+                   "safety_flags": [], "evidence_bound_hash": "hash_old", "published_state": ""}
+            memory.save_package(dict(pkg))
+            ok_before, why_before, _u = memory.evaluate_publish_verification_gate(memory.load_package("mod1"), effective_caption="نص معدّل")
+            assert ok_before is False and "بعد التحقق" in why_before, (ok_before, why_before)
+            approved = memory.approve_current_version("mod1", approved_by="telegram:owner")
+            assert approved["manual_approval"]["approved"] is True
+            ok_after, why_after, used_manual = memory.evaluate_publish_verification_gate(
+                memory.load_package("mod1"), effective_caption="نص معدّل")
+            # بعد الموافقة البوابة بتفتح: إما MANUAL_APPROVED_EXACT_VERSION أو VERIFIED (لأن الربط بالدليل اتحدّث)
+            assert ok_after is True, (ok_after, why_after)
+            assert used_manual is True or why_after == "VERIFIED", (used_manual, why_after)
+        finally:
+            memory.QUEUE_DIR = orig["QUEUE_DIR"]
+            memory.PUBLISHED_FILE = orig["PUBLISHED_FILE"]
+            memory.STRATEGY_FILE = orig["STRATEGY_FILE"]
+            memory.SERIES_STATE_FILE = orig["SERIES_STATE_FILE"]
+            memory.PUBLISH_INFLIGHT_FILE = orig["PUBLISH_INFLIGHT_FILE"]
+            memory.RETRY_QUEUE_FILE = orig["RETRY_QUEUE_FILE"]
+            memory.PAUSED_FLAG_FILE = orig["PAUSED_FLAG_FILE"]
+
+    # الزرار موجود في رسالة المنع، والمسار كامل (worker + workflow + main)
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert 'approve_ver:{pkg_id}' in pub_src
+    wk_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert 'data.startsWith("approve_ver:")' in wk_src and '"approve_version"' in wk_src
+    yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "approve_version" in yml and '--mode approve_version' in yml
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'args.mode == "approve_version"' in main_src and "approve_current_version(" in main_src
+    print("[PASS] 178. V4.70: a scene whose diacritics repair failed is published with a warning instead of cancelling "
+          "the reel (and the hook is diacritized before injection), the narration rate is calibrated to 20 chars/sec "
+          "with a soft-acceptance path for a small shortfall, output tokens are 8192 and a truncated reply retries the "
+          "same provider with a higher cap instead of failing it, the AI budget is 240s with a per-provider reserve, "
+          "queue/*.json conflicts merge instead of failing the run, and a modified package can be approved in one press")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -20567,6 +20863,9 @@ if __name__ == "__main__":
         test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_dashboard_separates_blocked,
         test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt_or_dropped_and_old_text_guarded,
         test_175_v469_preview_resend_deduped_meaning_guard_brand_hashtag_and_card_preview_single_message,
+        test_176_v470_published_caption_never_starts_with_bot_ui_and_clean_caption_passes_untouched,
+        test_177_v470_date_cue_needs_a_year_editorial_source_phrases_pass_and_gates_agree,
+        test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_truncation_budget_and_queue_merge,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

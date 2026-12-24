@@ -19,7 +19,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.69",
+          version: "4.70",
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
@@ -46,7 +46,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية X Studio Worker V4.69 Active", { status: 200 });
+      return new Response("HekayaX | حكاية X Studio Worker V4.70 Active", { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -106,7 +106,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.69",
+              "User-Agent": "HekayaX-Editorial-Worker-V4.70",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -1001,7 +1001,7 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية X (V4.69)\n\n" +
+      "🏛️ منصة HekayaX | حكاية X (V4.70)\n\n" +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
       "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض/إعادة الصياغة\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +
@@ -1461,6 +1461,21 @@ async function handleCallback(cb, env) {
         reply_markup: { inline_keyboard: [[{ text: "🎙️ كمّل تجهيز نفس الريل", callback_data: `resume_voice:${pkgId}` }]] },
       });
       await tgApi(env, "sendMessage", { chat_id: chatId, text: `⚠️ تعذر إرسال طلب استكمال تجهيز الريل #${pkgId} (${res.status}): ${res.detail || ""}` });
+    }
+    return;
+  }
+
+  if (data.startsWith("approve_ver:")) {
+    const pkgId = data.split(":")[1] || "";
+    if (!pkgId) return;
+    await tgApi(env, "editMessageReplyMarkup", {
+      chat_id: chatId,
+      message_id: messageId,
+      reply_markup: { inline_keyboard: [[{ text: "⏳ جاري تسجيل الموافقة...", callback_data: "noop" }]] },
+    });
+    const res = await dispatchGithub(env, "approve_version", { chat_id: String(chatId), pkg_id: pkgId });
+    if (!res.ok) {
+      await tgApi(env, "sendMessage", { chat_id: chatId, text: "⚠️ تعذر تسجيل الموافقة، جرّب تاني." });
     }
     return;
   }

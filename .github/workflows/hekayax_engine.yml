@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.69 — Audited Production Engine
+name: HekayaX | حكاية X V4.70 — Audited Production Engine
 
 on:
   schedule:
@@ -28,7 +28,7 @@ on:
     #    لموديل بفلوس أو انتقال قبل نداء عربي سليم.
     - cron: "20 6 */2 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel]
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version]
   workflow_dispatch:
     inputs:
       mode:
@@ -484,7 +484,14 @@ jobs:
           CLOUDFLARE_KV_URL: ${{ vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
           IDEM_TOKEN: ${{ secrets.IDEM_TOKEN }}
         run: |
-          if [ "$ACTION" = "retry_pending" ]; then
+          if [ "$ACTION" = "approve_version" ]; then
+            # V4.70: موافقة بضغطة على النسخة الحالية — بترجّع أزرار النشر بدل ما الحزمة تفضل محجوبة.
+            set +e
+            python main.py --mode approve_version --pkg-id "$PKG_ID"
+            RC=$?
+            set -e
+            exit "$RC"
+          elif [ "$ACTION" = "retry_pending" ]; then
             python main.py --mode retry_pending
           elif [ "$ACTION" = "reject_package" ]; then
             set +e

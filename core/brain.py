@@ -394,6 +394,26 @@ def _post_with_retry(url: str, *, headers: dict, payload: dict, timeout: float, 
         return HTTP_POST.post(url, headers=headers, json=payload, timeout=timeout)
 
 
+# V4.70 (بند ج): سقف المخرجات. القطع مش فشل مزوّد — بنعيد نفس الموديل مرة واحدة بسقف أعلى
+# قبل ما ننتقل لمزوّد تاني (القطع كان بيحرق الميزانية ويسيب سكريبت ناقص).
+LLM_TRUNCATION_RETRY_CAP = 16384
+# سقف مخرجات فعلي لكل النداءات — بيترفع مرة واحدة لما رد يتقطع، عشان إعادة المحاولة تبقى بسقف أعلى
+# بدل ما القطع يتحسب فشل مزوّد ويحرق الميزانية.
+_MAX_OUTPUT_TOKENS_OVERRIDE: int = 0
+
+
+def _max_out_tokens() -> int:
+    return int(_MAX_OUTPUT_TOKENS_OVERRIDE or LLM_MAX_OUTPUT_TOKENS)
+
+
+def _truncation_retry_tokens(current: int) -> int:
+    try:
+        cur = int(current or 0)
+    except Exception:  # noqa: BLE001
+        cur = 0
+    return min(LLM_TRUNCATION_RETRY_CAP, max(cur * 2, cur + 2048))
+
+
 def _finish_reason_truncated(payload: dict) -> bool:
     """V4.63: هل الرد اتقطع بسبب سقف المخرجات؟ (length / MAX_TOKENS) — بيتحسب فشل مزوّد
     عشان السلسلة تجرّب مزوّد تاني، بدل ما سكريبت ناقص يعدي كأنه نجاح."""
@@ -420,14 +440,14 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
                     payload={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature,
-                             "response_format": {"type": "json_object"}, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                             "response_format": {"type": "json_object"}, "max_tokens": _max_out_tokens()},
                     timeout=to_s,
                 )
                 if r.status_code == 200:
                     _payload = r.json()
                     if _finish_reason_truncated(_payload):
                         log_warning("brain", f"Groq output truncated ({model})",
-                                    f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                                    f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_max_out_tokens()}")
                         last_kind = "truncated"
                         continue
                     try:
@@ -479,7 +499,7 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     url,
                     headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
                     payload={"contents": [{"parts": [{"text": prompt}]}],
-                         "generationConfig": {**cfg, "maxOutputTokens": LLM_MAX_OUTPUT_TOKENS}},
+                         "generationConfig": {**cfg, "maxOutputTokens": _max_out_tokens()}},
                     timeout=to_s,
                     attempts=1,  # الحلقة الداخلية للمزوّد هي المسؤولة عن إعادة المحاولة/تبديل الموديل
                 )
@@ -487,7 +507,7 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     _gpayload = r.json()
                     if _finish_reason_truncated(_gpayload):
                         log_warning("brain", f"Gemini output truncated ({model_name})",
-                                    f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={LLM_MAX_OUTPUT_TOKENS}")
+                                    f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={_max_out_tokens()}")
                         last_kind = "truncated"
                         continue
                     cands = _gpayload.get("candidates", [])
@@ -530,14 +550,14 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
                 "https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "Content-Type": "application/json", "HTTP-Referer": "https://hekayax.studio"},
                 payload={"model": model, "messages": [{"role": "user", "content": prompt}],
-                         "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                         "temperature": temperature, "max_tokens": _max_out_tokens()},
                 timeout=to_s,
             )
             if r.status_code == 200:
                 _opayload = r.json()
                 if _finish_reason_truncated(_opayload):
                     log_warning("brain", f"OpenRouter output truncated ({model})",
-                                f"finish_reason={(_opayload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                                f"finish_reason={(_opayload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_max_out_tokens()}")
                     last_kind = "truncated"
                     continue
                 try:
@@ -571,14 +591,14 @@ def _call_cloudflare(prompt: str, temperature: float = 0.78, deadline_mono: floa
                 url,
                 headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"},
                 payload={"model": model, "messages": [{"role": "user", "content": prompt}],
-                         "temperature": temperature, "max_tokens": LLM_MAX_OUTPUT_TOKENS},
+                         "temperature": temperature, "max_tokens": _max_out_tokens()},
                 timeout=to_s,
             )
             if r.status_code == 200:
                 _payload = r.json()
                 if _finish_reason_truncated(_payload):
                     log_warning("brain", f"Cloudflare output truncated ({model})",
-                                f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={LLM_MAX_OUTPUT_TOKENS}")
+                                f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_max_out_tokens()}")
                     last_kind = "truncated"
                     continue
                 try:
@@ -807,6 +827,10 @@ def generate_json_from_llm(
     already_called: set = set()
     had_format_error = False
     had_provider_error = False
+    # V4.70 (بند ج): كل نداء بيبدأ بسقف المخرجات الافتراضي؛ لو رد اتقطع بيترفع مرة واحدة ويعيد
+    # نفس المزوّد بسقف أعلى بدل ما القطع يتحسب فشل ويحرق الميزانية.
+    global _MAX_OUTPUT_TOKENS_OVERRIDE
+    _MAX_OUTPUT_TOKENS_OVERRIDE = 0
 
     if prev_fails >= MAX_CONSECUTIVE_LLM_FAILURES:
         recovered = False
@@ -870,12 +894,27 @@ def generate_json_from_llm(
                 f"انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي ({int(LLM_TOTAL_BUDGET_SEC)}ث). "
                 f"الاستهلاك: {spent_txt}. المزوّدين المتخطّين (واقعين/مقفولين): {skipped_txt}."
             )
-        # V4.62: سقف ثابت لكل مزوّد (مش تقسيم متساوي)، ومحدود بالميزانية الباقية.
-        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - 1.0))
+        # V4.70 (بند د): نصيب المزوّد محسوب على الوقت الفعلي المتبقي مع حجز نصيب أدنى لكل مزوّد
+        # لسه ما اتنادىش — فمزوّد بطيء ميقدرش ياكل الميزانية كلها ويحرق الباقي.
+        _remaining_providers = len([c for c in chain[idx:] if c[1] not in already_called])
+        _reserve = LLM_PROVIDER_SLICE_MIN_SEC * max(0, _remaining_providers - 1)
+        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - _reserve - 0.5))
         slice_deadline = min(eff_deadline, now_mono + slice_budget)
         t_prov = time.monotonic()
         res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
         spent_s[label] = round(time.monotonic() - t_prov, 2)
+        if kind == "truncated" and not _MAX_OUTPUT_TOKENS_OVERRIDE:
+            # V4.70 (بند ج): القطع مش فشل مزوّد — نفس المزوّد بيتنادى تاني بسقف أعلى مرة واحدة.
+            _MAX_OUTPUT_TOKENS_OVERRIDE = _truncation_retry_tokens(LLM_MAX_OUTPUT_TOKENS)
+            print(f"LLM_TRUNCATION_RETRY: {label} بسقف {_MAX_OUTPUT_TOKENS_OVERRIDE} توكن", flush=True)
+            try:
+                append_audit_log({"action": "llm_truncation_retry", "provider": label,
+                                  "new_max_tokens": _MAX_OUTPUT_TOKENS_OVERRIDE})
+            except Exception:  # noqa: BLE001
+                pass
+            t_prov2 = time.monotonic()
+            res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
+            spent_s[label] = round(spent_s.get(label, 0.0) + (time.monotonic() - t_prov2), 2)
         if isinstance(res, dict) and res.get(required_key):
             if prev_fails > 0:
                 st["consecutive_llm_failures"] = 0
@@ -2323,6 +2362,30 @@ def repair_tts_diacritization(
     return out, report
 
 
+def _diacritize_hook_once(hook: str) -> str:
+    """V4.70 (بند أ): تشكيل الخطاف مرة واحدة قبل الحقن في المشهد الأول.
+
+    خطافات memory/hook_bank.json بتتخزن بلا تشكيل، فحقنها الخام بيخلّي نسبة تشكيل المشهد الأول ≈0.
+    محاولة واحدة بس (نداء رخيص)؛ لو فشلت أو النص اتغيّر، بنرجّع الخطاف زي ما هو وبنسجّل تحذير —
+    ممنوع إلغاء ريل بسبب تشكيل خطاف.
+    """
+    raw = str(hook or "").strip()
+    if not raw:
+        return raw
+    try:
+        if _diacritics_ratio(raw) >= float(TTS_DIACRITICS_MIN_RATIO):
+            return raw
+        fixed, report = repair_tts_diacritization([raw], max_attempts=1)
+        candidate = str((fixed or [raw])[0] or raw)
+        if report.get("failed_indices"):
+            log_warning("brain", "hook_diacritics_degraded", f"الخطاف اتنشر بتشكيل أقل: {raw[:60]}")
+            return raw
+        return candidate or raw
+    except Exception as exc:  # noqa: BLE001
+        log_warning("brain", "hook_diacritics_failed", exc)
+        return raw
+
+
 def apply_tts_diacritics_guard(
     scenes: list[dict],
     *,
@@ -2343,16 +2406,34 @@ def apply_tts_diacritics_guard(
     repaired_texts, report = repair_tts_diacritization(
         texts, llm_fn=llm_fn, max_attempts=max_attempts, min_ratio=min_ratio,
     )
+    # V4.70 (بند أ): التشكيل الناقص مش سبب كافٍ لإلغاء ريل كامل. المشهد اللي فشل إصلاحه بيتنشر
+    # بتشكيل أقل مع تحذير مسجّل، وباقي الحزمة بتكمّل. (قبل كده كان بيرمي QualityGateError ويلغي كل حاجة.)
     if report["failed_indices"]:
         details = "; ".join(
-            f"مشهد {s['scene']}: نسبة {s['ratio_before']:.2f} وباقي {s['attempts']} محاولات"
+            f"مشهد {s['scene']}: نسبة {s['ratio_before']:.2f} → {s['ratio_after']:.2f} "
+            f"(استُخدمت {s['attempts']} من {report['attempts_allowed']} محاولات)"
             for s in report["scenes"] if s["scene"] in report["failed_indices"]
         )
-        raise QualityGateError(
-            "تعذّر إصلاح تشكيل نص السرد قبل النطق — الحزمة اتلغت. "
-            f"المشاهد المتأثرة: {report['failed_indices']} (الحد {report['min_ratio']:.2f}، "
-            f"{report['attempts_allowed']} محاولات لكل مشهد، وأي نص بيتغيّر كلامه بيترفض). {details}"
-        )
+        report["degraded"] = True
+        report["degraded_reason"] = details
+        log_warning("brain", "tts_diacritics_degraded",
+                    f"مشاهد بتشكيل أقل من الحد ({report['min_ratio']:.2f}): {report['failed_indices']} — {details}")
+        try:
+            append_audit_log({
+                "action": "tts_diacritics_degraded",
+                "failed_indices": report["failed_indices"],
+                "min_ratio": report["min_ratio"],
+                "attempts_allowed": report["attempts_allowed"],
+                "scenes": [
+                    {"scene": sc["scene"], "ratio_before": sc["ratio_before"], "ratio_after": sc["ratio_after"],
+                     "attempts": sc["attempts"], "rejected_reasons": sc.get("rejected_reasons") or []}
+                    for sc in report["scenes"] if sc["scene"] in report["failed_indices"]
+                ],
+            })
+        except Exception:  # noqa: BLE001 - التسجيل مش حرج للنشر
+            pass
+    else:
+        report["degraded"] = False
     for sc, txt in zip(out, repaired_texts):
         sc["narration_tts"] = txt
         # نص العرض بيتساب زي ما هو لو موجود (نفس كلامه) — بنملاه بس لو كان فاضي.
@@ -3460,16 +3541,19 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             # V4.51 (بند 1): أي حقن للخطاف لازم يتحقن في `narration_tts` كمان، وإلا المشهد
             # بيوصل للنطق بنص غير مشكّل (ده كان سبب نسبة التشكيل 0.00 في تشغيل حي).
             scene1_tts = str(cleaned_scenes[0].get("narration_tts") or "")
+            # V4.70 (بند أ): خطافات البنك بتتخزن بلا تشكيل، فلو حقنّاها زي ما هي المشهد الأول بيطلع
+            # نسبة تشكيل ≈0 وبيتلغى الريل. بنشكّلها هنا مرة واحدة؛ ولو فشل الإصلاح بنكمّل بتحذير.
+            hook_tts = _diacritize_hook_once(winning_hook)
             if combined_words <= 22:
                 sep = " " if winning_hook.endswith(("؟", "!", ".", "…")) else ". "
                 cleaned_scenes[0]["narration"] = f"{winning_hook}{sep}{scene1_nar}"
-                cleaned_scenes[0]["narration_tts"] = f"{winning_hook}{sep}{scene1_tts or scene1_nar}"
+                cleaned_scenes[0]["narration_tts"] = f"{hook_tts}{sep}{scene1_tts or scene1_nar}"
             else:
                 cleaned_scenes.insert(
                     0,
                     {
                         "narration": winning_hook,
-                        "narration_tts": winning_hook,
+                        "narration_tts": hook_tts,
                         "stock_query": cleaned_scenes[0]["stock_query"],
                         "mood": "tense",
                         "sfx": "none",

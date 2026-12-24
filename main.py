@@ -2067,7 +2067,7 @@ async def main():
             "evolve", "archive_published", "sync_analytics", "check_tokens", "status_report", "smoke_test",
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
             "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages", "deps_check",
-            "model_check",
+            "model_check", "approve_version",
         ],
         required=False,
         default="",
@@ -2226,6 +2226,20 @@ async def main():
                 allow_network=bool(args.online),
             )
             print("LOCAL_TEST_PKG_ID:", pid)
+
+        elif args.mode == "approve_version":
+            # V4.70: موافقة بضغطة على النسخة الحالية (بعد تعديل الكابشن/النص) — بترجّع أزرار النشر فوراً.
+            _apv = memory.approve_current_version(args.pkg_id, approved_by=f"telegram:{CHAT_ID or 'owner'}")
+            try:
+                activate_package_buttons(_apv)
+            except Exception as _btn_exc:  # noqa: BLE001
+                log_warning("main", "approve_version_buttons", _btn_exc)
+            notify(
+                f"✅ تم تسجيل موافقتك على النسخة الحالية للحزمة #{args.pkg_id} «{_apv.get('title', '')}».\n"
+                "أزرار النشر رجعت — اضغط «نشر» متى شئت.",
+                chat_id=CHAT_ID, silent=False,
+            )
+            print("APPROVED_CURRENT_VERSION:", args.pkg_id)
 
         elif args.mode == "approve_package":
             approved_pkg = record_explicit_manual_approval(args.pkg_id, approved_by=f"cli:{CHAT_ID or 'owner'}")

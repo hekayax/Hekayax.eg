@@ -83,6 +83,11 @@ def merge_json_files(ours_path: Path, theirs_path: Path, out_path: Path) -> bool
     # حماية: دمج ملفات .json فقط، وبشرط أن يكون الملف ضمن memory/ عند تمرير مسار كامل، أو اسماً معروفاً في الاختبار المباشر
     if out_path.suffix.lower() != ".json":
         return False
+    # V4.70 (بند هـ): الدمج بقى بيغطي queue/*.json كمان، والمسار ممكن ميكونش موجود في بيئة الدمج.
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+    except Exception:  # noqa: BLE001 - لو فشل الإنشاء، الكتابة تحت هتفشل برسالة واضحة
+        pass
 
     ours = _load(ours_path)
     theirs = _load(theirs_path)
