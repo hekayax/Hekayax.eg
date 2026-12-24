@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798138318,
+ "updated_at": 1798141736,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -849,14 +849,14 @@
    "pkg_id": "278725ec",
    "started_at": 1798052084,
    "started_at_cairo": "2026-12-23 20:54",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 1798052267,
-   "reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798052267,
    "finished_at_cairo": "2026-12-23 20:57",
    "alert_sent": true
@@ -865,14 +865,14 @@
    "pkg_id": "5742c484",
    "started_at": 1798052267,
    "started_at_cairo": "2026-12-23 20:57",
-   "status": "died_alerted",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 0,
-   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798053897,
    "alert_sent": true
   },
@@ -1504,6 +1504,21 @@
    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-24 20:51"
+  },
+  {
+   "pkg_id": "7b5dfb44",
+   "started_at": 1798141672,
+   "started_at_cairo": "2026-12-24 21:47",
+   "status": "preview_sent",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798141736,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-24 21:48"
   }
  ]
 }

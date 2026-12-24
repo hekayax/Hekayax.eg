@@ -2,9 +2,9 @@
   "app_version": "4.74",
   "status": "ok",
   "mode": "production",
-  "format": "carousel",
-  "pillar": "society",
-  "title": "لماذا يهجر الناس الصديق الكثير الشكوى دون أن ينطقوا بكلمة؟",
+  "format": "story_photo",
+  "pillar": "facts",
+  "title": "لماذا نرى العالم من ثقب صغير؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -22,7 +22,7 @@
     "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
     "advice_skipped": [
-      "حاول مشاركة حلول مشاكلك بدلاً من الاكتفاء بسردها طوال الوقت أمام أصدقائك"
+      "احرص على تغيير زاوية نظرك للمشكلات قبل إصدار الأحكام السريعة"
     ],
     "supported_claims": [],
     "unsupported_claims": [],
@@ -48,42 +48,28 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 23,
-    "corrections": [
-      {
-        "type": "garbled_word",
-        "field": "body_excerpt",
-        "before": "بالع",
-        "after": "العجز",
-        "position": 216,
-        "reason": "كلمة مقطوعة بشكل خاطئ في نهاية النص، والتصحيح واضح من الشرائح التالية.",
-        "method": "llm"
-      }
-    ],
+    "fields_checked": 15,
+    "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [
-      "ينطقوا"
-    ],
+    "unverified": [],
     "llm": {
-      "status": "ok",
-      "reason": "",
+      "status": "unavailable",
+      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
       "applied": 0,
-      "rejected": 1
+      "rejected": 0
     },
     "deterministic": {
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 23,
+      "fields_checked": 15,
       "corrections": [],
       "issues": [],
-      "unverified": [
-        "ينطقوا"
-      ],
+      "unverified": [],
       "engines": {
         "chars": {
-          "fields_checked": 23,
+          "fields_checked": 15,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -91,17 +77,15 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 23,
-          "words_checked": 278,
-          "unknown_words": 2,
+          "fields_checked": 15,
+          "words_checked": 194,
+          "unknown_words": 0,
           "corrections": [],
           "unresolved": [],
-          "unverified": [
-            "ينطقوا"
-          ],
+          "unverified": [],
           "llm": {
-            "status": "skipped",
-            "reason": "allow_llm=False"
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
           },
           "lexicon": {
             "available": true,
@@ -114,8 +98,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 22,
-          "chars_checked": 1684,
+          "fields_checked": 12,
+          "chars_checked": 1058,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -130,32 +114,20 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 22,
+      "fields_checked": 13,
       "issues": [],
-      "corrections": [
-        {
-          "type": "garbled_word",
-          "field": "body_excerpt",
-          "before": "بالع",
-          "after": "العجز",
-          "position": 216,
-          "reason": "كلمة مقطوعة بشكل خاطئ في نهاية النص، والتصحيح واضح من الشرائح التالية.",
-          "method": "llm"
-        }
-      ],
-      "unverified": [
-        "ينطقوا"
-      ],
+      "corrections": [],
+      "unverified": [],
       "claims_flagged": [],
       "llm": {
-        "status": "ok",
-        "reason": "",
+        "status": "unavailable",
+        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
         "applied": 0,
-        "rejected": 1
+        "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 23,
+      "fields_checked": 15,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -163,17 +135,15 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 23,
-      "words_checked": 278,
-      "unknown_words": 2,
+      "fields_checked": 15,
+      "words_checked": 194,
+      "unknown_words": 0,
       "corrections": [],
       "unresolved": [],
-      "unverified": [
-        "ينطقوا"
-      ],
+      "unverified": [],
       "llm": {
-        "status": "skipped",
-        "reason": "allow_llm=False"
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
       },
       "lexicon": {
         "available": true,
@@ -186,8 +156,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 22,
-      "chars_checked": 1684,
+      "fields_checked": 12,
+      "chars_checked": 1058,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -198,7 +168,7 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 1 («بالع» ← «العجز») | غير متحقق منه: 1 | المراجعة التحريرية: ok",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 15 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
   "source_grounding": {
     "status": "editorial_internal",
     "checked": false,
@@ -210,14 +180,14 @@
     "provider": "",
     "network_errors": 0,
     "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
-    "at": 1798134349,
+    "at": 1798141734,
     "accepted": true,
     "review_required": false,
     "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
   "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
-    "fields_checked": 23,
+    "fields_checked": 15,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -226,17 +196,15 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 23,
-    "words_checked": 278,
-    "unknown_words": 2,
+    "fields_checked": 15,
+    "words_checked": 194,
+    "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
-    "unverified": [
-      "ينطقوا"
-    ],
+    "unverified": [],
     "llm": {
-      "status": "skipped",
-      "reason": "allow_llm=False"
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
     },
     "lexicon": {
       "available": true,
@@ -247,12 +215,12 @@
     "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 278 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 194 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 22,
-    "chars_checked": 1684,
+    "fields_checked": 12,
+    "chars_checked": 1058,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -263,15 +231,15 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [
-    "حاول مشاركة حلول مشاكلك بدلاً من الاكتفاء بسردها طوال الوقت أمام أصدقائك"
+    "احرص على تغيير زاوية نظرك للمشكلات قبل إصدار الأحكام السريعة"
   ],
   "ambiguous_arabic_review_needed": false,
   "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_19_carousel",
+  "scheduled_slot": "slot_21_story",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -286,26 +254,25 @@
       "has_coverr": false,
       "used_hour": 0,
       "remaining_hour": 120,
-      "used_day": 27,
-      "remaining_day": 573,
+      "used_day": 19,
+      "remaining_day": 581,
       "blocked_sources_sec": {},
       "ok": true
     }
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8329,
+    "max_sim": 0.859,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
-    "carousel_images_qa": true
+    "image_qa": true
   },
-  "slides_count": 6,
-  "generated_content_hash": "893d8d3cc4d8fc439f437195",
-  "reviewed_content_hash": "893d8d3cc4d8fc439f437195",
-  "content_version_hash": "893d8d3cc4d8fc439f437195",
-  "media_sha256": "14aafba19b3d467d065c68fe",
-  "pkg_id": "9aedef35",
-  "generated_at": 1798134353
+  "generated_content_hash": "a0452d801462086cb53d0316",
+  "reviewed_content_hash": "a0452d801462086cb53d0316",
+  "content_version_hash": "a0452d801462086cb53d0316",
+  "media_sha256": "c069c63324dfc7c4e6476454",
+  "pkg_id": "7b5dfb44",
+  "generated_at": 1798141736
 }
