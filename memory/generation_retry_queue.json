@@ -1,1 +1,12 @@
-{}
+{
+  "retry_1798121008_1": {
+    "pkg_id": "retry_1798121008_1",
+    "attempts": 0,
+    "created_at": 1798121008,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 20.97ث) — HTTP 413 {\"error\":{\"message\":\"Request too large fo",
+    "next_at": 1798121308,
+    "updated_at": 1798121008
+  }
+}

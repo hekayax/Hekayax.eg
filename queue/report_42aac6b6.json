@@ -1,0 +1,13 @@
+{
+  "pkg_id": "42aac6b6",
+  "app_version": "4.70",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 20.97ث) — HTTP 413 {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kqw93rtb73`\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 13.89ث) — HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing deta\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 6.86ث) — HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":42",
+  "generated_at": 1798121007
+}
