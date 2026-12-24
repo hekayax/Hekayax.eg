@@ -1,23 +1,24 @@
 {
   "retry_1798121008_1": {
     "pkg_id": "retry_1798121008_1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798121008,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 20.97ث) — HTTP 413 {\"error\":{\"message\":\"Request too large fo",
-    "next_at": 1798128557,
-    "updated_at": 1798127657,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798133001,
+    "updated_at": 1798131201,
+    "last_reason": "TimeoutError: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job)."
   },
   "retry_1798127835_1": {
     "pkg_id": "retry_1798127835_1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798127835,
     "format": "reel",
     "topic": "",
     "reason": "QualityGateError: سكريبت الريلز مش صالح حتى بعد إعادة التوليد: 6 مشهد والمطلوب 7 على الأقل (الهدف 7). محتاج مراجعة يدوية للفكرة.",
-    "next_at": 1798128135,
-    "updated_at": 1798127835
+    "next_at": 1798132051,
+    "updated_at": 1798131151,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 11.89ث) — HTTP 400 {\"error\":{\"message\":\"Failed to validate J"
   }
 }

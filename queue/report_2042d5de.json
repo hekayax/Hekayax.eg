@@ -1,6 +1,6 @@
 {
-  "pkg_id": "8a27da02",
-  "app_version": "4.62",
+  "pkg_id": "2042d5de",
+  "app_version": "4.72",
   "mode": "production",
   "status": "failed",
   "stage": "generate_content",
@@ -9,5 +9,5 @@
   "source_reference": "",
   "error_type": "TimeoutError",
   "error": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-  "generated_at": 1797936416
+  "generated_at": 1798131139
 }

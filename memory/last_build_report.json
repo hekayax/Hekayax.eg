@@ -1,5 +1,5 @@
 {
-  "pkg_id": "c6adab24",
+  "pkg_id": "f63ed689",
   "app_version": "4.72",
   "mode": "production",
   "status": "failed",
@@ -7,7 +7,7 @@
   "format": "reel",
   "title": "",
   "source_reference": "",
-  "error_type": "QualityGateError",
-  "error": "سكريبت الريلز مش صالح حتى بعد إعادة التوليد: 6 مشهد والمطلوب 7 على الأقل (الهدف 7). محتاج مراجعة يدوية للفكرة.",
-  "generated_at": 1798127835
+  "error_type": "TimeoutError",
+  "error": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+  "generated_at": 1798131201
 }
