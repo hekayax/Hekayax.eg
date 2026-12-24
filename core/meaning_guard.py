@@ -150,7 +150,7 @@ def llm_meaning_review(content: dict) -> dict:
     return out
 
 
-def guard_content(content: dict) -> dict:
+def guard_content(content: dict, *, allow_llm: bool | None = None) -> dict:
     """الحارس الكامل: تصحيح رسم حتمي، ثم مسح معنى، ثم مراجعة الموديل لو متاحة.
 
     بيرجّع {"ok": bool, "corrected": [...], "issues": [...], "unfixed_spelling": [...], "llm_checked": bool}.
@@ -158,7 +158,15 @@ def guard_content(content: dict) -> dict:
     """
     corrected = apply_fixes(content)
     remaining = scan_content(content)
-    llm = llm_meaning_review(content)
+    # V4.74 (بند ١): فحص المعنى بالـLLM نداء **اختياري**. النداء التحريري الموحّد بيغطي نفس القاعدة
+    # (نوع issue = «meaning»)، فالحارس هنا بيعمل الحتمي بس لو مفيش مساحة نداء في سقف الحزمة.
+    if allow_llm is None:
+        try:
+            from core import brain as _brain_cap
+            allow_llm = _brain_cap.llm_optional_call_allowed()
+        except Exception:  # noqa: BLE001
+            allow_llm = True
+    llm = llm_meaning_review(content) if allow_llm else {"checked": False, "issues": [], "reason": "no_llm_budget"}
     issues = [i for i in remaining if str(i.get("kind") or "spelling") == "meaning"]
     issues += list(llm.get("issues") or [])
     leftover_spelling = [i for i in remaining if str(i.get("kind") or "spelling") == "spelling"]

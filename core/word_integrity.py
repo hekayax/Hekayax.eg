@@ -288,6 +288,172 @@ def is_known_word(word: str) -> bool:
     return known
 
 
+# ==================== V4.73 (بند ٣): كلمة مش في المعجم = «مراجعة مطلوبة» ====================
+# العيب المرصود (تصحيح صاحب المشروع): «لماذا يندم العجلان قبل أن تبدأ معركته؟» — «العجلان» مش
+# كلمة مستخدمة في العربية المعاصرة، وعدّت لأن الاشتقاق القديم كان بيشيل لاحقة «ان» فيلاقي «العجل»
+# في القايمة. الاشتقاق هنا **منتِج** بس (تاء مربوطة/ضمائر/جمع سالم/تأنيث): «ان» مش لاحقة اشتقاق
+# معروفة، فالكلمة اللي بتعتمد عليها لوحدها = «غير معروفة».
+# السياسة: الكلمة دي مش بتوقف النشر — بتتسجل «مراجعة مطلوبة» بسبب «كلمة غير معروفة» في التقرير،
+# وبتتعمل إعادة صياغة واحدة في brain.generate_content.
+_PRODUCTIVE_SUFFIXES = (
+    "هما", "هم", "هن", "ها", "كم", "كن", "نا", "يه", "ات", "ون", "ين",
+    "ة", "ه", "ك", "ي", "ت", "و", "ا", "م", "ن",
+)
+
+
+def strict_known_word(word: str) -> bool:
+    """هل الكلمة معروفة في المعجم أو مشتقة منه اشتقاقاً منتِجاً معروف؟ (بلا «ان» ولا همزة)."""
+    nw = normalize_word(word)
+    if not nw:
+        return True
+    lex = _load_lexicon()
+    if not lex["available"]:
+        return True  # مفيش قايمة = مفيش فحص (fail-open)
+    if nw in lex["ranks"] or nw in (_learned().get("known") or {}):
+        return True
+    for p in _PROCLITICS:
+        if not nw.startswith(p):
+            continue
+        base = nw[len(p):]
+        if len(base) < 3:
+            continue
+        if base in lex["ranks"]:
+            return True
+        for s in _PRODUCTIVE_SUFFIXES:
+            if base.endswith(s) and len(base) - len(s) >= 3 and base[: -len(s)] in lex["ranks"]:
+                return True
+    for s in _PRODUCTIVE_SUFFIXES:
+        if nw.endswith(s) and len(nw) - len(s) >= 3 and nw[: -len(s)] in lex["ranks"]:
+            return True
+    return False
+
+
+def unknown_word_review(content: dict, *, limit: int | None = None) -> list[dict]:
+    """كلمات عربية في الحزمة مش في المعجم ومش مشتقة اشتقاقاً منتِجاً — «مراجعة مطلوبة» بلا إيقاف نشر."""
+    out: list[dict] = []
+    if not isinstance(content, dict) or not config.WORD_INTEGRITY_ENABLED:
+        return out
+    if not _load_lexicon()["available"]:
+        return out
+    cap = int(limit if limit is not None else config.WORD_UNKNOWN_REVIEW_MAX)
+    seen: set[str] = set()
+    for container, key, field in _iter_text_fields(content):
+        text = str(container[key])
+        for m in _WORD_RE.finditer(text):
+            word = m.group(0)
+            if len(normalize_word(word)) < 3 or _has_tashkeel(word):
+                continue
+            if word in seen:
+                continue
+            if strict_known_word(word):
+                continue
+            seen.add(word)
+            out.append({
+                "field": field, "word": word, "start": m.start(),
+                "context": _sentence_around(text, m.start(), m.end()),
+                "reason": "كلمة غير معروفة",
+            })
+            if len(out) >= cap:
+                return out
+    return out
+
+
+_REPHRASE_RULES = """أنت محرر عربي. النص ده فيه كلمة عربية **غير معروفة** (مش من مفردات العربية المعاصرة).
+أعد صياغة النص كله بنفس المعنى والمعلومة، بكلمات عربية فصحى معروفة، بنفس الطول تقريباً.
+ممنوع: تغيير المعنى، إضافة معلومة جديدة، أو استخدام الكلمة غير المعروفة أو أي صيغة منها.
+
+رجّع JSON بس بالشكل ده (من غير أي كلام تاني):
+{"text": "النص بعد إعادة الصياغة"}"""
+
+
+def _unknown_words_in_text(text: str, *, limit: int = 5) -> list[str]:
+    """الكلمات غير المعروفة في نص واحد (بلا حدود حقول الحزمة)."""
+    out: list[str] = []
+    if not _load_lexicon()["available"]:
+        return out
+    for m in _WORD_RE.finditer(str(text or "")):
+        word = m.group(0)
+        if len(normalize_word(word)) < 3 or _has_tashkeel(word):
+            continue
+        if strict_known_word(word):
+            continue
+        if word not in out:
+            out.append(word)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def rephrase_unknown_words(content: dict, words: list[dict], *, allow_llm: bool = True) -> dict:
+    """V4.73 (بند ٣): إعادة صياغة **الجملة** مرة واحدة للكلمات غير المعروفة (مش إعادة توليد الحزمة).
+
+    القبول مشروط: النص الجديد لازم يكون بنفس الحجم تقريباً، عربي، ومفيهوش الكلمة غير المعروفة
+    ولا أي كلمة غير معروفة تانية. غير كده مفيش تعديل خالص (fail-open) والحزمة تكمّل بتنبية في التقرير.
+    """
+    out = {"applied": False, "reason": "", "field": "", "text": "", "words": []}
+    if not isinstance(content, dict) or not words:
+        out["reason"] = "no_words"
+        return out
+    if not allow_llm:
+        out["reason"] = "allow_llm=False"
+        return out
+    if config.offline_mode():
+        out["reason"] = "offline"
+        return out
+    if not _providers_configured():
+        out["reason"] = "no_provider"
+        return out
+    # V4.74 (بند ١): إعادة الصياغة نداء **اختياري** — لو سقف نداءات الحزمة مافيش فيه مساحة بنسجل
+    # «مراجعة مطلوبة» بس (ممنوع توقف النشر) ونسيب النداء للمراجعة/الإصلاح.
+    try:
+        from core import brain as _brain_cap
+        if not _brain_cap.llm_optional_call_allowed():
+            out["reason"] = "no_llm_budget"
+            return out
+    except Exception:  # noqa: BLE001
+        pass
+    field = str(words[0].get("field") or "")
+    target = None
+    for container, key, fname in _iter_text_fields(content):
+        if fname == field:
+            target = (container, key)
+            break
+    if target is None:
+        out["reason"] = "field_not_found"
+        return out
+    container, key = target
+    original = str(container[key])
+    bad = [str(w.get("word") or "") for w in words if str(w.get("word") or "")]
+    try:
+        from core import brain  # lazy: brain بيستورد الحراس
+        prompt = (_REPHRASE_RULES + "\n\nالنص:\n" + original[:2000]
+                  + ("\n\nالكلمات غير المعروفة: " + "، ".join(bad[:5]) if bad else ""))
+        raw = brain.generate_json_from_llm(
+            prompt, "text", temperature=0.4,
+            deadline_mono=time.monotonic() + float(config.WORD_INTEGRITY_TIMEOUT_SEC),
+        )
+    except Exception as exc:  # noqa: BLE001
+        out["reason"] = str(exc)[:200]
+        return out
+    new_text = str((raw or {}).get("text") or "").strip()
+    if not new_text or new_text == original:
+        out["reason"] = "empty_or_same"
+        return out
+    if not (0.6 * len(original) <= len(new_text) <= 1.4 * len(original)):
+        out["reason"] = "length_out_of_range"
+        return out
+    if any(w and w in new_text for w in bad):
+        out["reason"] = "same_unknown_word"
+        return out
+    still = _unknown_words_in_text(new_text)
+    if still:
+        out["reason"] = "still_unknown:" + "،".join(still[:3])
+        return out
+    container[key] = new_text
+    out.update(applied=True, field=field, text=new_text, words=bad)
+    return out
+
+
 def deterministic_correction(word: str) -> dict | None:
     """
     تصحيح حتمي ضيق جداً: «أحدهق» ← «أحد».
@@ -417,6 +583,8 @@ _EDITORIAL_RULES = """وبعدين راجع نفس الحقول دي تحرير�
 - «accuracy»: جملة بتخالف قواعد الدقة (ادعاء بلا دليل، نسبة مش متحققة، رقم/تاريخ بلا مصدر،
   «العلم بيقول/ثبت أن» بلا مرجع). حط نص الجملة في «text» والاقتراح في «suggestion» و«low» لو مش متأكد.
 - «unsupported_claim»: ادعاء واقعي صريح (رقم/تاريخ/سبب علمي/نتيجة مؤكدة) بلا أي مصدر في الحقل.
+- «meaning»: كلمة صحيحة إملائياً لكنها **غلط في السياق** (لبس بين كلمتين متشابهتين زي «التاني»/«التأني»،
+  «العدل»/«العقل»). لازم before (الكلمة الغلط زي ما هي) وafter (الكلمة الصح) وconfidence = «high».
 - «other»: أي مخالفة تحريرية تانية.
 
 قواعد صارمة:
@@ -811,6 +979,10 @@ def check_content(content: dict, *, allow_llm: bool = True) -> dict:
             if occ["word"] not in report["unverified"]:
                 report["unverified"].append(occ["word"])
 
+    # V4.73 (بند ٣): طبقة «كلمة غير معروفة» — تنبيه/مراجعة مطلوبة، وممنوع ترفض الحزمة لوحدها.
+    report["unknown_review"] = unknown_word_review(content)
+    report["review_required"] = bool(report["unknown_review"])
+
     state = _learned()
     stats = state.setdefault("stats", {})
     stats["checks"] = int(stats.get("checks") or 0) + 1
@@ -849,6 +1021,9 @@ def describe_report(report: dict) -> str:
         parts.append(f"تصحيحات: {len(corr)} ({samples})")
     else:
         parts.append("تصحيحات: 0")
+    if report.get("unknown_review"):
+        _samples = "، ".join(f"«{w.get('word')}»" for w in report["unknown_review"][:3])
+        parts.append(f"كلمات غير معروفة (مراجعة مطلوبة): {len(report['unknown_review'])} ({_samples})")
     if report.get("unverified"):
         parts.append(f"غير متحقق منها: {len(report['unverified'])}")
     if llm:

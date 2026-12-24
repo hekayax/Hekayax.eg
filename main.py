@@ -20,7 +20,8 @@ from core import brain as brain_mod
 from core import package_lifecycle as _lifecycle_mod
 from core import meaning_guard as _meaning_guard
 from core import preview_recovery as _preview_recovery
-from core.brain import GeneratorFaultError, generate_content, generate_local_offline_fixture
+from core.brain import (GeneratorFaultError, LLMBudgetExhausted, LLMCallCapExceeded,
+                        generate_content, generate_local_offline_fixture)
 from core.quote_guard import (
     content_has_literal_quote,
     describe_for_report as describe_quote_verification,
@@ -670,7 +671,9 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
     # V4.69 (عيب ٢): حارس المعنى — كلمة صحيحة إملائياً بس غلط في السياق (التاني/التأني وأمثالها).
     # خطأ الرسم بيتصلّح ويتسجل؛ خطأ المعنى بيوقف الحزمة وتتعاد توليدها — ممنوع تتبعت.
     if bool(getattr(config, "MEANING_GUARD_ENABLED", True)):
-        _mg = _meaning_guard.guard_content(content)
+        # V4.74 (بند ١): فحص المعنى بالـLLM بقى جوه النداء التحريري الموحّد (نوع issue = meaning)،
+        # فالحارس هنا بيعمل الحتمي بس — مفيش لفة نداء رابعة.
+        _mg = _meaning_guard.guard_content(content, allow_llm=False)
         content["meaning_guard"] = {
             "ok": bool(_mg.get("ok")),
             "corrected": _mg.get("corrected") or [],
@@ -703,7 +706,18 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
         )
     # V4.62: قاعدة الهاشتاجات على الكابشن النهائي — المخالفة بتقفل النشر (مش بتفشّل الرندر).
     hashtag_issues = _enforce_hashtag_rule(content)
-    ed_review = _text_review.editorial_review(content, deterministic=det_review)
+    # V4.74 (بند ١): المراجعة التحريرية نداء واحد لكل حزمة — لو الحزمة اتولّدت واترجعت بمراجعة تحريرية
+    # جاهزة بنستخدمها زي ما هي، ولو مفيش مساحة نداء في سقف الحزمة بنكمّل بالمرور الحتمي بس.
+    _existing_ed = (content.get("text_review") or {}).get("editorial") or {}
+    if _existing_ed and _existing_ed.get("pass") == "editorial":
+        ed_review = _existing_ed
+    elif not brain_mod.llm_optional_call_allowed():
+        ed_review = _text_review.skipped_editorial("سقف نداءات الحزمة (٣) خلص — المرور الحتمي بس")
+    else:
+        try:
+            ed_review = _text_review.editorial_review(content, deterministic=det_review)
+        except brain_mod.LLMCallCapExceeded as _cap_exc:
+            ed_review = _text_review.skipped_editorial(f"سقف نداءات الحزمة خلص: {str(_cap_exc)[:120]}")
     review = _text_review.combine_reports(det_review, ed_review)
     content["text_review"] = review
     content["text_integrity"] = review.get("text_integrity") or {}
@@ -720,7 +734,7 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
     ground = _source_grounding.ground_content(
         content, extra_claims=[i.get("text", "") for i in (review.get("claims_flagged") or [])],
     )
-    if ground.get("status") == "unsupported":
+    if ground.get("status") == "unsupported" and not ground.get("accepted"):
         content["source_grounding_manual_review"] = True
         flags = content.setdefault("safety_flags", [])
         if "review_required:unsupported_factual_claim" not in flags:
@@ -1009,6 +1023,22 @@ async def _run_generate_one_impl(
                 else:
                     content = generate_content(fmt, topic=topic, pkg_id=pkg_id, dry_plan=isolated_local,
                                                rephrase_of=rephrase_of, rephrase_title=rephrase_title)
+            except (LLMBudgetExhausted, LLMCallCapExceeded) as llm_budget_exc:
+                # V4.74 (بند ٣): الميزانية/السقف خلصوا في النص = الحزمة تتحفظ retry، مش تموت كعطل كود.
+                _reason = f"{type(llm_budget_exc).__name__}: {redact_secrets(str(llm_budget_exc))[:240]}"
+                print(f"LLM_BUDGET_HOLD: {_reason}")
+                try:
+                    enqueue_generation_retry(pkg_id or f"retry_{int(time.time())}", fmt, topic or "", _reason)
+                except Exception as retry_exc:  # noqa: BLE001
+                    log_warning("main", "generation_retry_enqueue_failed", retry_exc)
+                if not isolated_local:
+                    finish_package_lifecycle(pkg_id, "retry", reason=_reason, fmt=fmt)
+                    notify(
+                        "⏳ الحزمة اتحفظت لإعادة محاولة (ميزانية نداءات الذكاء الاصطناعي خلصت في النص) — "
+                        "مفيش نشر ومفيش ضياع للسلوت:\n" + _reason,
+                        chat_id=CHAT_ID,
+                    )
+                return ""
             except GeneratorFaultError as gf_err:
                 # V4.49 (بند 7): ممنوع ضياع السلوت بصمت — بنسجل السلوت كمتخطّى بسبب واضح ونبلّغ،
                 # والمولّد نفسه بقى عنده خطوة بحث عن موضوع جديد قبل الوصول لهنا.
@@ -1051,7 +1081,9 @@ async def _run_generate_one_impl(
             )
             ambiguous_review_needed = has_ambiguous_review_flags(content.get("safety_flags") or [])
             # V4.55 (بند 6د): ادعاء واقعي بلا مصدر متحقق يوقف النشر للمراجعة اليدوية حتى لو بوابة المصدر القديمة عدّت.
-            grounding_review_needed = bool(content.get("source_grounding_manual_review"))
+            # V4.73 (بند ٢): قرار واحد مشترك — لو المرجع موجود وبيُسند الادعاء أو التصنيف تحريري داخلي
+            # تبقى مقبولة ومفيش مراجعة يدوية، ولو مش كده القرار بيرجع لفلاج الحزمة نفسه.
+            grounding_review_needed = _source_grounding.grounding_review_needed(content)
             requires_manual_review = (not source_verified) or ambiguous_review_needed or grounding_review_needed
             # V4.62: سبب منع النشر (اقتباس غير متحقق / مسودة محلية / هاشتاجات) — مرة واحدة لكل حزمة.
             publish_block_reason = _publish_block_reason(content)
@@ -1657,7 +1689,7 @@ async def resume_pending_voice_reel(
             and (is_internal_ed or (source_exists and claim_supported and has_evidence))
         )
         ambiguous_review_needed = has_ambiguous_review_flags(content.get("safety_flags") or [])
-        grounding_review_needed = bool(content.get("source_grounding_manual_review"))
+        grounding_review_needed = _source_grounding.grounding_review_needed(content)
         requires_manual_review = (not source_verified) or ambiguous_review_needed or grounding_review_needed
         # V4.62: سبب منع النشر (اقتباس غير متحقق / مسودة محلية / هاشتاجات) — مرة واحدة لكل حزمة.
         publish_block_reason = _publish_block_reason(content)

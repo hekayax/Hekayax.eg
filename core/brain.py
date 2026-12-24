@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 import core.config as _cfgmod
-from core.errors import ProviderOutageError, QualityGateError
+from core.errors import PackageLevelError, ProviderOutageError, QualityGateError
 from core.config import (
     CF_CALL_TIMEOUT_SEC,
     CF_TEXT_MODELS,
@@ -36,6 +36,10 @@ from core.config import (
     LLM_GUARD_BUDGET_SEC,
     LLM_GENERATION_BUDGET_SEC,
     LLM_REEL_REGEN_MAX,
+    LLM_CALLS_PER_PACKAGE_MAX,
+    LLM_BAD_JSON_DEFER_THRESHOLD,
+    LLM_BAD_JSON_DEFER_SEC,
+    LLM_JSON_RETRY_ENABLED,
     LLM_INPUT_TOKEN_LIMITS,
     LLM_MAX_INPUT_TOKENS_DEFAULT,
     LLM_CHARS_PER_TOKEN,
@@ -93,6 +97,7 @@ from core.quote_guard import (
 from core import text_integrity as _ti
 from core.text_integrity import TextIntegrityError, sanitize_content
 from core import text_review as _text_review
+from core import word_integrity as _wi
 from core import source_grounding as _source_grounding
 # V4.52 (بند 3): فحص على مستوى الكلمة — كلمات عربية مشوّهة زي «أحدهق» بدل «أحد».
 from core.word_integrity import WordIntegrityError, check_content as check_word_integrity
@@ -231,7 +236,7 @@ def _remaining_timeout(deadline_mono: float | None, default_s: float = LLM_PER_C
         return default_s
     rem = deadline_mono - time.monotonic()
     if rem <= 2.0:
-        raise TimeoutError("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).")
+        raise LLMBudgetExhausted("انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).")
     return max(5.0, min(default_s, rem - 1.0))
 
 
@@ -515,6 +520,12 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
                         last_kind = "format_error"
                         continue
+                # V4.74 (بند ٢): groq بيرجّع 400 «Failed to validate JSON» لما الموديل مايلتزمش بـJSON.
+                # ده JSON مكسور (format_error) مش عطل مزوّد — بيتعالج بإعادة «JSON بس» في الطبقة العليا.
+                if r.status_code == 400 and "validate json" in str(r.text or "").lower():
+                    _LAST_PROVIDER_DETAIL["groq"] = "HTTP 400 JSON غير صالح"
+                    last_kind = "format_error"
+                    break
                 _LAST_PROVIDER_DETAIL["groq"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
                 if r.status_code == 429:
                     last_kind = "provider_error"
@@ -577,6 +588,12 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                             log_warning("brain", f"Gemini JSON format error ({model_name})", parse_exc)
                             last_kind = "format_error"
                             continue
+                # V4.74 (بند ٢): groq بيرجّع 400 «Failed to validate JSON» لما الموديل مايلتزمش بـJSON.
+                # ده **JSON مكسور** (format_error) مش عطل مزوّد — بيتعالج بإعادة «JSON بس» في الطبقة العليا.
+                if r.status_code == 400 and "validate json" in str(r.text or "").lower():
+                    _LAST_PROVIDER_DETAIL["gemini"] = "HTTP 400 JSON غير صالح"
+                    last_kind = "format_error"
+                    break
                 if r.status_code == 400 and "JSON mode" in r.text and use_json_mode:
                     use_json_mode = False
                     continue
@@ -919,8 +936,102 @@ _LLM_SCOPE_DEADLINE = None
 _LLM_SCOPE_BUDGET_S = 0.0
 
 
-class LLMBudgetExhausted(TimeoutError):
-    """ميزانية نداءات الـAI خلصت وسط التوليد — الحزمة تكمّل بنسخة أقصر بدل ما تموت."""
+# ==================== V4.74 (بند ١+٢+٣): عدّاد نداءات الحزمة + مقاومة JSON المكسور ====================
+# العيب المرصود (رسايل البوت 6:53 م): #2042d5de مات بـ«انتهت الميزانية الزمنية الإجمالية»،
+# و#fa09d2bc وقع بـProviderOutageError لأن groq رجّع 400 «Failed to validate JSON». مسار الريل
+# كان بيستهلك نداءات كتير (كتابة + إعادة توليد + تشكيل + مراجعة + معنى + تصحيح كلمة)، فالميزانية
+# كانت بتخلص في النص والحزمة تموت.
+# الحل: سقف نداءات صريح لكل حزمة + كل فحص يقدر الكود يعمله بيخرج من الـLLM + JSON المكسور
+# بيتصلّح مرة واحدة بتعليمة «JSON بس» وبعدها المزوّد بيتحسب فاشل (والحزمة تكمّل بمزوّد تاني).
+_LLM_CALLS_USED = 0
+
+
+class LLMCallCapExceeded(PackageLevelError, TimeoutError):
+    """سقف نداءات الحزمة خلص — النداء الاختياري بيتخطى (والحزمة تكمّل، مش تموت).
+
+    V4.74 (بند ٣): لو السقف منع خطوة **أساسية**، الحزمة تتحفظ retry (PackageLevelError) مش تفشل كعطل كود.
+    """
+
+
+@contextlib.contextmanager
+def llm_call_scope(limit: int | None = None):
+    """يفتح عدّاد نداءات للحزمة (قابل للتعشيش بأوسع سقف) — بيتصفّر في كل حزمة."""
+    global _LLM_CALLS_USED, _LLM_CALL_LIMIT
+    prev = (_LLM_CALLS_USED, _LLM_CALL_LIMIT)
+    _LLM_CALLS_USED = 0
+    _LLM_CALL_LIMIT = int(limit if limit is not None else LLM_CALLS_PER_PACKAGE_MAX)
+    try:
+        yield llm_call_limit()
+    finally:
+        _LLM_CALLS_USED, _LLM_CALL_LIMIT = prev
+
+
+def llm_calls_used() -> int:
+    return int(_LLM_CALLS_USED)
+
+
+_LLM_CALL_LIMIT = None
+
+
+def llm_call_limit():
+    """السقف الفعلي: سقف النطاق المفتوح، أو None لو مفيش حزمة مفتوحة (مفيش سقف برّه الحزمة)."""
+    return None if _LLM_CALL_LIMIT is None else int(_LLM_CALL_LIMIT)
+
+
+def llm_calls_remaining() -> int:
+    limit = llm_call_limit()
+    if limit is None:
+        return int(LLM_CALLS_PER_PACKAGE_MAX)
+    return max(0, limit - int(_LLM_CALLS_USED))
+
+
+_LLM_RESERVED_CALLS = 0
+
+
+@contextlib.contextmanager
+def llm_reserve(count: int):
+    """V4.74 (بند ١): يحجز نداءات لخطوات أساسية (مراجعة/إصلاح) فالنداءات الاختيارية ماتاكلهاش."""
+    global _LLM_RESERVED_CALLS
+    prev = _LLM_RESERVED_CALLS
+    _LLM_RESERVED_CALLS = max(0, int(count))
+    try:
+        yield _LLM_RESERVED_CALLS
+    finally:
+        _LLM_RESERVED_CALLS = prev
+
+
+def llm_reserved_calls() -> int:
+    return int(_LLM_RESERVED_CALLS)
+
+
+def llm_call_cap_allows() -> bool:
+    """هل فيه نداء متاح في سقف الحزمة؟ (نداء اختياري بيسأل قبل ما يبدأ)."""
+    return llm_calls_remaining() > 0
+
+
+def llm_optional_call_allowed() -> bool:
+    """هل ينفع نداء **اختياري** دلوقتي؟ (بعد ما نسيب المحجوز للمراجعة/الإصلاح)."""
+    return llm_calls_remaining() > int(_LLM_RESERVED_CALLS)
+
+
+def begin_package_llm_scope(reserve: int = 2) -> None:
+    """V4.74 (بند ١): بداية حزمة = عدّاد نداءات صفر + حجز نداءين (مراجعة + إصلاح) للمراحل الأساسية."""
+    global _LLM_CALLS_USED, _LLM_RESERVED_CALLS, _LLM_CALL_LIMIT
+    _LLM_CALLS_USED = 0
+    _LLM_RESERVED_CALLS = max(0, int(reserve))
+    _LLM_CALL_LIMIT = int(LLM_CALLS_PER_PACKAGE_MAX)
+
+
+def end_package_llm_scope() -> None:
+    """قفل نطاق الحزمة: مفيش سقف برّه الحزمة، والعدّاد بيرجع صفر (ممنوع يتسرّب لحزمة تانية)."""
+    global _LLM_CALLS_USED, _LLM_RESERVED_CALLS, _LLM_CALL_LIMIT
+    _LLM_CALLS_USED = 0
+    _LLM_RESERVED_CALLS = 0
+    _LLM_CALL_LIMIT = None
+
+
+class LLMBudgetExhausted(PackageLevelError, TimeoutError):
+    """ميزانية نداءات الـAI خلصت وسط التوليد — الحزمة تكمّل بنسخة أقصر، أو تتحفظ retry بدل ما تموت."""
 
 
 @contextlib.contextmanager
@@ -951,6 +1062,62 @@ def llm_budget_allows(seconds: float) -> bool:
     return remaining is None or remaining >= float(seconds)
 
 
+# V4.74 (بند ٢): تعليمة الإعادة عند JSON مكسور — بتتحسب **نفس** النداء مش نداء جديد.
+JSON_ONLY_SUFFIX = (
+    "\n\nمهم: أعد الرد **JSON صالح فقط** — بلا أي شرح ولا نص قبل أو بعد، وبلا علامات ```، "
+    "وكل الأقواس والفواصل سليمة وكل النصوص بين علامات تنصيص مزدوجة."
+)
+
+
+def _provider_call_with_json_retry(fn, prompt: str, *, temperature: float, deadline_mono: float):
+    """نداء مزوّد واحد + إعادة واحدة بتعليمة «JSON بس» لو رجّع JSON مكسور. بيرجع (res, kind, retried)."""
+    res, kind = fn(prompt, temperature=temperature, deadline_mono=deadline_mono)
+    if isinstance(res, dict) or kind != "format_error" or not LLM_JSON_RETRY_ENABLED:
+        return res, kind, False
+    print("LLM_JSON_RETRY: الرد مش JSON صالح — إعادة واحدة بتعليمة «JSON بس»", flush=True)
+    res2, kind2 = fn(prompt + JSON_ONLY_SUFFIX, temperature=temperature, deadline_mono=deadline_mono)
+    return res2, kind2, True
+
+
+def _note_bad_json(provider: str) -> int:
+    """V4.74 (بند ٢): عدّاد JSON المكسور المتتالي لكل مزوّد — مرتين = تأجيل مؤقت (مش دائم)."""
+    st = load_strategy()
+    streaks = st.get("bad_json_streak")
+    if not isinstance(streaks, dict):
+        streaks = {}
+    n = int(streaks.get(provider) or 0) + 1
+    streaks[provider] = n
+    st["bad_json_streak"] = streaks
+    save_strategy(st)
+    if n >= int(LLM_BAD_JSON_DEFER_THRESHOLD):
+        try:
+            mark_provider_degraded(
+                provider, hours=float(LLM_BAD_JSON_DEFER_SEC) / 3600.0,
+                reason=f"JSON مكسور {n} مرات متتالية — تأجيل مؤقت", kind="degraded",
+            )
+        except Exception:  # noqa: BLE001
+            pass
+        streaks[provider] = 0
+        st["bad_json_streak"] = streaks
+        save_strategy(st)
+        try:
+            append_audit_log({"action": "llm_provider_bad_json_deferred", "provider": provider,
+                              "streak": n, "defer_sec": int(LLM_BAD_JSON_DEFER_SEC)})
+        except Exception:  # noqa: BLE001
+            pass
+        print(f"LLM_BAD_JSON_DEFER: {provider} اتأجل مؤقتاً {int(LLM_BAD_JSON_DEFER_SEC)}ث", flush=True)
+    return n
+
+
+def _clear_bad_json(provider: str) -> None:
+    st = load_strategy()
+    streaks = st.get("bad_json_streak")
+    if isinstance(streaks, dict) and streaks.get(provider):
+        streaks[provider] = 0
+        st["bad_json_streak"] = streaks
+        save_strategy(st)
+
+
 def generate_json_from_llm(
     prompt: str,
     required_key: str,
@@ -974,6 +1141,16 @@ def generate_json_from_llm(
         eff_deadline = scope_deadline
     else:
         eff_deadline = time.monotonic() + LLM_TOTAL_BUDGET_SEC
+    # V4.74 (بند ١): سقف نداءات الحزمة — النداء الزيادة بيترفض **قبل** ما يبدأ (بلا استهلاك وقت).
+    global _LLM_CALLS_USED
+    _cap = llm_call_limit()
+    if _cap is not None and _LLM_CALLS_USED >= _cap:
+        print(f"LLM_CALL_CAP_REACHED: {_LLM_CALLS_USED}/{_cap}", flush=True)
+        raise LLMCallCapExceeded(
+            f"سقف نداءات الذكاء الاصطناعي للحزمة خلص ({_LLM_CALLS_USED}/{_cap}) — "
+            "الخطوة دي اختيارية، الحزمة تكمّل من غيرها."
+        )
+    _LLM_CALLS_USED += 1
     if scope_deadline is not None and (eff_deadline - time.monotonic()) < LLM_PROVIDER_SLICE_MIN_SEC:
         # V4.72 (بند ٣): مفيش وقت يسمح بمحاولة مزوّد — نفشل بسرعة برسالة مفهومة بدل ما نبدأ نداء ونموت.
         raise LLMBudgetExhausted(
@@ -1071,7 +1248,7 @@ def generate_json_from_llm(
                 pass
             print(f"LLM_BUDGET_OVERRUN: spent={spent_s} remaining={round(remaining, 2)}s "
                   f"skipped_degraded={[n for n, _f, _c in degraded_chain]}", flush=True)
-            raise TimeoutError(
+            raise LLMBudgetExhausted(
                 f"انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي ({int(LLM_TOTAL_BUDGET_SEC)}ث). "
                 f"الاستهلاك: {spent_txt}. المزوّدين المتخطّين (واقعين/مقفولين): {skipped_txt}."
             )
@@ -1082,7 +1259,9 @@ def generate_json_from_llm(
         slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - _reserve - 0.5))
         slice_deadline = min(eff_deadline, now_mono + slice_budget)
         t_prov = time.monotonic()
-        res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
+        # V4.74 (بند ٢): JSON مكسور = إعادة واحدة بتعليمة «JSON بس» على نفس المزوّد، وبعدها مزوّد فاشل.
+        res, kind, _json_retried = _provider_call_with_json_retry(
+            provider, prompt, temperature=temperature, deadline_mono=slice_deadline)
         spent_s[label] = round(time.monotonic() - t_prov, 2)
         if kind == "truncated" and not _MAX_OUTPUT_TOKENS_OVERRIDE:
             # V4.70 (بند ج): القطع مش فشل مزوّد — نفس المزوّد بيتنادى تاني بسقف أعلى مرة واحدة.
@@ -1114,6 +1293,7 @@ def generate_json_from_llm(
             except Exception:
                 pass
             print(f"LLM_PROVIDER_USED: {p_name} ({used_s}s من نصيب {round(slice_budget, 2)}s)")
+            _clear_bad_json(p_name)
             return res
         p_label = label
         log_warning("brain", f"llm_provider_exhausted({p_label})",
@@ -1125,6 +1305,9 @@ def generate_json_from_llm(
             had_format_error = True
         elif kind == "format_error":
             had_format_error = True
+            # V4.74 (بند ٢): JSON مكسور حتى بعد إعادة «JSON بس» = مزوّد فاشل (نكمّل للي بعده)،
+            # ومزوّد بيرجّع JSON مكسور مرتين متتاليتين بيتأجل مؤقتاً بدل ما يفضل يحرق الميزانية.
+            _note_bad_json(p_label)
         elif kind == "provider_error":
             had_provider_error = True
 
@@ -2558,6 +2741,10 @@ def _diacritize_hook_once(hook: str) -> str:
     try:
         if _diacritics_ratio(raw) >= float(TTS_DIACRITICS_MIN_RATIO):
             return raw
+        if not llm_optional_call_allowed():
+            # V4.74 (بند ١): نداء اختياري والتشكيل مش أساسي — بننشر الخطاف زي ما هو بتشكيل أقل.
+            log_warning("brain", "hook_diacritics_skipped_no_budget", "مفيش نداء متاح — الخطاف اتنشر زي ما هو")
+            return raw
         fixed, report = repair_tts_diacritization([raw], max_attempts=1)
         candidate = str((fixed or [raw])[0] or raw)
         if report.get("failed_indices"):
@@ -2586,6 +2773,14 @@ def apply_tts_diacritics_guard(
 
     out = [dict(sc) for sc in (scenes or [])]
     texts = [str(sc.get("narration_tts") or sc.get("narration") or "").strip() for sc in out]
+    # V4.74 (بند ١): إصلاح التشكيل نداء **اختياري** — لو سقف الحزمة مافيش فيه مساحة، بنكمّل
+    # بتشكيل أقل مع تحذير (القاعدة: التشكيل الناقص مش سبب لإلغاء ريل)، وبنسيب النداء للمراجعة.
+    if not llm_optional_call_allowed():
+        report_skip = {"degraded": True, "failed_indices": [], "attempts": 0,
+                       "reason": "no_llm_budget", "llm_skipped": True}
+        for sc, txt in zip(out, texts):
+            sc["narration_tts"] = txt
+        return out, report_skip
     repaired_texts, report = repair_tts_diacritization(
         texts, llm_fn=llm_fn, max_attempts=max_attempts, min_ratio=min_ratio,
     )
@@ -3146,11 +3341,15 @@ def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, 
                      rephrase_of: str = "", rephrase_title: str = "") -> dict:
     """V4.72 (بند ٣): كل نداءات الـAI لحزمة واحدة بتتشارك ميزانية واحدة محدودة (LLM_GENERATION_BUDGET_SEC)،
     والباقي من زمن الـjob محجوز لمراحل الصوت والفيديو."""
-    with llm_budget_scope(LLM_GENERATION_BUDGET_SEC):
-        return _generate_content_impl(
-            content_format, topic, pkg_id, dry_plan=dry_plan,
-            rephrase_of=rephrase_of, rephrase_title=rephrase_title,
-        )
+    begin_package_llm_scope()
+    try:
+        with llm_budget_scope(LLM_GENERATION_BUDGET_SEC):
+            return _generate_content_impl(
+                content_format, topic, pkg_id, dry_plan=dry_plan,
+                rephrase_of=rephrase_of, rephrase_title=rephrase_title,
+            )
+    finally:
+        end_package_llm_scope()
 
 
 def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
@@ -3199,9 +3398,11 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
     rejection_reasons: list[str] = []
     # V4.63: محاولة إعادة توليد واحدة بس لسبب «كلمة إنجليزية في النص».
     language_retry_used = False
+    # V4.73 (بند ٣): إعادة صياغة واحدة للكلمات غير المعروفة (تنبيه في التقرير، مش إيقاف نشر).
+    unknown_retry_used = False
     for attempt in range(1, MAX_IDEA_RETRIES + 1):
         if time.monotonic() >= global_deadline - 3.0:
-            raise TimeoutError(f"انتهت الميزانية الزمنية ({int(LLM_TOTAL_BUDGET_SEC)}ث) أثناء محاولة التوليد رقم {attempt}.")
+            raise LLMBudgetExhausted(f"انتهت الميزانية الزمنية ({int(LLM_TOTAL_BUDGET_SEC)}ث) أثناء محاولة التوليد رقم {attempt}.")
 
         try:
             res = _generate_single_attempt(
@@ -3299,6 +3500,41 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
                 "issues": text_review_report.get("issues", [])[:8],
                 "llm_status": (text_review_report.get("llm") or {}).get("status"),
             })
+
+        # ==================== V4.73 (بند ٣): كلمة مش في المعجم = مراجعة مطلوبة + إعادة صياغة واحدة ====================
+        _unknown_words = list((text_review_report.get("word_integrity") or {}).get("unknown_review") or [])
+        if _unknown_words:
+            _unknown_sample = "، ".join(f"«{w.get('word')}»" for w in _unknown_words[:3])
+            if not unknown_retry_used:
+                # إعادة صياغة **الجملة** مرة واحدة (مش إعادة توليد الحزمة) — بلا استهلاك محاولة توليد.
+                unknown_retry_used = True
+                _rep = _wi.rephrase_unknown_words(res, _unknown_words)
+                append_audit_log({
+                    "action": "unknown_word_rephrased" if _rep.get("applied") else "unknown_word_rephrase_failed",
+                    "format": content_format, "field": _rep.get("field", ""),
+                    "words": [w.get("word") for w in _unknown_words[:8]],
+                    "count": len(_unknown_words), "reason": str(_rep.get("reason") or "")[:200],
+                })
+                if _rep.get("applied"):
+                    log_warning("brain", "unknown_word_rephrased",
+                                f"كلمات غير معروفة ({_unknown_sample}) — الجملة اتعادت صياغتها مرة واحدة")
+                    _unknown_words = list((_wi.unknown_word_review(res)) or [])
+                    if not _unknown_words:
+                        res["word_integrity"]["unknown_review"] = []
+                        res["word_integrity"]["review_required"] = False
+                        text_review_report["word_integrity"] = res["word_integrity"]
+                else:
+                    log_warning("brain", "unknown_word_rephrase_failed",
+                                f"كلمات غير معروفة ({_unknown_sample}) — إعادة الصياغة مش متاحة: {_rep.get('reason')}")
+        if _unknown_words:
+            res["unknown_words_review"] = _unknown_words
+            res["unknown_words_review_reason"] = "كلمة غير معروفة"
+            append_audit_log({
+                "action": "unknown_word_review_required", "format": content_format,
+                "words": [w.get("word") for w in _unknown_words[:8]], "count": len(_unknown_words),
+            })
+            log_warning("brain", "unknown_word_review_required",
+                        f"كلمات غير معروفة باقية بعد إعادة الصياغة ({len(_unknown_words)}) — تنبيه في التقرير بلا إيقاف نشر")
 
         # ==================== V4.55 (بند 6): كل ادعاء واقعي لازم مصدر متحقق ====================
         ground = _source_grounding.ground_content(
@@ -3423,7 +3659,23 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
         res["source_verification"] = src_ver
         res["source_verified"] = bool(src_ver.get("verified"))
         res["source_verification_label"] = str(src_ver.get("label_ar") or "غير متحقق منها")
-        if res.get("source_grounding_manual_review"):
+        # V4.73 (بند ٢): البوابتان لازم يتفقوا. لو التحقق قال «تحريري داخلي» أو «المرجع موجود ويُسند الادعاء»
+        # الحالة تتحسب **مقبول** وسببها يتكتب في التقرير، ومفيش مراجعة يدوية ولا إيقاف نشر.
+        if res.get("source_grounding_manual_review") and _source_grounding.grounding_review_needed(res) is False:
+            res.pop("source_grounding_manual_review", None)
+            res["safety_flags"] = [f for f in (res.get("safety_flags") or [])
+                                   if f != "review_required:unsupported_factual_claim"]
+            _sv_status_g = str(src_ver.get("status") or "")
+            res["source_grounding_accepted_reason"] = (
+                "مقبول — تصنيف تحريري داخلي لا يتطلب مرجعاً خارجياً"
+                if _sv_status_g in ("editorial_internal", "advice_only_no_claim")
+                else "مقبول — المرجع موجود ويُسند الادعاء"
+            )
+            append_audit_log({
+                "action": "source_grounding_accepted", "format": content_format,
+                "status": _sv_status_g, "reason": res["source_grounding_accepted_reason"],
+            })
+        elif res.get("source_grounding_manual_review"):
             # V4.55 (بند 6د): ادعاء واقعي بلا مصدر متحقق = توقف للمراجعة اليدوية مهما كانت بوابة المصدر القديمة.
             res["source_verified"] = False
             res["source_verification_label"] = "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية"
@@ -3574,6 +3826,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     duration_instruction = (
         f"المطلوب: سكريبت ريلز عميق ومشوق {_dg.describe_target_for_prompt(_target_spec)}"
         + (f"\n{_length_hint}" if _length_hint else "")
+        + "\n" + _dg.describe_short_reel_rule()
         + ":"
     )
     max_scenes, min_scenes = MAX_REEL_SCENES, MIN_REEL_SCENES
@@ -3664,6 +3917,18 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             scenes_in = raw.get("scenes") or []
             _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
             _regen_left -= 1
+    # V4.73 (بند ١): عدد أقل من الحد = قسمة حتمية لأطول مشهد عند حد جملة، بلا نداء LLM إضافي.
+    if _schema_ok and len(scenes_in) < min_scenes:
+        _padded, _splits = _dg.pad_scenes_to_min(scenes_in, min_scenes)
+        if _splits:
+            append_audit_log({
+                "action": "reel_scenes_padded",
+                "scenes_before": len(scenes_in), "scenes_after": len(_padded),
+                "splits": _splits, "scenes_min": min_scenes,
+            })
+            log_warning("brain", "reel_scenes_padded",
+                        f"{len(scenes_in)} مشهد — اتقسم أطول مشهد {_splits} مرة للوصول لـ{len(_padded)}")
+            scenes_in = _padded
     if (not _schema_ok) or len(scenes_in) < min_scenes:
         # نسخة أقصر مقبولة لو فيه مشاهد كافية للرندر (٣ على الأقل) وباقي الشكل سليم.
         if len(scenes_in) >= SHORT_REEL_MIN_SCENES and _schema_ok:
@@ -3681,7 +3946,9 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                 f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد: {len(scenes_in)} مشهد والمطلوب "
                 f"{min_scenes} على الأقل (الهدف {_target_spec['scenes']})"
                 + (f" — أخطاء الشكل: {' | '.join(_schema_issues[:3])}" if _schema_issues else "")
-                + ". محتاج مراجعة يدوية للفكرة."
+                + ("" if not _schema_ok else
+                   " — القسمة الحتمية اتجربت وملقتش مشهد طويل فيه حد جملة يتقسم عنده (النص أقصر من إنه ينقسم).")
+                + " محتاج مراجعة يدوية للفكرة."
             )
 
     raw_cover_hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "فكرة تغيّر نظرتك")))
@@ -3726,8 +3993,19 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         cleaned_scenes.append({"narration": nar_disp, "narration_tts": nar_tts, "stock_query": sq, "mood": mood, "sfx": verified_sfx})
 
     if len(cleaned_scenes) < min_scenes:
+        # V4.73 (بند ١): حزمة ماتموتش على عدد المشاهد لو ينفع تكمّل — قسمة حتمية قبل أي رفض.
+        _padded_c, _splits_c = _dg.pad_scenes_to_min(cleaned_scenes, min_scenes)
+        if _splits_c:
+            append_audit_log({
+                "action": "reel_scenes_padded_after_clean",
+                "scenes_before": len(cleaned_scenes), "scenes_after": len(_padded_c), "splits": _splits_c,
+            })
+            log_warning("brain", "reel_scenes_padded_after_clean",
+                        f"بعد التنظيف: {len(cleaned_scenes)} مشهد — قسمة حتمية وصلت لـ{len(_padded_c)}")
+            cleaned_scenes = _padded_c
+    if len(cleaned_scenes) < min_scenes:
         raise RuntimeError(
-            f"نصوص المشاهد فارغة أو ناقصة بعد التنظيف: حُذف {empty_nar_count} مشاهد بلا نص وتبقّى {len(cleaned_scenes)} فقط (الحد الأدنى {min_scenes})."
+            f"نصوص المشاهد فارغة أو ناقصة بعد التنظيف: حُذف {empty_nar_count} مشاهد بلا نص وتبقّى {len(cleaned_scenes)} فقط (الحد الأدنى {min_scenes})، والقسمة الحتمية ملقتش مشهد طويل ينقسم عند حد جملة."
         )
 
     # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية

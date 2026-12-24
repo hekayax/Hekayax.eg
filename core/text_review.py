@@ -39,6 +39,7 @@ ISSUE_TYPES = (
     "grammar",           # نحو من الموديل
     "accuracy",          # مخالفة لقواعد الدقة (ادعاء بلا دليل، نسبة مش متحققة…)
     "unsupported_claim", # ادعاء واقعي بلا مصدر يسنده
+    "meaning",           # V4.74: كلمة صحيحة إملائياً بس غلط في السياق
     "other",
 )
 
@@ -157,6 +158,36 @@ def _editorial_payload(content: dict) -> list[dict]:
     return payload
 
 
+def _apply_meaning_issues(content: dict, issues: list[dict], report: dict) -> None:
+    """V4.74 (بند ١): مشاكل «المعنى» من النداء التحريري الموحّد — بتتصلّح بنفس فلتر النحو
+    (ثقة high + مطابقة حرفية + فرق حرفين بالكتير)، والباقي بيتسجل «غير متحقق» ومابيوقفش النشر."""
+    if not isinstance(content, dict) or not issues:
+        return
+    fields = {field: (container, key) for container, key, field in gg._iter_text_fields(content)}
+    for row in issues:
+        if not isinstance(row, dict) or str(row.get("type") or "") != "meaning":
+            continue
+        field = str(row.get("field") or "").strip()
+        if field not in fields:
+            continue
+        container, key = fields[field]
+        text = str(container[key])
+        probe = {
+            "before": str(row.get("before") or ""),
+            "after": str(row.get("after") or row.get("suggestion") or ""),
+            "confidence": str(row.get("confidence") or "low"),
+        }
+        corr, why = gg._llm_correction_allowed(text, probe, field)
+        if corr:
+            container[key] = gg._apply(text, [corr])
+            report["corrections"].append(_corr(
+                "meaning", field, str(probe["before"]), str(probe["after"]),
+                int(corr.get("position", -1)), str(row.get("reason") or why), "llm_meaning",
+            ))
+        else:
+            report["unverified"].append(f"meaning:{field}:{str(probe['before'])[:40]}")
+
+
 def _apply_grammar_issues(content: dict, issues: list[dict], report: dict) -> None:
     """تطبيق تصحيحات النحو من الموديل بنفس فلاتر الأمان القديمة (high + حرفي + فرق حرفين)."""
     if not isinstance(content, dict) or not issues:
@@ -252,6 +283,7 @@ def editorial_review(content: dict, *, deterministic: dict | None = None) -> dic
     # (ب) قايمة المشاكل المنظمة (نحو + دقة)
     raw_issues = res.get("issues") or []
     grammar_rows: list[dict] = []
+    meaning_rows: list[dict] = []
     for row in raw_issues:
         if not isinstance(row, dict):
             continue
@@ -260,6 +292,8 @@ def editorial_review(content: dict, *, deterministic: dict | None = None) -> dic
             kind = "other"
         if kind == "grammar" and (row.get("before") or row.get("after")):
             grammar_rows.append(row)
+        if kind == "meaning" and (row.get("before") or row.get("after")):
+            meaning_rows.append(row)
         item = _issue(
             kind, row.get("field", ""), row.get("text", ""), row.get("suggestion", ""),
             position=int(row.get("position") or -1), confidence=str(row.get("confidence") or ""),
@@ -267,9 +301,11 @@ def editorial_review(content: dict, *, deterministic: dict | None = None) -> dic
         )
         if kind in ("accuracy", "unsupported_claim") and item["text"]:
             report["claims_flagged"].append(item)
-        elif kind not in ("grammar",):
+        elif kind not in ("grammar", "meaning"):
             report["issues"].append(item)
     _apply_grammar_issues(content, grammar_rows, report)
+    # V4.74 (بند ١): مشاكل المعنى جاية من نفس النداء التحريري الموحّد — مش نداء تاني.
+    _apply_meaning_issues(content, meaning_rows, report)
 
     # (ج) سقف التصحيحات: عدد كبير = النص محتاج مراجعة بشرية (مفيش رفض)
     cap = int(config.GRAMMAR_GUARD_MAX_CORRECTIONS) + int(config.WORD_INTEGRITY_MAX_CORRECTIONS)

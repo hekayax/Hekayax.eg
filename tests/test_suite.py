@@ -12198,7 +12198,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.72", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.74", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12872,7 +12872,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.72", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.74", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13143,7 +13143,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.72"' in js and 'version: "4.70"' not in js
+    assert 'version: "4.74"' in js and 'version: "4.70"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13426,10 +13426,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.72", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.74", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in js and 'version: "4.70"' not in js
-    assert "V4.72" in js
+    assert 'version: "4.74"' in js and 'version: "4.70"' not in js
+    assert "V4.74" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13813,9 +13813,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in js and "V4.72" in js and 'version: "4.70"' not in js
+    assert 'version: "4.74"' in js and "V4.74" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14999,9 +14999,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in js and "V4.72" in js and 'version: "4.70"' not in js
+    assert 'version: "4.74"' in js and "V4.74" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15595,7 +15595,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16669,7 +16669,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.72"' in wk_src
+    assert 'version: "4.74"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17156,7 +17156,12 @@ def test_142_v455_f_factual_claims_require_verified_source():
         assert out_gen.get("source_grounding_manual_review") is not True, out_gen.get("source_grounding_manual_review")
 
         # (ز) لسه بيدّعي حقيقة بلا مصدر بعد إعادة الصياغة -> توقف للمراجعة اليدوية برسالة واضحة
+        # V4.73 (بند ٢): بوابة التحقق هنا بترجّع «غير مدعوم» (مفيش مصدر)، فالحزمة فعلاً محتاجة مراجعة.
+        # قبل 4.73 كان الفلاج بيتحط حتى لو التحقق قال «تحريري داخلي/مدعوم» — وده التناقض اللي اتصلّح.
         attempts.clear()
+        stack.enter_context(patch.object(brain, "verify_content_claims", return_value={
+            "verified": False, "source_exists": False, "claim_supported": False, "status": "unsupported",
+            "label_ar": "غير متحقق منها", "evidence_url": "", "evidence_excerpt": ""}))
         stack.enter_context(patch.object(brain, "_generate_single_attempt",
                                          side_effect=lambda *a, **k: (attempts.append(1), _claim_content())[1]))
         with patch.object(config.HTTP_GET, "get", side_effect=_unrelated_get):
@@ -17257,9 +17262,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17557,9 +17562,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.72", config.APP_VERSION
+        assert config.APP_VERSION == "4.74", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
+        assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17704,9 +17709,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17804,9 +17809,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17937,9 +17942,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -19618,7 +19623,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.72", config.APP_VERSION
+    assert config.APP_VERSION == "4.74", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -21048,7 +21053,7 @@ def test_180_v471_local_fixture_never_reaches_real_queue_purge_skipped_slot_dedu
             env_ex = (ROOT / ".env.example").read_text(encoding="utf-8")
             for key in ("CLOUDFLARE_API_TOKEN=", "CLOUDFLARE_ACCOUNT_ID=", "GDRIVE_SERVICE_ACCOUNT_JSON="):
                 assert key in env_ex, f"{key} ناقص من .env.example"
-            assert "V4.72" in env_ex.splitlines()[0]
+            assert "V4.74" in env_ex.splitlines()[0]
             assert "control_and_check" in env_ex, "التعليق لازم يوضّح إن المفاتيح لازم توصل لجوب الفحص كمان"
 
             # ---------- (ز) الوركفلو: كل مفاتيح الموديلات في جوب الفحص ----------
@@ -21777,6 +21782,450 @@ def test_187_v472_http_413_request_too_large_trims_and_retries_once_without_pena
           "prompt and exactly one retry, a second 413 moves on without deferring or locking the provider")
 
 
+def test_188_v473_reel_scene_count_guaranteed_by_sentence_split():
+    """V4.73 (بند ١): الموديل بيرجّع ٦ مشاهد => الكود يكمّلهم ٧ بقسمة أطول مشهد عند حد جملة،
+    بلا نداء LLM زيادة، والحزمة ما تموتش. ولو النص مش قابل للقسمة، الفشل برسالة واضحة."""
+    from core import duration_guard as _dg
+
+    def _script(scenes_list):
+        return {
+            "hook_candidates": ["أخي أخذ حقي في الميراث بعد سنين من الصمت"] * 10,
+            "core_concept": "التمهل يحفظ القرار",
+            "source_reference": "صياغة أصلية — حكاية X (بلا اقتباس)",
+            "visual_family": "calm library evening",
+            "cover_hook": "قوة التمهّل",
+            "title": "قوة التمهّل في مواجهة الغضب",
+            "cover_subtitle": "تفصيلة صغيرة تصنع الفارق",
+            "caption_idea": "التمهل قرار.",
+            "caption_evidence": "صياغة أصلية.",
+            "caption_application": "خذ نفساً قبل الرد.",
+            "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+            "search_phrase": "قوة التمهّل عند الغضب",
+            "hashtags": ["#HekayaX", "#ميزان_الحكمة"],
+            "scenes": [
+                {"narration": nar, "narration_tts": nar, "stock_query": sq, "mood": md, "sfx": "none"}
+                for nar, sq, md in scenes_list
+            ],
+        }
+
+    six = [
+        ("الغضب يعمي البصيرة قبل أن تنطق بكلمة واحدة تندم عليها بعدها.", "storm sea", "tense"),
+        ("الصمت يمنحك وقتاً لقراءة الموقف قبل أن تختار ردك المناسب له.", "quiet room", "deep"),
+        ("الكلمة الهادئة تصل أعمق بكثير من الصوت العالي في أي نقاش.", "calm street", "warm"),
+        ("حين تتحكم في نبرتك يتحول النقاش الصاخب إلى حوار يصل لنتيجة.", "office night", "deep"),
+        ("اسأل نفسك سؤالاً واحداً قبل أن ترد على من أغضبك في لحظة.", "desk lamp", "deep"),
+        ("الندم يأتي دائماً بعد الكلمة المتسرعة لا بعد الصمت المحسوب.", "rain window", "tense"),
+    ]
+    long_scene = ("الجملة الأولى من المشهد الطويل تشرح الموقف كله بهدوء ووضوح تام. "
+                  "الجملة الثانية تكمل الفكرة وتضيف تفصيلة صغيرة تغيّر المعنى تماماً في النهاية.")
+    six_with_long = list(six)
+    six_with_long[2] = (long_scene, "calm street", "warm")
+    script = _script(six_with_long)
+    original_chars = sum(len(sc[0]) for sc in six_with_long)
+    calls: list[str] = []
+
+    def _fake_llm(prompt, key, **kwargs):
+        calls.append(prompt)
+        return json.loads(json.dumps(script))
+
+    with tempfile.TemporaryDirectory() as td, \
+         patch.object(brain, "generate_json_from_llm", side_effect=_fake_llm), \
+         patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _diacritize(t)), \
+         patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
+        content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_73_test", "", "", None)
+        audit_rows = json.loads((Path(td) / "audit.json").read_text(encoding="utf-8")) \
+            if (Path(td) / "audit.json").exists() else []
+
+    assert len(content["scenes"]) == config.MIN_REEL_SCENES == 7, content.get("scenes")
+    # القسمة حصلت عند حد جملة: المشهد الطويل بقى مشهدين، كل واحد جملة كاملة
+    narrations = [str(sc["narration"]) for sc in content["scenes"]]
+    assert any(n.startswith("الجملة الأولى") and n.rstrip().endswith(".") for n in narrations), narrations
+    assert any(n.startswith("الجملة الثانية") and n.rstrip().endswith(".") for n in narrations), narrations
+    # النص كله محفوظ (القسمة مش بتضيف ولا تشيل كلام)
+    joined = brain._diacritics_plain(" ".join(narrations))
+    assert "الجملة الأولى من المشهد الطويل" in joined and "الجملة الثانية تكمل الفكرة" in joined, joined
+    total_chars = sum(len(n) for n in narrations)
+    assert total_chars >= int(original_chars * 0.9), (total_chars, original_chars)
+    # كل مشهد (ما عدا الأخير اللي بياخد سؤال التفاعل) بينتهي بحد جملة
+    for sc_n in narrations[:-1]:
+        assert sc_n.rstrip()[-1] in "؟.!…", sc_n
+    # الأوديت بيسجل القسمة بالأرقام
+    pad_rows = [r for r in audit_rows if isinstance(r, dict) and r.get("action") == "reel_scenes_padded"]
+    assert pad_rows and pad_rows[-1]["scenes_before"] == 6 and pad_rows[-1]["scenes_after"] == 7, pad_rows
+    assert len(calls) == 2, f"المطلوب نداء أصلي + إعادة توليد واحدة بس: {len(calls)}"
+
+    # (ب) النص مش قابل للقسمة (مفيش حد جملة) => فشل واضح يشرح إن القسمة اتجربت
+    unsplittable = _script([("كلام قصير جدا بلا نهاية جملة", "desk", "deep")] * 6)
+    raised = ""
+    try:
+        with patch.object(brain, "generate_json_from_llm", return_value=json.loads(json.dumps(unsplittable))), \
+             patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _diacritize(t)):
+            brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_73_test", "", "", None)
+    except Exception as exc:  # noqa: BLE001
+        raised = str(exc)
+    assert "7" in raised and "القسمة الحتمية" in raised, raised
+
+    # (ج) وحدة القسمة نفسها: بتقسم عند النقطة وبتحافظ على التشكيل في النصين
+    one = {"narration": "أولاً نتأمل الموقف بهدوء. ثانياً نختار الرد الأنسب للناس.",
+           "narration_tts": "أَوَّلًا نَتَأَمَّلُ الْمَوْقِفَ بِهُدُوءٍ. ثَانِيًا نَخْتَارُ الرَّدَّ الْأَنْسَبَ لِلنَّاسِ.",
+           "stock_query": "calm desk", "mood": "deep", "sfx": "none"}
+    parts = _dg.split_scene_at_sentence(one)
+    assert parts is not None, "لازم يقسم عند النقطة"
+    left, right = parts
+    assert left["narration"].endswith(".") and right["narration"].startswith("ثانياً"), parts
+    assert left["narration_tts"].strip() and right["narration_tts"].strip(), parts
+    assert right["sfx"] == "none" and right["stock_query"] == "calm desk", parts
+    padded, splits = _dg.pad_scenes_to_min([one], 2)
+    assert splits == 1 and len(padded) == 2, (splits, padded)
+
+
+def test_189_v473_short_reel_budget_path_still_asks_for_seven_scenes():
+    """V4.73 (بند ١): مسار الميزانية الضيقة («نسخة أقصر») بيطلب ٧ مشاهد مش ٦ — القصر في المدة بس."""
+    from core import duration_guard as _dg
+
+    assert _dg.short_reel_scene_count() == config.MIN_REEL_SCENES == 7, _dg.short_reel_scene_count()
+    rule = _dg.describe_short_reel_rule()
+    assert "7" in rule and "6" not in rule, rule
+    spec = _dg.generation_target_spec()
+    assert spec["scenes_min"] == 7 and spec["scenes"] >= 7, spec
+    prompt_spec = _dg.describe_target_for_prompt(spec)
+    assert "**7 إلى" in prompt_spec and "6 مشاهد" not in prompt_spec and "٦ مشاهد" not in prompt_spec, prompt_spec
+
+    script = {
+        "hook_candidates": ["سؤال واحد غيّر كل شيء في يوم واحد"] * 10,
+        "core_concept": "التمهل يحفظ القرار",
+        "source_reference": "صياغة أصلية — حكاية X (بلا اقتباس)",
+        "visual_family": "calm library evening",
+        "cover_hook": "قوة التمهّل",
+        "title": "قوة التمهّل في مواجهة الغضب",
+        "cover_subtitle": "تفصيلة صغيرة تصنع الفارق",
+        "caption_idea": "التمهل قرار.",
+        "caption_evidence": "صياغة أصلية.",
+        "caption_application": "خذ نفساً قبل الرد.",
+        "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+        "search_phrase": "قوة التمهّل عند الغضب",
+        "hashtags": ["#HekayaX"],
+        "scenes": [
+            {"narration": f"مشهد رقم {i} يتكلم عن التمهّل في لحظة الغضب. وأثره الواضح في القرار بعدها.",
+             "narration_tts": f"مَشْهَدُ رَقْمِ {i} يَتَكَلَّمُ عَنِ التَّمَهُّلِ فِي لَحْظَةِ الْغَضَبِ. وَأَثَرُهُ الْوَاضِحُ فِي الْقَرَارِ بَعْدَهَا.",
+             "stock_query": "calm desk", "mood": "deep", "sfx": "none"}
+            for i in range(1, 7)
+        ],
+    }
+    prompts: list[str] = []
+
+    def _fake_llm(prompt, key, **kwargs):
+        prompts.append(prompt)
+        return json.loads(json.dumps(script))
+
+    # ميزانية ضيقة: مفيش إعادة توليد مسموحة — النداء الأول بس هو اللي بيحصل
+    with patch.object(brain, "generate_json_from_llm", side_effect=_fake_llm), \
+         patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _diacritize(t)), \
+         patch.object(brain, "llm_budget_allows", return_value=False):
+        content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_73_budget", "", "", None)
+    assert len(prompts) == 1, f"ميزانية ضيقة = نداء واحد بس: {len(prompts)}"
+    assert rule in prompts[0], "تعليمة «النسخة الأقصر = مدة أقل، ٧ مشاهد» لازم تبقى في البرومبت"
+    assert "6 مشاهد" not in prompts[0] and "٦ مشاهد" not in prompts[0], "ممنوع أي طلب لـ6 مشاهد"
+    assert "**7 إلى" in prompts[0], prompts[0][:400]
+    # ومع كل ده الحزمة كملت لـ7 مشاهد بدل ما تموت
+    assert len(content["scenes"]) == 7, content.get("scenes")
+
+
+def test_190_v473_unknown_lexicon_word_flags_review_without_blocking():
+    """V4.73 (بند ٣): كلمة مش في المعجم ومش مشتقة اشتقاقاً منتِجاً («العجلان») = مراجعة مطلوبة
+    بسبب «كلمة غير معروفة» + إعادة صياغة واحدة في brain — وممنوع توقف النشر لوحدها."""
+    from core import word_integrity as _wi
+
+    # (أ) الكلمة المخترعة بتتلقّط
+    assert _wi.strict_known_word("العجلان") is False, "«العجلان» مش كلمة في المعجم ومش مشتقة اشتقاقاً منتِجاً"
+    assert _wi.strict_known_word("المستعجل") is True, "«المستعجل» كلمة معروفة — ممنوع تتعلّم كخطأ"
+    assert _wi.strict_known_word("العجل") is True, "«العجل» كلمة معروفة"
+
+    content = {
+        "title": "لماذا يندم العجلان قبل أن تبدأ معركته؟",
+        "caption": "لماذا يندم العجلان قبل أن تبدأ معركته؟ التمهّل يحفظ القرار.",
+        "hashtags_list": ["#الحكمة"],
+    }
+    with tempfile.TemporaryDirectory() as td:
+        with patch.object(config, "WORD_LEXICON_LEARNED_FILE", Path(td) / "word_lexicon.json"), \
+             patch.object(memory, "MEMORY_DIR", Path(td)), \
+             patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
+            _wi._reset_caches_for_tests()
+            rep = _wi.check_content(content, allow_llm=False)
+
+    unknown = [u for u in (rep.get("unknown_review") or []) if u.get("word") == "العجلان"]
+    assert unknown, rep.get("unknown_review")
+    assert unknown[0]["reason"] == "كلمة غير معروفة", unknown[0]
+    assert unknown[0]["field"] in ("title", "caption"), unknown[0]
+    assert rep.get("review_required") is True, rep.get("review_required")
+    # ممنوع توقف النشر لوحدها: ok بيفضل True ومفيش استثناء
+    assert rep.get("ok") is True, rep.get("unresolved")
+    assert "كلمات غير معروفة" in _wi.describe_report(rep), _wi.describe_report(rep)
+
+    # (ب) نص سليم بنفس الفكرة مابيتعلمش عليه
+    clean = {"title": "لماذا يندم المستعجل قبل أن تبدأ معركته؟",
+             "caption": "التمهل يحفظ القرار في كل موقف."}
+    with tempfile.TemporaryDirectory() as td:
+        with patch.object(config, "WORD_LEXICON_LEARNED_FILE", Path(td) / "word_lexicon.json"), \
+             patch.object(memory, "MEMORY_DIR", Path(td)), \
+             patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
+            _wi._reset_caches_for_tests()
+            rep_clean = _wi.check_content(clean, allow_llm=False)
+    assert not [u for u in (rep_clean.get("unknown_review") or []) if u.get("word") == "المستعجل"], \
+        rep_clean.get("unknown_review")
+
+    # (ج) الربط في التوليد: إعادة صياغة واحدة + تنبيه في التقرير، ومفيش فلاج إيقاف نشر
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "unknown_word_rephrased" in brain_src and "unknown_word_review_required" in brain_src, \
+        "لازم إعادة صياغة واحدة + تسجيل مراجعة مطلوبة"
+    assert "review_required:unknown_word" not in brain_src, "الكلمة غير المعروفة ممنوع توقف النشر لوحدها"
+    assert 'res["unknown_words_review"]' in brain_src, "الكلمات لازم تظهر في تقرير الحزمة"
+
+
+def test_191_v473_factuality_gate_agrees_with_source_verification():
+    """V4.73 (بند ٢): بوابة المصدر وبوابة التحقق لازم يتفقوا — مرجع موجود وبيُسند الادعاء أو تصنيف
+    «تحريري داخلي» = مقبول وسببه في التقرير، ومفيش مراجعة يدوية ولا إيقاف نشر."""
+    from core import source_grounding as _sg
+
+    internal_ref = "صياغة أصلية — حكاية X (بلا اقتباس ولا نسبة لكتاب)"
+    assert _sg.is_internal_editorial_source(internal_ref) is True
+    assert _sg.is_internal_editorial_source("كتاب الأدب الكبير - ابن المقفع") is False
+
+    # (أ) الحالة اللي وقعت فعلاً (حزمة 9cd8e0e3): التحقق بيحصل **قبل** بوابة المصدر، فالتصنيف
+    # التحريري الداخلي بيوصلها صح ومش بتطلب مصدراً خارجياً ولا مراجعة يدوية.
+    content_no_sv = {"source_reference": internal_ref,
+                     "caption": "لماذا يندم المستعجل قبل أن تبدأ معركته؟",
+                     "source_verification": {"status": "editorial_internal", "verified": True,
+                                             "source_exists": True, "claim_supported": True}}
+    rep = _sg.ground_content(content_no_sv, allow_network=False)
+    assert rep["status"] == "editorial_internal", rep
+    assert rep.get("accepted") is True and rep.get("review_required") is False, rep
+    assert "تحريرية داخلية" in str(rep.get("accepted_reason") or ""), rep
+    assert content_no_sv.get("source_grounding_accepted_reason"), content_no_sv
+
+    # (ب) فلاج مراجعة قديم على حزمة تحققها «تحريري داخلي» => مفيش مراجعة مطلوبة (الاتفاق)
+    pkg_internal = {
+        "source_reference": internal_ref,
+        "source_grounding_manual_review": True,
+        "source_verification": {"status": "editorial_internal", "verified": True,
+                                "source_exists": True, "claim_supported": True,
+                                "evidence_url": "", "evidence_excerpt": internal_ref},
+        "source_grounding": {"status": "unsupported"},
+    }
+    assert _sg.grounding_review_needed(pkg_internal) is False, "الحزمة دي مقبولة — ممنوع تتوقف للمراجعة"
+
+    # (ج) المرجع موجود وبيُسند الادعاء => مقبول كمان
+    pkg_supported = {
+        "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+        "source_grounding_manual_review": True,
+        "source_verification": {"status": "verified", "source_exists": True, "claim_supported": True,
+                                "evidence_url": "https://ar.wikipedia.org/wiki/الأدب_الكبير",
+                                "evidence_excerpt": "نص المصدر الداعم للادعاء"},
+        "source_grounding": {"status": "verified"},
+    }
+    assert _sg.grounding_review_needed(pkg_supported) is False, pkg_supported
+
+    # (د) ادعاء بلا مصدر فعلاً => مراجعة مطلوبة (السلوك القديم محفوظ)
+    pkg_unsupported = {
+        "source_reference": "كتاب الأدب الكبير - ابن المقفع",
+        "source_grounding_manual_review": True,
+        "source_verification": {"status": "unsupported", "source_exists": False, "claim_supported": False},
+        "source_grounding": {"status": "unsupported"},
+    }
+    assert _sg.grounding_review_needed(pkg_unsupported) is True, pkg_unsupported
+    assert _sg.grounding_review_needed({"source_grounding_manual_review": False}) is False
+
+    # (هـ) البوابتان بيستخدموا نفس القرار (مفيش قرار مكرر في brain/main)
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "_source_grounding.grounding_review_needed(res)" in brain_src, "brain لازم يستخدم القرار المشترك"
+    assert "_source_grounding.grounding_review_needed(content)" in main_src, "main لازم يستخدم القرار المشترك"
+    assert 'grounding_review_needed = bool(content.get("source_grounding_manual_review"))' not in main_src, \
+        "ممنوع قرار مراجعة مكرر بيتجاهل اتفاق البوابتين"
+
+
+def test_192_v474_reel_path_uses_at_most_three_llm_calls():
+    """V4.74 (بند ١): مسار الريل الكامل ≤٣ نداءات LLM (كتابة + مراجعة + إصلاح)، وأي نداء اختياري
+    (تشكيل مشاهد/تشكيل خطاف/إعادة صياغة كلمة) بيتخطى بهدوء بدل ما ياكل السقف."""
+    from core import duration_guard as _dg
+
+    def _script(n=6):
+        return {
+            "hook_candidates": ["سؤال واحد غيّر كل شيء في يوم واحد"] * 10,
+            "core_concept": "التمهل يحفظ القرار",
+            "source_reference": "صياغة أصلية — حكاية X (بلا اقتباس)",
+            "visual_family": "calm library evening",
+            "cover_hook": "قوة التمهّل",
+            "title": "قوة التمهّل في مواجهة الغضب",
+            "cover_subtitle": "تفصيلة صغيرة تصنع الفارق",
+            "caption_idea": "التمهل قرار.",
+            "caption_evidence": "صياغة أصلية.",
+            "caption_application": "خذ نفساً قبل الرد.",
+            "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+            "search_phrase": "قوة التمهّل عند الغضب",
+            "hashtags": ["#HekayaX"],
+            "scenes": [
+                {"narration": f"مشهد رقم {i} يتكلم عن التمهّل في لحظة الغضب. وأثره الواضح في القرار بعدها.",
+                 "narration_tts": f"مَشْهَدُ رَقْمِ {i} يَتَكَلَّمُ عَنِ التَّمَهُّلِ فِي لَحْظَةِ الْغَضَبِ. وَأَثَرُهُ الْوَاضِحُ فِي الْقَرَارِ بَعْدَهَا.",
+                 "stock_query": "calm desk", "mood": "deep", "sfx": "none"}
+                for i in range(1, n + 1)
+            ],
+        }
+
+    calls: list[str] = []
+
+    def _fake_provider(prompt, temperature=0.0, deadline_mono=None):
+        # العدّاد الحقيقي بيتحرك في generate_json_from_llm — بنستبدل المزوّد بس
+        calls.append(str(prompt)[:120])
+        return _script(6), "none"
+
+    with patch.object(brain, "_provider_chain", return_value=(("fake", _fake_provider, 10.0),)), \
+         patch.object(brain, "provider_permanently_failed", return_value=False), \
+         patch.object(brain, "provider_penalty_active", return_value=False):
+        # بداية حزمة = عدّاد صفر + حجز نداءين (مراجعة + إصلاح)
+        brain.begin_package_llm_scope()
+        assert brain.llm_calls_used() == 0 and brain.llm_calls_remaining() == 3
+        content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_74", "", "", None)
+        used_after_write = brain.llm_calls_used()
+        assert used_after_write <= 3, used_after_write
+        # الضمان الحتمي لسه شغال بعد النداء الأول: ٦ مشاهد بقت ٧
+        assert len(content["scenes"]) == config.MIN_REEL_SCENES == 7, content.get("scenes")
+
+        # نداءات اختيارية بعد كده (تشكيل خطاف + إصلاح تشكيل المشاهد) ممنوع تزود العدد
+        hook = brain._diacritize_hook_once("أخي أخذ حقي في الميراث")
+        scenes, tts_rep = brain.apply_tts_diacritics_guard(
+            [{"narration": "نص بلا تشكيل", "narration_tts": "نص بلا تشكيل"}])
+        assert brain.llm_calls_used() <= 3, f"النداءات الاختيارية كسرت السقف: {brain.llm_calls_used()}"
+        assert isinstance(hook, str) and scenes and tts_rep.get("llm_skipped") is True, tts_rep
+
+    assert len(calls) <= 3, f"مسار الريل استهلك {len(calls)} نداء: {calls}"
+    assert brain.llm_calls_remaining() >= 0
+    # السقف مفروض في طبقة الـLLM نفسها: أي نداء زيادة بيترفض قبل ما يبدأ
+    assert issubclass(brain.LLMCallCapExceeded, Exception)
+    with brain.llm_call_scope(limit=1):
+        with patch.object(brain, "_provider_chain", return_value=(("fake", _fake_provider, 10.0),)), \
+             patch.object(brain, "provider_permanently_failed", return_value=False), \
+             patch.object(brain, "provider_penalty_active", return_value=False):
+            brain.generate_json_from_llm("س", "scenes")  # أول نداء مسموح
+            raised = ""
+            try:
+                brain.generate_json_from_llm("س", "scenes")
+            except brain.LLMCallCapExceeded as exc:
+                raised = str(exc)
+            assert raised and "سقف نداءات" in raised, raised
+
+
+def test_193_v474_broken_json_retried_once_then_provider_fails_and_is_deferred():
+    """V4.74 (بند ٢): JSON مكسور من groq = إعادة واحدة بتعليمة «JSON بس» (نفس النداء)، وبعدها مزوّد
+    فاشل والحزمة تكمّل. ومزوّد بيرجّع JSON مكسور مرتين متتاليتين بيتأجل **مؤقتاً** مش نهائياً."""
+    calls: list[str] = []
+
+    class _R:
+        def __init__(self, code, text):
+            self.status_code = code
+            self.text = text
+            self.ok = 200 <= code < 300
+        def json(self):
+            return {}
+
+    def _fake_post(url, *, headers, payload, timeout, attempts=3):
+        prompt = payload["messages"][0]["content"]
+        calls.append(prompt)
+        # نفس سلوك groq الحي: 400 «Failed to validate JSON»
+        return _R(400, '{"error":{"message":"Failed to validate JSON","code":"json_validate_failed"}}')
+
+    with tempfile.TemporaryDirectory() as td:
+        with patch.object(brain, "GROQ_API_KEY", "k"), \
+             patch.object(brain, "resolve_groq_models", return_value=["openai/gpt-oss-120b"]), \
+             patch.object(brain, "_post_with_retry", side_effect=_fake_post), \
+             patch.object(brain, "_provider_health_path", return_value=Path(td) / "provider_health.json"), \
+             patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"), \
+             patch.object(memory, "STRATEGY_FILE", Path(td) / "strategy.json"), \
+             patch.object(brain, "LLM_CALLS_PER_PACKAGE_MAX", 5):
+            # المزوّد نفسه بيرجّع format_error (JSON مكسور) — الإعادة بتتعمل في الطبقة العليا
+            res, kind = brain._call_groq("اكتب سكريبت", temperature=0.0, deadline_mono=time.monotonic() + 20)
+            assert res is None and kind == "format_error", (res, kind)
+            assert len(calls) == 1, f"المزوّد مبيعملش إعادة داخلية: {len(calls)}"
+            # الإعادة الواحدة بتعليمة «JSON بس» — وبتتحسب نفس النداء
+            calls.clear()
+            res2, kind2, retried = brain._provider_call_with_json_retry(
+                brain._call_groq, "اكتب سكريبت", temperature=0.0, deadline_mono=time.monotonic() + 20)
+            assert res2 is None and kind2 == "format_error" and retried is True, (res2, kind2, retried)
+            assert len(calls) == 2, f"المطلوب محاولة + إعادة واحدة بس: {len(calls)}"
+            assert "JSON صالح فقط" in calls[1], "الإعادة لازم تكون بتعليمة «JSON بس»"
+
+            # الإعادة بتتحسب نفس النداء: نداء منطقي واحد عبر الطبقة العليا
+            calls.clear()
+            with patch.object(brain, "_post_with_retry", side_effect=_fake_post), \
+                 patch.object(brain, "_provider_chain", return_value=(("groq", brain._call_groq, 10.0),)), \
+                 patch.object(brain, "provider_permanently_failed", return_value=False), \
+                 patch.object(brain, "provider_penalty_active", return_value=False):
+                used_before = brain.llm_calls_used()
+                try:
+                    brain.generate_json_from_llm("اكتب سكريبت", "scenes")
+                except Exception:  # noqa: BLE001
+                    pass
+                assert brain.llm_calls_used() == used_before + 1, "الإعادة ماينفعش تتحسب نداء جديد"
+
+            # مرتين متتاليتين = تأجيل مؤقت (degraded) مش قفل دائم
+            brain._note_bad_json("groq")
+            brain._note_bad_json("groq")
+            health = json.loads((Path(td) / "provider_health.json").read_text(encoding="utf-8"))
+            entry = health.get("groq") or {}
+            assert entry.get("kind") == "degraded", entry
+            assert brain.provider_penalty_active("groq") is True, entry
+            assert entry.get("key_fp") in (None, ""), "التأجيل المؤقت ممنوع يبقى قفل دائم بمفتاح"
+
+
+def test_194_v474_llm_budget_collapse_saves_package_for_retry_not_death():
+    """V4.74 (بند ٣): لو الميزانية/سقف النداءات خلصوا في نص التوليد، الحزمة تتحفظ retry في
+    طابور إعادة المحاولة — مش تموت كعطل كود ولا تضيع السلوت."""
+    from core.errors import PackageLevelError
+
+    assert issubclass(brain.LLMBudgetExhausted, PackageLevelError)
+    assert issubclass(brain.LLMCallCapExceeded, PackageLevelError)
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(memory, "GENERATION_RETRY_FILE", tmp / "generation_retry_queue.json"))
+        retry_seen: list[dict] = []
+        real_enqueue = memory.enqueue_generation_retry
+
+        def _spy_enqueue(pkg_id, fmt, topic, reason):
+            entry = real_enqueue(pkg_id, fmt, topic, reason)
+            retry_seen.append({"pkg_id": pkg_id, "reason": reason})
+            return entry
+
+        stack.enter_context(patch.object(app_main, "enqueue_generation_retry", side_effect=_spy_enqueue))
+        stack.enter_context(patch.object(app_main, "generate_content",
+                                         side_effect=brain.LLMBudgetExhausted(
+                                             "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (150ث).")))
+        stack.enter_context(patch.object(app_main, "notify", side_effect=lambda *a, **k: None))
+        local_out = tmp / "local_out"
+        pid = asyncio.run(app_main.run_generate_one(
+            "text_post", "", "auto", auto_publish=False, defer_buttons=False, dry_run=True, local_test=True,
+            local_out_dir=local_out,
+        ))
+        assert pid == "", "الحزمة المحفوظة للـretry مش بترجّع معرّف نشر"
+        assert retry_seen, "الحزمة لازم تتحفظ في طابور إعادة المحاولة"
+        assert "LLMBudgetExhausted" in retry_seen[0]["reason"], retry_seen
+        # في وضع الاختبار المحلي الذاكرة معزولة جوه مجلد التشغيل — الطابور لازم يكون اتكتب هناك
+        q_files = list(local_out.glob("run_*/memory/generation_retry_queue.json"))
+        assert q_files, "طابور إعادة المحاولة لازم يكون فيه مدخل"
+        q = json.loads(q_files[0].read_text(encoding="utf-8"))
+        assert q, "طابور إعادة المحاولة لازم يكون فيه مدخل"
+        entry = list(q.values())[0]
+        assert int(entry.get("next_at") or 0) > 0, entry
+        assert "LLMBudgetExhausted" in str(entry.get("reason") or ""), entry
+
+    # وفي مسار الريبو: الاستثناء ده مش «عطل كود» — بيتصنّف PackageLevelError زي انقطاع المزوّد
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "except (LLMBudgetExhausted, LLMCallCapExceeded)" in main_src, "لازم معالجة صريحة لسقوط الميزانية"
+    assert "LLM_BUDGET_HOLD" in main_src, "لازم تسجيل واضح إن الحزمة اتحفظت للـretry"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -21973,6 +22422,13 @@ if __name__ == "__main__":
         test_185_v472_reel_regeneration_capped_and_short_reel_instead_of_death,
         test_186_v472_github_release_master_backend_retention_and_stale_backlog_cleanup,
         test_187_v472_http_413_request_too_large_trims_and_retries_once_without_penalising_provider,
+        test_188_v473_reel_scene_count_guaranteed_by_sentence_split,
+        test_189_v473_short_reel_budget_path_still_asks_for_seven_scenes,
+        test_190_v473_unknown_lexicon_word_flags_review_without_blocking,
+        test_191_v473_factuality_gate_agrees_with_source_verification,
+        test_192_v474_reel_path_uses_at_most_three_llm_calls,
+        test_193_v474_broken_json_retried_once_then_provider_fails_and_is_deferred,
+        test_194_v474_llm_budget_collapse_saves_package_for_retry_not_death,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

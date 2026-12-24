@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.72"
+APP_VERSION = "4.74"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -382,6 +382,15 @@ FAILED_TOPIC_COOLDOWN_DAYS = env_int("FAILED_TOPIC_COOLDOWN_DAYS", 7, 1, 60)
 # V4.62: سقف مخرجات صريح لكل نداء LLM. كان مفيش max_tokens خالص في V4.61، فالموديل كان ممكن
 # يقطع الرد (10 خطافات + 12 مشهد + الكابشن) ويطلع «سكريبت أقصر من المطلوب» أو JSON ناقص.
 LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 8192, 512, 16384)
+# V4.74 (بند ١+٣): سقف نداءات الـLLM لكل حزمة — «٣ نداءات بالكتير»: كتابة + مراجعة + إصلاح.
+# أي نداء اختياري (تشكيل إضافي/إعادة صياغة كلمة/فحص معنى) بيتخطى بهدوء لما السقف يخلص،
+# والفحوص الحتمية (الطول/المدة/اللاتيني/عدد المشاهد/الهاشتاجات/JSON) مابتحتاجش نداء خالص.
+LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 3, 1, 10)
+# V4.74 (بند ٢): مزوّد بيرجّع JSON مكسور مرتين متتاليتين بيتأجل **مؤقتاً** (مش قفل دائم).
+LLM_BAD_JSON_DEFER_THRESHOLD = env_int("LLM_BAD_JSON_DEFER_THRESHOLD", 2, 1, 10)
+LLM_BAD_JSON_DEFER_SEC = env_float("LLM_BAD_JSON_DEFER_SEC", 600.0, 30.0, 21600.0)
+# V4.74 (بند ٢): إعادة واحدة بتعليمة «JSON بس» — بتتحسب **نفس** النداء مش نداء جديد.
+LLM_JSON_RETRY_ENABLED = env_str("LLM_JSON_RETRY_ENABLED", "true").lower() in ("1", "true", "yes", "on")
 
 
 # ==================== V4.53 (بند 2): وضع الأوفلاين/الاختبار المحلي ====================
@@ -536,6 +545,8 @@ WORD_INTEGRITY_LEARNED_MAX = env_int("WORD_INTEGRITY_LEARNED_MAX", 4000, 200, 50
 # قايمة الكلمات العربية (مبنية من FrequencyWords — أعلى 150 ألف كلمة) + القايمة المسموحة اليدوية.
 WORD_LEXICON_FILE = BASE_DIR / "assets" / "lexicon" / "ar_words.txt"
 WORD_LEXICON_ALLOW_FILE = BASE_DIR / "assets" / "lexicon" / "ar_allow.txt"
+# V4.73 (بند ٣): أقصى عدد كلمات «غير معروفة» بتتسجل للمراجعة في حزمة واحدة (تنبيه في التقرير).
+WORD_UNKNOWN_REVIEW_MAX = env_int("WORD_UNKNOWN_REVIEW_MAX", 12, 1, 100)
 # الكاش المتعلَّم (كلمات اتأكدت وحكم لغوي وتصحيحات) — بيتكوميت مع memory/ زي باقي الحالة.
 WORD_LEXICON_LEARNED_FILE = MEMORY_DIR / "word_lexicon.json"
 

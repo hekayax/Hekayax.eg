@@ -133,3 +133,103 @@ def describe_target_for_prompt(spec: dict | None = None) -> str:
         f"ومجموع نص المشاهد كلها **{sp['chars_total_min']} إلى {sp['chars_total_max']} حرفاً** — "
         "السكربت الأقصر من كده بيترفض وبيتعاد توليده."
     )
+
+
+# ==================== V4.73 (بند ١): ضمان عدد المشاهد بلا أي نداء LLM ====================
+# العيب المرصود (ريل #c6adab24): الموديل رجّع ٦ مشاهد، وإعادة التوليد الواحدة (LLM_REEL_REGEN_MAX=1)
+# رجّعت ٦ كمان، فالحزمة ماتت بـQualityGateError «6 مشهد والمطلوب 7». الحل الحتمي: قسمة أطول مشهد
+# عند أقرب حد جملة (نقطة/علامة استفهام/تعجب) لحد ما العدد يوصل الحد الأدنى. مجموع الحروف مش بيتغير،
+# فالمدة زي ما هي — القسمة بتنظّم الإيقاع مش بتطوّل النص.
+SCENE_SPLIT_ENDERS = ("؟", "!", "?", ".", "…")
+SCENE_SPLIT_SOFT_ENDERS = ("؛", ";", "،", ",")
+SCENE_SPLIT_MIN_SHARE = 0.3
+
+
+def _split_index(text: str, enders: tuple, *, min_share: float = SCENE_SPLIT_MIN_SHARE) -> int:
+    """أقرب موضع قطع بعد نهاية جملة لنص النص، بشرط إن النصين مش أقل من min_share من الطول."""
+    n = len(text)
+    if n < 40:
+        return -1
+    lo, hi = int(n * min_share), int(n * (1 - min_share))
+    best, best_dist = -1, None
+    for i, ch in enumerate(text):
+        if ch not in enders:
+            continue
+        pos = i + 1
+        if pos < lo or pos > hi:
+            continue
+        dist = abs(pos - n // 2)
+        if best_dist is None or dist < best_dist:
+            best, best_dist = pos, dist
+    return best
+
+
+def split_scene_at_sentence(scene: dict, *, min_share: float = SCENE_SPLIT_MIN_SHARE):
+    """يقسم مشهد واحد لمشهدين عند أقرب حد جملة. بيرجع (الأول، التاني) أو None لو مفيش حد جملة."""
+    if not isinstance(scene, dict):
+        return None
+    nar = str(scene.get("narration") or "")
+    cut = _split_index(nar, SCENE_SPLIT_ENDERS, min_share=min_share)
+    if cut < 0:
+        cut = _split_index(nar, SCENE_SPLIT_SOFT_ENDERS, min_share=min_share)
+    if cut < 0:
+        return None
+    left, right = nar[:cut].strip(), nar[cut:].strip()
+    if not left or not right:
+        return None
+    tts = str(scene.get("narration_tts") or "")
+    tts_left, tts_right = tts, ""
+    if tts:
+        tts_cut = _split_index(tts, SCENE_SPLIT_ENDERS, min_share=min_share)
+        if tts_cut < 0:
+            tts_cut = _split_index(tts, SCENE_SPLIT_SOFT_ENDERS, min_share=min_share)
+        if tts_cut < 0:
+            tts_cut = max(1, min(len(tts) - 1, int(round(len(tts) * (cut / max(1, len(nar)))))))
+            sp = tts.rfind(" ", 1, tts_cut)
+            if sp > 0:
+                tts_cut = sp
+        tts_left, tts_right = tts[:tts_cut].strip(), tts[tts_cut:].strip()
+    first = dict(scene)
+    first["narration"] = left
+    if tts:
+        first["narration_tts"] = tts_left or left
+    second = dict(scene)
+    second["narration"] = right
+    if tts:
+        second["narration_tts"] = tts_right or right
+    # المشهد الجديد مش بياخد نفس المؤثر مرتين — «none» عشان مايتكررش في نفس الثانية.
+    second["sfx"] = "none"
+    return first, second
+
+
+def pad_scenes_to_min(scenes, min_scenes: int | None = None, *, max_splits: int = 20):
+    """يكمّل عدد المشاهد للحد الأدنى بقسمة أطول مشهد عند حد جملة. بيرجع (المشاهد، عدد القسمات)."""
+    target = int(MIN_REEL_SCENES if min_scenes is None else min_scenes)
+    out = [dict(s) if isinstance(s, dict) else s for s in (scenes or [])]
+    splits = 0
+    while len([s for s in out if isinstance(s, dict)]) < target and splits < max_splits:
+        order = sorted((i for i, s in enumerate(out) if isinstance(s, dict)),
+                       key=lambda i: -len(scene_narration(out[i])))
+        done = False
+        for i in order:
+            parts = split_scene_at_sentence(out[i])
+            if not parts:
+                continue
+            out[i:i + 1] = [parts[0], parts[1]]
+            splits += 1
+            done = True
+            break
+        if not done:
+            break
+    return out, splits
+
+
+def short_reel_scene_count() -> int:
+    """V4.73 (بند ١): «النسخة الأقصر» تقصّر المدة مش عدد المشاهد — العدد ثابت على الحد الأدنى."""
+    return int(MIN_REEL_SCENES)
+
+
+def describe_short_reel_rule() -> str:
+    n = short_reel_scene_count()
+    return (f"قاعدة ثابتة: أي نسخة أقصر (ميزانية ضيقة أو مدة أقل) تقصّر **المدة** بس — "
+            f"عدد المشاهد يفضل **{n}** مشاهد، وممنوع تقل عن {n} في أي حال.")

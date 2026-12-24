@@ -400,6 +400,43 @@ def attach_source_to_caption(content: dict) -> bool:
 
 
 # ==================== البوابة ====================
+# ==================== V4.73 (بند ٢): البوابتان لازم يتفقوا ====================
+# العيب المرصود (حزمة 9cd8e0e3): بوابة التحقق قالت «المرجع موجود: نعم | يُسند الادعاء: نعم» و«صيغة
+# تحريرية داخلية لا تتطلب مرجعاً خارجياً»، وفي نفس الرسالة بوابة المصدر قالت «ادعاء واقعي بلا مصدر
+# متحقق — محتاج مراجعة يدوية» ووقفت النشر. السبب: بوابة المصدر كانت بتشتغل **قبل** بوابة التحقق،
+# فمكانش عندها `source_verification` وتعاملت مع النص الداخلي كأنه ادعاء بلا مصدر.
+# الحل: تصنيف واحد مشترك للمصدر الداخلي + قرار مراجعة واحد تستخدمه كل البوابات.
+INTERNAL_EDITORIAL_MARKERS = (
+    "بيان التأسيس", "تعليق المتابع", "أرشيف حكاية", "أرشيف حكاية وفكرة", "صياغة أصلية",
+)
+
+
+def is_internal_editorial_source(text) -> bool:
+    """هل ده مصدر تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية)؟ — تصنيف واحد للبوابتين."""
+    src = str(text or "")
+    return bool(src.strip()) and any(k in src for k in INTERNAL_EDITORIAL_MARKERS)
+
+
+def grounding_review_needed(content: dict) -> bool:
+    """V4.73 (بند ٢): هل الحزمة محتاجة مراجعة يدوية بسبب بوابة المصدر؟
+
+    مفيش مراجعة لو: التحقق صنّفها تحريري داخلي، أو المرجع موجود **وبيُسند** الادعاء، أو بوابة
+    المصدر نفسها قبلت الحزمة (تحريري داخلي/مفيش ادعاء/متحقق). غير كده، القرار بيرجع لفلاج
+    `source_grounding_manual_review` اللي الحزمة شايلاه.
+    """
+    if not isinstance(content, dict):
+        return False
+    sv = content.get("source_verification") if isinstance(content.get("source_verification"), dict) else {}
+    if str(sv.get("status") or "") in ("editorial_internal", "advice_only_no_claim"):
+        return False
+    if bool(sv.get("source_exists")) and bool(sv.get("claim_supported")):
+        return False
+    ground = content.get("source_grounding") if isinstance(content.get("source_grounding"), dict) else {}
+    if str(ground.get("status") or "") in ("editorial_internal", "no_factual_claim", "verified"):
+        return False
+    return bool(content.get("source_grounding_manual_review"))
+
+
 def ground_content(content: dict, *, allow_network: bool | None = None, extra_claims: list[str] | None = None) -> dict:
     """
     البوابة الكاملة. بترجع تقرير وبتعدّل الحزمة في مكانها لو لقيت مصدراً حقيقياً يدعم الادعاء.
@@ -410,6 +447,8 @@ def ground_content(content: dict, *, allow_network: bool | None = None, extra_cl
         "status": "skipped", "checked": False, "claims": [], "supported": [], "unsupported": [],
         "source_reference": "", "source_url": "", "provider": "", "network_errors": 0,
         "reason": "", "at": int(time.time()),
+        # V4.73 (بند ٢): القبول صريح في التقرير — «مقبول» وسببه، مش مجرد غياب رسالة رفض.
+        "accepted": False, "review_required": False, "accepted_reason": "",
     }
     if not isinstance(content, dict):
         return report
@@ -425,15 +464,25 @@ def ground_content(content: dict, *, allow_network: bool | None = None, extra_cl
     # V4.70 (توحيد البوابتين): لو بوابة التحقق من المصدر قالت «تحريري داخلي» (بيان التأسيس/صياغة أصلية/
     # أرشيف حكاية)، يبقى مفيش مصدر خارجي مطلوب — وممنوع نضيف فلاج «ادعاء واقعي بلا مصدر» على نفس الحزمة.
     _sv = content.get("source_verification") if isinstance(content.get("source_verification"), dict) else {}
-    if str(_sv.get("status") or "") in ("editorial_internal", "advice_only_no_claim"):
-        report.update(status="editorial_internal", checked=False,
-                      reason="تحريري داخلي حسب بوابة التحقق من المصدر — مفيش مصدر خارجي مطلوب.")
-        content["source_grounding"] = report
-        return report
+    # V4.73 (بند ٢): التصنيف جاي من بوابة التحقق نفسها (مصدر واحد للحقيقة) — مش تخمين من نص المصدر،
+    # عشان الحزمة اللي فيها ادعاء واقعي حقيقي تفضل محتاجة مصدر حتى لو مكتوب «صياغة أصلية».
+    _internal_ed = str(_sv.get("status") or "") in ("editorial_internal", "advice_only_no_claim")
     claims = detect_factual_claims(content, extra_texts=extra_claims)
+    # V4.73 (بند ٢): التصنيف التحريري الداخلي بيعفي من المصدر الخارجي **لما مفيش ادعاء واقعي**.
+    # لو فيه ادعاء واقعي، الفحص بيكمل عادي (المصدر بيتجاب ويتحقق) — التصنيف مش تصريح بلا مصدر.
+    if _internal_ed and not claims:
+        report.update(
+            status="editorial_internal", checked=False, accepted=True, review_required=False,
+            accepted_reason="مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان).",
+            reason="تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+        )
+        content["source_grounding"] = report
+        content["source_grounding_accepted_reason"] = report["accepted_reason"]
+        return report
     report["claims"] = claims
     if not claims:
-        report.update(status="no_factual_claim", checked=True,
+        report.update(status="no_factual_claim", checked=True, accepted=True, review_required=False,
+                      accepted_reason="مقبول — مفيش ادعاء واقعي محتاج مصدر.",
                       reason="مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.")
         content["source_grounding"] = report
         return report
@@ -478,7 +527,7 @@ def ground_content(content: dict, *, allow_network: bool | None = None, extra_cl
     if not docs:
         status = "network_error" if network_errors else "unsupported"
         report.update(
-            status=status, checked=True,
+            status=status, checked=True, accepted=False, review_required=True,
             reason=("تعذر جلب أي مصدر حقيقي (الشبكة/الخدمة) — الادعاء غير مدعوم." if network_errors
                     else "مفيش مصدر حقيقي بيدعم الادعاء الواقعي ده."),
         )
@@ -505,7 +554,7 @@ def ground_content(content: dict, *, allow_network: bool | None = None, extra_cl
 
     if report["unsupported"]:
         report.update(
-            status="unsupported", checked=True,
+            status="unsupported", checked=True, accepted=False, review_required=True,
             reason=f"ادعاء واقعي غير مدعوم بمصدر حقيقي ({len(report['unsupported'])} ادعاء): "
                    f"«{report['unsupported'][0]['claim'][:80]}»",
         )
@@ -517,7 +566,9 @@ def ground_content(content: dict, *, allow_network: bool | None = None, extra_cl
     content["source_url"] = str(best.get("url") or "")
     attach_source_to_caption(content)
     report.update(
-        status="verified", checked=True, source_reference=label, source_url=content["source_url"],
+        status="verified", checked=True, accepted=True, review_required=False,
+        accepted_reason=f"مقبول — الادعاء مدعوم بمصدر حقيقي ({best.get('provider')}).",
+        source_reference=label, source_url=content["source_url"],
         provider=str(best.get("provider") or ""),
         reason=f"الادعاء مدعوم بنص مصدر حقيقي ({best.get('provider')}) — الرابط والنص اتجلبوا فعلاً.",
     )
@@ -538,6 +589,7 @@ def describe_for_report(report: dict) -> str:
         "offline": "أوفلاين — البوابة متخطاة",
         "disabled": "البوابة مقفولة في الإعدادات",
         "skipped": "متخطاة",
+        "editorial_internal": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
     }.get(status, str(status or ""))
     parts = [f"🔎 المصدر: {label}"]
     if report.get("source_reference"):
