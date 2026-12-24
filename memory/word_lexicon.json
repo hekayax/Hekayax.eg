@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798106116,
+ "updated_at": 1798109879,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -343,6 +343,60 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798106116
+  },
+  "وتصصح": {
+   "word": "وتصصح",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "يقطف": {
+   "word": "يقطف",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "فجه": {
+   "word": "فجة",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "مظنه": {
+   "word": "مظنة",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "استواء": {
+   "word": "استواء",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "يعفينا": {
+   "word": "يعفينا",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "اصتياد": {
+   "word": "اصتياد",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "بمداد": {
+   "word": "بمداد",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109830
+  },
+  "الندامه": {
+   "word": "الندامة",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798109879
   }
  },
  "corrections": {
@@ -378,10 +432,10 @@
   }
  },
  "stats": {
-  "checks": 45,
+  "checks": 47,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 37
+  "unverified": 39
  }
 }
