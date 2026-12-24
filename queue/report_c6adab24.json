@@ -1,0 +1,13 @@
+{
+  "pkg_id": "c6adab24",
+  "app_version": "4.72",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "QualityGateError",
+  "error": "سكريبت الريلز مش صالح حتى بعد إعادة التوليد: 6 مشهد والمطلوب 7 على الأقل (الهدف 7). محتاج مراجعة يدوية للفكرة.",
+  "generated_at": 1798127835
+}
