@@ -75,5 +75,12 @@
     "flags": [
       "review_required:unsupported_factual_claim"
     ]
+  },
+  {
+    "ts": 1798124206,
+    "title": "كيف أوقف وزير غضب الخليفة بكلمة؟",
+    "flags": [
+      "word:تافهة"
+    ]
   }
 ]
