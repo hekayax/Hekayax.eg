@@ -598,13 +598,33 @@
   ],
   "audio_file_id": "",
   "cover_file_id": "",
-  "published_state": "",
-  "ig_media_id": "",
-  "fb_post_id": "",
+  "published_state": "both",
+  "ig_media_id": "18020233316755862",
+  "fb_post_id": "1466864889850287_122113550931570946",
   "generated_content_hash": "6c054302fd8b8987a4d0bf7d",
   "reviewed_content_hash": "6c054302fd8b8987a4d0bf7d",
   "content_version_hash": "6c054302fd8b8987a4d0bf7d",
   "content_modified_since_generation": false,
   "evidence_bound_hash": "6c054302fd8b8987a4d0bf7d",
-  "created_at": 1798106176
+  "created_at": 1798106176,
+  "ig_published_at": 1798106364,
+  "fb_published_at": 1798106367,
+  "selected_target": "both",
+  "platform_statuses": {
+    "ig": {
+      "status": "published",
+      "id": "18020233316755862",
+      "url": "",
+      "reason": "",
+      "updated_at": 1798106368
+    },
+    "fb": {
+      "status": "published",
+      "id": "1466864889850287_122113550931570946",
+      "url": "https://www.facebook.com/1466864889850287_122113550931570946",
+      "reason": "",
+      "updated_at": 1798106368
+    }
+  },
+  "review_status": "completed"
 }

@@ -220,5 +220,37 @@
     "last_score": 0.0,
     "ig_published_at": 1798049725,
     "fb_published_at": 1798049729
+  },
+  {
+    "pkg_id": "effed942",
+    "published_at": 1798106368,
+    "published_hour_utc": 9,
+    "scheduled_slot": "slot_11_carousel",
+    "format": "carousel",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "facts",
+    "hook_style": "real_scene",
+    "evo_tag": "experiment_10",
+    "theme": "navy",
+    "title": "أثر السكون على الإبداع",
+    "core_concept": "أثر السكون على الإبداع",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "الهواء الهادئ يفتح الخيال عندما يختفي الضوضاء، يفتح ذهنك مسارات جديدة للتفكير. يُشجّع السكون على تركيز الأفكار وتوليد الإبداع. في لحظات الصمت، تتفتح الأفكار كزهورٍ تتفتح في الصباح. تجربة قصيرة لتحقيق الإبداع خذ 10 دقائق ",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#إبداع",
+      "#صمت",
+      "#معلومة_موثّقة"
+    ],
+    "ig_media_id": "18020233316755862",
+    "fb_post_id": "1466864889850287_122113550931570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1798106364,
+    "fb_published_at": 1798106367
   }
 ]

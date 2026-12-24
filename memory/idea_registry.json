@@ -981,9 +981,9 @@
     ],
     "pillar": "facts",
     "format": "carousel",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798106176,
-    "updated_at": 1798106176
+    "updated_at": 1798106368
   }
 ]
