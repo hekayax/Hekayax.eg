@@ -2,9 +2,9 @@
   "app_version": "4.70",
   "status": "ok",
   "mode": "production",
-  "format": "text_post",
-  "pillar": "history",
-  "title": "كيف أخطأ مستكشف واحد في تسمية عالم كامل؟",
+  "format": "carousel",
+  "pillar": "facts",
+  "title": "كيف يوجه اسمك الأول خياراتك وقراراتك دون أن تدري؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -21,7 +21,9 @@
     "evidence_url": "",
     "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
-    "advice_skipped": [],
+    "advice_skipped": [
+      "تأمل تأثير الكلمات التي تُنادى بها يومياً على ثقتك وطريقة تفكيرك"
+    ],
     "supported_claims": [],
     "unsupported_claims": [],
     "contradicted_claims": [],
@@ -46,14 +48,36 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 12,
-    "corrections": [],
+    "fields_checked": 23,
+    "corrections": [
+      {
+        "type": "garbled_word",
+        "field": "body_excerpt",
+        "before": "انطب",
+        "after": "انطباعاً",
+        "position": 216,
+        "reason": "الكلمة مقطوعة في نهاية الجملة وكان السياق يستقيم بكلمة انطباعاً.",
+        "method": "llm"
+      }
+    ],
     "issues": [],
-    "claims_flagged": [],
-    "unverified": [],
+    "claims_flagged": [
+      {
+        "type": "accuracy",
+        "field": "caption",
+        "text": "#علم_النفس #معلومة_موثّقة",
+        "suggestion": "إزالة وسم معلومة موثّقة لعدم وجود مرجع علمي محدد",
+        "position": -1,
+        "confidence": "medium",
+        "reason": "استخدام وسم معلومة موثّقة بدون ذكر مرجع علمي صريح يخالف قواعد الدقة."
+      }
+    ],
+    "unverified": [
+      "انطب"
+    ],
     "llm": {
-      "status": "unavailable",
-      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "status": "ok",
+      "reason": "",
       "applied": 0,
       "rejected": 0
     },
@@ -61,13 +85,15 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 12,
+      "fields_checked": 23,
       "corrections": [],
       "issues": [],
-      "unverified": [],
+      "unverified": [
+        "انطب"
+      ],
       "engines": {
         "chars": {
-          "fields_checked": 12,
+          "fields_checked": 23,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -75,15 +101,17 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 12,
-          "words_checked": 300,
-          "unknown_words": 0,
+          "fields_checked": 23,
+          "words_checked": 252,
+          "unknown_words": 1,
           "corrections": [],
           "unresolved": [],
-          "unverified": [],
+          "unverified": [
+            "انطب"
+          ],
           "llm": {
-            "status": "not_needed",
-            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+            "status": "skipped",
+            "reason": "allow_llm=False"
           },
           "lexicon": {
             "available": true,
@@ -94,8 +122,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 11,
-          "chars_checked": 1734,
+          "fields_checked": 22,
+          "chars_checked": 1521,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -110,20 +138,40 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 11,
+      "fields_checked": 22,
       "issues": [],
-      "corrections": [],
+      "corrections": [
+        {
+          "type": "garbled_word",
+          "field": "body_excerpt",
+          "before": "انطب",
+          "after": "انطباعاً",
+          "position": 216,
+          "reason": "الكلمة مقطوعة في نهاية الجملة وكان السياق يستقيم بكلمة انطباعاً.",
+          "method": "llm"
+        }
+      ],
       "unverified": [],
-      "claims_flagged": [],
+      "claims_flagged": [
+        {
+          "type": "accuracy",
+          "field": "caption",
+          "text": "#علم_النفس #معلومة_موثّقة",
+          "suggestion": "إزالة وسم معلومة موثّقة لعدم وجود مرجع علمي محدد",
+          "position": -1,
+          "confidence": "medium",
+          "reason": "استخدام وسم معلومة موثّقة بدون ذكر مرجع علمي صريح يخالف قواعد الدقة."
+        }
+      ],
       "llm": {
-        "status": "unavailable",
-        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "status": "ok",
+        "reason": "",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 12,
+      "fields_checked": 23,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -131,15 +179,17 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 12,
-      "words_checked": 300,
-      "unknown_words": 0,
+      "fields_checked": 23,
+      "words_checked": 252,
+      "unknown_words": 1,
       "corrections": [],
       "unresolved": [],
-      "unverified": [],
+      "unverified": [
+        "انطب"
+      ],
       "llm": {
-        "status": "not_needed",
-        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+        "status": "skipped",
+        "reason": "allow_llm=False"
       },
       "lexicon": {
         "available": true,
@@ -150,8 +200,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 11,
-      "chars_checked": 1734,
+      "fields_checked": 22,
+      "chars_checked": 1521,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -162,7 +212,7 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 12 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 1 («انطب» ← «انطباعاً») | غير متحقق منه: 1 | المراجعة التحريرية: ok",
   "source_grounding": {
     "status": "editorial_internal",
     "checked": false,
@@ -174,11 +224,11 @@
     "provider": "",
     "network_errors": 0,
     "reason": "تحريري داخلي حسب بوابة التحقق من المصدر — مفيش مصدر خارجي مطلوب.",
-    "at": 1798113077
+    "at": 1798117571
   },
   "source_grounding_line": "🔎 المصدر: editorial_internal",
   "text_integrity": {
-    "fields_checked": 12,
+    "fields_checked": 23,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -187,15 +237,17 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 12,
-    "words_checked": 300,
-    "unknown_words": 0,
+    "fields_checked": 23,
+    "words_checked": 252,
+    "unknown_words": 1,
     "corrections": [],
     "unresolved": [],
-    "unverified": [],
+    "unverified": [
+      "انطب"
+    ],
     "llm": {
-      "status": "not_needed",
-      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      "status": "skipped",
+      "reason": "allow_llm=False"
     },
     "lexicon": {
       "available": true,
@@ -204,12 +256,12 @@
     }
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 300 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 252 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 11,
-    "chars_checked": 1734,
+    "fields_checked": 22,
+    "chars_checked": 1521,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -220,22 +272,29 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
-  "advice_skipped": [],
+  "advice_skipped": [
+    "تأمل تأثير الكلمات التي تُنادى بها يومياً على ثقتك وطريقة تفكيرك"
+  ],
   "ambiguous_arabic_review_needed": false,
   "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_13_text",
+  "scheduled_slot": "slot_15_carousel",
   "approval_gate_forced": false,
   "preflight": {
-    "fonts": {},
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
     "media_budget": {
       "has_pexels": false,
       "has_pixabay": true,
       "has_coverr": false,
-      "used_hour": 6,
-      "remaining_hour": 114,
+      "used_hour": 0,
+      "remaining_hour": 120,
       "used_day": 14,
       "remaining_day": 586,
       "blocked_sources_sec": {},
@@ -244,16 +303,18 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8539,
+    "max_sim": 0.8392,
     "calibrated": false
   },
   "checks": {
-    "caption_qa": true
+    "caption_qa": true,
+    "carousel_images_qa": true
   },
-  "generated_content_hash": "dd029d1d53208eaf446168c3",
-  "reviewed_content_hash": "dd029d1d53208eaf446168c3",
-  "content_version_hash": "dd029d1d53208eaf446168c3",
-  "media_sha256": "",
-  "pkg_id": "515dcc21",
-  "generated_at": 1798113078
+  "slides_count": 6,
+  "generated_content_hash": "d7eaf8571fdc7459a73d6fbc",
+  "reviewed_content_hash": "d7eaf8571fdc7459a73d6fbc",
+  "content_version_hash": "d7eaf8571fdc7459a73d6fbc",
+  "media_sha256": "b6c3123f471c184540bee1d1",
+  "pkg_id": "9cd8e0e3",
+  "generated_at": 1798117575
 }
