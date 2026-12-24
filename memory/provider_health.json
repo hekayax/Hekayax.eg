@@ -1,26 +1,26 @@
 {
   "cloudflare": {
-    "until": 1798203968.0980117,
+    "until": 1798207407.8971398,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798117568,
+    "at": 1798121007,
     "kind": "permanent"
   },
   "openrouter": {
-    "until": 1798124311.9472468,
+    "until": 1798135407.7748642,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798109911,
+    "at": 1798121007,
     "kind": "degraded"
   },
   "gemini": {
-    "until": 1798131956.9841623,
+    "until": 1798135400.918665,
     "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798117556,
+    "at": 1798121000,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798120531.4369125,
-    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
-    "at": 1798106131,
+    "until": 1798135387.0263689,
+    "reason": "provider_error: HTTP 413 {\"error\":{\"message\":\"Request too large for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kqw",
+    "at": 1798120987,
     "kind": "degraded"
   }
 }
