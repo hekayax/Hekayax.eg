@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 11,
+  "reserved_episode_number": 13,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -13,7 +13,8 @@
     "278725ec": 4,
     "5742c484": 8,
     "b85d791b": 9,
-    "5d2766cf": 11
+    "5d2766cf": 11,
+    "306df7f4": 13
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -137,7 +138,7 @@
     },
     "arc:دروس من التاريخ": {
       "name": "دروس من التاريخ",
-      "pillar": "geography",
+      "pillar": "history",
       "created_at": 1798109900,
       "parts": {
         "1": {
@@ -145,6 +146,20 @@
           "title": "الحلقة 10 – ساعة إضافية، قرارٌ يغيّر الحياة",
           "status": "reserved",
           "reserved_at": 1798109900,
+          "published_at": 0
+        },
+        "2": {
+          "pkg_id": "306df7f4",
+          "title": "كيف أوقف وزير غضب الخليفة بكلمة؟",
+          "status": "reserved",
+          "reserved_at": 1798124206,
+          "published_at": 0
+        },
+        "3": {
+          "pkg_id": "306df7f4",
+          "title": "لماذا يدمر التسرع أجمل ما بنيته في حياتك؟",
+          "status": "reserved",
+          "reserved_at": 1798124250,
           "published_at": 0
         }
       },

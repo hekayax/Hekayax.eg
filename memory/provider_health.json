@@ -12,9 +12,9 @@
     "kind": "degraded"
   },
   "gemini": {
-    "until": 1798135400.918665,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798121000,
+    "until": 1798138544.9220483,
+    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
+    "at": 1798124144,
     "kind": "degraded"
   },
   "groq": {
