@@ -1,8 +1,8 @@
 {
   "cloudflare": {
-    "until": 1798196312.026951,
+    "until": 1798203968.0980117,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798109912,
+    "at": 1798117568,
     "kind": "permanent"
   },
   "openrouter": {
@@ -12,9 +12,9 @@
     "kind": "degraded"
   },
   "gemini": {
-    "until": 1798124287.1298397,
-    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798109887,
+    "until": 1798131956.9841623,
+    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
+    "at": 1798117556,
     "kind": "degraded"
   },
   "groq": {
