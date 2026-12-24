@@ -3038,6 +3038,10 @@ def classify_voice_failure(exc) -> str:
         "reset", "refused", "unreachable", "dns", "ssl", "network", "temporarily", "unavailable",
         "service busy", "no audio", "empty audio", "403", "quota", "rate limit",
         "انقطاع", "شبكة", "تعذّر الاتصال", "تعذر الاتصال", "مهلة",
+        # V4.72 (بند ١-الصوت): سقوط edge-tts الشهير (close code 1006) كان بيتصنّف خطأ محلي
+        # فالحزمة كانت بتموت بدل ما تتحفظ كـretry. دي علامات انقطاع خدمة صوت، مش خطأ في الحزمة.
+        "1006", "close code", "closed the connection", "edge-tts", "no audio returned",
+        "transient", "كل الأصوات المؤهّلة",
     )
     if any(m in msg for m in outage_markers):
         return "provider_outage"
@@ -4671,7 +4675,74 @@ def cleanup_old_packages(max_age_days: int = 7, max_keep: int = 40):
             _QUEUE_META_CACHE.pop(str(old_rp), None)
 
 
+# ==================== V4.71 (بند ١): ممنوع تسريب حزمة اختبار محلي للطابور الحقيقي ====================
+LOCAL_FIXTURE_EVO_TAGS = ("local_test_fixture",)
+LOCAL_FIXTURE_STATUSES = ("local_fixture_skipped", "local_offline_fixture")
+
+
+# V4.71 (بند ١): الحارس مفعّل دايماً في الإنتاج. السويت المعزول بيفتحه صراحةً (patch) في اختبارات
+# ميكانيكا النشر اللي بتبني حزمة fixture عن قصد — ومفيش أي مسار إنتاجي بيقفل الحارس ده.
+LOCAL_FIXTURE_QUEUE_GUARD = True
+
+
+class LocalFixtureQueueError(ValueError):
+    """محاولة كتابة/تعديل حزمة اختبار محلي في الطابور الحقيقي — ممنوع من الأساس."""
+
+
+def is_local_fixture_package(pkg: dict) -> bool:
+    """حزمة اختبار محلي / مسودة أوفلاين: معناها مفيش تحقق شبكة عليها، فممنوع تدخل الطابور الإنتاجي."""
+    if not isinstance(pkg, dict):
+        return False
+    if pkg.get("local_test") is True:
+        return True
+    if str(pkg.get("evo_tag") or "").strip() in LOCAL_FIXTURE_EVO_TAGS:
+        return True
+    for field in ("quote_verification", "source_verification", "source_grounding"):
+        rep = pkg.get(field) or {}
+        if isinstance(rep, dict) and str(rep.get("status") or "").strip() in LOCAL_FIXTURE_STATUSES:
+            return True
+    return False
+
+
+def purge_local_fixture_packages(dry_run: bool = False) -> dict:
+    """V4.71 (بند ١): ترميج — بيمسح أي حزمة اختبار محلي اتسرّبت للطابور الحقيقي (زي pkg_35b78539 وpkg_cd386d46)."""
+    removed: list[str] = []
+    scanned = 0
+    if not QUEUE_DIR.exists():
+        return {"scanned": 0, "removed": [], "reason": "queue_dir_missing"}
+    for p_path in sorted(QUEUE_DIR.glob("pkg_*.json")):
+        scanned += 1
+        try:
+            data = _read_json(p_path, {}, critical=False)
+        except Exception:
+            continue
+        if not is_local_fixture_package(data if isinstance(data, dict) else {}):
+            continue
+        clean = p_path.stem.replace("pkg_", "", 1)
+        removed.append(clean)
+        if dry_run:
+            continue
+        try:
+            p_path.unlink(missing_ok=True)
+            (QUEUE_DIR / f"report_{clean}.json").unlink(missing_ok=True)
+            (QUEUE_DIR / f".pkg_{clean}.lock").unlink(missing_ok=True)
+        except Exception as exc:  # noqa: BLE001
+            log_warning("memory", f"purge_local_fixture({clean})", exc)
+    if removed and not dry_run:
+        try:
+            append_audit_log({"action": "local_fixture_packages_purged", "count": len(removed), "pkg_ids": removed[:20]})
+        except Exception:
+            pass
+    return {"scanned": scanned, "removed": removed, "reason": "ok"}
+
+
 def save_package(pkg: dict) -> Path:
+    # V4.71 (بند ١): الحزمة المحلية المعزولة بتتحفظ في مجلد التشغيل المعزول (main.py)، مش هنا.
+    if LOCAL_FIXTURE_QUEUE_GUARD and is_local_fixture_package(pkg):
+        raise LocalFixtureQueueError(
+            f"ممنوع حفظ حزمة اختبار محلي في الطابور الحقيقي (pkg_id={pkg.get('pkg_id')!r}) — "
+            "الحزم دي بلا تحقق شبكة وممنوع تتنشر."
+        )
     QUEUE_DIR.mkdir(parents=True, exist_ok=True)
     pkg.setdefault("created_at", int(time.time()))
     cleanup_old_packages(max_age_days=7, max_keep=40)
@@ -4789,7 +4860,40 @@ def load_schedule_state() -> dict:
         st["daily_slots_done"] = {}
     if not isinstance(st.get("skipped_slots_log"), list):
         st["skipped_slots_log"] = []
+    # V4.71 (بند ٤): نفس التخطي كان بيتسجل مرتين (ts متطابق) — القراءة بترجّع قايمة نضيفة بلا تكرار.
+    st["skipped_slots_log"] = _dedupe_skipped_log(st.get("skipped_slots_log") or [])
     return st
+
+
+SKIPPED_SLOT_DEDUPE_SEC = 120
+
+
+def _dedupe_skipped_log(rows: list) -> list:
+    """V4.71 (بند ٤): يشيل أي مدخل مكرر (نفس السلوت + نفس السبب خلال نافذة قصيرة، أو نفس ts بالظبط)."""
+    out: list = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        try:
+            ts_v = int(row.get("ts") or 0)
+        except Exception:
+            ts_v = 0
+        slot_v = str(row.get("slot") or "")
+        reason_v = str(row.get("reason") or "")
+        dup = False
+        for prev in reversed(out[-5:]):
+            try:
+                prev_ts = int(prev.get("ts") or 0)
+            except Exception:
+                prev_ts = 0
+            if str(prev.get("slot") or "") != slot_v or str(prev.get("reason") or "") != reason_v:
+                continue
+            if prev_ts == ts_v or abs(ts_v - prev_ts) <= SKIPPED_SLOT_DEDUPE_SEC:
+                dup = True
+                break
+        if not dup:
+            out.append(row)
+    return out[-50:]
 
 
 def resolve_active_daily_slot(cairo_dt: datetime.datetime) -> tuple[dict | None, str]:
@@ -4887,8 +4991,25 @@ def record_skipped_slot(slot_name: str, reason: str, cairo_dt_str: str):
     st["last_skipped_reason"] = reason[:160]
     st["last_skipped_at"] = cairo_dt_str
     log_list = st.get("skipped_slots_log") or []
-    log_list.append({"ts": int(time.time()), "slot": ar_label, "reason": reason[:160], "at": cairo_dt_str})
-    st["skipped_slots_log"] = log_list[-50:]
+    # V4.71 (بند ٤): record_skipped_slot بيتنادى مرتين لنفس التخطي (مسار خارج النافذة + مسار حارس
+    # التكرار) — كان بيكتب مدخلين متطابقين. ممنوع تكرار لنفس (السلوت + السبب) خلال SKIPPED_SLOT_DEDUPE_SEC.
+    entry = {"ts": int(time.time()), "slot": ar_label, "reason": reason[:160], "at": cairo_dt_str}
+    duplicate = False
+    for prev in reversed(log_list[-5:]):
+        if not isinstance(prev, dict):
+            continue
+        if str(prev.get("slot") or "") != ar_label or str(prev.get("reason") or "") != entry["reason"]:
+            continue
+        try:
+            prev_ts = int(prev.get("ts") or 0)
+        except Exception:
+            prev_ts = 0
+        if prev_ts == entry["ts"] or abs(entry["ts"] - prev_ts) <= SKIPPED_SLOT_DEDUPE_SEC:
+            duplicate = True
+            break
+    if not duplicate:
+        log_list.append(entry)
+    st["skipped_slots_log"] = _dedupe_skipped_log(log_list)
     _write_json(SCHEDULE_STATE_FILE, st)
 
 

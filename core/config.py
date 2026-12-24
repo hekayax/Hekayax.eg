@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.70"
+APP_VERSION = "4.72"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -206,6 +206,40 @@ LLM_PER_CALL_TIMEOUT_SEC = 25.0
 LLM_PROVIDER_SLICE_MIN_SEC = 8.0
 # وسقف كمان: مفيش مزوّد واحد ياخد أكتر من 60ث، فضمن 180ث فيه فرصة لثلاث مزوّدين على الأقل
 LLM_PROVIDER_SLICE_MAX_SEC = 60.0
+# V4.72 (بند ٣): لو فضل من ميزانية الحزمة أقل من كده، الريل مايعملش إعادة توليد — بينزل نسخة أقصر
+# بدل ما يموت على الميزانية. وبوابة المراجعة التحريرية ليها سقف لوحدها عشان متاكلش ميزانية التوليد.
+LLM_BUDGET_SHORT_REEL_SEC = 45.0
+LLM_GUARD_BUDGET_SEC = 90.0
+# V4.72 (بند ٢-النص): ميزانية التوليد النصي محجوزة ومحدودة — الباقي محفوظ لمراحل الصوت والفيديو.
+# نداء واحد بطيء ميقدرش ياكل ميزانية الحزمة كلها، وأي نداء ليه سقف أقصر من الأول.
+LLM_GENERATION_BUDGET_SEC = 150.0
+LLM_PER_CALL_TIMEOUT_SEC = 20.0
+# V4.72 (بند ١-الصوت): edge-tts بيسقط بـclose code 1006 (انقطاع مؤقت). محاولات أكتر بمهلة أطول
+# وbackoff تصاعدي، ودورتين على الأصوات الأربعة بالتبادل قبل ما نعتبره انقطاع.
+EDGE_TTS_SCENE_TIMEOUT_SEC = 60.0
+EDGE_TTS_ATTEMPTS = 3
+EDGE_TTS_ROTATION_ROUNDS = 2
+EDGE_TTS_ROUND_BACKOFF_SEC = 20.0
+# V4.72 (بند ١): إعادة توليد السكريبت (شكل ناقص + مدة بره النطاق) بتتقاسم محاولة واحدة لكل حزمة.
+LLM_REEL_REGEN_MAX = 1
+# V4.72 (بند ٥): سقف حجم الطلب لكل مزوّد (توكنات إدخال تقديرية) — Groq بيرجّع HTTP 413 «Request too large»
+# لما الطلب يعدّي حد الموديل، وده عطل من عندنا مش عطل مزوّد. الفحص قبل الإرسال، مش بعده.
+# التقدير: 3 حروف عربية ≈ توكن واحد (تحفّظاً)، والقطع بيحتفظ برأس الطلب وذيله (التعليمات في الآخر).
+LLM_CHARS_PER_TOKEN = 3
+GROQ_MAX_INPUT_TOKENS = 6000
+GEMINI_MAX_INPUT_TOKENS = 24000
+OPENROUTER_MAX_INPUT_TOKENS = 12000
+CLOUDFLARE_MAX_INPUT_TOKENS = 6000
+LLM_INPUT_TOKEN_LIMITS = {
+    "groq": GROQ_MAX_INPUT_TOKENS,
+    "gemini": GEMINI_MAX_INPUT_TOKENS,
+    "openrouter": OPENROUTER_MAX_INPUT_TOKENS,
+    "cloudflare": CLOUDFLARE_MAX_INPUT_TOKENS,
+}
+LLM_MAX_INPUT_TOKENS_DEFAULT = 8000
+# V4.72 (بند ٣): «نسخة أقصر» معناها مدة أقل مش مشاهد أقل — الرندر بيطلب MIN_REEL_SCENES–MAX_REEL_SCENES،
+# فأي سكربت أقل من 7 مشاهد بيترفض في video_studio. النسخة الأقصر = 7 مشاهد بمدة أقصر.
+SHORT_REEL_MIN_SCENES = MIN_REEL_SCENES
 
 SAFE_TOP_Y = 235
 SAFE_BOTTOM_LIMIT_Y = 1400
@@ -602,6 +636,11 @@ GDRIVE_CLIENT_ID = env_str("GDRIVE_CLIENT_ID")
 GDRIVE_CLIENT_SECRET = env_str("GDRIVE_CLIENT_SECRET")
 GDRIVE_REFRESH_TOKEN = env_str("GDRIVE_REFRESH_TOKEN")
 GDRIVE_FOLDER_ID = env_str("GDRIVE_FOLDER_ID")
+# V4.71: Service Account كطريقة مصادقة أولى لـDrive (بديل OAuth اللي بيفشل بـinvalid_grant/unauthorized_client).
+# المحتوى الكامل لملف الـJSON في سر واحد؛ لو موجود بياخد الأولوية على client_id/secret/refresh_token.
+GDRIVE_SERVICE_ACCOUNT_JSON = env_str("GDRIVE_SERVICE_ACCOUNT_JSON", "")
+GDRIVE_SA_SCOPE = env_str("GDRIVE_SA_SCOPE", "https://www.googleapis.com/auth/drive")
+GDRIVE_SA_TOKEN_URI = env_str("GDRIVE_SA_TOKEN_URI", "https://oauth2.googleapis.com/token")
 # V4.44 (بند 4 + بند 7): سياسة الاحتفاظ بماستر الريل على درايف + عتبة تنبيه المساحة.
 MASTER_ARCHIVE_DAYS = env_int("MASTER_ARCHIVE_DAYS", 7, 1, 90)
 GDRIVE_QUOTA_ALERT_PERCENT = env_int("GDRIVE_QUOTA_ALERT_PERCENT", 80, 50, 100)

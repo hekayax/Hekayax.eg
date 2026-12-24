@@ -45,6 +45,10 @@ from core.config import (
     TTS_PROVIDER,
     VOICE_ROTATION_IDS,
     VOICE_SPEED,
+    EDGE_TTS_SCENE_TIMEOUT_SEC,
+    EDGE_TTS_ATTEMPTS,
+    EDGE_TTS_ROTATION_ROUNDS,
+    EDGE_TTS_ROUND_BACKOFF_SEC,
     redact_secrets,
 )
 from core.memory import get_active_seasonal_tone, log_warning
@@ -1183,6 +1187,20 @@ def assemble_continuous_reel_audio(
     return scene_spans_s, len(full_pcm) / float(AUDIO_SR), used_sfx_labels, pause_stats
 
 
+_TTS_TRANSIENT_MARKERS = (
+    "1006", "close code", "closed the connection", "connection", "connect", "timeout", "timed out",
+    "reset", "refused", "unreachable", "dns", "ssl", "network", "temporarily", "unavailable",
+    "service busy", "no audio", "empty audio", "429", "500", "502", "503", "504", "quota", "rate limit",
+    "transient", "انقطاع", "شبكة", "مهلة",
+)
+
+
+def classify_tts_error(detail: str) -> str:
+    """V4.72 (بند ١-الصوت): انقطاع مؤقت (1006/مهلة/شبكة) ولا خطأ محلي؟ — السقوط المؤقت ميتحسبش فشل نهائي."""
+    low = str(detail or "").lower()
+    return "transient" if any(m in low for m in _TTS_TRANSIENT_MARKERS) else "permanent"
+
+
 async def _try_edge_tts(
     text: str,
     mood: str,
@@ -1200,8 +1218,11 @@ async def _try_edge_tts(
     supports_boundary = "boundary" in inspect.signature(edge_tts.Communicate.__init__).parameters
     last_err = "لم يُرجع edge-tts بيانات صوتية صالحة"
 
+    # V4.72 (بند ١-الصوت): 3 محاولات بمهلة أطول وbackoff تصاعدي (1.5/4/8ث)، ومهلة صريحة لكل مشهد
+    # عشان اتصال معلّق مايعلّقش الريل. close code 1006 انقطاع مؤقت بيتصنّف كده في الرسالة.
+    eff_attempts = max(1, int(EDGE_TTS_ATTEMPTS))
     async with _TTS_SEM:
-        for attempt in range(2):
+        for attempt in range(eff_attempts):
             try:
                 kwargs = {"rate": eff_rate, "pitch": eff_pitch}
                 if supports_boundary:
@@ -1209,23 +1230,36 @@ async def _try_edge_tts(
                 comm = edge_tts.Communicate(spoken_text, voice_id, **kwargs)
                 audio_bytes = bytearray()
                 events: list[dict] = []
-                async for chunk in comm.stream():
-                    ct = chunk.get("type")
-                    if ct == "audio":
-                        audio_bytes.extend(chunk["data"])
-                    elif ct == "WordBoundary":
-                        st = chunk.get("offset", 0) / 10_000_000.0
-                        du = chunk.get("duration", 0) / 10_000_000.0
-                        w = str(chunk.get("text", "")).strip()
-                        if w:
-                            events.append({"text": w, "start": st, "end": st + max(0.08, du)})
+
+                async def _drain() -> None:
+                    async for chunk in comm.stream():
+                        ct = chunk.get("type")
+                        if ct == "audio":
+                            audio_bytes.extend(chunk["data"])
+                        elif ct == "WordBoundary":
+                            st = chunk.get("offset", 0) / 10_000_000.0
+                            du = chunk.get("duration", 0) / 10_000_000.0
+                            w = str(chunk.get("text", "")).strip()
+                            if w:
+                                events.append({"text": w, "start": st, "end": st + max(0.08, du)})
+
+                await asyncio.wait_for(_drain(), timeout=float(EDGE_TTS_SCENE_TIMEOUT_SEC))
                 if len(audio_bytes) > 500:
                     out_path.write_bytes(bytes(audio_bytes))
                     return True, events, ""
+                last_err = "TRANSIENT: no audio returned by edge-tts"
+            except asyncio.TimeoutError:
+                last_err = (f"TRANSIENT: edge-tts timeout after {float(EDGE_TTS_SCENE_TIMEOUT_SEC):.0f}s "
+                            "(connection closed / no audio)")
+                log_warning("audio_studio", f"Edge-TTS ({voice_id}, try {attempt + 1})", last_err)
             except Exception as exc:
                 last_err = redact_secrets(str(exc))[:180]
+                # V4.72: الانقطاع المؤقت بيتوسم صراحةً عشان التصنيف فوق يقراه انقطاع مزوّد (هولد)
+                if classify_tts_error(last_err) == "transient" and not last_err.startswith("TRANSIENT"):
+                    last_err = f"TRANSIENT: {last_err}"
                 log_warning("audio_studio", f"Edge-TTS ({voice_id}, try {attempt + 1})", exc)
-                await asyncio.sleep(1.5 * (attempt + 1))
+            if attempt < eff_attempts - 1:
+                await asyncio.sleep(min(8.0, 1.5 * (2 ** attempt)))
     return False, [], last_err
 
 
@@ -1268,57 +1302,65 @@ async def synthesize_reel_scenes_single_voice(
         raise NarratorVoiceUnavailableError("لا يوجد صوت مؤهّل متاح للتدوير (تأكد من إعدادات التدوير وسجل آخر صوت).")
 
     attempts_log: list[dict] = []
-    for v_idx, voice_id in enumerate(valid_candidates):
-        try_paths: list[Path] = []
-        timings_list: list[list[dict]] = []
-        failed_scene = -1
-        fail_err = ""
+    # V4.72 (بند ١-الصوت): دورة تانية على الأصوات الأربعة بعد backoff — سقوط edge-tts بـ1006 موجة
+    # مؤقتة بتعدّي، فإعادة المحاولة على نفس الأصوات بالتبادل بتنجّح الريل بدل ما يتحفظ وينتظر.
+    for round_idx in range(max(1, int(EDGE_TTS_ROTATION_ROUNDS))):
+        if round_idx > 0:
+            await asyncio.sleep(float(EDGE_TTS_ROUND_BACKOFF_SEC))
+            log_warning("audio_studio", "voice_rotation_round",
+                        f"إعادة الدورة {round_idx + 1} على الأصوات الأربعة بعد backoff {EDGE_TTS_ROUND_BACKOFF_SEC}ث")
+        for v_idx, voice_id in enumerate(valid_candidates):
+            try_paths: list[Path] = []
+            timings_list: list[list[dict]] = []
+            failed_scene = -1
+            fail_err = ""
 
-        for sc_idx, sc_txt in enumerate(prepared_texts):
-            out_p = work_dir / f"voice_raw_v{v_idx}_{sc_idx:02d}.mp3"
-            sc_mood = moods[sc_idx] if sc_idx < len(moods) else "deep"
-            try:
-                evs, prov = await synthesize_voice_with_timings(
-                    sc_txt, sc_mood, out_p, voice_id=voice_id, require_diacritics=require_diacritics,
-                )
-                assert prov == f"edge-tts:{voice_id}"
-                try_paths.append(out_p)
-                timings_list.append(evs)
-            except NarratorVoiceUnavailableError as v_err:
-                failed_scene = sc_idx + 1
-                fail_err = str(v_err)
-                break
+            for sc_idx, sc_txt in enumerate(prepared_texts):
+                out_p = work_dir / f"voice_raw_v{v_idx}_{sc_idx:02d}.mp3"
+                sc_mood = moods[sc_idx] if sc_idx < len(moods) else "deep"
+                try:
+                    evs, prov = await synthesize_voice_with_timings(
+                        sc_txt, sc_mood, out_p, voice_id=voice_id, require_diacritics=require_diacritics,
+                    )
+                    assert prov == f"edge-tts:{voice_id}"
+                    try_paths.append(out_p)
+                    timings_list.append(evs)
+                except NarratorVoiceUnavailableError as v_err:
+                    failed_scene = sc_idx + 1
+                    fail_err = str(v_err)
+                    break
 
-        if failed_scene == -1 and len(try_paths) == len(prepared_texts):
-            final_paths: list[Path] = []
-            for sc_idx, tp in enumerate(try_paths):
-                dst = work_dir / f"voice_raw_{sc_idx:02d}.mp3"
-                shutil.move(str(tp), str(dst))
-                final_paths.append(dst)
-            attempts_log.append({"voice": voice_id, "status": "ok", "scenes_completed": len(final_paths)})
-            return final_paths, timings_list, voice_id, attempts_log
+            if failed_scene == -1 and len(try_paths) == len(prepared_texts):
+                final_paths: list[Path] = []
+                for sc_idx, tp in enumerate(try_paths):
+                    dst = work_dir / f"voice_raw_{sc_idx:02d}.mp3"
+                    shutil.move(str(tp), str(dst))
+                    final_paths.append(dst)
+                attempts_log.append({"voice": voice_id, "status": "ok", "scenes_completed": len(final_paths)})
+                return final_paths, timings_list, voice_id, attempts_log
 
-        for tp in try_paths:
-            tp.unlink(missing_ok=True)
-        (work_dir / f"voice_raw_v{v_idx}_{max(0, failed_scene - 1):02d}.mp3").unlink(missing_ok=True)
-        attempts_log.append({
-            "voice": voice_id,
-            "status": "failed_mid_reel" if failed_scene > 1 else "failed_start",
-            "failed_at_scene": failed_scene,
-            "discarded_partial_scenes": len(try_paths),
-            "error": fail_err[:180],
-        })
-        log_warning(
-            "audio_studio",
-            f"voice_rotation_fallback ({voice_id} failed at scene {failed_scene}/{len(prepared_texts)}; discarded {len(try_paths)} partial scenes -> trying next eligible voice)",
-            fail_err,
-        )
+            for tp in try_paths:
+                tp.unlink(missing_ok=True)
+            (work_dir / f"voice_raw_v{v_idx}_{max(0, failed_scene - 1):02d}.mp3").unlink(missing_ok=True)
+            attempts_log.append({
+                "voice": voice_id,
+                "status": "failed_mid_reel" if failed_scene > 1 else "failed_start",
+                "failed_at_scene": failed_scene,
+                "discarded_partial_scenes": len(try_paths),
+                "error": fail_err[:180],
+            })
+            log_warning(
+                "audio_studio",
+                f"voice_rotation_fallback ({voice_id} failed at scene {failed_scene}/{len(prepared_texts)}; discarded {len(try_paths)} partial scenes -> trying next eligible voice)",
+                fail_err,
+            )
 
     summary = " | ".join(f"{a['voice']}:scene{a.get('failed_at_scene', 1)}" for a in attempts_log)
     # V4.63 (بند ٢): مفيش أي مزوّد صوت بديل. فشل الأصوات الأربعة = الريل يتحفظ وينتظر (محرك الهولد)،
     # وممنوع أي صوت مش من الأربعة المعتمدة.
     raise NarratorVoiceUnavailableError(
-        f"تعذّر توليد الصوت بكل الأصوات المؤهّلة عبر edge-tts ({summary}) — الريل هيتحفظ وينتظر توفّر الصوت."
+        f"TRANSIENT: تعذّر توليد الصوت بكل الأصوات المؤهّلة عبر edge-tts ({summary}) — "
+        "انقطاع مؤقت في خدمة الصوت (close code 1006/مهلة/شبكة)، والريل هيتحفظ وينتظر توفّر الصوت."
     )
 
 

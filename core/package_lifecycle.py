@@ -85,6 +85,122 @@ def _upsert(pkg_id: str, **fields) -> dict:
     return entry
 
 
+STALE_BACKLOG_HOURS = 24
+ARCHIVED_STATUSES = ("abandoned", "archived")
+
+
+def _published_ids() -> set:
+    try:
+        from core.memory import load_published_history
+        return {str(r.get("pkg_id") or "").strip() for r in (load_published_history() or [])
+                if isinstance(r, dict)}
+    except Exception:
+        return set()
+
+
+def _delete_package_files(pkg_id: str) -> list:
+    """V4.72 (بند ٢-التنظيف): مسح ملفات حزمة مهجورة من الطابور (الحزمة + تقريرها + قفلها)."""
+    removed = []
+    try:
+        from core import memory as _mem
+        q_dir = Path(getattr(_mem, "QUEUE_DIR", None) or config.QUEUE_DIR)
+    except Exception:
+        return removed
+    clean = "".join(ch for ch in str(pkg_id or "") if ch.isalnum() or ch in "-_")
+    if not clean or not q_dir.exists():
+        return removed
+    for name in (f"pkg_{clean}.json", f"report_{clean}.json", f".pkg_{clean}.lock"):
+        p = q_dir / name
+        try:
+            if p.exists():
+                p.unlink()
+                removed.append(name)
+        except Exception:
+            pass
+    return removed
+
+
+def cleanup_stale_backlog(hours: int = STALE_BACKLOG_HOURS) -> dict:
+    """V4.72 (بند ٢-التنظيف): يقفل الـbacklog المعلّق بدل ما يفضل يعايد كل تشغيل.
+
+    - `preview_sent` أقدم من `hours` ومش موجودة في سجل النشر → `abandoned` + مسح ملفاتها.
+    - `failed` / `died_alerted` / `quarantined` أقدم من `hours` → `archived` (تبطل تطلع في تنبيهات).
+    - الحزمة اللي اتنشرت فعلاً (موجودة في السجل) → `published` (تصحيح حالة معلّقة غلط).
+    كل تغيير بيتسجل في تقرير واحد؛ مفيش أي تنبيه بيتبعت من هنا.
+    """
+    now_ts = int(time.time())
+    cutoff = now_ts - max(1, int(hours)) * 3600
+    entries = _read()
+    published = _published_ids()
+    report = {"ok": True, "scanned": len(entries), "abandoned": [], "archived": [],
+              "marked_published": [], "files_removed": 0, "reason": "ok"}
+    if not entries:
+        return report
+    changed = False
+    for e in entries:
+        pid = str(e.get("pkg_id") or "").strip()
+        st = str(e.get("status") or "")
+        if not pid or st in ARCHIVED_STATUSES or st == "published":
+            continue
+        ref_ts = int(e.get("finished_at") or e.get("started_at") or 0)
+        if ref_ts <= 0 or ref_ts > cutoff:
+            continue
+        if pid in published:
+            # اتpublished فعلاً ومسجلة معلّقة — تصحيح مش تنبيه.
+            e["status"] = "published"
+            e["reason"] = "تصحيح تلقائي: الحزمة موجودة في سجل النشر"
+            report["marked_published"].append(pid)
+            changed = True
+            continue
+        if st == "preview_sent":
+            e["status"] = "abandoned"
+            e["reason"] = f"معاينة قديمة أكتر من {hours} ساعة ومالهاش سجل نشر — اتقفلت"
+            e["abandoned_at"] = now_ts
+            removed = _delete_package_files(pid)
+            report["files_removed"] += len(removed)
+            report["abandoned"].append(pid)
+            changed = True
+        elif st in ("failed", "died_alerted", "quarantined", "skipped"):
+            e["status"] = "archived"
+            e["reason"] = f"حالة قديمة أكتر من {hours} ساعة — أرشفة صامتة"
+            report["archived"].append(pid)
+            changed = True
+    if changed:
+        _write(entries)
+        try:
+            from core.memory import append_audit_log
+            append_audit_log({
+                "action": "stale_backlog_cleaned",
+                "abandoned": report["abandoned"][:20],
+                "archived": report["archived"][:20],
+                "marked_published": report["marked_published"][:20],
+                "files_removed": report["files_removed"],
+            })
+        except Exception:
+            pass
+    return report
+
+
+def alert_once(pkg_id: str, reason_key: str) -> bool:
+    """V4.72 (بند ٢-التنظيف): سقف تنبيه واحد لكل (حزمة + سبب). True = اتبعت دلوقتي، False = اتبعت قبل كده."""
+    pid = str(pkg_id or "").strip()
+    key = str(reason_key or "").strip()[:80]
+    if not pid or not key:
+        return True
+    entries = _read()
+    entry = next((e for e in entries if str(e.get("pkg_id") or "") == pid), None)
+    if entry is None:
+        return True
+    sent = entry.get("alerted_reasons")
+    sent = list(sent) if isinstance(sent, list) else []
+    if key in sent:
+        return False
+    sent.append(key)
+    entry["alerted_reasons"] = sent[-20:]
+    _write(entries)
+    return True
+
+
 def mark_package_started(pkg_id: str, *, fmt: str = "", topic: str = "", title: str = "",
                          mode: str = "production", slot: str = "") -> dict:
     """تسجيل بداية حزمة — من اللحظة دي فيه ضمانة إنها هتنتهي برسالة."""

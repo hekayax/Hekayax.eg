@@ -19,7 +19,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.70",
+          version: "4.72",
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
@@ -46,7 +46,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية X Studio Worker V4.70 Active", { status: 200 });
+      return new Response("HekayaX | حكاية X Studio Worker V4.72 Active", { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -106,7 +106,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.70",
+              "User-Agent": "HekayaX-Editorial-Worker-V4.72",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -172,6 +172,33 @@ export class RateLimiterDO {
       }
       await this.state.storage.put(storageKey, Date.now());
       return new Response(JSON.stringify({ allowed: true, hour_key: hourKey }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (reqUrl.pathname === "/dedupe") {
+      // V4.72 (بند ٣): منع عاصفة dispatch — نفس (الأمر + الحزمة) خلال نافذة قصيرة بيترفض.
+      // التنفيذ داخل الـDO ذرّي (single-thread)، فحتى الضغطات المتزامنة بتتسلسل صح.
+      const dKey = String(body.key || "").trim();
+      const winMs = Math.max(1000, parseInt(body.window_ms || "30000", 10));
+      if (!dKey) {
+        return new Response(JSON.stringify({ allowed: true, skipped: "no_key" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      const storageKey = `dedupe:${dKey}`;
+      const nowMs = Date.now();
+      const last = await this.state.storage.get(storageKey);
+      const lastMs = typeof last === "number" ? last : 0;
+      if (lastMs && nowMs - lastMs < winMs) {
+        return new Response(JSON.stringify({ allowed: false, age_ms: nowMs - lastMs, window_ms: winMs }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      await this.state.storage.put(storageKey, nowMs);
+      return new Response(JSON.stringify({ allowed: true, age_ms: lastMs ? nowMs - lastMs : -1, window_ms: winMs }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -941,12 +968,71 @@ async function tgApi(env, method, payload) {
   return res.json();
 }
 
+const DISPATCH_DEDUPE_WINDOW_MS = 30000; // V4.72 (بند ٣): نفس الأمر لنفس الحزمة في آخر ٣٠ ثانية = تكرار
+const DISPATCH_DEDUPE_SEEN = new Map();
+
+function dispatchDedupeKey(eventType, clientPayload) {
+  const payload = clientPayload && typeof clientPayload === "object" ? clientPayload : {};
+  const pkgId = String(payload.pkg_id || "").trim();
+  if (pkgId) return `${eventType}:${pkgId}`;
+  // أوامر بلا حزمة (توليد/خطة): المفتاح = الأمر + الموضوع + الصيغة، عشان ضغطتين متتاليتين متكررتين تترفض
+  const topic = String(payload.topic || "").trim();
+  const fmt = String(payload.content_format || payload.format || "").trim();
+  return topic || fmt ? `${eventType}:${topic}:${fmt}` : eventType;
+}
+
+async function isDuplicateDispatch(env, key) {
+  const nowMs = Date.now();
+  // 1. حجز متزامن داخل العزلة قبل أي await
+  const lastMem = DISPATCH_DEDUPE_SEEN.get(key) || 0;
+  if (lastMem && nowMs - lastMem < DISPATCH_DEDUPE_WINDOW_MS) {
+    return { dup: true, age_ms: nowMs - lastMem };
+  }
+  DISPATCH_DEDUPE_SEEN.set(key, nowMs);
+  if (DISPATCH_DEDUPE_SEEN.size > 200) {
+    for (const [k, ts] of Array.from(DISPATCH_DEDUPE_SEEN)) {
+      if (nowMs - ts > DISPATCH_DEDUPE_WINDOW_MS * 4) DISPATCH_DEDUPE_SEEN.delete(k);
+    }
+  }
+  // 2. طبقة عالمية ذرّية عبر Durable Object إن كان مربوطاً — بتمنع التكرار بين العُزَل المختلفة
+  if (env && env.RATE_LIMITER_DO && typeof env.RATE_LIMITER_DO.idFromName === "function") {
+    try {
+      const id = env.RATE_LIMITER_DO.idFromName("dispatch-dedupe");
+      const stub = env.RATE_LIMITER_DO.get(id);
+      const r = await stub.fetch("https://rate-limiter.internal/dedupe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, window_ms: DISPATCH_DEDUPE_WINDOW_MS }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        return { dup: !data.allowed, age_ms: data.age_ms };
+      }
+    } catch (err) {
+      console.warn("DISPATCH dedupe DO error, falling back to in-memory:", err);
+    }
+  }
+  return { dup: false, age_ms: -1 };
+}
+
 async function dispatchGithub(env, eventType, clientPayload) {
   const isCriticalOp = ["publish_package", "reject_package", "toggle_pause"].includes(eventType);
   const bucket = isCriticalOp ? "publish" : "general";
   const limit = isCriticalOp ? 10 : 6;
   if (!(await checkRateLimit(env, bucket, limit))) {
     return { ok: false, status: 429, detail: `تجاوزت الحد المؤقت (${limit} أوامر/دقيقة في فئة ${bucket}) — انتظر لحظات ثم أعد المحاولة.` };
+  }
+  // V4.72 (بند ٣): نفس الأمر لنفس الحزمة في آخر ٣٠ ثانية مابيتنفذش تاني (كان بيعمل ٢٠+ تشغيلة في ٣ دقايق).
+  const dedupeKey = dispatchDedupeKey(eventType, clientPayload);
+  const dupInfo = await isDuplicateDispatch(env, dedupeKey);
+  if (dupInfo.dup) {
+    console.log(`DISPATCH: duplicate suppressed (${dedupeKey}, age=${dupInfo.age_ms}ms)`);
+    return {
+      ok: false,
+      status: 429,
+      duplicate: true,
+      detail: "الأمر ده اتبعت لنفس الحزمة خلال آخر ٣٠ ثانية — اتلغى التكرار تلقائياً. استنى شوية قبل أي محاولة تانية.",
+    };
   }
   const repo = getRepoSlug(env);
   // V4.64 (بند ٣): توكن احتياطي GH_PAT_BACKUP — لو الأساسي رجّع 401/403 بنجرّب الاحتياطي مرة واحدة.
@@ -1001,7 +1087,7 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية X (V4.70)\n\n" +
+      "🏛️ منصة HekayaX | حكاية X (V4.72)\n\n" +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
       "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض/إعادة الصياغة\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +

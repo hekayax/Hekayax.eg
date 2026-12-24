@@ -1,3 +1,5 @@
+import contextlib
+import hashlib
 import json
 import re
 import time
@@ -30,6 +32,14 @@ from core.config import (
     LLM_PROVIDER_SLICE_MIN_SEC,
     LLM_MAX_OUTPUT_TOKENS,
     LLM_TOTAL_BUDGET_SEC,
+    LLM_BUDGET_SHORT_REEL_SEC,
+    LLM_GUARD_BUDGET_SEC,
+    LLM_GENERATION_BUDGET_SEC,
+    LLM_REEL_REGEN_MAX,
+    LLM_INPUT_TOKEN_LIMITS,
+    LLM_MAX_INPUT_TOKENS_DEFAULT,
+    LLM_CHARS_PER_TOKEN,
+    SHORT_REEL_MIN_SCENES,
     MAX_REEL_SCENES,
     MIN_REEL_SCENES,
     PILLARS,
@@ -360,6 +370,34 @@ def resolve_openrouter_models() -> list[str]:
 TRANSIENT_HTTP_STATUS = (429,)
 
 
+# ==================== V4.72 (بند ٥): سقف حجم الطلب لكل مزوّد ====================
+def provider_input_char_cap(provider: str) -> int:
+    """أقصى عدد حروف للـprompt لمزوّد معيّن (من LLM_INPUT_TOKEN_LIMITS)."""
+    limit = int(LLM_INPUT_TOKEN_LIMITS.get(str(provider or ""), LLM_MAX_INPUT_TOKENS_DEFAULT))
+    return max(1000, limit * int(LLM_CHARS_PER_TOKEN))
+
+
+def trim_prompt_for_provider(prompt: str, provider: str, *, cap_chars: int | None = None) -> str:
+    """يقطع الطلب لحد سقف المزوّد مع الحفاظ على رأس الطلب وذيله (التعليمات وشكل الـJSON في الذيل)."""
+    text = str(prompt or "")
+    cap = int(cap_chars if cap_chars is not None else provider_input_char_cap(provider))
+    if len(text) <= cap:
+        return text
+    head = int(cap * 0.55)
+    tail = max(0, cap - head - 40)
+    marker = "\n…[تم اختصار السياق لحد حجم الطلب المسموح عند المزوّد]…\n"
+    return text[:head] + marker + (text[-tail:] if tail else "")
+
+
+def is_request_too_large(status_code: int, body: str = "") -> bool:
+    """413 أو رسالة «الطلب كبير/السياق أطول من المسموح» = عطل في حجم طلبنا، مش عطل مزوّد."""
+    if int(status_code or 0) == 413:
+        return True
+    low = str(body or "").lower()
+    return any(m in low for m in ("request too large", "too large for model", "context length",
+                                 "maximum context", "reduce the length", "input is too long"))
+
+
 def _post_with_retry(url: str, *, headers: dict, payload: dict, timeout: float, attempts: int = 3):
     """
     POST مع إعادة محاولة على الأعطال المؤقتة (429/5xx) بتراجع أسّي (1ث → 2ث → 4ث، بحد أقصى 4ث).
@@ -432,6 +470,12 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
     if not GROQ_API_KEY:
         return None, "skipped"
     last_kind = "provider_error"
+    # V4.72 (بند ٥): الطلب بيتقطع لسقف Groq قبل الإرسال، ولو رجع 413 بيتقطع أكتر ويتعاد مرة واحدة بس.
+    _cap = provider_input_char_cap("groq")
+    _prompt_g = trim_prompt_for_provider(prompt, "groq", cap_chars=_cap)
+    if len(_prompt_g) != len(str(prompt or "")):
+        print(f"LLM_PROMPT_TRIMMED: groq {len(str(prompt or ''))}→{len(_prompt_g)} حرف (سقف {_cap})", flush=True)
+    _shrunk_once = False
     for model in resolve_groq_models():
         for attempt in range(2):
             try:
@@ -439,10 +483,25 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                 r = _post_with_retry(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
-                    payload={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature,
+                    payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}], "temperature": temperature,
                              "response_format": {"type": "json_object"}, "max_tokens": _max_out_tokens()},
                     timeout=to_s,
                 )
+                if is_request_too_large(getattr(r, "status_code", 0), getattr(r, "text", "")):
+                    _LAST_PROVIDER_DETAIL["groq"] = f"HTTP {r.status_code} request_too_large"
+                    if not _shrunk_once:
+                        _shrunk_once = True
+                        _cap = max(1200, int(_cap * 0.5))
+                        _prompt_g = trim_prompt_for_provider(prompt, "groq", cap_chars=_cap)
+                        print(f"LLM_REQUEST_TOO_LARGE_RETRY: groq بسقف {_cap} حرف", flush=True)
+                        try:
+                            append_audit_log({"action": "llm_request_too_large_retry",
+                                              "provider": "groq", "new_cap_chars": _cap})
+                        except Exception:
+                            pass
+                        continue
+                    last_kind = "request_too_large"
+                    break
                 if r.status_code == 200:
                     _payload = r.json()
                     if _finish_reason_truncated(_payload):
@@ -678,6 +737,9 @@ def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS,
     now = time.time()
     entry = {"until": now + max(0.0, float(hours)) * 3600.0, "reason": str(reason)[:200],
              "at": int(now), "kind": str(kind or "degraded")}
+    if str(kind or "") == "permanent":
+        # V4.72 (بند ٢): بنربط القفل الدائم ببصمة المفتاح اللي فشل.
+        entry["key_fp"] = provider_key_fingerprint(name)
     data[name] = entry
     data = {k: v for k, v in data.items()
             if isinstance(v, dict) and float(v.get("until") or 0) > now}
@@ -697,14 +759,53 @@ def provider_penalty_active(provider: str) -> bool:
         return False
 
 
+_PROVIDER_KEY_ENVS = {
+    "gemini": "GEMINI_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "cloudflare": "CLOUDFLARE_API_TOKEN",
+}
+
+
+def provider_key_fingerprint(provider: str) -> str:
+    """V4.72 (بند ٢): بصمة قصيرة لمفتاح المزوّد الحالي — عشان نعرف لو المفتاح اتغيّر بعد قفل 401."""
+    env_name = _PROVIDER_KEY_ENVS.get(str(provider or ""), "")
+    if not env_name:
+        return ""
+    key = str(getattr(_cfgmod, env_name, "") or "").strip()
+    if not key:
+        return ""
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+
+
 def provider_permanently_failed(provider: str) -> bool:
-    """V4.68: هل المزوّد مقفول نهائياً (401/مفتاح مرفوض) لحد ما صاحب الحساب يصلحه؟"""
-    entry = _read_provider_health().get(str(provider or ""))
+    """V4.68/V4.72: هل المزوّد مقفول نهائياً (401/مفتاح مرفوض)؟ بيتفتح تلقائياً لو المفتاح اتغيّر.
+
+    V4.72 (بند ٢): القفل الدائم مربوط ببصمة المفتاح اللي فشل. مفتاح جديد = محاولة جديدة فوراً
+    (بدون انتظار الـ24 ساعة)، ونفس المفتاح = ممنوع أي محاولة تانية خالص.
+    """
+    name = str(provider or "")
+    entry = _read_provider_health().get(name)
+    if not entry or str(entry.get("kind") or "") != "permanent":
+        return False
     try:
-        return (bool(entry) and str(entry.get("kind") or "") == "permanent"
-                and float(entry.get("until") or 0) > time.time())
+        if float(entry.get("until") or 0) <= time.time():
+            return False
     except Exception:
         return False
+    stored_fp = str(entry.get("key_fp") or "")
+    current_fp = provider_key_fingerprint(name)
+    if stored_fp and current_fp and stored_fp != current_fp:
+        # المفتاح اتغيّر — القفل القديم مالوش معنى، بنرفعه ونحاول من جديد.
+        try:
+            data = _read_provider_health()
+            data.pop(name, None)
+            _provider_health_path().write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            append_audit_log({"action": "provider_unlocked_after_key_change", "provider": name})
+        except Exception:
+            pass
+        return False
+    return True
 
 
 def order_chain_by_health(chain: list[str]) -> list[str]:
@@ -762,6 +863,7 @@ _PROVIDER_FAILURE_HINTS = {
     "provider_error": "المزوّد رجّع خطأ أو مهلة",
     "format_error": "رد المزوّد JSON ناقص/غير صالح",
     "truncated": "الرد اتقطع على سقف المخرجات (max_tokens) — السكريبت ناقص",
+    "request_too_large": "الطلب أكبر من حد المزوّد (413) — اتصغّر الطلب",
 }
 
 
@@ -777,7 +879,10 @@ def _note_provider_failure(provider: str, kind: str, elapsed_s: float, slice_s: 
     LLM_LAST_FAILURES.append(rec)
     # V4.65: أي فشل مزوّد بيأخّره لآخر السلسلة كام ساعة — عشان النداء الجاي ميضيّعش نصيبه تاني.
     try:
-        if _is_permanent_failure_detail(detail):
+        if kind == "request_too_large" or is_request_too_large(0, detail):
+            # V4.72 (بند ٥): «الطلب كبير» عطل من عندنا — ممنوع يتقفل المزوّد ولا يتأجل، بيتصلّح بالقطع.
+            print(f"LLM_REQUEST_TOO_LARGE: {provider} — {str(detail or '')[:120]} (مش عطل مزوّد، مش هيتم تأجيله)", flush=True)
+        elif _is_permanent_failure_detail(detail):
             # V4.68 (بند ٢): فشل دائم — قفل 24 ساعة برسالة واضحة للمالك، مش تأخير 4 ساعات.
             mark_provider_degraded(provider, hours=PERMANENT_FAILURE_HOURS,
                                    reason=f"permanent: {kind}: {str(detail or '')[:120]}", kind="permanent")
@@ -805,6 +910,46 @@ def describe_llm_provider_failures(failures: list[dict] | None = None) -> str:
 # V4.62: آخر تفصيل خطأ لكل مزوّد (HTTP status / نص الخطأ) — بيتحط في رسالة الفشل والتشخيص.
 _LAST_PROVIDER_DETAIL: dict[str, str] = {}
 
+# ==================== V4.72 (بند ٣): ميزانية واحدة مشتركة لكل حزمة ====================
+# قبل كده كل نداء (`generate_json_from_llm`) كان بيفتح ميزانية LLM_TOTAL_BUDGET_SEC لوحده،
+# فمسار الريل (سكريبت + إعادة توليد + إصلاح تشكيل + مراجعة تحريرية + تحقق مصدر) كان كل خطوة فيه
+# بتاخد ٢٤٠ث كاملة وتحرقها، والحزمة تموت بـ«انتهت الميزانية» قبل الفيديو. دلوقتي كل النداءات
+# المتداخلة بتاخد من نفس الوقت المتبقي.
+_LLM_SCOPE_DEADLINE = None
+_LLM_SCOPE_BUDGET_S = 0.0
+
+
+class LLMBudgetExhausted(TimeoutError):
+    """ميزانية نداءات الـAI خلصت وسط التوليد — الحزمة تكمّل بنسخة أقصر بدل ما تموت."""
+
+
+@contextlib.contextmanager
+def llm_budget_scope(seconds=None):
+    """يفتح ميزانية مشتركة (ثواني) لكل نداءات الـAI جوه البلوك — قابلة للتعشيش بأضيق سقف."""
+    global _LLM_SCOPE_DEADLINE, _LLM_SCOPE_BUDGET_S
+    prev = (_LLM_SCOPE_DEADLINE, _LLM_SCOPE_BUDGET_S)
+    budget = float(seconds if seconds is not None else LLM_TOTAL_BUDGET_SEC)
+    new_deadline = time.monotonic() + max(1.0, budget)
+    _LLM_SCOPE_DEADLINE = new_deadline if _LLM_SCOPE_DEADLINE is None else min(_LLM_SCOPE_DEADLINE, new_deadline)
+    _LLM_SCOPE_BUDGET_S = budget
+    try:
+        yield budget
+    finally:
+        _LLM_SCOPE_DEADLINE, _LLM_SCOPE_BUDGET_S = prev
+
+
+def llm_budget_remaining():
+    """الثواني المتبقية في الميزانية المشتركة، أو None لو مفيش ميزانية مفتوحة."""
+    if _LLM_SCOPE_DEADLINE is None:
+        return None
+    return _LLM_SCOPE_DEADLINE - time.monotonic()
+
+
+def llm_budget_allows(seconds: float) -> bool:
+    """هل فيه وقت كافٍ لخطوة اختيارية (إعادة توليد/إصلاح)؟ بلا ميزانية مفتوحة = مسموح."""
+    remaining = llm_budget_remaining()
+    return remaining is None or remaining >= float(seconds)
+
 
 def generate_json_from_llm(
     prompt: str,
@@ -819,7 +964,22 @@ def generate_json_from_llm(
         raise RuntimeError(
             "نداءات الـAI متوقفة في وضع الأوفلاين/الاختبار المحلي (V4.53 بند 2) — مفيش أي نداء شبكة في الوضع ده."
         )
-    eff_deadline = deadline_mono if deadline_mono is not None else (time.monotonic() + LLM_TOTAL_BUDGET_SEC)
+    # V4.72: أي نداء بياخد أضيق سقف بين اللي طلبه المستدعي والميزانية المشتركة المفتوحة للحزمة.
+    scope_deadline = _LLM_SCOPE_DEADLINE
+    if deadline_mono is not None and scope_deadline is not None:
+        eff_deadline = min(deadline_mono, scope_deadline)
+    elif deadline_mono is not None:
+        eff_deadline = deadline_mono
+    elif scope_deadline is not None:
+        eff_deadline = scope_deadline
+    else:
+        eff_deadline = time.monotonic() + LLM_TOTAL_BUDGET_SEC
+    if scope_deadline is not None and (eff_deadline - time.monotonic()) < LLM_PROVIDER_SLICE_MIN_SEC:
+        # V4.72 (بند ٣): مفيش وقت يسمح بمحاولة مزوّد — نفشل بسرعة برسالة مفهومة بدل ما نبدأ نداء ونموت.
+        raise LLMBudgetExhausted(
+            "ميزانية نداءات الذكاء الاصطناعي للحزمة خلصت (المتبقي %.1fث) — الحزمة تكمّل بنسخة أقصر بدل ما تفشل."
+            % max(0.0, eff_deadline - time.monotonic())
+        )
     LLM_LAST_FAILURES.clear()
     _LAST_PROVIDER_DETAIL.clear()
     st = load_strategy()
@@ -859,14 +1019,35 @@ def generate_json_from_llm(
     chain = _provider_chain(task)
     # V4.68 (بند ٢): المزوّد الواقع (فشل متكرر) أو المقفول نهائياً (401) ممنوع ياكل من الميزانية.
     # بيتأجل لآخر السلسلة بنصيب أدنى (5 ثواني) كملاذ أخير بس، ولو فيه مزوّد سليم واحد بيتخطّى خالص.
-    healthy_chain = tuple(c for c in chain if not provider_penalty_active(c[0]))
-    degraded_chain = tuple(c for c in chain if provider_penalty_active(c[0]))
+    # V4.72 (بند ٢): المزوّد الواقع أو المقفول نهائياً بيتشال من السلسلة من أول التشغيل.
+    # قبل كده كان بيتحط في آخر السلسلة بنصيب ٥ ثواني، فالتشغيلة كانت بتلف على مزوّدين ميتين
+    # وتحرق ثواني ميزانية الحزمة قبل ما توصل للي شغال (أو تموت).
+    locked_chain = tuple(c for c in chain if provider_permanently_failed(c[0]))
+    usable_chain = tuple(c for c in chain if not provider_permanently_failed(c[0]))
+    healthy_chain = tuple(c for c in usable_chain if not provider_penalty_active(c[0]))
+    degraded_chain = tuple(c for c in usable_chain if provider_penalty_active(c[0]))
     if healthy_chain:
-        chain = healthy_chain + tuple(
-            (n, f, min(c, LLM_PROVIDER_SLICE_MIN_SEC)) for n, f, c in degraded_chain
+        chain = healthy_chain
+        if degraded_chain or locked_chain:
+            print("LLM_BUDGET_SKIP_DEGRADED: " + " ".join(
+                n for n, _f, _c in (degraded_chain + locked_chain)), flush=True)
+    elif degraded_chain:
+        # كل المزوّدين واقعين: محاولة واحدة على الأقرب للتعافي (أقصر عقوبة) بدل اللف على الأربعة.
+        _health = _read_provider_health()
+        def _until(item):
+            try:
+                return float((_health.get(item[0]) or {}).get("until") or 0)
+            except Exception:
+                return 0.0
+        best = min(degraded_chain, key=_until)
+        chain = (best,)
+        print("LLM_ALL_PROVIDERS_DEGRADED: " + " ".join(n for n, _f, _c in degraded_chain)
+              + f" -> single attempt: {best[0]}", flush=True)
+    else:
+        raise RuntimeError(
+            "كل مزوّدي الذكاء الاصطناعي مقفولين نهائياً (401/مفتاح مرفوض) — لازم صلاحية المفاتيح تتصحح: "
+            + "، ".join(n for n, _f, _c in locked_chain)
         )
-        if degraded_chain:
-            print("LLM_BUDGET_SKIP_DEGRADED: " + " ".join(n for n, _f, _c in degraded_chain), flush=True)
     print("LLM_BUDGET: total={:.0f}s order={}".format(
         eff_deadline - time.monotonic(), " ".join(f"{n}({int(c)}s)" for n, _fn, c in chain)), flush=True)
     spent_s: dict = {}
@@ -2358,6 +2539,8 @@ def repair_tts_diacritization(
         "repaired_scenes": repaired_scenes,
         "failed_indices": failed_indices,
         "scenes": scenes_report,
+        # V4.72: عدد نداءات الإصلاح الفعلية (لسه نداء لكل مشهد — دمج النداءات معروض على عبدالله ومستني قراره).
+        "llm_calls": sum(int(sc.get("attempts") or 0) for sc in scenes_report),
     }
     return out, report
 
@@ -2961,6 +3144,17 @@ def regenerate_reel_script_for_duration(content: dict, duration_s: float, *, min
 
 def generate_content(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
                      rephrase_of: str = "", rephrase_title: str = "") -> dict:
+    """V4.72 (بند ٣): كل نداءات الـAI لحزمة واحدة بتتشارك ميزانية واحدة محدودة (LLM_GENERATION_BUDGET_SEC)،
+    والباقي من زمن الـjob محجوز لمراحل الصوت والفيديو."""
+    with llm_budget_scope(LLM_GENERATION_BUDGET_SEC):
+        return _generate_content_impl(
+            content_format, topic, pkg_id, dry_plan=dry_plan,
+            rephrase_of=rephrase_of, rephrase_title=rephrase_title,
+        )
+
+
+def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "", *, dry_plan: bool = False,
+                           rephrase_of: str = "", rephrase_title: str = "") -> dict:
     # V4.63 (بند ٨): living_archive اتشال — مولّدها كان بيكمّل الشرائح بنصوص مكتوبة بالإيد (محتوى مختلق).
     if content_format in ("comment_card", "episode_zero", "response_episode"):
         if content_format == "comment_card":
@@ -3363,7 +3557,7 @@ def _generate_single_attempt(content_format: str, topic: str, strategy: dict, av
     raise ValueError(f"Unsupported format: {content_format}")
 
 
-def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "") -> dict:
+def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX) -> dict:
     sfx_list = ", ".join(SFX_CATALOG.keys())
     if ep_ctx:
         arc_short = (ep_ctx.get("arc_name") or "").strip()
@@ -3452,16 +3646,43 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             "schema_ok": bool(_schema_ok),
             "schema_issues": _schema_issues[:4],
         })
-        raw = generate_json_from_llm(prompt + "\n\n" + short_feedback, "scenes")
-        scenes_in = raw.get("scenes") or []
-        _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+        # V4.72 (بند ١+٣): إعادة التوليد محاولة واحدة مشتركة، ومش بتتنفذ لو الميزانية قربت تخلص —
+        # الريل ينزل نسخة أقصر بدل ما يموت على الميزانية.
+        if _regen_left <= 0 or not llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC):
+            append_audit_log({
+                "action": "reel_short_script_accepted",
+                "reason": "no_regeneration_budget" if _regen_left <= 0 else "budget_low",
+                "scenes_got": len(scenes_in),
+                "scenes_min": min_scenes,
+                "budget_remaining_s": (None if llm_budget_remaining() is None
+                                       else round(llm_budget_remaining(), 1)),
+            })
+            log_warning("brain", "reel_short_script_accepted",
+                        f"{len(scenes_in)} مشهد (الحد {min_scenes}) — مفيش ميزانية إعادة توليد، بنكمّل بنسخة أقصر")
+        else:
+            raw = generate_json_from_llm(prompt + "\n\n" + short_feedback, "scenes")
+            scenes_in = raw.get("scenes") or []
+            _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+            _regen_left -= 1
     if (not _schema_ok) or len(scenes_in) < min_scenes:
-        raise QualityGateError(
-            f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد: {len(scenes_in)} مشهد والمطلوب "
-            f"{min_scenes} على الأقل (الهدف {_target_spec['scenes']})"
-            + (f" — أخطاء الشكل: {' | '.join(_schema_issues[:3])}" if _schema_issues else "")
-            + ". محتاج مراجعة يدوية للفكرة."
-        )
+        # نسخة أقصر مقبولة لو فيه مشاهد كافية للرندر (٣ على الأقل) وباقي الشكل سليم.
+        if len(scenes_in) >= SHORT_REEL_MIN_SCENES and _schema_ok:
+            append_audit_log({
+                "action": "reel_degraded_short",
+                "scenes_got": len(scenes_in),
+                "scenes_min": min_scenes,
+                "budget_remaining_s": (None if llm_budget_remaining() is None
+                                       else round(llm_budget_remaining(), 1)),
+            })
+            log_warning("brain", "reel_degraded_short",
+                        f"سكريبت أقصر من الحد ({len(scenes_in)}/{min_scenes}) — بنكمّل بنسخة أقصر بدل إلغاء الحزمة")
+        else:
+            raise QualityGateError(
+                f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد: {len(scenes_in)} مشهد والمطلوب "
+                f"{min_scenes} على الأقل (الهدف {_target_spec['scenes']})"
+                + (f" — أخطاء الشكل: {' | '.join(_schema_issues[:3])}" if _schema_issues else "")
+                + ". محتاج مراجعة يدوية للفكرة."
+            )
 
     raw_cover_hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "فكرة تغيّر نظرتك")))
     title, f1 = clean_monetization_safe_arabic(raw.get("title", raw_cover_hook))
@@ -3512,7 +3733,22 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
     # صريحة، والتطويل في video_studio يبقى احتياطي بس.
     _dur_report = _dg.duration_report(cleaned_scenes)
-    if _dur_report["status"] != "in_range" and not _length_hint:
+    if (_dur_report["status"] != "in_range" and not _length_hint
+            and (_regen_left <= 0 or not llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC))):
+        # V4.72 (بند ٣): ميزانية قربت تخلص أو استهلكنا إعادة التوليد — بننزل بالمدة الحالية
+        # (نسخة أقصر) بدل ما نعيد التوليد ونموت. تطويل المدة في video_studio بيغطي الفرق.
+        append_audit_log({
+            "action": "reel_duration_degraded",
+            "estimated_s": _dur_report["estimated_s"],
+            "status": _dur_report["status"],
+            "scenes": len(cleaned_scenes),
+            "budget_remaining_s": (None if llm_budget_remaining() is None
+                                   else round(llm_budget_remaining(), 1)),
+        })
+        log_warning("brain", "reel_duration_degraded",
+                    f"تقدير المدة {_dur_report['estimated_s']}ث ({_dur_report['status']}) — بنكمّل بلا إعادة توليد")
+    if _dur_report["status"] != "in_range" and not _length_hint and (
+            _regen_left > 0 and llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC)):
         _fix = (
             f"السكربت السابق طلع {_dur_report['estimated_s']:g}ث تقديرياً (المطلوب {_target_spec['min_s']:g}–{_target_spec['max_s']:g}ث) — "
             + (f"لازم تطوّل النص بحوالي {max(1, int(round(_dur_report['deficit_s'])))} ثانية إضافية "
@@ -3529,7 +3765,8 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         log_warning("brain", "reel_script_off_target",
                     f"تقدير المدة {_dur_report['estimated_s']}ث ({_dur_report['status']}) — إعادة توليد واحدة مستهدفة")
         return _generate_reel_script(
-            pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx, _length_hint=_fix,
+            pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx,
+            _length_hint=_fix, _regen_left=_regen_left - 1,
         )
 
     # حقن الخطاف الفائز أولاً ثم تطبيق دالة القصّ الموحّدة _cap_scenes_preserving_ending مرة واحدة لجميع الأوضاع (short/standard/long)!

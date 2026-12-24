@@ -69,7 +69,7 @@ from core.memory import (
     redact_secrets,
 )
 from core.qa_gate import inspect_subtitle_overlay_safe_zone, inspect_video_quality_gate
-from core.storage import is_gdrive_configured, upload_master_to_gdrive
+from core.storage import is_gdrive_configured, upload_master_auto, upload_master_to_gdrive
 
 assert ALLOW_SOLID_BG is False, "Solid backgrounds are permanently disabled."
 
@@ -811,11 +811,26 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             record_voice_rotation_prepared(selected_voice)
 
     master_mb = master_mp4.stat().st_size / (1024 * 1024)
-    gdrive_configured = False if local_test else is_gdrive_configured()
-    gdrive_id = upload_master_to_gdrive(master_mp4, mime_type="video/mp4") if gdrive_configured else ""
-    master_upload_failed = bool(gdrive_configured and master_mb > MAX_TELEGRAM_PREVIEW_MB and not gdrive_id)
-    if master_upload_failed:
-        log_warning("video_studio", "gdrive_master_upload_failed", f"Master ({master_mb:.2f}MB) failed to upload to Google Drive — compressed publish blocked!")
+    # V4.72 (بند ٣): الماستر بيروح GitHub Releases الأول (بديل الدرايف)، والدرايف اختياري تماماً.
+    # لو مفيش أي backend متظبط: مفيش انتظار ومفيش اعتبارها فشل — النشر بيكمّل عادي.
+    master_storage = ""
+    master_url = ""
+    gdrive_id = ""
+    master_upload_error = ""
+    if not local_test:
+        _up = upload_master_auto(master_mp4, name=f"master_{pkg_id}.mp4", mime_type="video/mp4")
+        if _up.get("ok"):
+            master_storage = str(_up.get("storage") or "")
+            master_url = str(_up.get("url") or "")
+            if master_storage == "gdrive":
+                gdrive_id = str(_up.get("id") or "")
+        else:
+            master_upload_error = str(_up.get("error") or "")
+            if master_upload_error:
+                log_warning("video_studio", "master_upload_skipped",
+                            f"Master ({master_mb:.2f}MB) لم يُرفع لأي backend: {master_upload_error[:160]}")
+    # V4.72: فشل رفع الماستر مابقاش يمنع النشر — بيتسجل في meta بس، والقرار بيتاخد في publisher.
+    master_upload_failed = False
     preview_mb = preview_mp4.stat().st_size / (1024 * 1024)
 
     standalone_cover_png = None
@@ -836,8 +851,11 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         "master_mb": round(master_mb, 2),
         "preview_mb": round(preview_mb, 2),
         "master_gdrive_id": gdrive_id,
+        "master_storage": master_storage,
+        "master_url": master_url,
+        "master_upload_error": master_upload_error,
         "master_upload_failed": master_upload_failed,
-        "master_quality_preserved": bool(gdrive_id) or (master_mb <= MAX_TELEGRAM_PREVIEW_MB),
+        "master_quality_preserved": bool(master_storage) or (master_mb <= MAX_TELEGRAM_PREVIEW_MB),
         "qa_metrics": qa_metrics,
         "scene_report": [
             {

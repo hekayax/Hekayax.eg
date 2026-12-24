@@ -89,6 +89,11 @@ _PAGE_TOKEN_STUB.start()
 _PREVIEW_AS_MASTER_STUB = patch.object(publisher, "ALLOW_PREVIEW_AS_MASTER", True)
 _PREVIEW_AS_MASTER_STUB.start()
 
+# V4.71 (بند ١): الحارس الإنتاجي «ممنوع تسريب حزمة اختبار محلي للطابور» مفعّل في الكود المنشور، لكن
+# اختبارات ميكانيكا النشر هنا بتبني حزمة fixture عن قصد (بلا شبكة) وتحفظها في طابور مؤقت. فبنقفل
+# الحارس للسويت كله ونعيد تفعيله صراحةً في test_180 اللي بيختبر الحارس نفسه.
+memory.LOCAL_FIXTURE_QUEUE_GUARD = False
+
 
 @contextlib.contextmanager
 def _real_page_token():
@@ -817,7 +822,11 @@ def test_09_arabic_shaping_guard_cmap_fonts_and_storage_message():
             assert False
         except RuntimeError:
             pass
-    assert notified_st and "لن تُنشر نسخة مضغوطة" in notified_st[0] and "سيكمل النظام مؤقتاً بنسخة المعاينة" not in notified_st[0]
+    # V4.71: نص التنبيه اتغير عمداً — بقى بيسمّي طريقة المصادقة (OAuth) وبيوجّه لـService Account،
+    # والمعنى المحمي واحد: ممنوع نشر نسخة مضغوطة، ومفيش «سيكمل بمعاينة مضغوطة» صامت.
+    assert notified_st and "ممنوع نشر نسخة مضغوطة" in notified_st[0], notified_st[:1]
+    assert "OAuth" in notified_st[0] and "GDRIVE_SERVICE_ACCOUNT_JSON" in notified_st[0], notified_st[:1]
+    assert "سيكمل النظام مؤقتاً بنسخة المعاينة" not in notified_st[0]
     print("[PASS] 09. Fail-loud Arabic shaping, cmap font verification & honest storage.py GDrive alert message")
 
 
@@ -4309,7 +4318,10 @@ def test_49_v4_15_hamed_only_tts_voice_speed_1_2x_no_fallback_diacritization_and
             except audio_studio.HamedVoiceUnavailableError:
                 raised_hamed = True
     assert raised_hamed is True
-    assert all(v == "ar-SA-HamedNeural" and r == "+0%" and p == "+0Hz" for v, r, p in called_voices) and len(called_voices) == 2
+    # V4.72 (بند ١-الصوت): عدد المحاولات بقى من الإعداد (EDGE_TTS_ATTEMPTS=3) بدل 2 ثابتة —
+    # الزيادة مقصودة (سقوط edge-tts بـ1006 مؤقت)، والصوت الواحد والإيقاع صفر لسه شرط.
+    assert all(v == "ar-SA-HamedNeural" and r == "+0%" and p == "+0Hz" for v, r, p in called_voices)
+    assert len(called_voices) == int(audio_studio.EDGE_TTS_ATTEMPTS), called_voices
     assert fallback_spy == [], f"Forbidden fallback provider called: {fallback_spy}"
     print("[PASS] 49. V4.15 Hamed-only edge-tts (zero voice/provider fallback), VOICE_SPEED 1.2x once via atempo, diacritization, rephrasing & subtitle sync")
 
@@ -4734,12 +4746,21 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
             wdir_fail.mkdir()
             raised_all = False
             # V4.63 (بند ٢): سلسلة البدائل اتشالت من الكود — استنفاد الأصوات الأربعة كفاية للرفع.
-            with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_all_fail):
+            # V4.72 (بند ١-الصوت): الأصوات الأربعة بتتدوّر عليهم دورتين (EDGE_TTS_ROTATION_ROUNDS)
+            # قبل الاستسلام، مع backoff بين الدورتين — فالتوقع بقى ٤×عدد الدورات بنفس الترتيب.
+            async def _no_sleep_53(_s):
+                return None
+            _all_exc = None
+            with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_all_fail), \
+                 patch.object(audio_studio.asyncio, "sleep", _no_sleep_53):
                 try:
                     asyncio.run(audio_studio.synthesize_reel_scenes_single_voice(spoken_7, moods_7, wdir_fail, cands, require_diacritics=True))
-                except audio_studio.NarratorVoiceUnavailableError:
+                except audio_studio.NarratorVoiceUnavailableError as _exc_all_53:
                     raised_all = True
-            assert raised_all is True and tried_all == cands
+                    _all_exc = _exc_all_53
+            assert raised_all is True
+            assert tried_all == list(cands) * int(audio_studio.EDGE_TTS_ROTATION_ROUNDS), tried_all
+            assert "TRANSIENT" in str(_all_exc), str(_all_exc)
         finally:
             memory.VOICE_ROTATION_STATE_FILE = orig_vrot
             memory.PUBLISHED_FILE = orig_pub
@@ -12177,7 +12198,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.70", f"APP_VERSION لازم يكون 4.70: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.72", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12851,7 +12872,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.70", f"APP_VERSION لازم يكون 4.70: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.72", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13122,7 +13143,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.70"' in js and 'version: "4.69"' not in js
+    assert 'version: "4.72"' in js and 'version: "4.70"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13405,10 +13426,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.70", f"APP_VERSION لازم يكون 4.70: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.72", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in js and 'version: "4.69"' not in js
-    assert "V4.70" in js
+    assert 'version: "4.72"' in js and 'version: "4.70"' not in js
+    assert "V4.72" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13561,7 +13582,11 @@ def test_108_v444_b_gdrive_purge_safety_archive_window_and_wiring():
         # (4) درايف مش مضبوط: تخطي آمن بلا أي حذف
         stack.enter_context(patch.object(st, "is_gdrive_configured", return_value=False))
         rep2 = st.purge_masters()
-        assert rep2["ok"] is True and rep2["deleted"] == 0 and rep2.get("skipped") == "gdrive_not_configured", rep2
+        # V4.72 (بند ١-الاحتفاظ): الدرايف مابقاش الـbackend الوحيد — لو مفيش أي backend متظبط (درايف ولا
+    # GitHub Releases) السبب بقى no_master_backend_configured، والسلوك نفسه: صفر حذف وبلا فشل.
+    assert rep2["ok"] is True and rep2["deleted"] == 0, rep2
+    assert rep2.get("skipped") == "no_master_backend_configured", rep2
+    assert rep2.get("github_configured") is False, rep2
 
     # (5) الربط: main.py + الكرون اليومي في نفس الـjob (بلا وظيفة جديدة)
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -13788,9 +13813,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in js and "V4.70" in js and 'version: "4.69"' not in js
+    assert 'version: "4.72"' in js and "V4.72" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14974,9 +14999,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in js and "V4.70" in js and 'version: "4.69"' not in js
+    assert 'version: "4.72"' in js and "V4.72" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15570,7 +15595,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16644,7 +16669,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.70"' in wk_src
+    assert 'version: "4.72"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17232,9 +17257,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
+    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17532,9 +17557,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.70", config.APP_VERSION
+        assert config.APP_VERSION == "4.72", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
+        assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17679,9 +17704,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
+    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17779,9 +17804,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
+    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17912,9 +17937,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.70"' in wk_js and "V4.70" in wk_js and 'version: "4.69"' not in wk_js
+    assert 'version: "4.72"' in wk_js and "V4.72" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -18529,6 +18554,11 @@ _STATE_ISOLATION_FILES = (
     config.USED_CLIPS_FILE,
     config.SERIES_STATE_FILE,
     config.PUBLISH_INFLIGHT_FILE,
+    # V4.71: قفل التلف (Kill Switch) وفلاج الإيقاف كانوا بره قايمة العزل — أي اختبار بيفجّر
+    # قفل التلف عمداً (test_70) كان بيسيبه مسلّح، فاختبارات النشر اللي بعده تلاقي النظام موقوف
+    # وتفشل بترتيب التبعية. العزل بقى بيشيلهم قبل كل اختبار مش بيعتمد على تنضيف كل اختبار.
+    config.PUBLISHED_CORRUPT_LOCK_FILE,
+    config.PAUSED_FLAG_FILE,
 )
 _STATE_ALWAYS_EMPTY = (
     config.MEDIA_QUOTA_FILE,
@@ -18606,7 +18636,33 @@ def _clear_last_failure_report() -> None:
 
 def _isolate_test_env() -> None:
     """V4.63: تصفير عدّادات التشغيل العالمية بين الاختبارات (attempted/succeeded/failed/skipped
-    واستثناءات الحزمة) — عدّادات module-level كانت بتتسرّب من اختبار لاختبار وتفسد تحقق الدفعة."""
+    واستثناءات الحزمة) — عدّادات module-level كانت بتتسرّب من اختبار لاختبار وتفسد تحقق الدفعة.
+
+    V4.72: تنضيف صريح لأي أثر لقفل التلف/الإيقاف/أقفال النشر قبل كل اختبار — بعض الاختبارات بتفجّر
+    الحالات دي عمداً، والاعتماد على إن كل اختبار ينضّف وراه خلّى اختبارات لاحقة تفشل بالترتيب.
+    """
+    try:
+        for _p in (config.PAUSED_FLAG_FILE, config.PUBLISHED_CORRUPT_LOCK_FILE):
+            try:
+                Path(_p).unlink(missing_ok=True)
+            except Exception:
+                pass
+        for _name in ("PUBLISH_INFLIGHT_FILE", "RETRY_QUEUE_FILE"):
+            _f = getattr(memory, _name, None)
+            try:
+                if _f is not None and Path(_f).exists():
+                    Path(_f).write_text("{}\n", encoding="utf-8")
+            except Exception:
+                pass
+        # ميزانية الـLLM المشتركة: لو اختبار ساب scope مفتوح، اللي بعده هياخد ميزانية منتهية.
+        try:
+            from core import brain as _brain_iso
+            _brain_iso._LLM_SCOPE_DEADLINE = None
+            _brain_iso._LLM_SCOPE_BUDGET_S = 0.0
+        except Exception:
+            pass
+    except Exception:
+        pass
     try:
         # V4.68: رجّع حالة الريبو للقطة النظيفة قبل كل اختبار (حتمية كاملة).
         _restore_state_pristine()
@@ -18959,7 +19015,8 @@ def test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_t
         with patch.dict(os.environ, {"GDRIVE_CLIENT_ID": "", "GDRIVE_CLIENT_SECRET": "", "GDRIVE_REFRESH_TOKEN": ""}):
             pf = app_main.run_preflight_checks(require_telegram=False, require_fonts=False, require_media=False)
         warns = " ".join(pf.get("warnings") or [])
-        assert "Google Drive غير مضبوط" in warns, pf.get("warnings")
+        # V4.71: التنبيه بقى يسمّي الطريقة الغايبة بدقة (Service Account / OAuth) بدل «غير مضبوط» المبهمة.
+        assert "Google Drive" in warns and "مفيش أي طريقة مصادقة" in warns, pf.get("warnings")
         assert "GDRIVE_CLIENT_ID" in warns
     print("[PASS] 162. V4.63 seven runtime fixes: no in-run sleep, first retry 300s (off-by-one fixed), workflow "
           "generation timeout 12m + continue-on-error, buttons step always(), repair_buttons mode (queue scan + hourly cron), "
@@ -19375,11 +19432,14 @@ def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_sk
         stack.enter_context(patch.object(publisher, "notify",
                                          side_effect=lambda text, **kw: notes.append(str(text)) or {"ok": True}))
 
-        # (١) نفس شكل حزمتي الإنتاج: quote_verification = local_fixture_skipped وفلاج المنع null
+        # (١) حزمة اقتباسها مش متطابق ومصدرها غير متحقق، وفلاج المنع null.
+        # V4.71: كانت بتستخدم حالات local_fixture_skipped/local_offline_fixture — وهي حالات ممنوعة
+        # تدخل الطابور الإنتاجي من الأساس (حزمة اختبار محلي). البوابة نفسها لازم تتختبر على حالات
+        # إنتاجية حقيقية: quote_mismatch (الاقتباس مش مطابق) وsource_not_found (المصدر مش موجود).
         bad = {"pkg_id": "bad1", "format": "card", "title": "بطاقة ملفقة", "caption": "كابشن",
                "published_state": "", "control_message_id": 901, "chat_id": "1",
-               "quote_verification": {"ok": True, "status": "local_fixture_skipped", "checked": False},
-               "source_verification": {"status": "local_offline_fixture"},
+               "quote_verification": {"ok": False, "status": "quote_mismatch", "checked": True},
+               "source_verification": {"status": "source_not_found"},
                "publish_blocked": None}
         memory.save_package(bad)
         out = publisher.execute_publish_package("bad1", target="ig", chat_id="1")
@@ -19390,7 +19450,7 @@ def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_sk
         notes.clear()
         bad_sv = dict(bad, pkg_id="bad2", control_message_id=902,
                       quote_verification={"status": "no_quote"},
-                      source_verification={"status": "local_offline_fixture"})
+                      source_verification={"status": "unverified"})
         memory.save_package(bad_sv)
         assert publisher.execute_publish_package("bad2", target="ig", chat_id="1") == "blocked"
         assert any("غير متحقق" in n for n in notes), notes
@@ -19429,7 +19489,7 @@ def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_sk
         # (٥) المود التصحيحي: بيعلم أي حزمة قديمة بالحالة دي
         legacy = {"pkg_id": "legacy1", "format": "story_photo", "title": "قديمة", "caption": "كابشن",
                   "published_state": "", "control_message_id": 0,
-                  "quote_verification": {"status": "local_fixture_skipped"},
+                  "quote_verification": {"status": "source_not_found"},
                   "publish_blocked": None}
         memory.save_package(legacy)
         q = app_main._quarantine_unverified_packages("1")
@@ -19442,10 +19502,16 @@ def test_166_v465_unverified_source_gate_recomputed_at_publish_repair_buttons_sk
     # (٦) الربط: المود التصحيحي شغال في الكرون الساعي، والبوابة معاد حسابها في مكانين
     wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     parsed = _yaml166.safe_load(wf)
-    steps = parsed["jobs"]["generate_job"]["steps"]
+    # V4.71 (بند ٨): خطوة الحجر اتنقلت من generate_job (بعد خطوات Python اللي بتتخطى) لجوب الـsweep
+    # اللي بيجهّز Python والاعتماديات دايماً — الخطوة القديمة كانت بتفشل exit 1 في كل دورة متخطّاة.
+    assert not any(str(st.get("name", "")).startswith("Quarantine unverified-source")
+                   for st in parsed["jobs"]["generate_job"]["steps"]), "خطوة الحجر رجعت لجوب التوليد"
+    steps = parsed["jobs"]["sweep_job"]["steps"]
     q_step = next((st for st in steps if str(st.get("name", "")).startswith("Quarantine unverified-source")), None)
     assert q_step is not None and "--mode quarantine_unverified" in str(q_step.get("run") or ""), q_step
-    assert "'7 * * * *'" in str(q_step.get("if") or ""), q_step.get("if")
+    _q_idx = steps.index(q_step)
+    assert any(str(st.get("run") or "").startswith("pip install") for st in steps[:_q_idx]), \
+        "خطوة الحجر لازم تيجي بعد تجهيز الاعتماديات"
     pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
     ui_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
     assert pub_src.count("unverified_source_reason(pkg)") >= 1
@@ -19552,7 +19618,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.70", config.APP_VERSION
+    assert config.APP_VERSION == "4.72", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -19937,16 +20003,36 @@ def test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_das
                  patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
                  patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
                  patch.object(_brain, "save_strategy"):
-                res = _brain.generate_json_from_llm("برومبت", required_key="ok",
-                                                    deadline_mono=time.monotonic() + _config.LLM_TOTAL_BUDGET_SEC)
-            assert res == {"ok": True}, res
+                # V4.72 (بند ٤): المزوّد الواقع بقى **يتشال من السلسلة من الأول** بدل ما ياخد ذيل ٥ ثواني.
+                # فجيميني (الواقع) مايتنادىش خالص، والباقي (فاشلين في السيناريو ده) بياخدوا دورهم،
+                # والنداء بيفشل برسالة واضحة — من غير ما يحرق ثانية واحدة على مزوّد واقع.
+                _raised_173 = None
+                try:
+                    _brain.generate_json_from_llm("برومبت", required_key="ok",
+                                                  deadline_mono=time.monotonic() + _config.LLM_TOTAL_BUDGET_SEC)
+                except Exception as _exc_173:  # noqa: BLE001
+                    _raised_173 = _exc_173
+            assert _raised_173 is not None, "لازم يفشل: كل المزوّدين الشغالين فشلوا والواقع اتخطّى"
             order = [n for n, _ in seen]
-            # الشغال الأول، والواقع آخر السلسلة — مش الأول زي قبل كده
-            assert order == ["_call_groq", "_call_openrouter", "_call_cloudflare", "_call_gemini"], order
-            gem_slice = seen[-1][1]
-            assert gem_slice <= _config.LLM_PROVIDER_SLICE_MIN_SEC + 1.0, gem_slice   # نصيب أدنى، مش 45ث
+            assert order == ["_call_groq", "_call_openrouter", "_call_cloudflare"], order
+            assert "_call_gemini" not in order, f"المزوّد الواقع اتنادى رغم إنه واقع: {order}"
+
+            # ولما عقوبة التأخير تخلص، جيميني بيرجع أول السلسلة ويشتغل عادي
+            seen.clear()
+            _brain._provider_health_path().write_text("{}", encoding="utf-8")
+            with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
+                 patch.object(_brain, "_call_groq", side_effect=_fake_fail("_call_groq")), \
+                 patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
+                 patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+                 patch.object(_brain, "save_strategy"):
+                res_back = _brain.generate_json_from_llm("برومبت", required_key="ok",
+                                                         deadline_mono=time.monotonic() + _config.LLM_TOTAL_BUDGET_SEC)
+            assert res_back == {"ok": True}, res_back
+            assert [n for n, _ in seen] == ["_call_gemini"], seen
 
             # تقرير التجاوز: لو الميزانية خلصت، الرسالة تقول استهلك إيه ومين اتخطّى
+            # V4.72: لازم نرجّع تعليم جيميني كواقع عشان الرسالة تسمّيه (ده اللي الاختبار بيقيسه)
+            _brain.mark_provider_degraded("gemini", hours=4, reason="provider_error")
             seen.clear()
             with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
                  patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
@@ -20094,9 +20180,11 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
                                  "caption": "نص سليم", "published_state": "", "chat_id": "1",
                                  "control_message_id": "22"})
             # 3) مقفولة نهائياً -> متتبعتش خالص
-            memory.save_package({"pkg_id": "blk1", "format": "card", "title": "مسودة محلية", "published_state": "",
+            # V4.71: كانت بتستخدم local_fixture_skipped — وهي حالة حزمة اختبار محلي ممنوعة تدخل
+            # الطابور الإنتاجي من الأساس. الحالة الإنتاجية الحقيقية للحزمة المقفولة هي اقتباس مش مطابق.
+            memory.save_package({"pkg_id": "blk1", "format": "card", "title": "بطاقة مقفولة", "published_state": "",
                                  "chat_id": "1", "control_message_id": "33",
-                                 "quote_verification": {"ok": True, "status": "local_fixture_skipped"}})
+                                 "quote_verification": {"ok": False, "status": "quote_mismatch"}})
             # 4) ريل قديم بموضوع -> إعادة توليد + خروج من الطابور (ممنوع تتبعت معاينته القديمة)
             memory.save_package({"pkg_id": "oldreel", "format": "reel", "title": "ريل قديم", "topic": "الصبر",
                                  "app_version": "4.66", "published_state": "", "chat_id": "1",
@@ -20679,6 +20767,1016 @@ def test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_tr
           "queue/*.json conflicts merge instead of failing the run, and a modified package can be approved in one press")
 
 
+TEST_SA_PRIVATE_KEY = """-----BEGIN PRIVATE KEY-----
+MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCU2z375ahrJQTU
+a+cRd4WyVS9WP4Z6e6XPO7nIrg8O15jLFr2fS8dWzcFKb/52NoQ0iTnSjWFL4HjW
+COt6Sn/wAzjC4mLNMfXaH/1//xUWG+6ZowDIXpjOISPNwTJIEiLgYekTEVI29bO7
+qVe/WoJ2ifhK4YrgAWjgeTcyWyLmBEno+Vmclgy37dzkVrcnFlNP4HKp7WKU2j3K
+w/wO7WdulQi/JwOEpS/m0vnT/HJsu+rQfdcc8TmSn+apKTE+Nd5WAOvswoUa2YYM
+gGsvWE+6md+7SYjWB/XTguVGwskxXLzRJL8vfFbojEkvsoTSIl/Jw9hC5oOUuyfM
+J6rwT49fAgMBAAECggEABTmm9NssbMppX32EKHBOIKLt3PSw50bE3L/ndxxpCefW
+hLaBJIDX9/uT/+VrhMHIJUH15iaxViUEiNraTTolQIsUaH7i4foRe70ovF/7YQHM
+/9ahdecgLQgrxhK0jaQZVlAJivJONQCt9PXuTxjBwKB6N0Kwicly4YJPxjQ9xt4s
+94gD2COteyavh41nSUK2NRByHUH9HTAWx5bI3/jez9Qk7Myxvhhl5OwPT1Mi01Cx
+DEoNnOmxt3kn4LnFLa3vNMOxTYttULTOBiqPkOyORJFB6SeakKcWNnk5i1dE6wtP
+ko6SkOcY0G6i68jwkY1qLQrnUVCey3MzmD5/FTeAEQKBgQDD0jbPNRUk6TVkbjxk
+CPS/+Oxrbq18TEGbapPGTQgFyZ1Ln+khfyi4teDwn/oT3Z0mKYSSKuaXrhvQSgDV
+2KnXgTZppEhXerKk+LnDNVtgDl+EwWzYMGFvtjmnpGc6YF0dIi6LALnld7eDsUXP
+cr9clKKO/mPtp4I/8iH4C9ANTwKBgQDCmi8NeaPHRvCz28PERXgLNpv8W+YcWJkV
+QLBaZUicmcn5cS+wou6VpXX9B+SHkjvwVPLv7mQIFbdK9vuiEK7s/fnZ48x8SSxO
+ack+0YYtzxyI44x8/Arp3s8qGORK2FFKWKXYi9PHWIWcqawnjAMQSacBPrr+E7nD
+W5kNj+p48QKBgQCN2MuNI0WSvD/J5TRnvjkUiosvczfGLzLjErvCzHAASUBg1JA6
+jHMCAfXUN/4dv82jJDX874ij3SIWqlSak1zMV7QDqFYi0CVx7R4a8p6jISY98yMW
+I02hb12qOyPvnHg2r1kJpdgDCcpsYdBQ6i0GMkDi1hGqyElIauwCUwQ9bwKBgQC4
+pKD2kS8D+tySW3gBt8RyJ0uUBAJvbOU7VBjAfI+L/yOz6WBNohrspIUyI5YDyI3U
+uFWVsET7otc6auRRXrELLuQtiMZSOv+uGxOW5ikBOB2kCPwY7vDP/Nfl4p5iIaPn
+/frGX83+vJByGE+/akrR3oB2XvX/8+lzYmrzglUAkQKBgEQ5dahgtdz0I7EvvCGL
+2KvqTJGhbTHPDDuxESO3t7BeXICQDGbY0IeMoUqxG0rAAp/GNEwTXdSUhMzlmXG2
+YX4LEJYSQ0N6im0YTOdFMYGsUBslBjGqFBbLhMZ1VxqBWoTY89RfI6vVtI8trY8N
+k8VV52zUD0G6odMPEtxtEM5d
+-----END PRIVATE KEY-----"""
+
+
+def test_179_v471_gdrive_service_account_priority_broken_json_message_oauth_fallback_and_quota():
+    """V4.71: Drive بيدعم Service Account (أولوية) بجانب OAuth — قراءة الـJSON، إصلاح الأسطر المشفّرة في المفتاح،
+    رسالة خطأ واضحة لو الملف بايظ، رجوع للطريقة القديمة لو مفيش JSON، وتوكن/حصة شغالين بالطريقة الجديدة."""
+    from core import storage as st
+
+    sa_json = json.dumps({
+        "type": "service_account",
+        "project_id": "hekayax",
+        "client_email": "hekaya-drive@hekayax.iam.gserviceaccount.com",
+        "private_key": TEST_SA_PRIVATE_KEY,
+        "token_uri": "https://oauth2.googleapis.com/token",
+    }, ensure_ascii=False)
+
+    # (١) JSON سليم -> يتحلل
+    ok_parse = st.parse_service_account(sa_json)
+    assert ok_parse["ok"] is True and not ok_parse["error"], ok_parse
+    assert ok_parse["account"]["client_email"] == "hekaya-drive@hekayax.iam.gserviceaccount.com"
+    assert ok_parse["account"]["private_key"].startswith("-----BEGIN PRIVATE KEY-----")
+
+    # أسطر مشفّرة (شكل السر في GitHub) بتتحول لأسطر حقيقية
+    escaped = sa_json.replace("\n", "\\n")
+    ok_esc = st.parse_service_account(escaped)
+    assert ok_esc["ok"] is True, ok_esc
+    assert "\n" in ok_esc["account"]["private_key"], "الأسطر المشفّرة ما اتحولتش"
+
+    # (٢) JSON بايظ -> رسالة واضحة مش كراش
+    bad = st.parse_service_account("{not json")
+    assert bad["ok"] is False and "JSON" in bad["error"], bad
+    missing = st.parse_service_account(json.dumps({"client_email": "a@b.c"}))
+    assert missing["ok"] is False and "private_key" in missing["error"], missing
+    bad_key = st.parse_service_account(json.dumps({"client_email": "a@b.c", "private_key": "not-a-pem"}))
+    assert bad_key["ok"] is False and "PEM" in bad_key["error"], bad_key
+
+    # (٣) الأولوية: Service Account أولاً حتى لو OAuth موجود
+    class _Resp:
+        ok = True
+        status_code = 200
+        def json(self):
+            return {"access_token": "TOKEN_SA", "expires_in": 3600}
+
+    with patch.object(st, "GDRIVE_SERVICE_ACCOUNT_JSON", sa_json), \
+         patch.object(st, "GDRIVE_CLIENT_ID", "cid"), patch.object(st, "GDRIVE_CLIENT_SECRET", "sec"), \
+         patch.object(st, "GDRIVE_REFRESH_TOKEN", "rt"):
+        assert st.gdrive_auth_method() == "service_account"
+        assert st.is_gdrive_configured() is True
+        posted: list = []
+
+        def _fake_post(url, data=None, timeout=None, **kw):
+            posted.append((url, dict(data or {})))
+            return _Resp()
+
+        with patch.object(st, "HTTP_POST") as hp:
+            hp.post.side_effect = _fake_post
+            token = st._get_gdrive_access_token()
+        assert token == "TOKEN_SA"
+        assert posted and posted[0][1].get("grant_type") == "urn:ietf:params:oauth:grant-type:jwt-bearer", posted
+        assert "refresh_token" not in posted[0][1]
+        assertion = posted[0][1].get("assertion") or ""
+        assert len(assertion.split(".")) == 3, assertion[:80]
+
+        # (٤) الحصة (get_gdrive_storage_quota) شغالة بنفس الطريقة
+        class _QuotaResp:
+            ok = True
+            status_code = 200
+            def json(self):
+                return {"storageQuota": {"limit": "1000", "usage": "250"}}
+
+        with patch.object(st, "HTTP_POST") as hp2, patch.object(st, "HTTP_GET") as hg2:
+            hp2.post.side_effect = _fake_post
+            hg2.get.return_value = _QuotaResp()
+            quota = st.get_gdrive_storage_quota()
+        assert quota == {"limit": 1000, "usage": 250, "percent": 25.0}, quota
+
+        # (٥) تقرير المصادقة: الطريقة + إيميل الحساب + الـscope
+        diag = st.gdrive_auth_diagnostics()
+        assert diag["method"] == "service_account" and diag["ok"] is True, diag
+        assert diag["service_account_email"] == "hekaya-drive@hekayax.iam.gserviceaccount.com", diag
+        assert diag["scope"] == "https://www.googleapis.com/auth/drive", diag
+
+    # (٦) مفيش JSON + OAuth كامل -> الطريقة القديمة
+    with patch.object(st, "GDRIVE_SERVICE_ACCOUNT_JSON", ""), \
+         patch.object(st, "GDRIVE_CLIENT_ID", "cid"), patch.object(st, "GDRIVE_CLIENT_SECRET", "sec"), \
+         patch.object(st, "GDRIVE_REFRESH_TOKEN", "rt"):
+        assert st.gdrive_auth_method() == "oauth"
+        assert st.is_gdrive_configured() is True
+        posted2: list = []
+
+        def _fake_post2(url, data=None, timeout=None, **kw):
+            posted2.append(dict(data or {}))
+            return _Resp()
+
+        with patch.object(st, "HTTP_POST") as hp3:
+            hp3.post.side_effect = _fake_post2
+            assert st._get_gdrive_access_token() == "TOKEN_SA"
+        assert posted2 and posted2[0].get("grant_type") == "refresh_token", posted2
+
+    # (٧) ولا حاجة -> مش مضبوط ورسالة واضحة
+    with patch.object(st, "GDRIVE_SERVICE_ACCOUNT_JSON", ""), patch.object(st, "GDRIVE_CLIENT_ID", ""), \
+         patch.object(st, "GDRIVE_CLIENT_SECRET", ""), patch.object(st, "GDRIVE_REFRESH_TOKEN", ""):
+        assert st.gdrive_auth_method() == "none" and st.is_gdrive_configured() is False
+        diag_none = st.gdrive_auth_diagnostics()
+        assert diag_none["ok"] is False and "Service Account" in diag_none["detail"], diag_none
+
+    # (٨) رفض توكن بحساب خدمة -> رسالة فيها إيميل الحساب والخطوة الصح
+    with patch.object(st, "GDRIVE_SERVICE_ACCOUNT_JSON", sa_json):
+        class _BadResp:
+            ok = False
+            status_code = 400
+            text = '{"error":"invalid_grant","error_description":"Invalid JWT Signature."}'
+            def json(self):
+                return {}
+
+        with patch.object(st, "HTTP_POST") as hp4:
+            hp4.post.return_value = _BadResp()
+            try:
+                st._get_gdrive_access_token()
+                raise AssertionError("لازم يفشل")
+            except RuntimeError as exc:
+                msg_sa = str(exc)
+        assert "hekaya-drive@hekayax.iam.gserviceaccount.com" in msg_sa, msg_sa
+        assert "Service Account" in msg_sa, msg_sa
+
+    # (٩) الربط: preflight بيعرض الطريقة والإيميل، والوركفلو بيمرر السر الجديد
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "gdrive_auth_diagnostics" in main_src and "service_account_email" in main_src
+    assert "check_gdrive=True" in main_src
+    yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}" in yml
+    print("[PASS] 179. V4.71: Google Drive auth supports a Service Account (JSON secret, escaped-line keys fixed, RS256 "
+          "JWT signed with no extra dependency) and takes priority over OAuth; a broken JSON gives a clear field-level "
+          "message instead of invalid_grant; OAuth still works when the JSON is absent; the storage quota uses the same "
+          "path; and preflight reports the method, the connection result and the service-account email to share the folder with")
+
+
+def test_180_v471_local_fixture_never_reaches_real_queue_purge_skipped_slot_dedupe_env_and_workflow_keys():
+    """V4.71 (بنود ١، ٢، ٤، ٥، ٨): حزمة الاختبار المحلي ممنوع تدخل الطابور الحقيقي + ترميج اللي اتسرّب،
+    سجل التخطي بلا تكرار، .env.example كامل، وكل مفاتيح المزوّدين واصلة لجوب الفحص، وخطوة الحجر
+    مبتشتغلش بعد ما Python/الاعتماديات تتخطى."""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        orig_queue = memory.QUEUE_DIR
+        orig_audit = memory.AUDIT_LOG_FILE
+        orig_sched = memory.SCHEDULE_STATE_FILE
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.AUDIT_LOG_FILE = tmp / "audit_log.json"
+        memory.SCHEDULE_STATE_FILE = tmp / "schedule_state.json"
+        try:
+            memory.QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+
+            # ---------- (أ) كشف الحزمة المحلية بكل علاماتها ----------
+            assert memory.is_local_fixture_package({"evo_tag": "local_test_fixture"}) is True
+            assert memory.is_local_fixture_package({"local_test": True}) is True
+            assert memory.is_local_fixture_package({"quote_verification": {"status": "local_fixture_skipped"}}) is True
+            assert memory.is_local_fixture_package({"source_verification": {"status": "local_offline_fixture"}}) is True
+            assert memory.is_local_fixture_package({"source_grounding": {"status": "local_fixture_skipped"}}) is True
+            assert memory.is_local_fixture_package({"evo_tag": "", "format": "card", "title": "حزمة إنتاج"}) is False
+            assert memory.is_local_fixture_package({"quote_verification": {"status": "verified"}}) is False
+
+            # ---------- (ب) ممنوع الكتابة في الطابور الحقيقي من الأساس ----------
+            leaked_a = {
+                "pkg_id": "35b78539", "format": "card", "title": "قوة الهدوء وضبط النفس",
+                "evo_tag": "local_test_fixture",
+                "source_grounding": {"status": "local_fixture_skipped", "checked": False},
+                "created_at": 1797864629, "published_state": "",
+            }
+            leaked_b = {
+                "pkg_id": "cd386d46", "format": "card", "title": "قوة الهدوء وضبط النفس",
+                "evo_tag": "local_test_fixture", "publish_blocked": True,
+                "quote_verification": {"ok": True, "status": "local_fixture_skipped", "checked": False},
+                "source_verification": {"verified": False, "status": "local_offline_fixture"},
+                "created_at": 1797857714, "published_state": "",
+            }
+            # الكود المنشور بيشحن الحارس مفعّل (السويت بيقفله للاختبارات اللي بتبني fixture عن قصد)
+            _mem_src = (ROOT / "core/memory.py").read_text(encoding="utf-8")
+            assert "LOCAL_FIXTURE_QUEUE_GUARD = True" in _mem_src
+            with patch.object(memory, "LOCAL_FIXTURE_QUEUE_GUARD", True):
+                for pkg in (leaked_a, leaked_b):
+                    raised = False
+                    try:
+                        memory.save_package(dict(pkg))
+                    except memory.LocalFixtureQueueError as exc:
+                        raised = True
+                        assert "اختبار محلي" in str(exc), exc
+                    assert raised, f"save_package قبل حزمة اختبار محلي #{pkg['pkg_id']}!"
+                    assert not (memory.QUEUE_DIR / f"pkg_{pkg['pkg_id']}.json").exists()
+            assert list(memory.QUEUE_DIR.glob("pkg_*.json")) == []
+
+            # حزمة إنتاج عادية لسه بتتحفظ عادي (الحارس مش بيمنع الشغل الحقيقي)
+            good = {"pkg_id": "goodpkg1", "format": "card", "title": "حزمة إنتاج سليمة",
+                    "quote_verification": {"status": "verified"}}
+            memory.save_package(good)
+            assert (memory.QUEUE_DIR / "pkg_goodpkg1.json").exists()
+
+            # ---------- (ج) الترميج بيمسح المسرّبين وبيسيب السليم ----------
+            (memory.QUEUE_DIR / "pkg_35b78539.json").write_text(json.dumps(leaked_a, ensure_ascii=False), encoding="utf-8")
+            (memory.QUEUE_DIR / "pkg_cd386d46.json").write_text(json.dumps(leaked_b, ensure_ascii=False), encoding="utf-8")
+            (memory.QUEUE_DIR / "report_35b78539.json").write_text("{}", encoding="utf-8")
+            dry = memory.purge_local_fixture_packages(dry_run=True)
+            assert sorted(dry["removed"]) == ["35b78539", "cd386d46"], dry
+            assert (memory.QUEUE_DIR / "pkg_35b78539.json").exists(), "dry_run مسح ملف!"
+            purged = memory.purge_local_fixture_packages()
+            assert sorted(purged["removed"]) == ["35b78539", "cd386d46"], purged
+            assert not (memory.QUEUE_DIR / "pkg_35b78539.json").exists()
+            assert not (memory.QUEUE_DIR / "pkg_cd386d46.json").exists()
+            assert not (memory.QUEUE_DIR / "report_35b78539.json").exists()
+            assert (memory.QUEUE_DIR / "pkg_goodpkg1.json").exists(), "الترميج مسح حزمة إنتاج!"
+            aud = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+            assert any(a.get("action") == "local_fixture_packages_purged" and a.get("count") == 2 for a in aud), aud[-3:]
+
+            # ---------- (د) repair_buttons مابيرجّعش أزرار لحزمة اختبار محلي ----------
+            (memory.QUEUE_DIR / "pkg_goodpkg1.json").unlink()
+            calls: list = []
+            (memory.QUEUE_DIR / "pkg_fixbtn01.json").write_text(json.dumps({
+                "pkg_id": "fixbtn01", "format": "card", "title": "مسودة محلية",
+                "evo_tag": "local_test_fixture", "control_message_id": "777", "published_state": "",
+            }, ensure_ascii=False), encoding="utf-8")
+            with patch.object(app_main, "activate_package_buttons", side_effect=lambda pkg: calls.append(pkg.get("pkg_id"))):
+                rep = app_main._repair_stuck_buttons("1")
+            assert rep["repaired"] == 0 and "fixbtn01" not in calls, (rep, calls)
+            assert all(d.get("pkg_id") != "fixbtn01" for d in rep.get("decisions") or []), rep
+            # والحجر كذلك بيتخطاها (مش بيعتبرها محجورة)
+            q_rep = app_main._quarantine_unverified_packages("1")
+            assert q_rep.get("failed") == [], q_rep
+
+            # ---------- (هـ) سجل التخطي: ممنوع تكرار ----------
+            ts_now = int(time.time())
+            for _ in range(2):
+                memory.record_skipped_slot("slot_05_pre_evening", "حارس التكرار (نشاط حديث لنفس الفترة: queued:اختبار)", "2026-12-23 17:54")
+            st = memory.load_schedule_state()
+            log = st.get("skipped_slots_log") or []
+            assert len(log) == 1, log
+            assert st.get("last_skipped_slot") and st.get("last_skipped_at") == "2026-12-23 17:54"
+            # سبب مختلف = مدخل جديد (مش بنبلع التخطيات المختلفة)
+            memory.record_skipped_slot("slot_05_pre_evening", "سبب تاني خالص", "2026-12-23 18:10")
+            assert len(memory.load_schedule_state()["skipped_slots_log"]) == 2
+            # ملف قديم فيه تكرار متطابق (زي اللي في الإنتاج) بيتنضف عند القراءة
+            memory._write_json(memory.SCHEDULE_STATE_FILE, {
+                "skipped_slots_log": [
+                    {"ts": 1798041271, "slot": "٥:٠٠ كارت", "reason": "حارس التكرار", "at": "2026-12-23 17:54"},
+                    {"ts": 1798041271, "slot": "٥:٠٠ كارت", "reason": "حارس التكرار", "at": "2026-12-23 17:54"},
+                    {"ts": 1798048510, "slot": "٧:٠٠ كاروسيل", "reason": "حارس التكرار", "at": "2026-12-23 19:55"},
+                ],
+            })
+            cleaned = memory.load_schedule_state()["skipped_slots_log"]
+            assert len(cleaned) == 2, cleaned
+            assert [c["ts"] for c in cleaned] == [1798041271, 1798048510]
+
+            # ---------- (و) .env.example فيه المفاتيح الناقصة بتعليق ----------
+            env_ex = (ROOT / ".env.example").read_text(encoding="utf-8")
+            for key in ("CLOUDFLARE_API_TOKEN=", "CLOUDFLARE_ACCOUNT_ID=", "GDRIVE_SERVICE_ACCOUNT_JSON="):
+                assert key in env_ex, f"{key} ناقص من .env.example"
+            assert "V4.72" in env_ex.splitlines()[0]
+            assert "control_and_check" in env_ex, "التعليق لازم يوضّح إن المفاتيح لازم توصل لجوب الفحص كمان"
+
+            # ---------- (ز) الوركفلو: كل مفاتيح الموديلات في جوب الفحص ----------
+            wf = (ROOT / ".github/workflows/hekayax_engine.yml").read_text(encoding="utf-8")
+            jobs = re.split(r"\n  (?=[a-z_]+_job:)", wf)
+            ctrl = [j for j in jobs if j.startswith("control_and_check_job:")]
+            assert len(ctrl) == 1, [j[:30] for j in jobs]
+            for key in ("OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+                assert key in ctrl[0], f"{key} مش واصل لجوب control_and_check (تقرير model_health بيكذب)"
+            assert "model_check" in ctrl[0]
+
+            # ---------- (ح) خطوة الحجر في جوب بيجهّز Python دايماً، ومش في جوب التوليد ----------
+            gen = [j for j in jobs if j.startswith("generate_job:")]
+            sweep = [j for j in jobs if j.startswith("sweep_job:")]
+            assert len(gen) == 1 and len(sweep) == 1
+            assert "quarantine_unverified" not in gen[0], "خطوة الحجر رجعت لجوب التوليد (بتفشل لما الخطة تتخطى)"
+            assert "quarantine_unverified" in sweep[0], "خطوة الحجر مش موجودة في جوب الـsweep"
+            # الحجر في sweep بعد تجهيز Python والاعتماديات
+            assert sweep[0].index("Install dependencies") < sweep[0].index("quarantine_unverified")
+            assert sweep[0].index("quarantine_unverified") < sweep[0].index("sweep_dead_packages")
+            # الحفظ بيغطي queue/ كمان (الحجر والترميج بيغيّروا الطابور)
+            assert "git status --porcelain memory/ queue/" in sweep[0]
+
+            # ---------- (ط) occasion_check مايقعش بـNameError (كان بيوقع exit 1 في control_and_check) ----------
+            from core import occasions as _occ_mod
+            _sent_occ: list = []
+            with patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit_occ.json"), \
+                 patch.object(memory, "SCHEDULE_STATE_FILE", tmp / "sched_occ.json"), \
+                 patch.object(app_main, "notify", side_effect=lambda t, **k: _sent_occ.append(t)), \
+                 patch.object(_occ_mod, "apply_check", return_value={
+                     "window": "", "date": "2026-12-25", "action": "nothing_due", "confirmed": False}), \
+                 patch.object(sys, "argv", ["main.py", "--mode", "occasion_check"]):
+                asyncio.run(app_main.main())
+            assert _sent_occ == [], _sent_occ
+
+            # ---------- (ي) تقرير فحص الموديلات مابيكذبش لما المفتاح مش واصل للجوب ----------
+            from core import model_health as _mh
+            with patch.object(_mh, "MODEL_HEALTH_FILE", tmp / "model_health.json"):
+                (tmp / "model_health.json").write_text(json.dumps({
+                    "checked_at": int(time.time()) - 60,
+                    "providers": {"openrouter": {"ok": True, "detail": "18 موديل", "listed": 18, "disabled": []}},
+                }, ensure_ascii=False), encoding="utf-8")
+
+                def _fetch_mh(provider):
+                    if provider == "openrouter":
+                        return False, {}, f"{_mh.KEY_MISSING_PREFIX}OPENROUTER_API_KEY مش واصل لبيئة الجوب — الفحص اتخطى"
+                    return True, {"m1": None}, "1 موديل"
+
+                rep_mh = _mh.run_model_health_check(
+                    now_ts=int(time.time()), fetcher=_fetch_mh, sanity=lambda p, m: (True, "نداء عربي سليم"), force=True)
+                or_entry = (rep_mh.get("providers") or {}).get("openrouter") or {}
+                assert or_entry.get("skipped"), or_entry
+                assert or_entry.get("ok") is True and or_entry.get("listed") == 18, or_entry
+                assert "مش مضبوط" not in str(or_entry.get("detail") or ""), or_entry
+                assert not or_entry.get("unverified"), or_entry
+        finally:
+            memory.QUEUE_DIR = orig_queue
+            memory.AUDIT_LOG_FILE = orig_audit
+            memory.SCHEDULE_STATE_FILE = orig_sched
+    print("[PASS] 180. V4.71: local-test packages can't be written to the real queue (LocalFixtureQueueError), "
+          "leaked ones are purged (dry-run aware + audit), repair/quarantine skip them, skipped-slot log is deduped "
+          "on write and on read, .env.example has Cloudflare + Service Account keys, control_and_check gets every "
+          "model key, and the quarantine step moved to the always-provisioned sweep job")
+
+
+def test_181_v471_fb_page_identity_auto_retry_compound_attribution_and_dispatch_dedupe():
+    """V4.71 (بنود ٣، ٦، ٧): فشل فيسبوك «باسم الصفحة نفسها» (#200) بقى بيتجدول له إعادة محاولة تلقائية
+    بدل قفل نهائي، نمط النسبة بيمسك الأسماء المركّبة، والـworker بيرفض نفس الأمر لنفس الحزمة خلال ٣٠ ثانية."""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        orig = {
+            "RETRY_QUEUE_FILE": memory.RETRY_QUEUE_FILE,
+            "PUBLISH_INFLIGHT_FILE": memory.PUBLISH_INFLIGHT_FILE,
+            "PUBLISHED_FILE": memory.PUBLISHED_FILE,
+            "AUDIT_LOG_FILE": memory.AUDIT_LOG_FILE,
+            "QUEUE_DIR": memory.QUEUE_DIR,
+            "PUBLISHED_CORRUPT_LOCK_FILE": memory.PUBLISHED_CORRUPT_LOCK_FILE,
+        }
+        memory.RETRY_QUEUE_FILE = tmp / "retry_queue.json"
+        memory.PUBLISH_INFLIGHT_FILE = tmp / "inflight.json"
+        memory.PUBLISHED_FILE = tmp / "published.json"
+        memory.AUDIT_LOG_FILE = tmp / "audit_log.json"
+        memory.QUEUE_DIR = tmp / "queue"
+        memory.QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+        memory.PUBLISHED_CORRUPT_LOCK_FILE = tmp / "published_corrupt.lock"
+        memory.save_published_history([])
+        try:
+            # ---------- (أ) تمييز فشل هوية الصفحة ----------
+            assert publisher.is_fb_page_identity_failure(
+                "fb", "auth_permanent",
+                'فشل رفع الصورة المؤقتة لفيسبوك أو معرّف غير صالح (HTTP 403): Unpublished posts must be posted to a page as the page itself') is True
+            assert publisher.is_fb_page_identity_failure(
+                "fb", "auth_permanent",
+                "تعذر الحصول على توكن الصفحة من توكن المستخدم (HTTP 403) ... (#200)") is True
+            assert publisher.is_fb_page_identity_failure("fb", "auth_permanent", "توكن الصفحة مش متاح") is True
+            assert publisher.is_fb_page_identity_failure("ig", "auth_permanent", "#200 as the page itself") is False
+            assert publisher.is_fb_page_identity_failure("fb", "transient", "#200 as the page itself") is False
+            assert publisher.is_fb_page_identity_failure("fb", "auth_permanent", "HTTP 400 كابشن طويل") is False
+
+            # ---------- (ب) الفشل ده بقى بيتجدول له إعادة محاولة تلقائية ----------
+            page_err = ("فشل رفع الصورة المؤقتة لفيسبوك (HTTP 403): {'error': {'message': "
+                        "'Unpublished posts must be posted to a page as the page itself.'}}")
+            with patch.dict(os.environ, {"IDEM_ALLOW_UNCONFIGURED": "1"}), patch.object(publisher, "IDEM_URL", ""):
+                ok_fb, msg_fb, ek_fb, _ = publisher._attempt_platform_publish(
+                    "fbident01", "fb", "كابشن", lambda: (False, page_err, "auth_permanent"))
+            assert not ok_fb and ek_fb == "auth_permanent"
+            assert "إعادة محاولة تلقائية" in msg_fb, msg_fb
+            assert "1/5" in msg_fb, msg_fb
+            rq = json.loads(memory.RETRY_QUEUE_FILE.read_text(encoding="utf-8"))
+            entry = rq.get("fbident01:fb")
+            assert entry and entry["attempts"] == 1, rq
+            assert int(entry["next_retry_ts"]) >= int(time.time()) + 1700, entry
+            assert "page_identity" in str(entry.get("reason") or ""), entry
+            aud = json.loads(memory.AUDIT_LOG_FILE.read_text(encoding="utf-8"))
+            assert any(a.get("action") == "fb_page_identity_retry_scheduled" and a.get("pkg_id") == "fbident01" for a in aud), aud[-3:]
+
+            # نفس الفشل على إنستجرام = مش خطأ هوية صفحة، وممنوع يتجدول (سلوك ما قبل V4.71 محفوظ)
+            with patch.dict(os.environ, {"IDEM_ALLOW_UNCONFIGURED": "1"}), patch.object(publisher, "IDEM_URL", ""):
+                ok_ig, msg_ig, ek_ig, _ = publisher._attempt_platform_publish(
+                    "igident01", "ig", "كابشن", lambda: (False, "auth: (#200) as the page itself", "auth_permanent"))
+            assert not ok_ig and ek_ig == "auth_permanent" and "إعادة محاولة" not in msg_ig, msg_ig
+            assert "igident01:ig" not in json.loads(memory.RETRY_QUEUE_FILE.read_text(encoding="utf-8"))
+
+            # خطأ دائم تاني (مش هوية صفحة) لسه مابيتجدولش
+            with patch.dict(os.environ, {"IDEM_ALLOW_UNCONFIGURED": "1"}), patch.object(publisher, "IDEM_URL", ""):
+                ok_x, msg_x, ek_x, _ = publisher._attempt_platform_publish(
+                    "fbperm01", "fb", "كابشن", lambda: (False, "كابشن أطول من الحد المسموح", "auth_permanent"))
+            assert not ok_x and "إعادة محاولة" not in msg_x, msg_x
+
+            # السقف شغال: بعد استهلاك دورات إعادة المحاولة بيقف ويقول إن التوكن محتاج تصحيح يدوي
+            for _ in range(4):
+                memory.enqueue_publish_retry("fbident01", "fb", "page_identity: test", delay_sec=1800)
+            with patch.dict(os.environ, {"IDEM_ALLOW_UNCONFIGURED": "1"}), patch.object(publisher, "IDEM_URL", ""):
+                ok_last, msg_last, _, _ = publisher._attempt_platform_publish(
+                    "fbident01", "fb", "كابشن", lambda: (False, page_err, "auth_permanent"))
+            assert "تجاوز سقف" in msg_last and "تصحيح يدوي" in msg_last, msg_last
+
+            # ---------- (ج) نمط النسبة بيمسك الأسماء المركّبة ----------
+            from core import source_grounding as sg
+
+            def _attributed(text: str) -> bool:
+                return bool(sg._ATTRIBUTION_RE.search(text))
+
+            assert _attributed("قال ابن خلدون إن العصبية أساس الملك")
+            assert _attributed("قال عبد الله بن عمر إن الصبر خير")
+            assert _attributed("قال الإمام الغزالي إن العلم نور")
+            assert _attributed("ذكر ابن الأثير إن المدينة سقطت")
+            assert _attributed("قال أرسطو إن الفضيلة وسط")
+            # ممنوع التوسّع الزيادة: جملة عادية فيها «قال» + حرف جر مش نسبة لجهة
+            assert not _attributed("قال في كتابه إن الهدوء قوة")
+            assert not _attributed("الحكمة تقول إن الصبر مفتاح")
+            kind, reasons = sg._claim_kind("قال ابن خلدون إن العصبية أساس الملك") if hasattr(sg, "_claim_kind") else ("", [])
+            if reasons:
+                assert "نسبة لجهة" in reasons, reasons
+
+            # ---------- (د) worker.js: منع تكرار نفس الأمر لنفس الحزمة ----------
+            wk = (ROOT / "worker.js").read_text(encoding="utf-8")
+            assert "DISPATCH_DEDUPE_WINDOW_MS = 30000" in wk
+            assert 'reqUrl.pathname === "/dedupe"' in wk
+            assert "isDuplicateDispatch(env, dedupeKey)" in wk
+            assert "function dispatchDedupeKey" in wk
+            assert "4.72" in wk
+            node_bin = shutil.which("node")
+            if node_bin:
+                script = (
+                    "import * as w from " + repr((ROOT / 'worker.js').as_uri()) + ";\n"
+                    "const store = new Map();\n"
+                    "const state = { storage: { get: async (k) => store.get(k), put: async (k, v) => { store.set(k, v); } } };\n"
+                    "const doObj = new w.RateLimiterDO(state);\n"
+                    "const call = async (key) => {\n"
+                    "  const r = await doObj.fetch(new Request('https://rate-limiter.internal/dedupe', {method:'POST', body: JSON.stringify({key, window_ms: 30000})}));\n"
+                    "  return await r.json();\n"
+                    "};\n"
+                    "const first = await call('publish_package:pkg123');\n"
+                    "const second = await call('publish_package:pkg123');\n"
+                    "const other = await call('publish_package:pkg999');\n"
+                    "const nodedupe = await call('');\n"
+                    "console.log(JSON.stringify({first: first.allowed, second: second.allowed, other: other.allowed, noKey: nodedupe.allowed, age: second.age_ms}));\n"
+                )
+                rn = subprocess.run([node_bin, "--input-type=module", "-e", script],
+                                    capture_output=True, text=True, timeout=90)
+                assert rn.returncode == 0, f"worker dedupe node check failed: {rn.stderr}"
+                out = json.loads(rn.stdout.strip().splitlines()[-1])
+                assert out["first"] is True and out["second"] is False, out
+                assert out["other"] is True, out
+                assert out["noKey"] is True, out
+                assert out["age"] >= 0, out
+            else:
+                print("[NOTE] test_181: node مش مثبّت — فحص سلوك /dedupe في worker.js اتخطى؛ الفحص البنيوي شغال.")
+        finally:
+            for k, v in orig.items():
+                setattr(memory, k, v)
+    print("[PASS] 181. V4.71: FB page-identity failures (#200 / page-token) are auto-retried with backoff instead of "
+          "locking forever, compound attributions («قال ابن خلدون إن») are caught without over-matching, and the worker "
+          "suppresses the same pkg+action dispatch within 30 seconds")
+
+
+def test_182_v472_edge_tts_1006_transient_retries_backoff_rotation_rounds_and_hold_not_death():
+    """V4.72 (بند ١-الصوت): سقوط edge-tts بـclose code 1006 انقطاع مؤقت — محاولات أكتر بمهلة أطول
+    وbackoff، ودورتين على الأصوات الأربعة بالتبادل، والتصنيف provider_outage عشان الحزمة تتحفظ كـretry
+    بدل ما تموت."""
+    from core import audio_studio as _as
+
+    # (أ) التصنيف: 1006/مهلة/شبكة = مؤقت، خطأ محلي = دائم
+    assert _as.classify_tts_error("WebSocket close code 1006 (received: turn.start)") == "transient"
+    assert _as.classify_tts_error("The service closed the connection before sending any audio") == "transient"
+    assert _as.classify_tts_error("edge-tts timeout after 60s") == "transient"
+    assert _as.classify_tts_error("ffmpeg: No such file or directory") == "permanent"
+
+    # (ب) classify_voice_failure: رسالة الصوت بقت انقطاع مزوّد (كانت بتتصنّف خطأ محلي فالحزمة تموت)
+    for msg in (
+        "TRANSIENT: تعذّر توليد الصوت بكل الأصوات المؤهّلة عبر edge-tts (ar-EG-ShakirNeural:scene3)",
+        "The service closed the connection before sending any audio (close code 1006, received: turn.start, response)",
+        "تعذّر توليد الصوت بالراوي (ar-EG-ShakirNeural) عبر edge-tts",
+    ):
+        assert memory.classify_voice_failure(_as.NarratorVoiceUnavailableError(msg)) == "provider_outage", msg
+
+    # (ج) إعدادات V4.72: مهلة أطول + محاولات أكتر + دورتين تدوير
+    assert _as.EDGE_TTS_ATTEMPTS >= 3 and _as.EDGE_TTS_SCENE_TIMEOUT_SEC >= 45.0
+    assert _as.EDGE_TTS_ROTATION_ROUNDS >= 2 and _as.EDGE_TTS_ROUND_BACKOFF_SEC > 0
+
+    # (د) _try_edge_tts: يعيد المحاولة بعدد EDGE_TTS_ATTEMPTS ويرجّع سبب مؤقت واضح
+    calls: list = []
+
+    class _FakeComm:
+        def __init__(self, text, voice, **kwargs):
+            calls.append(voice)
+
+        async def stream(self):
+            raise RuntimeError("The service closed the connection before sending any audio (close code 1006)")
+            yield  # pragma: no cover
+
+    class _FakeEdge:
+        Communicate = _FakeComm
+
+    async def _no_sleep(_s):
+        return None
+
+    async def _run_try():
+        with patch.object(_as, "edge_tts", _FakeEdge), patch.object(_as.asyncio, "sleep", _no_sleep):
+            return await _as._try_edge_tts(
+                "نَصٌّ تَجْرِيبِيٌّ مُشَكَّلٌ بِالْكَامِلِ لِلنُّطْقِ", "deep", Path("/tmp/never_written_472.mp3"))
+
+    ok_t, events_t, err_t = asyncio.run(_run_try())
+    assert ok_t is False and events_t == []
+    assert len(calls) == int(_as.EDGE_TTS_ATTEMPTS), calls
+    assert "TRANSIENT" in err_t and "1006" in err_t, err_t
+
+    # (هـ) دورتين تدوير كاملين (٤ أصوات × دورتين) قبل الاستسلام، والاستسلام برسالة انقطاع
+    voices = list(config.VOICE_ROTATION_IDS)[:4]
+    assert len(voices) == 4, voices
+    tried: list = []
+
+    async def _always_down(_text, _mood, _out, *, voice_id="", require_diacritics=True):
+        tried.append(voice_id)
+        raise _as.NarratorVoiceUnavailableError(f"edge-tts {voice_id}: close code 1006")
+
+    async def _run_rotation():
+        with patch.object(_as, "synthesize_voice_with_timings", side_effect=_always_down), \
+             patch.object(_as.asyncio, "sleep", _no_sleep):
+            with tempfile.TemporaryDirectory() as td:
+                await _as.synthesize_reel_scenes_single_voice(
+                    ["مَشْهَدٌ أَوَّلٌ مُشَكَّلٌ", "مَشْهَدٌ ثَانٍ مُشَكَّلٌ"], ["deep", "deep"], Path(td), voices,
+                )
+
+    raised_rotation = None
+    try:
+        asyncio.run(_run_rotation())
+    except _as.NarratorVoiceUnavailableError as exc:
+        raised_rotation = exc
+    assert raised_rotation is not None, "الفشل الكامل لازم يرمي NarratorVoiceUnavailableError"
+    assert "TRANSIENT" in str(raised_rotation), str(raised_rotation)
+    assert len(tried) == 4 * int(_as.EDGE_TTS_ROTATION_ROUNDS), tried
+    assert set(tried) == set(voices), tried
+    # والتصنيف النهائي = هولد (retry) مش موت
+    assert memory.classify_voice_failure(raised_rotation) == "provider_outage"
+
+    # (و) الربط: مسار الريل في main بيحفظ هولد على HamedVoiceUnavailableError (نفس مسار V4.63)
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "except HamedVoiceUnavailableError as voice_err" in main_src
+    assert "save_pending_voice_reel_draft(" in main_src
+    print("[PASS] 182. V4.72 audio: edge-tts 1006 is transient (3 tries, longer per-scene timeout, exponential "
+          "backoff, two rotation rounds over the four voices), the final failure classifies as provider_outage so "
+          "the reel is held for retry instead of dying")
+
+
+def test_183_v472_shared_llm_budget_one_slow_call_cannot_eat_everything():
+    """V4.72 (بند ٢-النص): ميزانية واحدة مشتركة للحزمة، وسقف للتوليد أقل من زمن الـjob (محجوز للصوت
+    والفيديو)، وفشل سريع واضح بدل ما نداء بطيء ياكل كل الميزانية."""
+    from core import brain as _b
+
+    # (أ) الميزانية المشتركة: بتفتح، بتتعشّش بأضيق سقف، وبترجع زي ما كانت
+    assert _b.llm_budget_remaining() is None
+    with _b.llm_budget_scope(10):
+        r1 = _b.llm_budget_remaining()
+        assert r1 is not None and 9.0 <= r1 <= 10.0, r1
+        assert _b.llm_budget_allows(5) is True and _b.llm_budget_allows(30) is False
+        with _b.llm_budget_scope(3):
+            r2 = _b.llm_budget_remaining()
+            assert r2 is not None and r2 <= 3.0, r2
+        r3 = _b.llm_budget_remaining()
+        assert r3 is not None and r3 > 3.0, r3
+    assert _b.llm_budget_remaining() is None
+
+    # (ب) ميزانية التوليد أقل من الميزانية الكلية = الباقي محجوز للصوت والفيديو
+    assert config.LLM_GENERATION_BUDGET_SEC < config.LLM_TOTAL_BUDGET_SEC
+    assert config.LLM_GUARD_BUDGET_SEC < config.LLM_TOTAL_BUDGET_SEC
+    assert config.LLM_PER_CALL_TIMEOUT_SEC <= 20.0
+
+    # (ج) ميزانية خلصت: فشل سريع (LLMBudgetExhausted = TimeoutError) بلا أي نداء مزوّد
+    provider_calls: list = []
+
+    def _fake_provider(prompt, **kwargs):
+        provider_calls.append(1)
+        return {"ok": True, "scenes": []}, "ok"
+
+    raised = None
+    try:
+        with _b.llm_budget_scope(0.5), \
+             patch.object(_b, "_provider_chain", return_value=(("gemini", _fake_provider, 45.0),)):
+            _b.generate_json_from_llm("اكتب حاجة", "scenes")
+    except _b.LLMBudgetExhausted as exc:
+        raised = exc
+    assert raised is not None, "لازم يفشل بميزانية منتهية"
+    assert isinstance(raised, TimeoutError), type(raised)
+    assert provider_calls == [], f"اتنادى مزوّد رغم إن الميزانية خلصت: {provider_calls}"
+    assert "نسخة أقصر" in str(raised), str(raised)
+
+    # (د) نداء بطيء واحد مابياخدش أكتر من اللي فاضل: السقف الفعلي = الميزانية المشتركة
+    seen_deadlines: list = []
+
+    def _slow_provider(prompt, **kwargs):
+        seen_deadlines.append(kwargs.get("deadline_mono"))
+        return {"scenes": [1]}, "ok"
+
+    with _b.llm_budget_scope(12.0), \
+         patch.object(_b, "_provider_chain", return_value=(("gemini", _slow_provider, 45.0),)):
+        t_before = time.monotonic()
+        _b.generate_json_from_llm("اكتب حاجة", "scenes")
+    assert seen_deadlines and seen_deadlines[0] is not None
+    assert seen_deadlines[0] - t_before <= 12.5, "المزوّد أخد مهلة أكبر من الميزانية المشتركة"
+
+    # (هـ) الربط: generate_content بيفتح ميزانية، والبوابة ليها ميزانية مستقلة
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "with llm_budget_scope(LLM_GENERATION_BUDGET_SEC):" in brain_src
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "llm_budget_scope(config.LLM_GUARD_BUDGET_SEC)" in main_src
+    print("[PASS] 183. V4.72 text budget: one shared per-package LLM budget (nested scopes take the tightest cap), "
+          "generation capped below the job budget with a separate guard budget, a single slow call cannot consume "
+          "everything, and an exhausted budget fails fast with a clear message instead of calling a provider")
+
+
+def test_184_v472_degraded_providers_skipped_from_start_permanent_locked_until_key_changes():
+    """V4.72 (بند ٢-النص): المزوّد الواقع بيتشال من السلسلة من الأول (مفيش نصيب ٥ ثواني)، كلهم واقعين =
+    محاولة واحدة على الأقرب للتعافي، والمقفول نهائياً (401) مبيتجربش تاني إلا لو المفتاح اتغيّر."""
+    from core import brain as _b
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        health_file = tmp / "provider_health.json"
+        audit_file = tmp / "audit.json"
+        with patch.object(_b, "_provider_health_path", return_value=health_file), \
+             patch.object(memory, "AUDIT_LOG_FILE", audit_file):
+            now = time.time()
+
+            # (أ) مزوّد واقع + مزوّد شغال: السلسلة بتبدأ بالشغال ومالهاش ذيل للمزوّد الواقع
+            health_file.write_text(json.dumps({
+                "gemini": {"until": now + 3600, "kind": "degraded", "reason": "429 quota"},
+                "groq": {"until": now + 3600, "kind": "degraded", "reason": "400 json"},
+            }), encoding="utf-8")
+            calls: list = []
+
+            def _mk(name):
+                def _p(prompt, **kwargs):
+                    calls.append(name)
+                    return {"scenes": ["ok"]}, "ok"
+                return _p
+
+            chain = (
+                ("gemini", _mk("gemini"), 45.0),
+                ("groq", _mk("groq"), 15.0),
+                ("openrouter", _mk("openrouter"), 20.0),
+            )
+            with patch.object(_b, "_provider_chain", return_value=chain):
+                res = _b.generate_json_from_llm("اكتب", "scenes")
+            assert res.get("scenes") == ["ok"]
+            assert calls == ["openrouter"], f"المزوّدين الواقعين اتجربوا رغم وجود شغال: {calls}"
+
+            # (ب) كلهم واقعين: محاولة واحدة بس على الأقرب للتعافي (أقصر عقوبة)
+            calls.clear()
+            health_file.write_text(json.dumps({
+                "gemini": {"until": now + 3600, "kind": "degraded"},
+                "groq": {"until": now + 7200, "kind": "degraded"},
+                "openrouter": {"until": now + 1800, "kind": "degraded"},
+            }), encoding="utf-8")
+            def _fail(prompt, **kwargs):
+                calls.append("x")
+                return None, "provider_error"
+            chain_fail = tuple((n, _fail, 8.0) for n in ("gemini", "groq", "openrouter"))
+            with patch.object(_b, "_provider_chain", return_value=chain_fail):
+                try:
+                    _b.generate_json_from_llm("اكتب", "scenes")
+                except Exception:
+                    pass
+            assert len(calls) == 1, f"لفّ على أكتر من مزوّد واقع: {calls}"
+
+            # (ج) 401 دائم: مقفول، مبيتجربش، والقفل مربوط ببصمة المفتاح
+            calls.clear()
+            health_file.write_text("{}", encoding="utf-8")
+            with patch.object(_b, "provider_key_fingerprint", return_value="fp-aaa"):
+                _b.mark_provider_degraded("cloudflare", hours=_b.PERMANENT_FAILURE_HOURS,
+                                          reason="permanent: 401 Authentication error", kind="permanent")
+                assert _b.provider_permanently_failed("cloudflare") is True
+            with patch.object(_b, "_provider_chain", return_value=(
+                    ("cloudflare", _mk("cloudflare"), 20.0), ("gemini", _mk("gemini"), 45.0))):
+                with patch.object(_b, "provider_key_fingerprint", return_value="fp-aaa"):
+                    res2 = _b.generate_json_from_llm("اكتب", "scenes")
+            assert res2.get("scenes") == ["ok"]
+            assert calls == ["gemini"], f"مزوّد مقفول 401 اتجرب: {calls}"
+
+            # (د) نفس المفتاح = لسه مقفول؛ مفتاح جديد = بيتفتح فوراً ويشتغل
+            with patch.object(_b, "provider_key_fingerprint", return_value="fp-aaa"):
+                assert _b.provider_permanently_failed("cloudflare") is True
+            with patch.object(_b, "provider_key_fingerprint", return_value="fp-bbb"):
+                assert _b.provider_permanently_failed("cloudflare") is False
+                aud = json.loads(audit_file.read_text(encoding="utf-8"))
+                assert any(a.get("action") == "provider_unlocked_after_key_change" for a in aud), aud[-3:]
+
+            # (هـ) كلهم مقفولين نهائياً: رسالة واضحة فوراً بدل دوران على مزوّدين ميتين
+            health_file.write_text(json.dumps({
+                n: {"until": now + 3600, "kind": "permanent", "key_fp": "fp-aaa"}
+                for n in ("gemini", "groq", "openrouter", "cloudflare")
+            }), encoding="utf-8")
+            with patch.object(_b, "provider_key_fingerprint", return_value="fp-aaa"):
+                try:
+                    with patch.object(_b, "_provider_chain", return_value=(
+                            ("gemini", _mk("gemini"), 45.0), ("groq", _mk("groq"), 15.0))):
+                        _b.generate_json_from_llm("اكتب", "scenes")
+                    assert False, "كان لازم يفشل برسالة واضحة"
+                except RuntimeError as exc:
+                    assert "مقفولين نهائياً" in str(exc), str(exc)
+    print("[PASS] 184. V4.72 providers: degraded providers are dropped from the chain up front (no 5s tail), an "
+          "all-degraded run makes exactly one attempt on the soonest-recovering provider, a permanent 401 is never "
+          "retried until the key fingerprint changes, and all-permanent fails fast with a clear message")
+
+
+def test_185_v472_reel_regeneration_capped_and_short_reel_instead_of_death():
+    """V4.72 (بند ٢-النص): إعادة توليد السكريبت محاولة واحدة مشتركة (الشكل + المدة) بدل لفات متكررة،
+    ولو الميزانية قربت تخلص الريل ينزل نسخة أقصر جوه نطاق الرندر بدل ما يموت. عدد نداءات الريل
+    نفسه (دمج الفحوص) **مش** اتغيّر — ده قرار عبدالله ولسه معلّق."""
+    from core import brain as _b
+
+    # (أ) السقف: محاولة إعادة توليد واحدة لكل حزمة، ومشتركة بين فحص الشكل وفحص المدة
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert config.LLM_REEL_REGEN_MAX == 1
+    assert "_regen_left: int = LLM_REEL_REGEN_MAX" in src
+    assert "reel_short_script_accepted" in src and "reel_duration_degraded" in src
+    assert "_regen_left=_regen_left - 1" in src, "إعادة التوليد لازم تنقص الرصيد المشترك"
+
+    # (ب) النسخة الأقصر تفضل جوه نطاق الرندر (٧ مشاهد على الأقل)
+    assert config.SHORT_REEL_MIN_SCENES == config.MIN_REEL_SCENES
+    assert config.MIN_REEL_SCENES >= 7
+
+    # (ج) الميزانية الضيقة = ممنوع إعادة توليد، والميزانية الكافية = مسموح
+    with _b.llm_budget_scope(config.LLM_BUDGET_SHORT_REEL_SEC - 5):
+        assert _b.llm_budget_allows(config.LLM_BUDGET_SHORT_REEL_SEC) is False
+    with _b.llm_budget_scope(config.LLM_BUDGET_SHORT_REEL_SEC + 30):
+        assert _b.llm_budget_allows(config.LLM_BUDGET_SHORT_REEL_SEC) is True
+
+    # (د) عدد نداءات إصلاح التشكيل زي ما هو (نداء لكل مشهد ناقص) — مفيش دمج اتعمل
+    calls: list = []
+
+    def _one(text):
+        calls.append(text)
+        return "".join(ch + "\u064e" if "\u0621" <= ch <= "\u064a" else ch for ch in text)
+
+    _fixed, rep = _b.repair_tts_diacritization(
+        ["نص أول بلا تشكيل", "نص تاني بلا تشكيل"], llm_fn=_one)
+    assert len(calls) == 2, calls
+    assert rep["failed_indices"] == [], rep
+    assert "batch_calls" not in rep, "مسار النداء المجمّع اتشال (قرار عبدالله لسه معلّق)"
+    print("[PASS] 185. V4.72 reel text budget: script regeneration is one shared attempt for shape+duration, a tight "
+          "budget degrades to a shorter reel inside the renderer's scene range, and the per-scene call count is left "
+          "untouched (review merging is still awaiting a decision)")
+
+
+def test_186_v472_github_release_master_backend_retention_and_stale_backlog_cleanup():
+    """V4.72 (بنود ٣+الاحتفاظ+التنظيف): الماستر بيروح GitHub Releases (والدرايف اختياري ومش حاجز نشر)،
+    وasset الماستر بيتمسح بعد ٧ أيام، والـbacklog المعلّق بيتقفل (abandoned/archived) بتنبيه واحد لكل سبب."""
+    from core import package_lifecycle as _pl
+    from core import storage as _st
+
+    # ---------- (أ) إعدادات GitHub Releases ----------
+    with patch.dict(os.environ, {"GITHUB_TOKEN": "", "GH_PAT_BACKUP": "", "GITHUB_REPOSITORY": ""}):
+        assert _st.is_github_master_configured() is False
+        assert _st.github_master_config() == ("", "")
+    with patch.dict(os.environ, {"GITHUB_TOKEN": "tok", "GITHUB_REPOSITORY": "hekayax/Hekayax.eg"}):
+        assert _st.is_github_master_configured() is True
+        assert _st.github_master_config() == ("tok", "hekayax/Hekayax.eg")
+
+    # ---------- (ب) الرفع: release ثابتة + asset واحد + لينك تنزيل ----------
+    calls: list = []
+
+    class _Resp:
+        def __init__(self, code, payload=None):
+            self.status_code = code
+            self.text = json.dumps(payload or {}, ensure_ascii=False)
+            self.ok = 200 <= code < 300
+            self.content = b""
+
+        def json(self):
+            return json.loads(self.text or "{}")
+
+    def _fake_get(url, **kwargs):
+        calls.append(("GET", url))
+        if "/releases/tags/" in url:
+            return _Resp(200, {"id": 4242})
+        return _Resp(404, {})
+
+    def _fake_post(url, **kwargs):
+        calls.append(("POST", url))
+        if url.endswith("/assets"):
+            _nm = str(((kwargs.get("params") or {}).get("name")) or "master.mp4")
+            calls.append(("ASSET_NAME", _nm))
+            return _Resp(201, {"id": 99, "browser_download_url":
+                               f"https://github.com/hekayax/Hekayax.eg/releases/download/reels-masters/{_nm}"})
+        return _Resp(201, {"id": 4242})
+
+    with tempfile.TemporaryDirectory() as td:
+        master = Path(td) / "master.mp4"
+        master.write_bytes(b"x" * 4096)
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "tok", "GITHUB_REPOSITORY": "hekayax/Hekayax.eg"}), \
+             patch.object(_st.HTTP_GET, "get", side_effect=_fake_get), \
+             patch.object(_st.HTTP_POST, "post", side_effect=_fake_post):
+            up = _st.upload_master_to_github_release(master, name="master_pkg1.mp4")
+        assert up["ok"] is True and up["storage"] == "github_release", up
+        assert "releases/download/reels-masters/master_pkg1.mp4" in up["url"], up
+        assert any(c[0] == "POST" and c[1].endswith("/assets") for c in calls), calls
+        assert ("ASSET_NAME", "master_pkg1.mp4") in calls, calls
+
+        # الدرايف مش متظبط ومفيش GitHub → مفيش فشل، بس مفيش رفع
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "", "GH_PAT_BACKUP": "", "GITHUB_REPOSITORY": ""}):
+            auto_none = _st.upload_master_auto(master, name="master_pkg2.mp4")
+        assert auto_none["ok"] is False and auto_none["storage"] == "", auto_none
+
+    # ---------- (ج) الربط: master_storage/master_url بدل gdrive_id، وفشل الرفع مش حاجز نشر ----------
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "upload_master_auto(" in vs_src and '"master_storage": master_storage' in vs_src
+    assert '"master_url": master_url' in vs_src
+    assert "master_upload_failed = False" in vs_src
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert "master_upload_failed_no_block" in pub_src
+    assert "download_master_from_github_release(" in pub_src
+
+    # ---------- (د) الاحتفاظ: asset الماستر بيتمسح بعد ٧ أيام ----------
+    old_ts = (datetime.datetime.utcnow() - datetime.timedelta(days=9)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    new_ts = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    deleted: list = []
+
+    def _fake_get_assets(url, **kwargs):
+        if "/releases/tags/" in url:
+            return _Resp(200, {"id": 4242})
+        if "/assets?per_page" in url:
+            return _Resp(200, [
+                {"id": 11, "name": "master_old1.mp4", "created_at": old_ts},
+                {"id": 12, "name": "master_new1.mp4", "created_at": new_ts},
+                {"id": 13, "name": "master_locked1.mp4", "created_at": old_ts},
+            ])
+        return _Resp(404, {})
+
+    class _Del:
+        @staticmethod
+        def delete(url, **kwargs):
+            deleted.append(url)
+            return _Resp(204, {})
+
+    with patch.dict(os.environ, {"GITHUB_TOKEN": "tok", "GITHUB_REPOSITORY": "hekayax/Hekayax.eg"}), \
+         patch.object(_st.HTTP_GET, "get", side_effect=_fake_get_assets), \
+         patch.object(_st, "HTTP_DELETE", _Del), \
+         patch.object(memory, "AUDIT_LOG_FILE", Path(tempfile.mkdtemp()) / "audit.json"):
+        purged = _st.purge_github_master_assets(7, locks={"locked1:fb": {"status": "in_progress"}})
+    assert purged["ok"] is True and purged["scanned"] == 3, purged
+    assert purged["deleted"] == 1 and purged["purged"] == ["master_old1.mp4"], purged
+    assert len(deleted) == 1 and "/releases/assets/11" in deleted[0], deleted
+    assert purged["kept"] == 2, purged   # الجديد + المقفول
+
+    # ---------- (هـ) الـbacklog: abandoned / archived / تصحيح المنشور + تنبيه واحد لكل سبب ----------
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        q_dir = tmp / "queue"
+        q_dir.mkdir()
+        (q_dir / "pkg_stale1.json").write_text("{}", encoding="utf-8")
+        (q_dir / "report_stale1.json").write_text("{}", encoding="utf-8")
+        (q_dir / "pkg_oldfail.json").write_text("{}", encoding="utf-8")
+        (q_dir / "pkg_pubdone.json").write_text("{}", encoding="utf-8")
+        old = int(time.time()) - 30 * 3600
+        fresh = int(time.time()) - 60
+        with patch.object(memory, "QUEUE_DIR", q_dir), \
+             patch.object(memory, "MEMORY_DIR", tmp), \
+             patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit.json"), \
+             patch.object(memory, "PUBLISHED_FILE", tmp / "published.json"):
+            memory.save_published_history([
+                {"pkg_id": "pubdone", "title": "منشورة", "published_at": int(time.time()) - 40 * 3600},
+            ])
+            _pl._write([
+                {"pkg_id": "stale1", "status": "preview_sent", "started_at": old, "finished_at": old},
+                {"pkg_id": "oldfail", "status": "failed", "started_at": old, "finished_at": old},
+                {"pkg_id": "pubdone", "status": "preview_sent", "started_at": old, "finished_at": old},
+                {"pkg_id": "fresh1", "status": "preview_sent", "started_at": fresh, "finished_at": fresh},
+            ])
+            rep = _pl.cleanup_stale_backlog(24)
+            entries = {e["pkg_id"]: e for e in _pl._read()}
+            # تنبيه واحد لكل (حزمة + سبب) — جوه نفس مسار الذاكرة المعزول
+            _a1 = _pl.alert_once("stale1", "quarantined_unverified")
+            _a2 = _pl.alert_once("stale1", "quarantined_unverified")
+            _a3 = _pl.alert_once("stale1", "other_reason")
+        assert rep["abandoned"] == ["stale1"], rep
+        assert rep["archived"] == ["oldfail"], rep
+        assert rep["marked_published"] == ["pubdone"], rep
+        assert entries["stale1"]["status"] == "abandoned"
+        assert entries["oldfail"]["status"] == "archived"
+        assert entries["pubdone"]["status"] == "published"
+        assert entries["fresh1"]["status"] == "preview_sent", "الحزمة الحديثة ممنوع تتلمس"
+        assert not (q_dir / "pkg_stale1.json").exists() and not (q_dir / "report_stale1.json").exists()
+        assert (q_dir / "pkg_fresh1.json").exists() is False  # ملفها مكانش موجود أصلاً
+
+        assert _a1 is True and _a2 is False and _a3 is True, (_a1, _a2, _a3)
+
+    # ---------- (و) الربط في بداية التشغيل ----------
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "cleanup_stale_backlog()" in main_src
+    assert "STALE_BACKLOG_CLEANED" in main_src
+    print("[PASS] 186. V4.72 retention+backlog: masters upload to a fixed GitHub release (Drive optional, a failed "
+          "upload never blocks publishing), release assets older than 7 days are deleted (locks respected), and the "
+          "stale backlog is closed (abandoned/archived/published-correction) with files removed and one alert per reason")
+
+
+def test_187_v472_http_413_request_too_large_trims_and_retries_once_without_penalising_provider():
+    """V4.72 (بند ٥): 413 «الطلب كبير» مش عطل مزوّد — الطلب بيتقطع لسقف المزوّد قبل الإرسال، ولو رجع
+    413 بيتصغّر ويتعاد مرة واحدة بس، وبعدها ينتقل للمزوّد اللي بعده من غير أي تأجيل/قفل للمزوّد."""
+    from core import brain as _b
+
+    # (أ) السقوف في الإعداد لكل مزوّد + القطع بيحافظ على رأس الطلب وذيله
+    assert set(config.LLM_INPUT_TOKEN_LIMITS) == {"groq", "gemini", "openrouter", "cloudflare"}
+    assert config.GROQ_MAX_INPUT_TOKENS < config.GEMINI_MAX_INPUT_TOKENS
+    long_prompt = "رأس الطلب " + ("كلمة سياق " * 5000) + "تعليمات الذيل: أعد JSON فيه scenes"
+    trimmed = _b.trim_prompt_for_provider(long_prompt, "groq")
+    assert len(trimmed) <= _b.provider_input_char_cap("groq") + 80, len(trimmed)
+    assert trimmed.startswith("رأس الطلب") and trimmed.rstrip().endswith("scenes"), trimmed[-60:]
+    assert "تم اختصار السياق" in trimmed
+    # الطلب الصغير مبيتقطعش
+    assert _b.trim_prompt_for_provider("طلب صغير", "groq") == "طلب صغير"
+
+    # (ب) التصنيف: 413 أو رسالة الطلب الكبير = request_too_large، مش permanent
+    assert _b.is_request_too_large(413, "") is True
+    assert _b.is_request_too_large(400, '{"error":"Request too large for model openai/gpt-oss-120b"}') is True
+    assert _b.is_request_too_large(400, "maximum context length exceeded") is True
+    assert _b.is_request_too_large(500, "internal") is False
+    assert _b.is_request_too_large(401, "invalid api key") is False
+
+    # (ج) سلوك Groq: أول 413 → تصغير + إعادة مرة واحدة؛ تاني 413 → المزوّد اللي بعده، وبلا تأجيل
+    sent_prompts: list = []
+    degraded_calls: list = []
+    responses = [413, 413]
+
+    class _R:
+        def __init__(self, code, text=""):
+            self.status_code = code
+            self.text = text
+            self.ok = 200 <= code < 300
+
+        def json(self):
+            return {}
+
+    def _fake_post(url, *, headers, payload, timeout, attempts=3):
+        sent_prompts.append(payload["messages"][0]["content"])
+        code = responses.pop(0) if responses else 500
+        return _R(code, "Request too large for model openai/gpt-oss-120b" if code == 413 else "boom")
+
+    with tempfile.TemporaryDirectory() as td, \
+         patch.object(_b, "GROQ_API_KEY", "k"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-120b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_fake_post), \
+         patch.object(_b, "_provider_health_path", return_value=Path(td) / "provider_health.json"), \
+         patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"), \
+         patch.object(_b, "mark_provider_degraded", side_effect=lambda *a, **k: degraded_calls.append((a, k))):
+        big_prompt = "سياق " * 20000
+        res_g, kind_g = _b._call_groq(big_prompt, temperature=0.0, deadline_mono=time.monotonic() + 30)
+        _aud = json.loads((Path(td) / "audit.json").read_text(encoding="utf-8"))
+    assert res_g is None and kind_g == "request_too_large", (res_g, kind_g)
+    assert len(sent_prompts) == 2, f"المطلوب محاولتين بس (الأولى + إعادة واحدة): {len(sent_prompts)}"
+    assert len(sent_prompts[1]) < len(sent_prompts[0]), "الطلب التاني لازم يكون أصغر"
+    assert len(sent_prompts[0]) <= _b.provider_input_char_cap("groq") + 80, len(sent_prompts[0])
+    # المزوّد ممنوع يتأجل/يتقفل بسبب 413
+    assert degraded_calls == [], f"413 عمل تأجيل للمزوّد: {degraded_calls}"
+    _retry_aud = [e for e in _aud if isinstance(e, dict) and e.get("action") == "llm_request_too_large_retry"]
+    assert len(_retry_aud) == 1, f"لازم سطر أوديت واحد بس لإعادة الطلب الكبير: {_retry_aud}"
+    assert int(_retry_aud[0].get("new_cap_chars", 0)) < _b.provider_input_char_cap("groq"), _retry_aud[0]
+
+    # (د) صفر 413: الطلب بيمشي زي ما هو (صغير) ومفيش قطع
+    sent_prompts.clear()
+    responses[:] = [200]
+
+    class _Rok(_R):
+        def json(self):
+            return {"choices": [{"message": {"content": '{"ok": true}'}, "finish_reason": "stop"}]}
+
+    def _ok_post(url, *, headers, payload, timeout, attempts=3):
+        sent_prompts.append(payload["messages"][0]["content"])
+        return _Rok(200, "")
+
+    with tempfile.TemporaryDirectory() as td, \
+         patch.object(_b, "GROQ_API_KEY", "k"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-120b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_ok_post), \
+         patch.object(_b, "_provider_health_path", return_value=Path(td) / "provider_health.json"), \
+         patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
+        small = "طلب صغير"
+        res_ok, kind_ok = _b._call_groq(small, temperature=0.0, deadline_mono=time.monotonic() + 30)
+    assert kind_ok == "none" and sent_prompts == [small], (kind_ok, sent_prompts)
+
+    # (هـ) الربط: الرسالة العربية للسبب موجودة في جدول أسباب الفشل
+    assert "الطلب أكبر من حد المزوّد" in _b._PROVIDER_FAILURE_HINTS.get("request_too_large", "")
+    print("[PASS] 187. V4.72 request size: HTTP 413 / 'request too large' is classified as a request-size problem "
+          "(never a provider outage), the prompt is capped per provider before sending, one 413 triggers a smaller "
+          "prompt and exactly one retry, a second 413 moves on without deferring or locking the provider")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -20866,6 +21964,15 @@ if __name__ == "__main__":
         test_176_v470_published_caption_never_starts_with_bot_ui_and_clean_caption_passes_untouched,
         test_177_v470_date_cue_needs_a_year_editorial_source_phrases_pass_and_gates_agree,
         test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_truncation_budget_and_queue_merge,
+        test_179_v471_gdrive_service_account_priority_broken_json_message_oauth_fallback_and_quota,
+        test_180_v471_local_fixture_never_reaches_real_queue_purge_skipped_slot_dedupe_env_and_workflow_keys,
+        test_181_v471_fb_page_identity_auto_retry_compound_attribution_and_dispatch_dedupe,
+        test_182_v472_edge_tts_1006_transient_retries_backoff_rotation_rounds_and_hold_not_death,
+        test_183_v472_shared_llm_budget_one_slow_call_cannot_eat_everything,
+        test_184_v472_degraded_providers_skipped_from_start_permanent_locked_until_key_changes,
+        test_185_v472_reel_regeneration_capped_and_short_reel_instead_of_death,
+        test_186_v472_github_release_master_backend_retention_and_stale_backlog_cleanup,
+        test_187_v472_http_413_request_too_large_trims_and_retries_once_without_penalising_provider,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

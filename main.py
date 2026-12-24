@@ -16,6 +16,8 @@ from core.audio_studio import (
     voice_provider_or_default,
 )
 from core import config as config
+from core import brain as brain_mod
+from core import package_lifecycle as _lifecycle_mod
 from core import meaning_guard as _meaning_guard
 from core import preview_recovery as _preview_recovery
 from core.brain import GeneratorFaultError, generate_content, generate_local_offline_fixture
@@ -106,6 +108,9 @@ from core.memory import (
     record_batch_pkg_ids,
     record_reel_attempt,
     record_skipped_slot,
+    purge_local_fixture_packages,
+    is_local_fixture_package,
+    LocalFixtureQueueError,
     reembed_mismatched_history,
     reject_and_delete_package,
     release_episode_number,
@@ -427,7 +432,8 @@ def _raise_if_unexpected_package_exceptions() -> None:
     raise SystemExit(UNEXPECTED_EXCEPTION_EXIT_CODE)
 
 
-def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool = True, require_media: bool = False) -> dict:
+def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool = True, require_media: bool = False,
+                         check_gdrive: bool = False) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -443,16 +449,25 @@ def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool =
     if env_str("GITHUB_ACTIONS", "").lower() == "true" and not eff_idem_url:
         errors.append("تشغيل إنتاجي بدون مخزن Idempotency (IDEM_URL) ممنوع في GitHub Actions — اضبط IDEM_URL وIDEM_TOKEN.")
 
-    # V4.63 (إصلاح ٧): Drive مش مضبوط = الماستر بيتولد ويتمسح والنشر بيتم من معاينة تليجرام
-    # المضغوطة (≤18.5 ميجا) من غير ما حد يعرف — لازم يظهر تحذير صريح في الـpreflight.
-    _gdrive_missing = [
-        name for name in ("GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET", "GDRIVE_REFRESH_TOKEN")
-        if not env_str(name, "")
-    ]
-    if _gdrive_missing:
+    # V4.71: تقرير مصادقة Drive بالطريقة الفعلية (Service Account أولاً، وإلا OAuth) + إيميل الحساب
+    # اللي لازم يتشارك معاه المجلد. قبل كده كان بيقول «ناقص client_id…» حتى لو فيه Service Account.
+    gdrive_info: dict = {}
+    try:
+        from core.storage import gdrive_auth_diagnostics
+
+        gdrive_info = gdrive_auth_diagnostics(check_connection=bool(check_gdrive))
+    except Exception as _gd_exc:  # noqa: BLE001 - التقرير مش حرج للـpreflight نفسه
+        gdrive_info = {"method": "unknown", "ok": False, "detail": f"تعذر فحص مصادقة Drive: {_gd_exc}"}
+    if not gdrive_info.get("ok"):
+        warnings.append(f"Google Drive: {gdrive_info.get('detail') or 'غير مضبوط'} — الماستر مش هيتحفظ في Drive، "
+                        "والنشر هيعتمد على معاينة تليجرام المضغوطة (حد 18.5 ميجا).")
+    elif gdrive_info.get("method") == "service_account":
+        _sa_email = gdrive_info.get("service_account_email") or ""
+        _conn = gdrive_info.get("connected")
+        _conn_txt = ("الاتصال نجح ✅" if _conn is True else ("الاتصال فشل ❌" if _conn is False else "الاتصال لم يُفحص"))
         warnings.append(
-            "Google Drive غير مضبوط (ناقص: " + ", ".join(_gdrive_missing) + ") — الماستر مش هيتحفظ في Drive، "
-            "والنشر هيعتمد على معاينة تليجرام المضغوطة (حد 18.5 ميجا)."
+            f"Google Drive: Service Account ({_sa_email}) — {_conn_txt}. "
+            f"لازم تكون شاركت مجلد Drive (ID: {env_str('GDRIVE_FOLDER_ID', '') or 'غير مضبوط'}) مع الإيميل ده بصلاحية Editor."
         )
 
     if not (GROQ_API_KEY or GEMINI_API_KEY or OPENROUTER_API_KEY):
@@ -635,6 +650,13 @@ def _enforce_hashtag_rule(content: dict) -> list[str]:
 
 # ==================== V4.52: بوابات النص المولّد قبل الرندر/النشر ====================
 def _enforce_generation_guards(content: dict) -> dict:
+    """V4.72 (بند ٣): بوابة المراجعة ليها ميزانية نداءات مستقلة ومحدودة، عشان ميزانية التوليد
+    اللي خلصت متحوّلش كل حزمة لنشر بلا مراجعة، وفي نفس الوقت ماتاكلش وقت الفيديو."""
+    with brain_mod.llm_budget_scope(config.LLM_GUARD_BUDGET_SEC):
+        return _enforce_generation_guards_impl(content)
+
+
+def _enforce_generation_guards_impl(content: dict) -> dict:
     """
     بوابة واحدة بتتنادى قبل أي رندر أو نشر — **مرورين** (V4.55 بند 1):
       1) مرور حتمي واحد بلا شبكة: حروف غريبة/شبه عربية، همزات، إملاء، كلمات مشوّهة، مطابقة الصفة.
@@ -1051,6 +1073,9 @@ async def _run_generate_one_impl(
             delivery = {"control_message_id": None, "file_ids": [], "audio_file_id": "", "cover_file_id": "", "preview_caption": ""}
             clip_ids: list[str] = []
             master_gdrive_id = ""
+            # V4.72 (بند ٣): الحقول دي بتتكتب في الحزمة لكل الصيغ، لازم تكون معرّفة قبل أي فرع.
+            master_storage = ""
+            master_url = ""
             master_upload_failed = False
             local_master_mp4: Path | None = None
             reel_voice_name = ""
@@ -1164,6 +1189,9 @@ async def _run_generate_one_impl(
                 rendered_media_paths = [master_mp4, preview_mp4, mp3_path]
                 clip_ids = meta.get("clip_ids") or []
                 master_gdrive_id = "" if isolated_local else meta.get("master_gdrive_id", "")
+                # V4.72 (بند ٣+٤): الماستر بقى ليه backend ولينك صريحين، والدرايف واحد من الاحتمالات.
+                master_storage = "" if isolated_local else str(meta.get("master_storage") or "")
+                master_url = "" if isolated_local else str(meta.get("master_url") or "")
                 master_upload_failed = False if isolated_local else bool(meta.get("master_upload_failed", False))
                 reel_voice_name = str(meta.get("voice_name") or "")
                 reel_voice_speed = float(meta.get("voice_speed") or get_voice_speed())
@@ -1183,6 +1211,8 @@ async def _run_generate_one_impl(
                     "tts_providers": meta.get("tts_providers"),
                     "karaoke_estimated_warning": meta.get("karaoke_estimated_warning"),
                     "master_gdrive_id": master_gdrive_id,
+                    "master_storage": master_storage,
+                    "master_url": master_url,
                     "master_upload_failed": master_upload_failed,
                     # V4.67 (بند ١٢): الإسناد بيقرأ sources_sequence — لازم تكون في التقرير فعلاً.
                     "sources_sequence": meta.get("sources_sequence") or [],
@@ -1388,6 +1418,8 @@ async def _run_generate_one_impl(
                 "clip_ids": clip_ids,
                 "media_sha256": media_sha256,
                 "master_gdrive_id": master_gdrive_id,
+                "master_storage": master_storage,
+                "master_url": master_url,
                 "master_upload_failed": master_upload_failed,
                 "safety_flags": content.get("safety_flags") or [],
                 "chat_id": "" if isolated_local else CHAT_ID,
@@ -1895,6 +1927,11 @@ def _quarantine_unverified_packages(chat_id: str = "") -> dict:
             pkg = load_package(p_path.stem.replace("pkg_", "", 1))
             if not isinstance(pkg, dict) or not pkg:
                 continue
+            if is_local_fixture_package(pkg):
+                continue  # V4.71 (بند ١): حزمة اختبار محلي — بتتمسح في الترميج، مش بتتقفل هنا
+            # V4.72 (بند ٢-التنظيف): الحزم المؤرشفة/المهجورة مبتتعادش كل تشغيل.
+            if str(pkg.get("lifecycle_status") or "") in ("archived", "abandoned"):
+                continue
             reason = unverified_source_reason(pkg)
             if not reason:
                 continue
@@ -1945,6 +1982,8 @@ def _repair_stuck_buttons(chat_id: str = "") -> dict:
             pkg = load_package(p_path.stem.replace("pkg_", "", 1))
             if not isinstance(pkg, dict) or not pkg:
                 continue
+            if is_local_fixture_package(pkg):
+                continue  # V4.71 (بند ١): حزمة اختبار محلي — ممنوع ترجع لها أزرار نشر
             if str(pkg.get("published_state") or "").strip():
                 continue
             # V4.68 (بند ٦): كل الحزم غير المنشورة بتتغطى — مش آخر دفعة بس، ومش بس اللي عندها
@@ -2108,11 +2147,36 @@ async def main():
     auto_pub = args.auto_publish or (env_str("AUTO_PUBLISH", "false").lower() == "true")
     dry_run = args.dry_run or (env_str("DRY_RUN", "false").lower() == "true")
     count = max(1, min(3, args.count))
+    # V4.71 (بند ٨): occasion_check وoccasion_cancel بيقروا isolated_local، وكانت متعرّفة جوّه دالة
+    # التوليد بس — فكل تشغيلة occasion_check كانت بتقع بـNameError (exit 1) في جوب control_and_check.
+    isolated_local = bool(dry_run or args.mode == "local_test")
 
     # V4.53 (بند 2): --offline (أو --mode local_test بدون --online) بيفعّل وضع الأوفلاين
     # من إعدادات المشروع نفسها قبل أي شغل، فمفيش أي مسار يقدر يعمل نداء شبكة بالغلط.
     if bool(getattr(args, "offline", False)) or (args.mode == "local_test" and not bool(getattr(args, "online", False))):
         _cfg_mod.set_offline_mode(True)
+
+    # V4.72 (بند ٢-التنظيف): قفل الـbacklog المعلّق (preview_sent/failed قديمة) قبل أي شغل،
+    # بدل ما يفضل يعايد كل تشغيل. صامت تماماً — بيسجل تقرير واحد بس.
+    if not bool(getattr(args, "offline", False)) and args.mode != "local_test":
+        try:
+            _bl = _lifecycle_mod.cleanup_stale_backlog()
+            if _bl.get("abandoned") or _bl.get("archived") or _bl.get("marked_published"):
+                print(f"STALE_BACKLOG_CLEANED: abandoned={len(_bl.get('abandoned') or [])} "
+                      f"archived={len(_bl.get('archived') or [])} "
+                      f"marked_published={len(_bl.get('marked_published') or [])} "
+                      f"files_removed={_bl.get('files_removed', 0)}")
+        except Exception as _bl_exc:  # noqa: BLE001
+            print(f"STALE_BACKLOG_SKIPPED: {type(_bl_exc).__name__}: {str(_bl_exc)[:160]}")
+
+    # V4.71 (بند ١): ترميج — أي حزمة اختبار محلي اتسرّبت للطابور الحقيقي بتتمسح قبل أي وضع تشغيل.
+    if not bool(getattr(args, "offline", False)) and args.mode != "local_test":
+        try:
+            _purged = purge_local_fixture_packages()
+            if _purged.get("removed"):
+                print(f"LOCAL_FIXTURE_PURGED: count={len(_purged['removed'])} ids={','.join(_purged['removed'][:10])}")
+        except Exception as _purge_exc:  # noqa: BLE001
+            print(f"LOCAL_FIXTURE_PURGE_SKIPPED: {type(_purge_exc).__name__}: {str(_purge_exc)[:160]}")
 
     try:
         if args.idem_audit:
@@ -2194,6 +2258,8 @@ async def main():
                 require_telegram=False,
                 require_fonts=True,
                 require_media=(args.format in ("reel", "episode_zero", "response_episode")),
+                # V4.71: `--mode preflight` بيفحص اتصال Drive فعلياً ويقول الطريقة والإيميل
+                check_gdrive=True,
             )
             print(json.dumps(rep, ensure_ascii=False, indent=2))
             if not rep["ok"]:

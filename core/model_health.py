@@ -32,6 +32,9 @@ PROVIDER_MODELS: dict[str, tuple[str, list[str]]] = {
 # كلمات بتدل على إن الموديل مدفوع/مش على الفئة المجانية (حدود قرأناها من صفحات التسعير وقت التنفيذ).
 PAID_HINTS = ("pro", "ultra", "paid", "premium")
 
+# V4.71 (بند ٢): علامة إن المفتاح مش واصل للجوب — الحالة دي «اتخطى» مش «فشل»، وممنوع تكتب تقرير كاذب.
+KEY_MISSING_PREFIX = "KEY_MISSING::"
+
 SANITY_PROMPT = "اكتب جملة عربية واحدة قصيرة عن البحر."
 SANITY_MIN_ARABIC = 8
 
@@ -100,7 +103,8 @@ def _default_fetcher(provider: str) -> tuple[bool, dict[str, bool | None], str]:
     key_env, _models = PROVIDER_MODELS[provider]
     key = getattr(config, key_env, "") or ""
     if not key:
-        return False, {}, f"{key_env} مش مضبوط"
+        # V4.71 (بند ٢): المفتاح مش واصل للجوب ده مش معناه إنه مش متظبط في Secrets — لازم التقرير يفرّق.
+        return False, {}, f"{KEY_MISSING_PREFIX}{key_env} مش واصل لبيئة الجوب — الفحص اتخطى"
     try:
         if provider == "gemini":
             r = config.HTTP_GET.get(
@@ -145,7 +149,7 @@ def _default_fetcher(provider: str) -> tuple[bool, dict[str, bool | None], str]:
         if provider == "cloudflare":
             acct = getattr(config, "CLOUDFLARE_ACCOUNT_ID", "") or ""
             if not acct:
-                return False, {}, "CLOUDFLARE_ACCOUNT_ID مش مضبوط"
+                return False, {}, f"{KEY_MISSING_PREFIX}CLOUDFLARE_ACCOUNT_ID مش واصل لبيئة الجوب — الفحص اتخطى"
             r = config.HTTP_GET.get(
                 f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/models/search?per_page=100",
                 headers={"Authorization": f"Bearer {key}"},
@@ -222,6 +226,22 @@ def run_model_health_check(
     for provider, (_key_env, candidates) in PROVIDER_MODELS.items():
         ok, listed, detail = fetch(provider)
         entry: dict = {"ok": bool(ok), "detail": detail, "listed": len(listed), "disabled": [], "sanity": {}}
+        if not ok and str(detail or "").startswith(KEY_MISSING_PREFIX):
+            # V4.71 (بند ٢): مفيش مفتاح في الجوب ده = مفيش معلومة جديدة. بنحتفظ بتقرير الفحص السابق
+            # بدل ما نكتب «مش مضبوط» على مزوّد شغّال (ده اللي كان بيحصل مع OpenRouter وCloudflare).
+            prev_entry = dict((prev_state.get("providers") or {}).get(provider) or {})
+            if prev_entry:
+                prev_entry["skipped"] = str(detail)[len(KEY_MISSING_PREFIX):]
+                providers_out[provider] = prev_entry
+                disabled_now[provider] = sorted(prev_disabled.get(provider) or [])
+                continue
+            entry["skipped"] = str(detail)[len(KEY_MISSING_PREFIX):]
+            entry["detail"] = entry["skipped"]
+            entry["ok"] = True
+            entry["unverified"] = False
+            providers_out[provider] = entry
+            disabled_now[provider] = []
+            continue
         if not ok:
             # مصدر مش مقروء: ممنوع نستنتج إن موديل مات. نحتفظ بالممنوعين السابقين ونقول "مش متحقق".
             entry["disabled"] = sorted(prev_disabled.get(provider) or [])

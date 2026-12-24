@@ -135,7 +135,8 @@ from core.memory import (
     should_probe_server_clock_for_gap,
     update_server_clock_hint,
 )
-from core.storage import download_master_from_gdrive, get_gdrive_storage_quota, is_gdrive_configured
+from core.storage import (download_master_from_gdrive, download_master_from_github_release,
+                           get_gdrive_storage_quota, is_gdrive_configured)
 from core.telegram_ui import activate_package_buttons, build_publish_keyboard, build_uncertain_resolution_keyboard, download_telegram_file_local, notify, safe_edit_reply_markup, tg_call
 
 META_PERMANENT_AUTH_CODES = {10, 102, 190, 200, 2500}
@@ -466,6 +467,27 @@ def is_page_identity_error(resp) -> bool:
     err = body.get("error") if isinstance(body.get("error"), dict) else {}
     msg = str(err.get("message") or "")
     return (int(err.get("code") or 0) == 200) or ("as the page itself" in msg) or ("Unpublished posts" in msg)
+
+
+_FB_PAGE_IDENTITY_MARKERS = (
+    "#200",
+    "as the page itself",
+    "Unpublished posts",
+    "توكن الصفحة",
+    "page token",
+)
+
+
+def is_fb_page_identity_failure(platform: str, err_kind: str, message: str) -> bool:
+    """V4.71 (بند ٦): هل الفشل هو رفض ميتا الشهير «باسم الصفحة نفسها» (#200) أو تعذّر استبدال توكن الصفحة؟
+
+    الحالة دي مش خطأ دائم في المحتوى: بتزول بتعيين الصفحة للسيستم يوزر أو بتجديد التوكن،
+    ومفيش أي حاجة اتنشرت على فيسبوك وقتها — فإعادة المحاولة التلقائية آمنة (بلا خطر تكرار).
+    """
+    if platform != "fb" or err_kind != "auth_permanent":
+        return False
+    txt = str(message or "")
+    return any(m in txt for m in _FB_PAGE_IDENTITY_MARKERS)
 
 
 def _fb_with_page_token(call, *, retry_auth: bool = True):
@@ -2621,6 +2643,24 @@ def _attempt_platform_publish(
                 res = f"{res} [مجدول لإعادة المحاولة — محاولة {att}/{MAX_PUBLISH_RETRY_CYCLES}]"
             else:
                 res = f"{res} [تجاوز سقف إعادة المحاولات {MAX_PUBLISH_RETRY_CYCLES}/{MAX_PUBLISH_RETRY_CYCLES}]"
+        elif is_fb_page_identity_failure(platform, err_kind, res):
+            # V4.71 (بند ٦): فشل «باسم الصفحة نفسها» (#200) أو تعذّر استبدال توكن الصفحة مش نهائي —
+            # بيزول بمجرد ما الصفحة تتعيّن للسيستم يوزر أو التوكن يتجدّد. قبل كده كان auth_permanent
+            # بيتقفل نهائياً: إنستجرام بينشر وفيسبوك يفضل ناقص مستني تدخّل يدوي. دلوقتي إعادة المحاولة
+            # تلقائية بفاصل أطول (تصاعدي بسقف MAX_PUBLISH_RETRY_CYCLES) ولسه مفيش خطر تكرار لأن مفيش
+            # حاجة اتنشرت على فيسبوك وقت الفشل.
+            queued_pi, att_pi = enqueue_publish_retry(pkg_id, platform, f"page_identity: {res}", delay_sec=1800)
+            append_audit_log({
+                "action": "fb_page_identity_retry_scheduled" if queued_pi else "fb_page_identity_retry_exhausted",
+                "pkg_id": pkg_id,
+                "platform": platform,
+                "attempts": int(att_pi or 0),
+                "reason": str(res)[:200],
+            })
+            if queued_pi:
+                res = f"{res} [مجدول لإعادة محاولة تلقائية بعد تصحيح توكن الصفحة — محاولة {att_pi}/{MAX_PUBLISH_RETRY_CYCLES}]"
+            else:
+                res = f"{res} [تجاوز سقف إعادة المحاولات {MAX_PUBLISH_RETRY_CYCLES}/{MAX_PUBLISH_RETRY_CYCLES} — توكن الصفحة محتاج تصحيح يدوي]"
     return ok, res, err_kind, False
 
 
@@ -5013,11 +5053,21 @@ def execute_publish_package(
             elif pkg.get("master_gdrive_id") and is_gdrive_configured():
                 download_master_from_gdrive(pkg["master_gdrive_id"], local_mp4)
                 master_src_label = "الماستر الكامل من Google Drive"
+            elif pkg.get("master_storage") == "github_release" and pkg.get("master_url"):
+                # V4.72 (بند ٣): الماستر على GitHub Releases — بننزّله بدل ما نعتبر الفشل حاجز نشر.
+                try:
+                    _gh_dl = download_master_from_github_release(str(pkg["master_url"]), local_mp4)
+                    master_src_label = "الماستر الكامل من GitHub Releases"
+                    if not _gh_dl:
+                        raise RuntimeError("تنزيل الماستر من GitHub Releases فشل")
+                except Exception as _gh_exc:  # noqa: BLE001
+                    log_warning("publisher", "github_master_download_failed", _gh_exc)
+                    master_src_label = ""
             elif pkg.get("master_upload_failed"):
-                raise RuntimeError(
-                    "تم إيقاف النشر حمايةً للجودة: فشل رفع الماستر الكامل إلى Google Drive أثناء التوليد، "
-                    "ولن يتم نشر نسخة المعاينة المضغوطة. راجع توكن Google Drive وأعد توليد الريل."
-                )
+                # V4.72: فشل رفع الماستر مابقاش يوقف النشر — بيتسجل تحذير وبينشر بمسار المعاينة العادي.
+                log_warning("publisher", "master_upload_failed_no_block",
+                            "فشل رفع الماستر — النشر هيكمّل بمسار المعاينة (مش حاجز نشر)")
+                master_src_label = ""
             elif file_ids and not ALLOW_PREVIEW_AS_MASTER:
                 # V4.67 (بند ٧): مفيش ماستر محلي ولا Drive → المعاينة crf23 مش ماستر. ممنوع تنشر بصمت.
                 _prev_mb = 0.0

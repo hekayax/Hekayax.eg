@@ -1,4 +1,4 @@
-name: HekayaX | حكاية X V4.70 — Audited Production Engine
+name: HekayaX | حكاية X V4.72 — Audited Production Engine
 
 on:
   schedule:
@@ -229,15 +229,6 @@ jobs:
         if: steps.plan.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
-      - name: Quarantine unverified-source packages (V4.65)
-        # كل دورة ساعية: تعليم أي حزمة قديمة اقتباسها/مصدرها غير متحقق بـpublish_blocked،
-        # قبل خطوة الأزرار — عشان repair_buttons ميرجّعش لها أزرار نشر. صامت تماماً.
-        if: github.event_name == 'schedule' && github.event.schedule == '7 * * * *'
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
-        run: python main.py --mode quarantine_unverified
-
       - name: Install Arabic fonts & shaping libs (Lightweight)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.format != 'text_post' && steps.plan.outputs.needs_ffmpeg != 'true'
         run: |
@@ -293,6 +284,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
@@ -408,6 +400,15 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Quarantine unverified-source packages (V4.65)
+        # V4.71 (بند ٨): الخطوة دي كانت في generate_job بعد خطوات Python اللي بتتخطى لما الخطة skip،
+        # فكانت بتفشل بـexit 1 في كل دورة متخطّاة (٨٤ تشغيل فاشل). اتنقلت هنا: الجوب ده بيجهّز
+        # Python والاعتماديات دايماً وبيشتغل حتى لو التوليد اتخطى أو اتلغى.
+        env:
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python main.py --mode quarantine_unverified
+
       - name: Sweep dead packages (runs even if the generate job was cancelled)
         env:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
@@ -419,7 +420,8 @@ jobs:
         env:
           GH_PAT: ${{ secrets.GH_PAT_BACKUP || secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "$(git status --porcelain memory/ || true)" ]; then
+          # V4.71 (بند ١+٨): الحجر والترميج بيغيّروا queue/ كمان، مش memory/ بس.
+          if [ -n "$(git status --porcelain memory/ queue/ || true)" ]; then
             bash scripts/safe_git_push.sh "chore(lifecycle): sweep dead packages [skip ci]" || true
           fi
 
@@ -473,9 +475,11 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || vars.TELEGRAM_CHANNEL_ID || '' }}
           AUTO_CROSSPOST_TG: ${{ vars.AUTO_CROSSPOST_TG || 'false' }}
           REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID || vars.GDRIVE_FOLDER_ID || '' }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
@@ -781,12 +785,19 @@ jobs:
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # V4.71 (بند ٢): --mode model_check بيعمل فحص الموديلات هنا، وكان بيقول «مش مضبوط»
+          # لـOpenRouter وCloudflare لأن المفاتيح كانت بتوصل لجوب التوليد بس.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID || vars.GDRIVE_FOLDER_ID || '' }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
