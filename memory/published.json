@@ -252,5 +252,37 @@
     "last_score": 0.0,
     "ig_published_at": 1798106364,
     "fb_published_at": 1798106367
+  },
+  {
+    "pkg_id": "e73e25da",
+    "published_at": 1798106832,
+    "published_hour_utc": 10,
+    "scheduled_slot": "slot_10_card",
+    "format": "card",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "society",
+    "hook_style": "hidden_rule",
+    "evo_tag": "value_70",
+    "theme": "ivory",
+    "title": "لماذا تفتح الكلمة الطيبة مغاليق القلوب؟",
+    "core_concept": "أثر حسن اللفظ واختيار الكلمات في كسب القلوب وبناء العلاقات الاجتماعية",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "الكلمة الطيبة مفتاح القلوب، بها تذوب الخلافات وتبنى الجسور المتينة بين البشر. الكلمة الرقيقة لا تكلف شيئاً، لكنها تشتري قلوباً بأكملها.",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#حكايةX",
+      "#ذكاء_اجتماعي",
+      "#اجتماعيات_ووعي"
+    ],
+    "ig_media_id": "17919752586488515",
+    "fb_post_id": "1466864889850287_122113554279570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1798106828,
+    "fb_published_at": 1798106832
   }
 ]

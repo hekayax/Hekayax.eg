@@ -961,10 +961,10 @@
     ],
     "pillar": "society",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798100490,
-    "updated_at": 1798100490
+    "updated_at": 1798106832
   },
   {
     "pkg_id": "effed942",
