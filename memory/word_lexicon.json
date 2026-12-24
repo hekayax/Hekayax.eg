@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798124279,
+ "updated_at": 1798127628,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -531,13 +531,19 @@
    "src": "llm",
    "at": 1798124244,
    "word": "خسارر"
+  },
+  "اتهمام": {
+   "to": "اتهام",
+   "src": "llm",
+   "at": 1798127628,
+   "word": "اتهمام"
   }
  },
  "stats": {
-  "checks": 57,
+  "checks": 58,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 48
+  "unverified": 49
  }
 }

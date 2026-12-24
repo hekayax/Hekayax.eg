@@ -1,14 +1,14 @@
 {
   "cloudflare": {
-    "until": 1798207407.8971398,
+    "until": 1798214053.784014,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798121007,
+    "at": 1798127653,
     "kind": "permanent"
   },
   "openrouter": {
-    "until": 1798135407.7748642,
+    "until": 1798142053.6985939,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798121007,
+    "at": 1798127653,
     "kind": "degraded"
   },
   "gemini": {
