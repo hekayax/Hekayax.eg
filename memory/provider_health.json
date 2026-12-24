@@ -1,20 +1,20 @@
 {
   "cloudflare": {
-    "until": 1798145290.5062542,
+    "until": 1798196312.026951,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798058890,
+    "at": 1798109912,
     "kind": "permanent"
   },
   "openrouter": {
-    "until": 1798114862.608621,
+    "until": 1798124311.9472468,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798100462,
+    "at": 1798109911,
     "kind": "degraded"
   },
   "gemini": {
-    "until": 1798120510.3095388,
+    "until": 1798124287.1298397,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798106110,
+    "at": 1798109887,
     "kind": "degraded"
   },
   "groq": {
