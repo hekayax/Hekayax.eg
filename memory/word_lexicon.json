@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798134348,
+ "updated_at": 1798138317,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -481,6 +481,48 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798134348
+  },
+  "مغضب": {
+   "word": "مغضب",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138299
+  },
+  "بصيرته": {
+   "word": "بصيرته",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138317
+  },
+  "انتقاصا": {
+   "word": "انتقاصا",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138317
+  },
+  "المداحين": {
+   "word": "المداحين",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138317
+  },
+  "تعاظمت": {
+   "word": "تعاظمت",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138317
+  },
+  "تهاوت": {
+   "word": "تهاوت",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138317
+  },
+  "اعمته": {
+   "word": "أعمته",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798138317
   }
  },
  "corrections": {
@@ -549,13 +591,19 @@
    "src": "llm",
    "at": 1798134348,
    "word": "بالع"
+  },
+  "صخوب": {
+   "to": "صخب",
+   "src": "llm",
+   "at": 1798138317,
+   "word": "صخوب"
   }
  },
  "stats": {
-  "checks": 59,
+  "checks": 61,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 50
+  "unverified": 52
  }
 }
