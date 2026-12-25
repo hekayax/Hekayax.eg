@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 25,
+  "reserved_episode_number": 27,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -26,7 +26,9 @@
     "c5f6a776": 22,
     "a27678ca": 23,
     "bf45c889": 24,
-    "2d450b7d": 25
+    "2d450b7d": 25,
+    "506b7777": 26,
+    "7eda9d1a": 27
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -274,6 +276,29 @@
           "title": "كيف تستعيد ساعتك الضائعة في زحام اليوم الصاخب؟",
           "status": "reserved",
           "reserved_at": 1798224851,
+          "published_at": 0
+        }
+      },
+      "due_part": null,
+      "due_since": 0
+    },
+    "arc:حكم من التراث": {
+      "name": "حكم من التراث",
+      "pillar": "wisdom",
+      "created_at": 1798227962,
+      "parts": {
+        "1": {
+          "pkg_id": "506b7777",
+          "title": "كيف تسترد حقك بالصمت والهدوء دون صراخ؟",
+          "status": "reserved",
+          "reserved_at": 1798227962,
+          "published_at": 0
+        },
+        "2": {
+          "pkg_id": "7eda9d1a",
+          "title": "حكم من التراث: أين تنفق ساعتك الإضافية؟",
+          "status": "reserved",
+          "reserved_at": 1798227986,
           "published_at": 0
         }
       },

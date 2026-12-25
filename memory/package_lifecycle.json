@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798224851,
+ "updated_at": 1798227986,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -2395,6 +2395,66 @@
    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-25 20:54"
+  },
+  {
+   "pkg_id": "8f506c48",
+   "started_at": 1798227916,
+   "started_at_cairo": "2026-12-25 21:45",
+   "status": "retry",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798227925,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 21:45"
+  },
+  {
+   "pkg_id": "f33e8d66",
+   "started_at": 1798227926,
+   "started_at_cairo": "2026-12-25 21:45",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798227941,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 21:45"
+  },
+  {
+   "pkg_id": "506b7777",
+   "started_at": 1798227942,
+   "started_at_cairo": "2026-12-25 21:45",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798227962,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 21:46"
+  },
+  {
+   "pkg_id": "7eda9d1a",
+   "started_at": 1798227962,
+   "started_at_cairo": "2026-12-25 21:46",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798227986,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 21:46"
   }
  ]
 }

@@ -1,26 +1,4 @@
 {
-  "a54c07f6": {
-    "pkg_id": "a54c07f6",
-    "attempts": 3,
-    "created_at": 1798189030,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798212207,
-    "updated_at": 1798210407,
-    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.04ث) — HTTP 429 {\"error\":{\"message\":\"Provider return"
-  },
-  "4d5cc79d": {
-    "pkg_id": "4d5cc79d",
-    "attempts": 3,
-    "created_at": 1798189269,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798212230,
-    "updated_at": 1798210430,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
   "fd8e34d0": {
     "pkg_id": "fd8e34d0",
     "attempts": 3,
@@ -56,36 +34,36 @@
   },
   "bb74a159": {
     "pkg_id": "bb74a159",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798192354,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798212117,
-    "updated_at": 1798210317,
+    "next_at": 1798229742,
+    "updated_at": 1798227942,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "beff6b62": {
     "pkg_id": "beff6b62",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798192407,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798212169,
-    "updated_at": 1798210369,
+    "next_at": 1798229762,
+    "updated_at": 1798227962,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "b82d42b8": {
     "pkg_id": "b82d42b8",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798192462,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798212200,
-    "updated_at": 1798210400,
-    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 14.99ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached f"
+    "next_at": 1798229787,
+    "updated_at": 1798227987,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "addad5a5": {
     "pkg_id": "addad5a5",
@@ -370,5 +348,45 @@
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
     "next_at": 1798225151,
     "updated_at": 1798224851
+  },
+  "8f506c48": {
+    "pkg_id": "8f506c48",
+    "attempts": 0,
+    "created_at": 1798227925,
+    "format": "story_photo",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798228225,
+    "updated_at": 1798227925
+  },
+  "f33e8d66": {
+    "pkg_id": "f33e8d66",
+    "attempts": 0,
+    "created_at": 1798227941,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798228241,
+    "updated_at": 1798227941
+  },
+  "506b7777": {
+    "pkg_id": "506b7777",
+    "attempts": 0,
+    "created_at": 1798227962,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798228262,
+    "updated_at": 1798227962
+  },
+  "7eda9d1a": {
+    "pkg_id": "7eda9d1a",
+    "attempts": 0,
+    "created_at": 1798227986,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798228286,
+    "updated_at": 1798227986
   }
 }
