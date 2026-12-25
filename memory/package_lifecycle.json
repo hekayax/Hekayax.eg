@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798228849,
+ "updated_at": 1798231402,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -2456,6 +2456,51 @@
    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-25 21:46"
+  },
+  {
+   "pkg_id": "2ec40e37",
+   "started_at": 1798231332,
+   "started_at_cairo": "2026-12-25 22:42",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798231370,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 22:42"
+  },
+  {
+   "pkg_id": "d56b080a",
+   "started_at": 1798231370,
+   "started_at_cairo": "2026-12-25 22:42",
+   "status": "retry",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798231376,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 22:42"
+  },
+  {
+   "pkg_id": "3d0f014a",
+   "started_at": 1798231376,
+   "started_at_cairo": "2026-12-25 22:42",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798231402,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 22:43"
   }
  ]
 }

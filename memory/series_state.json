@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 27,
+  "reserved_episode_number": 28,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -28,7 +28,8 @@
     "bf45c889": 24,
     "2d450b7d": 25,
     "506b7777": 26,
-    "7eda9d1a": 27
+    "7eda9d1a": 27,
+    "2ec40e37": 28
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -299,6 +300,13 @@
           "title": "حكم من التراث: أين تنفق ساعتك الإضافية؟",
           "status": "reserved",
           "reserved_at": 1798227986,
+          "published_at": 0
+        },
+        "3": {
+          "pkg_id": "2ec40e37",
+          "title": "كيف تسترد ساعتك الضائعة بحكمة الأجداد؟",
+          "status": "reserved",
+          "reserved_at": 1798231370,
           "published_at": 0
         }
       },
