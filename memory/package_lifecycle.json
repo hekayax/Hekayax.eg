@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798205151,
+ "updated_at": 1798207104,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -2012,6 +2012,21 @@
    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-25 14:59"
+  },
+  {
+   "pkg_id": "c50c1155",
+   "started_at": 1798207015,
+   "started_at_cairo": "2026-12-25 15:56",
+   "status": "preview_sent",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798207104,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 15:58"
   }
  ]
 }
