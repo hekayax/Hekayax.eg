@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798192511,
+ "updated_at": 1798196271,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -959,14 +959,14 @@
    "pkg_id": "effed942",
    "started_at": 1798106103,
    "started_at_cairo": "2026-12-24 11:55",
-   "status": "preview_sent",
+   "status": "published",
    "fmt": "carousel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_11_carousel",
    "finished_at": 1798106176,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "تصحيح تلقائي: الحزمة موجودة في سجل النشر",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-24 11:56"
   },
@@ -1765,6 +1765,51 @@
    "alerted_at": 1798192511,
    "finished_at_cairo": "2026-12-25 11:55",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "addad5a5",
+   "started_at": 1798195718,
+   "started_at_cairo": "2026-12-25 12:48",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_12_reel",
+   "finished_at": 1798195951,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 12:52"
+  },
+  {
+   "pkg_id": "a958b601",
+   "started_at": 1798195951,
+   "started_at_cairo": "2026-12-25 12:52",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_12_reel",
+   "finished_at": 1798196113,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 12:55"
+  },
+  {
+   "pkg_id": "2367bbd5",
+   "started_at": 1798196114,
+   "started_at_cairo": "2026-12-25 12:55",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_12_reel",
+   "finished_at": 1798196271,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 12:57"
   }
  ]
 }
