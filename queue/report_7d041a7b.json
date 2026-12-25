@@ -1,0 +1,13 @@
+{
+  "pkg_id": "7d041a7b",
+  "app_version": "4.74",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "text_post",
+  "title": "",
+  "source_reference": "",
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 50.25ث) — HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing deta\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء.",
+  "generated_at": 1798199085
+}

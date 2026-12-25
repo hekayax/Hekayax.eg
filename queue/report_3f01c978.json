@@ -1,0 +1,13 @@
+{
+  "pkg_id": "3f01c978",
+  "app_version": "4.74",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 3.24ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw93rtb73`\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء.",
+  "generated_at": 1798199138
+}
