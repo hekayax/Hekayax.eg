@@ -1,9 +1,10 @@
 {
   "cloudflare": {
-    "until": 1798214053.784014,
+    "until": 1798303679.2467704,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798127653,
-    "kind": "permanent"
+    "at": 1798217279,
+    "kind": "permanent",
+    "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
     "until": 1798228085.953514,
@@ -12,9 +13,9 @@
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798224800.419287,
+    "until": 1798231756.546705,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
-    "at": 1798210400,
+    "at": 1798217356,
     "kind": "degraded"
   },
   "openrouter": {
