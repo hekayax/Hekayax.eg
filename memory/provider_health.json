@@ -6,21 +6,21 @@
     "kind": "permanent"
   },
   "gemini": {
-    "until": 1798159582.7854497,
+    "until": 1798203482.9493475,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798145182,
+    "at": 1798189082,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798145551.5264285,
-    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
-    "at": 1798131151,
+    "until": 1798203504.3471253,
+    "reason": "provider_error: HTTP 400 JSON غير صالح",
+    "at": 1798189104,
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798159589.7778864,
+    "until": 1798203675.8850029,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798145189,
+    "at": 1798189275,
     "kind": "degraded"
   }
 }

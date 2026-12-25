@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updated_at": 1798145189,
+  "updated_at": 1798189321,
   "definition_70_20_10": {
     "70_value": "70% محتوى قيمة عميقة متنوعة (حكم، معلومات، جغرافيا، تاريخ، اجتماعيات، قصص)",
     "20_engagement": "20% محتوى تفاعل وحوار (أسئلة ذكية، حكاية في صورة، ومفارقات اجتماعية)",
@@ -23,7 +23,7 @@
     "ig": 0,
     "fb": 0
   },
-  "consecutive_llm_failures": 1,
+  "consecutive_llm_failures": 2,
   "pillar_weights": {
     "wisdom": 0.18,
     "facts": 0.17,
