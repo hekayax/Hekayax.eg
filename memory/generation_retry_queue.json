@@ -1,26 +1,4 @@
 {
-  "c24fbecc": {
-    "pkg_id": "c24fbecc",
-    "attempts": 3,
-    "created_at": 1798145141,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798205310,
-    "updated_at": 1798203510,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
-  "49da2363": {
-    "pkg_id": "49da2363",
-    "attempts": 3,
-    "created_at": 1798145168,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798208904,
-    "updated_at": 1798207104,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
   "a54c07f6": {
     "pkg_id": "a54c07f6",
     "attempts": 3,
@@ -133,35 +111,35 @@
   },
   "retry_1798199087_1": {
     "pkg_id": "retry_1798199087_1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798199087,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 50.25ث) — HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"me",
-    "next_at": 1798208004,
-    "updated_at": 1798207104,
+    "next_at": 1798222498,
+    "updated_at": 1798220698,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "3c2303b9": {
     "pkg_id": "3c2303b9",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798199113,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798208004,
-    "updated_at": 1798207104,
+    "next_at": 1798222498,
+    "updated_at": 1798220698,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "2d1129b0": {
     "pkg_id": "2d1129b0",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798199190,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798208004,
-    "updated_at": 1798207104,
+    "next_at": 1798222498,
+    "updated_at": 1798220698,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "bf40f8de": {
