@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 19,
+  "reserved_episode_number": 21,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -20,7 +20,9 @@
     "0f87ea48": 16,
     "6b2064d1": 17,
     "cdb93d4a": 18,
-    "cea762c6": 19
+    "cea762c6": 19,
+    "23985852": 20,
+    "3c170a63": 21
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -217,6 +219,29 @@
           "title": "لماذا تسرق الدقائق العابرة أعظم فرص حياتك دون أن تدري؟",
           "status": "reserved",
           "reserved_at": 1798203583,
+          "published_at": 0
+        },
+        "5": {
+          "pkg_id": "23985852",
+          "title": "لو كان لديك ساعة إضافية.. أين تضعها؟",
+          "status": "reserved",
+          "reserved_at": 1798210317,
+          "published_at": 0
+        }
+      },
+      "due_part": null,
+      "due_since": 0
+    },
+    "arc:مواقف تغيّر الحياة": {
+      "name": "مواقف تغيّر الحياة",
+      "pillar": "story_moral",
+      "created_at": 1798210430,
+      "parts": {
+        "1": {
+          "pkg_id": "3c170a63",
+          "title": "كيف تسترد حقك دون أن ترفع صوتك؟",
+          "status": "reserved",
+          "reserved_at": 1798210430,
           "published_at": 0
         }
       },

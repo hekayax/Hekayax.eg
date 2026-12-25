@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798208154,
+ "updated_at": 1798210430,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -2027,6 +2027,98 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-25 15:58"
+  },
+  {
+   "pkg_id": "fe805170",
+   "started_at": 1798210214,
+   "started_at_cairo": "2026-12-25 16:50",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798210275,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 16:51"
+  },
+  {
+   "pkg_id": "23985852",
+   "started_at": 1798210275,
+   "started_at_cairo": "2026-12-25 16:51",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798210317,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 16:51"
+  },
+  {
+   "pkg_id": "8ae3b1b0",
+   "started_at": 1798210317,
+   "started_at_cairo": "2026-12-25 16:51",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798210369,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 16:52"
+  },
+  {
+   "pkg_id": "feda3e3e",
+   "started_at": 1798210369,
+   "started_at_cairo": "2026-12-25 16:52",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798210400,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 14.99ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw93rtb73`\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ول",
+   "alerted_at": 1798210400,
+   "finished_at_cairo": "2026-12-25 16:53",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "de3863b3",
+   "started_at": 1798210400,
+   "started_at_cairo": "2026-12-25 16:53",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798210407,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 7.04ث) — HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temporarily r\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي",
+   "alerted_at": 1798210407,
+   "finished_at_cairo": "2026-12-25 16:53",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "3c170a63",
+   "started_at": 1798210407,
+   "started_at_cairo": "2026-12-25 16:53",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798210430,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 16:53"
   }
  ]
 }
