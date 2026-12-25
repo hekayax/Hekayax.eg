@@ -2,7 +2,7 @@
   "season_number": 1,
   "season_name": "بوصلة الوعي",
   "episode_number": 1,
-  "reserved_episode_number": 15,
+  "reserved_episode_number": 19,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -16,7 +16,11 @@
     "5d2766cf": 11,
     "306df7f4": 13,
     "877a5637": 14,
-    "16947844": 15
+    "16947844": 15,
+    "0f87ea48": 16,
+    "6b2064d1": 17,
+    "cdb93d4a": 18,
+    "cea762c6": 19
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -176,6 +180,43 @@
           "title": "كيف أسقط الغرور عرشاً كان يبدو أبدياً؟",
           "status": "reserved",
           "reserved_at": 1798138318,
+          "published_at": 0
+        }
+      },
+      "due_part": null,
+      "due_since": 0
+    },
+    "arc:حقائق ومعلومات موثّقة": {
+      "name": "حقائق ومعلومات موثّقة",
+      "pillar": "facts",
+      "created_at": 1798203459,
+      "parts": {
+        "1": {
+          "pkg_id": "0f87ea48",
+          "title": "كيف صنعت ظاهرة جغرافية قراراً مصيرياً غيّر خريطة أمة كاملة؟",
+          "status": "reserved",
+          "reserved_at": 1798203459,
+          "published_at": 0
+        },
+        "2": {
+          "pkg_id": "6b2064d1",
+          "title": "أين تذهب ساعات عمرك الضائعة حقا؟",
+          "status": "reserved",
+          "reserved_at": 1798203502,
+          "published_at": 0
+        },
+        "3": {
+          "pkg_id": "cdb93d4a",
+          "title": "كيف رد العالم على غضب الخليفة بحكمة أذهلت الجميع؟",
+          "status": "reserved",
+          "reserved_at": 1798203561,
+          "published_at": 0
+        },
+        "4": {
+          "pkg_id": "cea762c6",
+          "title": "لماذا تسرق الدقائق العابرة أعظم فرص حياتك دون أن تدري؟",
+          "status": "reserved",
+          "reserved_at": 1798203583,
           "published_at": 0
         }
       },

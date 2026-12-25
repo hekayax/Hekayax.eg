@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798145168,
+ "updated_at": 1798203583,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -535,6 +535,66 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798145168
+  },
+  "هرمز": {
+   "word": "هرمز",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203489
+  },
+  "المتسربه": {
+   "word": "المتسربة",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203501
+  },
+  "بطش": {
+   "word": "بطش",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203561
+  },
+  "المرتجف": {
+   "word": "المرتجف",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203561
+  },
+  "للبطش": {
+   "word": "للبطش",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203561
+  },
+  "والتنكيل": {
+   "word": "والتنكيل",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203561
+  },
+  "تاويل": {
+   "word": "تأويل",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203561
+  },
+  "اولياتنا": {
+   "word": "أولياتنا",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203583
+  },
+  "التسويف": {
+   "word": "التسويف",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203583
+  },
+  "يباغته": {
+   "word": "يباغته",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798203583
   }
  },
  "corrections": {
@@ -621,13 +681,31 @@
    "src": "llm",
    "at": 1798145168,
    "word": "ضاضط"
+  },
+  "يواجع": {
+   "to": "يواجه",
+   "src": "llm",
+   "at": 1798203501,
+   "word": "يواجع"
+  },
+  "تواجع": {
+   "to": "تواجه",
+   "src": "llm",
+   "at": 1798203501,
+   "word": "تواجع"
+  },
+  "وتشتع": {
+   "to": "وتشتعل",
+   "src": "llm",
+   "at": 1798203561,
+   "word": "وتشتع"
   }
  },
  "stats": {
-  "checks": 63,
+  "checks": 70,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 54
+  "unverified": 59
  }
 }
