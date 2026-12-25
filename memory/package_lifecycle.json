@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798213704,
+ "updated_at": 1798214484,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -1068,16 +1068,17 @@
    "pkg_id": "7d48aca5",
    "started_at": 1798127617,
    "started_at_cairo": "2026-12-24 17:53",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "card",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_17_card",
    "finished_at": 1798127657,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-24 17:54"
+   "finished_at_cairo": "2026-12-24 17:54",
+   "abandoned_at": 1798214484
   },
   {
    "pkg_id": "18771f02",
@@ -1243,14 +1244,14 @@
    "pkg_id": "c6adab24",
    "started_at": 1798127815,
    "started_at_cairo": "2026-12-24 17:56",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798127835,
-   "reason": "QualityGateError: سكريبت الريلز مش صالح حتى بعد إعادة التوليد: 6 مشهد والمطلوب 7 على الأقل (الهدف 7). محتاج مراجعة يدوية للفكرة.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798127835,
    "finished_at_cairo": "2026-12-24 17:57",
    "alert_sent": true
