@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798231402,
+ "updated_at": 1798232405,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -1576,14 +1576,14 @@
    "pkg_id": "2a81bb38",
    "started_at": 1798145169,
    "started_at_cairo": "2026-12-24 22:46",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_22_reel",
    "finished_at": 1798145189,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.29ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are u\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 6.99ث) — HTTP 429 {\"error\":{\"message\":\"Provider returned error\"",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798145189,
    "finished_at_cairo": "2026-12-24 22:46",
    "alert_sent": true
