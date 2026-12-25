@@ -18,9 +18,9 @@
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798203675.8850029,
+    "until": 1798210654.5167623,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798189275,
+    "at": 1798196254,
     "kind": "degraded"
   }
 }
