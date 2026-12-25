@@ -6,9 +6,9 @@
     "kind": "permanent"
   },
   "gemini": {
-    "until": 1798224768.4366062,
+    "until": 1798228085.953514,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798210368,
+    "at": 1798213685,
     "kind": "degraded"
   },
   "groq": {

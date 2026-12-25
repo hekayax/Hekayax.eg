@@ -1226,5 +1226,28 @@
     "reason": "",
     "created_at": 1798207104,
     "updated_at": 1798207104
+  },
+  {
+    "pkg_id": "8b98daa0",
+    "title": "الصبر مفتاح القرارات الحكيمة",
+    "core_concept": "قيمة الصبر والتروي في اتخاذ القرارات",
+    "full_hash": "681eb03a93260387d2ac0f63",
+    "title_hash": "fcf9c52201e2195543260779",
+    "concept_hash": "871f550edf9018bb735ec8c6",
+    "toks": [
+      "اتخاذ",
+      "الحكيمه",
+      "الصبر",
+      "القرارات",
+      "قيمه",
+      "مفتاح",
+      "والتروي"
+    ],
+    "pillar": "history",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798213704,
+    "updated_at": 1798213704
   }
 ]
