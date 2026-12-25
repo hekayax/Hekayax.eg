@@ -6,21 +6,21 @@
     "kind": "permanent"
   },
   "gemini": {
-    "until": 1798213485.9892719,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798199085,
+    "until": 1798224768.4366062,
+    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
+    "at": 1798210368,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798213538.1820533,
+    "until": 1798224800.419287,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
-    "at": 1798199138,
+    "at": 1798210400,
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798213545.159428,
+    "until": 1798224807.6740339,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798199145,
+    "at": 1798210407,
     "kind": "degraded"
   }
 }
