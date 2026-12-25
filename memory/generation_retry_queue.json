@@ -122,35 +122,35 @@
   },
   "bf40f8de": {
     "pkg_id": "bf40f8de",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798203382,
     "format": "card",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798214579,
-    "updated_at": 1798213679,
+    "next_at": 1798233202,
+    "updated_at": 1798231402,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "0f87ea48": {
     "pkg_id": "0f87ea48",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798203459,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798214586,
-    "updated_at": 1798213686,
-    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.45ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"mes"
+    "next_at": 1798233202,
+    "updated_at": 1798231402,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "6b2064d1": {
     "pkg_id": "6b2064d1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798203510,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798214604,
-    "updated_at": 1798213704,
+    "next_at": 1798233202,
+    "updated_at": 1798231402,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "cdb93d4a": {
@@ -221,23 +221,14 @@
   },
   "0a33c263": {
     "pkg_id": "0a33c263",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798213588,
     "format": "card",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798213888,
-    "updated_at": 1798213588
-  },
-  "a7aa886c": {
-    "pkg_id": "a7aa886c",
-    "attempts": 0,
-    "created_at": 1798213679,
-    "format": "card",
-    "topic": "",
-    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798213979,
-    "updated_at": 1798213679
+    "next_at": 1798232276,
+    "updated_at": 1798231376,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "retry_1798217279_1": {
     "pkg_id": "retry_1798217279_1",
@@ -388,5 +379,25 @@
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
     "next_at": 1798228286,
     "updated_at": 1798227986
+  },
+  "2ec40e37": {
+    "pkg_id": "2ec40e37",
+    "attempts": 0,
+    "created_at": 1798231370,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798231670,
+    "updated_at": 1798231370
+  },
+  "d56b080a": {
+    "pkg_id": "d56b080a",
+    "attempts": 0,
+    "created_at": 1798231376,
+    "format": "card",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798231676,
+    "updated_at": 1798231376
   }
 }
