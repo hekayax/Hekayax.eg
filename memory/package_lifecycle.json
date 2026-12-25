@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798221616,
+ "updated_at": 1798224851,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -2304,6 +2304,97 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-25 19:44"
+  },
+  {
+   "pkg_id": "b73ed488",
+   "started_at": 1798224630,
+   "started_at_cairo": "2026-12-25 20:50",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798224686,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 20:51"
+  },
+  {
+   "pkg_id": "da4d48ed",
+   "started_at": 1798224687,
+   "started_at_cairo": "2026-12-25 20:51",
+   "status": "failed",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798224693,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 6.55ث) — HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temporarily r\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي",
+   "alerted_at": 1798224694,
+   "finished_at_cairo": "2026-12-25 20:51",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "c5f6a776",
+   "started_at": 1798224694,
+   "started_at_cairo": "2026-12-25 20:51",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798224728,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 20:52"
+  },
+  {
+   "pkg_id": "a27678ca",
+   "started_at": 1798224729,
+   "started_at_cairo": "2026-12-25 20:52",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798224765,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 20:52"
+  },
+  {
+   "pkg_id": "bf45c889",
+   "started_at": 1798224765,
+   "started_at_cairo": "2026-12-25 20:52",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798224814,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 20:53"
+  },
+  {
+   "pkg_id": "2d450b7d",
+   "started_at": 1798224815,
+   "started_at_cairo": "2026-12-25 20:53",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798224851,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-25 20:54"
   }
  ]
 }
