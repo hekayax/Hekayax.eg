@@ -6,15 +6,15 @@
     "kind": "permanent"
   },
   "gemini": {
-    "until": 1798203482.9493475,
+    "until": 1798206889.528443,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798189082,
+    "at": 1798192489,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798203504.3471253,
+    "until": 1798206911.399515,
     "reason": "provider_error: HTTP 400 JSON غير صالح",
-    "at": 1798189104,
+    "at": 1798192511,
     "kind": "degraded"
   },
   "openrouter": {
