@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798306749,
+ "updated_at": 1798307815,
  "entries": [
   {
    "pkg_id": "3e46b03a",
@@ -2186,16 +2186,17 @@
    "pkg_id": "8f3a2afb",
    "started_at": 1798220546,
    "started_at_cairo": "2026-12-25 19:42",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "carousel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_19_carousel",
    "finished_at": 1798220698,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-25 19:44"
+   "finished_at_cairo": "2026-12-25 19:44",
+   "abandoned_at": 1798307815
   },
   {
    "pkg_id": "b73ed488",
