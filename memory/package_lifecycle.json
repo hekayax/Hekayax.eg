@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798311236,
+ "updated_at": 1798311687,
  "entries": [
   {
    "pkg_id": "d0e026da",
@@ -2121,14 +2121,14 @@
    "pkg_id": "da4d48ed",
    "started_at": 1798224687,
    "started_at_cairo": "2026-12-25 20:51",
-   "status": "failed",
+   "status": "archived",
    "fmt": "carousel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 1798224693,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 6.55ث) — HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temporarily r\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798224694,
    "finished_at_cairo": "2026-12-25 20:51",
    "alert_sent": true
