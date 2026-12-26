@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798289746,
+ "updated_at": 1798293126,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -2910,6 +2910,81 @@
    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-26 14:55"
+  },
+  {
+   "pkg_id": "6f7f11d0",
+   "started_at": 1798292853,
+   "started_at_cairo": "2026-12-26 15:47",
+   "status": "retry",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798292913,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 15:48"
+  },
+  {
+   "pkg_id": "c4cf5cc7",
+   "started_at": 1798292913,
+   "started_at_cairo": "2026-12-26 15:48",
+   "status": "retry",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798292964,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 15:49"
+  },
+  {
+   "pkg_id": "2bfa8311",
+   "started_at": 1798292964,
+   "started_at_cairo": "2026-12-26 15:49",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798293017,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 15:50"
+  },
+  {
+   "pkg_id": "d5e05f15",
+   "started_at": 1798293017,
+   "started_at_cairo": "2026-12-26 15:50",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798293069,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 15:51"
+  },
+  {
+   "pkg_id": "f3f7f13e",
+   "started_at": 1798293069,
+   "started_at_cairo": "2026-12-26 15:51",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798293126,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 15:52"
   }
  ]
 }
