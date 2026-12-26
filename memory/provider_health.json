@@ -1,15 +1,15 @@
 {
   "cloudflare": {
-    "until": 1798303679.2467704,
+    "until": 1798393017.9039397,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798217279,
+    "at": 1798306617,
     "kind": "permanent",
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798313961.591341,
+    "until": 1798321089.6635497,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798299561,
+    "at": 1798306689,
     "kind": "degraded"
   },
   "openrouter": {
@@ -19,9 +19,9 @@
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798317669.9945416,
+    "until": 1798321149.278922,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
-    "at": 1798303269,
+    "at": 1798306749,
     "kind": "degraded"
   }
 }
