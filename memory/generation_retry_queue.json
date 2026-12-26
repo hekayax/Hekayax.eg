@@ -1,37 +1,4 @@
 {
-  "retry_1798199087_1": {
-    "pkg_id": "retry_1798199087_1",
-    "attempts": 3,
-    "created_at": 1798199087,
-    "format": "daily_auto",
-    "topic": "",
-    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 50.25ث) — HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"me",
-    "next_at": 1798283452,
-    "updated_at": 1798281652,
-    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 13.85ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"me"
-  },
-  "3c2303b9": {
-    "pkg_id": "3c2303b9",
-    "attempts": 3,
-    "created_at": 1798199113,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798283466,
-    "updated_at": 1798281666,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
-  "2d1129b0": {
-    "pkg_id": "2d1129b0",
-    "attempts": 3,
-    "created_at": 1798199190,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798283472,
-    "updated_at": 1798281672,
-    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 6.29ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached fo"
-  },
   "0f87ea48": {
     "pkg_id": "0f87ea48",
     "attempts": 3,
@@ -430,23 +397,25 @@
   },
   "5cb1b564": {
     "pkg_id": "5cb1b564",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798281666,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798281966,
-    "updated_at": 1798281666
+    "next_at": 1798318544,
+    "updated_at": 1798317644,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "ae031af0": {
     "pkg_id": "ae031af0",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798285157,
     "format": "text_post",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798285457,
-    "updated_at": 1798285157
+    "next_at": 1798318594,
+    "updated_at": 1798317694,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "e5afca58": {
     "pkg_id": "e5afca58",
@@ -757,5 +726,35 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798314446,
     "updated_at": 1798314146
+  },
+  "retry_1798317585_1": {
+    "pkg_id": "retry_1798317585_1",
+    "attempts": 0,
+    "created_at": 1798317585,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 21.52ث) — HTTP 400 JSON غير صالح\nراجع المفاتيح والحصص (GROQ_",
+    "next_at": 1798317885,
+    "updated_at": 1798317585
+  },
+  "f3fb3dc9": {
+    "pkg_id": "f3fb3dc9",
+    "attempts": 0,
+    "created_at": 1798317644,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798317944,
+    "updated_at": 1798317644
+  },
+  "0373f416": {
+    "pkg_id": "0373f416",
+    "attempts": 0,
+    "created_at": 1798317694,
+    "format": "text_post",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798317994,
+    "updated_at": 1798317694
   }
 }

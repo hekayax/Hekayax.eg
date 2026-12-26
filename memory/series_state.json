@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 31,
+  "reserved_episode_number": 32,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -32,7 +32,8 @@
     "2ec40e37": 28,
     "5cb1b564": 29,
     "4fe90822": 30,
-    "427d2491": 31
+    "427d2491": 31,
+    "f3fb3dc9": 32
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -79,10 +80,10 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "d83bf986",
-          "title": "كيف تسترد حقك دون أن تنطق بكلمة جارحة؟",
+          "pkg_id": "f3fb3dc9",
+          "title": "كيف ترد على من يتجاوز حدوده معك دون أن تنطق بكلمة جارحة؟",
           "status": "reserved",
-          "reserved_at": 1797712237,
+          "reserved_at": 1798317644,
           "published_at": 0
         },
         "3": {
