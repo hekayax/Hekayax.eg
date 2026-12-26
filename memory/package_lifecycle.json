@@ -1,54 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798314204,
+ "updated_at": 1798317694,
  "entries": [
-  {
-   "pkg_id": "74f338d5",
-   "started_at": 1797884597,
-   "started_at_cairo": "2026-12-21 22:23",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1797884761,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-21 22:26"
-  },
-  {
-   "pkg_id": "d4afacdc",
-   "started_at": 1797885466,
-   "started_at_cairo": "2026-12-21 22:37",
-   "status": "abandoned",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_08_night_reel",
-   "finished_at": 1797886219,
-   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-21 22:50",
-   "abandoned_at": 1798127767
-  },
-  {
-   "pkg_id": "7884876e",
-   "started_at": 1797922681,
-   "started_at_cairo": "2026-12-22 08:58",
-   "status": "abandoned",
-   "fmt": "card",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_01_morning_card",
-   "finished_at": 1797922770,
-   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-22 08:59",
-   "abandoned_at": 1798127767
-  },
   {
    "pkg_id": "7d036a64",
    "started_at": 1797929530,
@@ -3099,6 +3052,52 @@
    "alerted_at": 1798314204,
    "finished_at_cairo": "2026-12-26 21:43",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "7696b790",
+   "started_at": 1798317563,
+   "started_at_cairo": "2026-12-26 22:39",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798317585,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 21.52ث) — HTTP 400 JSON غير صالح\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء.",
+   "alerted_at": 1798317585,
+   "finished_at_cairo": "2026-12-26 22:39",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "f3fb3dc9",
+   "started_at": 1798317585,
+   "started_at_cairo": "2026-12-26 22:39",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798317644,
+   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 22:40"
+  },
+  {
+   "pkg_id": "0373f416",
+   "started_at": 1798317644,
+   "started_at_cairo": "2026-12-26 22:40",
+   "status": "retry",
+   "fmt": "text_post",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798317694,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 22:41"
   }
  ]
 }
