@@ -144,13 +144,13 @@
   },
   "retry_1798217279_1": {
     "pkg_id": "retry_1798217279_1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798217279,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.12ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":1",
-    "next_at": 1798275898,
-    "updated_at": 1798274998,
+    "next_at": 1798305175,
+    "updated_at": 1798303375,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "69d32402": {
@@ -351,45 +351,38 @@
     "updated_at": 1798299569,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
-  "87db5d1c": {
-    "pkg_id": "87db5d1c",
-    "attempts": 0,
-    "created_at": 1798274998,
-    "format": "card",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798275298,
-    "updated_at": 1798274998
-  },
   "295b8f95": {
     "pkg_id": "295b8f95",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798275044,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798275344,
-    "updated_at": 1798275044
+    "next_at": 1798304275,
+    "updated_at": 1798303375,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "91f7d4d3": {
     "pkg_id": "91f7d4d3",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798275096,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798275396,
-    "updated_at": 1798275096
+    "next_at": 1798304275,
+    "updated_at": 1798303375,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "9b36c144": {
     "pkg_id": "9b36c144",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798275143,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798275443,
-    "updated_at": 1798275143
+    "next_at": 1798304275,
+    "updated_at": 1798303375,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "baa7cee5": {
     "pkg_id": "baa7cee5",
@@ -650,5 +643,15 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798299854,
     "updated_at": 1798299554
+  },
+  "retry_1798303270_1": {
+    "pkg_id": "retry_1798303270_1",
+    "attempts": 0,
+    "created_at": 1798303270,
+    "format": "daily_auto",
+    "topic": "",
+    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 17.64ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached f",
+    "next_at": 1798303570,
+    "updated_at": 1798303270
   }
 }

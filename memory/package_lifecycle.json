@@ -1,23 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798299569,
+ "updated_at": 1798303375,
  "entries": [
-  {
-   "pkg_id": "47279511",
-   "started_at": 1797800066,
-   "started_at_cairo": "2026-12-20 22:54",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1797800273,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1797800273,
-   "finished_at_cairo": "2026-12-20 22:57",
-   "alert_sent": true
-  },
   {
    "pkg_id": "565e506e",
    "started_at": 1797800699,
@@ -2159,14 +2143,14 @@
    "pkg_id": "3c462b83",
    "started_at": 1798213679,
    "started_at_cairo": "2026-12-25 17:47",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_17_card",
    "finished_at": 1798213685,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.45ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are u\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798213686,
    "finished_at_cairo": "2026-12-25 17:48",
    "alert_sent": true
@@ -2175,16 +2159,17 @@
    "pkg_id": "8b98daa0",
    "started_at": 1798213686,
    "started_at_cairo": "2026-12-25 17:48",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "card",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_17_card",
    "finished_at": 1798213704,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-25 17:48"
+   "finished_at_cairo": "2026-12-25 17:48",
+   "abandoned_at": 1798300715
   },
   {
    "pkg_id": "7d48aca5",
@@ -3093,6 +3078,37 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-26 17:39"
+  },
+  {
+   "pkg_id": "0601a29b",
+   "started_at": 1798303240,
+   "started_at_cairo": "2026-12-26 18:40",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1798303270,
+   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 17.64ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw93rtb73`\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ول",
+   "alerted_at": 1798303270,
+   "finished_at_cairo": "2026-12-26 18:41",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "77684a6c",
+   "started_at": 1798303270,
+   "started_at_cairo": "2026-12-26 18:41",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1798303375,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 18:42"
   }
  ]
 }

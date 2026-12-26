@@ -3,9 +3,9 @@
   "status": "ok",
   "mode": "production",
   "format": "card",
-  "pillar": "facts",
-  "title": "قوة الصبر",
-  "source_reference": "صياغة أصلية — حكاية X",
+  "pillar": "society",
+  "title": "المال يكبر بالانتظام لا بالدفعة الواحدة",
+  "source_reference": "صياغة أصلية — حكاية X؛ والمبدأ الاقتصادي مستند إلى معرفة عامة في التمويل الشخصي حول الفائدة المركبة",
   "source_exists": true,
   "claim_supported": true,
   "source_verified": true,
@@ -17,12 +17,12 @@
     "status": "editorial_internal",
     "label_ar": "محتوى تحريري داخلي",
     "provider": "internal",
-    "matched_title": "صياغة أصلية — حكاية X",
+    "matched_title": "صياغة أصلية — حكاية X؛ والمبدأ الاقتصادي مستند إلى معرفة عامة في التمويل الشخصي حول الفائدة المركبة",
     "evidence_url": "",
-    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "evidence_excerpt": "صياغة أصلية — حكاية X؛ والمبدأ الاقتصادي مستند إلى معرفة عامة في التمويل الشخصي حول الفائدة المركبة",
     "claims_checked": 0,
     "advice_skipped": [
-      "ابدأ بتخصيص خمس دقائق يوميًا للتنفس العميق قبل أي قرار مهم"
+      "خصص مبلغاً ثابتاً شهرياً للادخار، وأعد جزءاً من العائد إلى الاستثمار بدل صرفه كاملاً"
     ],
     "supported_claims": [],
     "unsupported_claims": [],
@@ -52,10 +52,13 @@
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [],
+    "unverified": [
+      "بسقاية",
+      "المستدام"
+    ],
     "llm": {
       "status": "unavailable",
-      "reason": "الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).",
+      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
       "applied": 0,
       "rejected": 0
     },
@@ -66,7 +69,10 @@
       "fields_checked": 14,
       "corrections": [],
       "issues": [],
-      "unverified": [],
+      "unverified": [
+        "بسقاية",
+        "المستدام"
+      ],
       "engines": {
         "chars": {
           "fields_checked": 14,
@@ -78,28 +84,46 @@
           "ok": true,
           "enabled": true,
           "fields_checked": 14,
-          "words_checked": 137,
-          "unknown_words": 0,
+          "words_checked": 220,
+          "unknown_words": 2,
           "corrections": [],
           "unresolved": [],
-          "unverified": [],
+          "unverified": [
+            "بسقاية",
+            "المستدام"
+          ],
           "llm": {
-            "status": "not_needed",
-            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+            "status": "skipped",
+            "reason": "allow_llm=False"
           },
           "lexicon": {
             "available": true,
             "words": 104168,
             "allowlist": 90
           },
-          "unknown_review": [],
-          "review_required": false
+          "unknown_review": [
+            {
+              "field": "caption",
+              "word": "بسقاية",
+              "start": 593,
+              "context": "جع بعينه.  • التطبيق العملي: خصص مبلغاً ثابتاً شهرياً للادخار، وأعد جزءاً من العائد إلى الاستثمار بدل صرفه كاملاً.   المال يشبه الشجرة: لا تكبر بزرعة واحدة، بل بسقاية منتظمة. ما أول عادة ادخار صغيرة تريد تثبيتها هذا الشهر؟  #fyp #HekayaX #حكاية_X #الادخار_المنتظم #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "core_concept",
+              "word": "المستدام",
+              "start": 16,
+              "context": "أن النمو المالي المستدام يأتي من الانتظام وإعادة تشغيل المال، لا من جمع مبلغ كبير مرة واحدة.",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
         },
         "grammar": {
           "ok": true,
           "enabled": true,
           "fields_checked": 11,
-          "chars_checked": 705,
+          "chars_checked": 1151,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -117,11 +141,14 @@
       "fields_checked": 12,
       "issues": [],
       "corrections": [],
-      "unverified": [],
+      "unverified": [
+        "بسقاية",
+        "المستدام"
+      ],
       "claims_flagged": [],
       "llm": {
         "status": "unavailable",
-        "reason": "الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).",
+        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
         "applied": 0,
         "rejected": 0
       }
@@ -136,28 +163,46 @@
       "ok": true,
       "enabled": true,
       "fields_checked": 14,
-      "words_checked": 137,
-      "unknown_words": 0,
+      "words_checked": 220,
+      "unknown_words": 2,
       "corrections": [],
       "unresolved": [],
-      "unverified": [],
+      "unverified": [
+        "بسقاية",
+        "المستدام"
+      ],
       "llm": {
-        "status": "not_needed",
-        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+        "status": "skipped",
+        "reason": "allow_llm=False"
       },
       "lexicon": {
         "available": true,
         "words": 104168,
         "allowlist": 90
       },
-      "unknown_review": [],
-      "review_required": false
+      "unknown_review": [
+        {
+          "field": "caption",
+          "word": "بسقاية",
+          "start": 593,
+          "context": "جع بعينه.  • التطبيق العملي: خصص مبلغاً ثابتاً شهرياً للادخار، وأعد جزءاً من العائد إلى الاستثمار بدل صرفه كاملاً.   المال يشبه الشجرة: لا تكبر بزرعة واحدة، بل بسقاية منتظمة. ما أول عادة ادخار صغيرة تريد تثبيتها هذا الشهر؟  #fyp #HekayaX #حكاية_X #الادخار_المنتظم #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "core_concept",
+          "word": "المستدام",
+          "start": 16,
+          "context": "أن النمو المالي المستدام يأتي من الانتظام وإعادة تشغيل المال، لا من جمع مبلغ كبير مرة واحدة.",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
     },
     "grammar_guard": {
       "ok": true,
       "enabled": true,
       "fields_checked": 11,
-      "chars_checked": 705,
+      "chars_checked": 1151,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -168,7 +213,7 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: unavailable",
   "source_grounding": {
     "status": "editorial_internal",
     "checked": false,
@@ -180,7 +225,7 @@
     "provider": "",
     "network_errors": 0,
     "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
-    "at": 1798299567,
+    "at": 1798303373,
     "accepted": true,
     "review_required": false,
     "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
@@ -197,30 +242,48 @@
     "ok": true,
     "enabled": true,
     "fields_checked": 14,
-    "words_checked": 137,
-    "unknown_words": 0,
+    "words_checked": 220,
+    "unknown_words": 2,
     "corrections": [],
     "unresolved": [],
-    "unverified": [],
+    "unverified": [
+      "بسقاية",
+      "المستدام"
+    ],
     "llm": {
-      "status": "not_needed",
-      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      "status": "skipped",
+      "reason": "allow_llm=False"
     },
     "lexicon": {
       "available": true,
       "words": 104168,
       "allowlist": 90
     },
-    "unknown_review": [],
-    "review_required": false
+    "unknown_review": [
+      {
+        "field": "caption",
+        "word": "بسقاية",
+        "start": 593,
+        "context": "جع بعينه.  • التطبيق العملي: خصص مبلغاً ثابتاً شهرياً للادخار، وأعد جزءاً من العائد إلى الاستثمار بدل صرفه كاملاً.   المال يشبه الشجرة: لا تكبر بزرعة واحدة، بل بسقاية منتظمة. ما أول عادة ادخار صغيرة تريد تثبيتها هذا الشهر؟  #fyp #HekayaX #حكاية_X #الادخار_المنتظم #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "core_concept",
+        "word": "المستدام",
+        "start": 16,
+        "context": "أن النمو المالي المستدام يأتي من الانتظام وإعادة تشغيل المال، لا من جمع مبلغ كبير مرة واحدة.",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 137 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 220 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 2 («بسقاية»، «المستدام») | غير متحقق منها: 2 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
     "fields_checked": 11,
-    "chars_checked": 705,
+    "chars_checked": 1151,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -234,12 +297,12 @@
   "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [
-    "ابدأ بتخصيص خمس دقائق يوميًا للتنفس العميق قبل أي قرار مهم"
+    "خصص مبلغاً ثابتاً شهرياً للادخار، وأعد جزءاً من العائد إلى الاستثمار بدل صرفه كاملاً"
   ],
   "ambiguous_arabic_review_needed": false,
   "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_17_card",
+  "scheduled_slot": "slot_18_reel",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -262,17 +325,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8745,
+    "max_sim": 0.8581,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
     "image_qa": true
   },
-  "generated_content_hash": "49e1996e081f258e34c113cc",
-  "reviewed_content_hash": "49e1996e081f258e34c113cc",
-  "content_version_hash": "49e1996e081f258e34c113cc",
-  "media_sha256": "68c3020d15039883058f8848",
-  "pkg_id": "c4685cba",
-  "generated_at": 1798299569
+  "generated_content_hash": "1b665ebbad9580349f07c957",
+  "reviewed_content_hash": "1b665ebbad9580349f07c957",
+  "content_version_hash": "1b665ebbad9580349f07c957",
+  "media_sha256": "60e7c1f74bd8952b4a968417",
+  "pkg_id": "77684a6c",
+  "generated_at": 1798303375
 }
