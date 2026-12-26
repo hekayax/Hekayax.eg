@@ -13,9 +13,15 @@
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798310402.4429939,
+    "until": 1798317773.7206464,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798296002,
+    "at": 1798303373,
+    "kind": "degraded"
+  },
+  "groq": {
+    "until": 1798317669.9945416,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
+    "at": 1798303269,
     "kind": "degraded"
   }
 }
