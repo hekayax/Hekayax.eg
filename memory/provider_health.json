@@ -7,15 +7,15 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798321089.6635497,
-    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798306689,
+    "until": 1798328603.9443045,
+    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
+    "at": 1798314203,
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798317773.7206464,
+    "until": 1798328553.0286171,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798303373,
+    "at": 1798314153,
     "kind": "degraded"
   },
   "groq": {
