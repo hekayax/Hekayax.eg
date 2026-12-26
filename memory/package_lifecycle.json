@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798281672,
+ "updated_at": 1798282752,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -1805,16 +1805,17 @@
    "pkg_id": "2367bbd5",
    "started_at": 1798196114,
    "started_at_cairo": "2026-12-25 12:55",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "card",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_12_reel",
    "finished_at": 1798196271,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-25 12:57"
+   "finished_at_cairo": "2026-12-25 12:57",
+   "abandoned_at": 1798282752
   },
   {
    "pkg_id": "7d041a7b",
