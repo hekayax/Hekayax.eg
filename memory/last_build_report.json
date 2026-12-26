@@ -1,13 +1,356 @@
 {
-  "pkg_id": "a6ff3288",
   "app_version": "4.74",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "generate_content",
-  "format": "reel",
-  "title": "",
-  "source_reference": "",
-  "error_type": "ProviderOutageError",
-  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 6.29ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw93rtb73`\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء.",
-  "generated_at": 1798281672
+  "format": "card",
+  "pillar": "society",
+  "title": "لماذا يسبق الإنصات الكلام دائماً؟",
+  "source_reference": "صياغة أصلية — حكاية X",
+  "source_exists": true,
+  "claim_supported": true,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": true,
+    "claim_supported": true,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي",
+    "provider": "internal",
+    "matched_title": "صياغة أصلية — حكاية X",
+    "evidence_url": "",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "claims_checked": 0,
+    "advice_skipped": [
+      "اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 1.0,
+    "reason": "صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 14,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "يبطح",
+      "الطبائع"
+    ],
+    "llm": {
+      "status": "unavailable",
+      "reason": "سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 14,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "يبطح",
+        "الطبائع"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 14,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 14,
+          "words_checked": 187,
+          "unknown_words": 3,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "يبطح",
+            "الطبائع"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "quote",
+              "word": "يبطح",
+              "start": 72,
+              "context": "حين تمنح غيرك فرصة كاملة للكلام دون مقاطعة، فإنك تكشف ملامح فكره قبل أن يبطح دفاعاته.",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "caption",
+              "word": "الطبائع",
+              "start": 183,
+              "context": "فهم نوايا الناس في العلاقات الاجتماعية   لماذا يسبق الإنصات الكلام دائماً؟  • الفكرة: التأني في الاستماع يمنح الإنسان قدرة فريدة على قراءة ما بين السطور ومعرفة الطبائع الحقيقية للناس.  • التطبيق العملي: اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد.   لماذا يسبق الإنصات الكلام دائماً في",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 11,
+          "chars_checked": 1042,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 12,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "يبطح",
+        "الطبائع"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "unavailable",
+        "reason": "سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 14,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 14,
+      "words_checked": 187,
+      "unknown_words": 3,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "يبطح",
+        "الطبائع"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "quote",
+          "word": "يبطح",
+          "start": 72,
+          "context": "حين تمنح غيرك فرصة كاملة للكلام دون مقاطعة، فإنك تكشف ملامح فكره قبل أن يبطح دفاعاته.",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "caption",
+          "word": "الطبائع",
+          "start": 183,
+          "context": "فهم نوايا الناس في العلاقات الاجتماعية   لماذا يسبق الإنصات الكلام دائماً؟  • الفكرة: التأني في الاستماع يمنح الإنسان قدرة فريدة على قراءة ما بين السطور ومعرفة الطبائع الحقيقية للناس.  • التطبيق العملي: اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد.   لماذا يسبق الإنصات الكلام دائماً في",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 11,
+      "chars_checked": 1042,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: unavailable",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "قيمة الاستماع العميق في حفظ العلاقات وفهم نوايا الآخرين دون تسرع في إصدار الأحكام",
+        "field": "core_concept",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [
+      {
+        "claim": "قيمة الاستماع العميق في حفظ العلاقات وفهم نوايا الآخرين دون تسرع في إصدار الأحكام",
+        "kind": "نتيجة سببية",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «قيمة الاستماع العميق في حفظ العلاقات وفهم نوايا الآخرين دون تسرع في إصدار الأحكا»",
+    "at": 1798296111,
+    "accepted": false,
+    "review_required": true,
+    "accepted_reason": ""
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "text_integrity": {
+    "fields_checked": 14,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 14,
+    "words_checked": 187,
+    "unknown_words": 3,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "يبطح",
+      "الطبائع"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "quote",
+        "word": "يبطح",
+        "start": 72,
+        "context": "حين تمنح غيرك فرصة كاملة للكلام دون مقاطعة، فإنك تكشف ملامح فكره قبل أن يبطح دفاعاته.",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "caption",
+        "word": "الطبائع",
+        "start": 183,
+        "context": "فهم نوايا الناس في العلاقات الاجتماعية   لماذا يسبق الإنصات الكلام دائماً؟  • الفكرة: التأني في الاستماع يمنح الإنسان قدرة فريدة على قراءة ما بين السطور ومعرفة الطبائع الحقيقية للناس.  • التطبيق العملي: اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد.   لماذا يسبق الإنصات الكلام دائماً في",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 187 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 2 («يبطح»، «الطبائع») | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 11,
+    "chars_checked": 1042,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [
+    "اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد"
+  ],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_16_reel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": false,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 0,
+      "remaining_day": 600,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.874,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "545c14825b7dc2fa03a5049d",
+  "reviewed_content_hash": "545c14825b7dc2fa03a5049d",
+  "content_version_hash": "545c14825b7dc2fa03a5049d",
+  "media_sha256": "f9c9b5a54ed1c8ea58b349b7",
+  "pkg_id": "db2a7ccf",
+  "generated_at": 1798296154
 }
