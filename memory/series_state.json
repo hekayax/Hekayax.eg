@@ -1,8 +1,8 @@
 {
-  "season_number": 1,
-  "season_name": "بوصلة الوعي",
+  "season_number": 2,
+  "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 29,
+  "reserved_episode_number": 31,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -30,7 +30,9 @@
     "506b7777": 26,
     "7eda9d1a": 27,
     "2ec40e37": 28,
-    "5cb1b564": 29
+    "5cb1b564": 29,
+    "4fe90822": 30,
+    "427d2491": 31
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -70,11 +72,11 @@
       "created_at": 1797691592,
       "parts": {
         "1": {
-          "pkg_id": "7a6df882",
-          "title": "أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية",
-          "status": "published",
-          "reserved_at": 1797786132,
-          "published_at": 1797887485
+          "pkg_id": "427d2491",
+          "title": "كيف ترد على الإهانة دون أن ترفع صوتك؟",
+          "status": "reserved",
+          "reserved_at": 1798306665,
+          "published_at": 0
         },
         "2": {
           "pkg_id": "d83bf986",
@@ -286,7 +288,7 @@
     },
     "arc:حكم من التراث": {
       "name": "حكم من التراث",
-      "pillar": "geography",
+      "pillar": "wisdom",
       "created_at": 1798227962,
       "parts": {
         "1": {
@@ -315,6 +317,13 @@
           "title": "قصة الفتى الصامت وتحدي الظلم",
           "status": "reserved",
           "reserved_at": 1798281666,
+          "published_at": 0
+        },
+        "5": {
+          "pkg_id": "4fe90822",
+          "title": "لماذا يهرب الوقت من بين يديك كل يوم؟",
+          "status": "reserved",
+          "reserved_at": 1798306632,
           "published_at": 0
         }
       },

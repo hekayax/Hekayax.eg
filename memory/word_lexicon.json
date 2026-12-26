@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798296057,
+ "updated_at": 1798306664,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -721,6 +721,12 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798281665
+  },
+  "استهزا": {
+   "word": "استهزأ",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798306664
   }
  },
  "corrections": {
@@ -849,13 +855,25 @@
    "src": "llm",
    "at": 1798296057,
    "word": "اتحيين"
+  },
+  "االزمن": {
+   "to": "الزمن",
+   "src": "llm",
+   "at": 1798306631,
+   "word": "االزمن"
+  },
+  "معزج": {
+   "to": "مزعج",
+   "src": "llm",
+   "at": 1798306664,
+   "word": "معزج"
   }
  },
  "stats": {
-  "checks": 91,
+  "checks": 93,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 77
+  "unverified": 79
  }
 }
