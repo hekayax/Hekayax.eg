@@ -276,53 +276,58 @@
   },
   "b73ed488": {
     "pkg_id": "b73ed488",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798224686,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798224986,
-    "updated_at": 1798224686
+    "next_at": 1798286115,
+    "updated_at": 1798285215,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "c5f6a776": {
     "pkg_id": "c5f6a776",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798224728,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798225028,
-    "updated_at": 1798224728
+    "next_at": 1798286172,
+    "updated_at": 1798285272,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "a27678ca": {
     "pkg_id": "a27678ca",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798224765,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798225065,
-    "updated_at": 1798224765
+    "next_at": 1798286225,
+    "updated_at": 1798285325,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "bf45c889": {
     "pkg_id": "bf45c889",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798224814,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798225114,
-    "updated_at": 1798224814
+    "next_at": 1798286452,
+    "updated_at": 1798285552,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "2d450b7d": {
     "pkg_id": "2d450b7d",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798224851,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798225151,
-    "updated_at": 1798224851
+    "next_at": 1798286511,
+    "updated_at": 1798285611,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "8f506c48": {
     "pkg_id": "8f506c48",
@@ -513,5 +518,65 @@
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
     "next_at": 1798281966,
     "updated_at": 1798281666
+  },
+  "ae031af0": {
+    "pkg_id": "ae031af0",
+    "attempts": 0,
+    "created_at": 1798285157,
+    "format": "text_post",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798285457,
+    "updated_at": 1798285157
+  },
+  "e5afca58": {
+    "pkg_id": "e5afca58",
+    "attempts": 0,
+    "created_at": 1798285214,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798285514,
+    "updated_at": 1798285214
+  },
+  "3517c6f6": {
+    "pkg_id": "3517c6f6",
+    "attempts": 0,
+    "created_at": 1798285272,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798285572,
+    "updated_at": 1798285272
+  },
+  "3ed57e51": {
+    "pkg_id": "3ed57e51",
+    "attempts": 0,
+    "created_at": 1798285325,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798285625,
+    "updated_at": 1798285325
+  },
+  "038de34c": {
+    "pkg_id": "038de34c",
+    "attempts": 0,
+    "created_at": 1798285551,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798285851,
+    "updated_at": 1798285551
+  },
+  "9791836c": {
+    "pkg_id": "9791836c",
+    "attempts": 0,
+    "created_at": 1798285611,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798285911,
+    "updated_at": 1798285611
   }
 }

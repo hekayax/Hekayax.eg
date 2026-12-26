@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798281672,
+ "updated_at": 1798285611,
  "entries": [
   {
    "pkg_id": "47279511",
@@ -1805,16 +1805,17 @@
    "pkg_id": "2367bbd5",
    "started_at": 1798196114,
    "started_at_cairo": "2026-12-25 12:55",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "card",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_12_reel",
    "finished_at": 1798196271,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-25 12:57"
+   "finished_at_cairo": "2026-12-25 12:57",
+   "abandoned_at": 1798282752
   },
   {
    "pkg_id": "7d041a7b",
@@ -2744,6 +2745,96 @@
    "alerted_at": 1798281672,
    "finished_at_cairo": "2026-12-26 12:41",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "ae031af0",
+   "started_at": 1798285104,
+   "started_at_cairo": "2026-12-26 13:38",
+   "status": "retry",
+   "fmt": "text_post",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798285157,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 13:39"
+  },
+  {
+   "pkg_id": "e5afca58",
+   "started_at": 1798285157,
+   "started_at_cairo": "2026-12-26 13:39",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798285214,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 13:40"
+  },
+  {
+   "pkg_id": "3517c6f6",
+   "started_at": 1798285215,
+   "started_at_cairo": "2026-12-26 13:40",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798285272,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 13:41"
+  },
+  {
+   "pkg_id": "3ed57e51",
+   "started_at": 1798285272,
+   "started_at_cairo": "2026-12-26 13:41",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798285325,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 13:42"
+  },
+  {
+   "pkg_id": "038de34c",
+   "started_at": 1798285325,
+   "started_at_cairo": "2026-12-26 13:42",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798285551,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 13:45"
+  },
+  {
+   "pkg_id": "9791836c",
+   "started_at": 1798285552,
+   "started_at_cairo": "2026-12-26 13:45",
+   "status": "retry",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798285611,
+   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-26 13:46"
   }
  ]
 }
