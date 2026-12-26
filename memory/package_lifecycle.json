@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798303375,
+ "updated_at": 1798304347,
  "entries": [
   {
    "pkg_id": "565e506e",
@@ -2191,14 +2191,14 @@
    "pkg_id": "cf94e9d0",
    "started_at": 1798217279,
    "started_at_cairo": "2026-12-25 18:47",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_18_reel",
    "finished_at": 1798217279,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.12ث) — HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798217279,
    "finished_at_cairo": "2026-12-25 18:47",
    "alert_sent": true
