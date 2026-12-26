@@ -1352,5 +1352,25 @@
     "reason": "",
     "created_at": 1798296154,
     "updated_at": 1798296154
+  },
+  {
+    "pkg_id": "c4685cba",
+    "title": "قوة الصبر",
+    "core_concept": "قوة الصبر في تحقيق السكينة",
+    "full_hash": "95b208393c18299a3cfb0b1c",
+    "title_hash": "c6ec242c93a2b3639776c3d2",
+    "concept_hash": "148ab0a3dd2a6aeee391750f",
+    "toks": [
+      "السكينه",
+      "الصبر",
+      "تحقيق",
+      "قوه"
+    ],
+    "pillar": "facts",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798299569,
+    "updated_at": 1798299569
   }
 ]

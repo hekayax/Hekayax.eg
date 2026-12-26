@@ -3,8 +3,8 @@
   "status": "ok",
   "mode": "production",
   "format": "card",
-  "pillar": "society",
-  "title": "لماذا يسبق الإنصات الكلام دائماً؟",
+  "pillar": "facts",
+  "title": "قوة الصبر",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -22,7 +22,7 @@
     "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
     "advice_skipped": [
-      "اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد"
+      "ابدأ بتخصيص خمس دقائق يوميًا للتنفس العميق قبل أي قرار مهم"
     ],
     "supported_claims": [],
     "unsupported_claims": [],
@@ -52,13 +52,10 @@
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [
-      "يبطح",
-      "الطبائع"
-    ],
+    "unverified": [],
     "llm": {
       "status": "unavailable",
-      "reason": "سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+      "reason": "الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).",
       "applied": 0,
       "rejected": 0
     },
@@ -69,10 +66,7 @@
       "fields_checked": 14,
       "corrections": [],
       "issues": [],
-      "unverified": [
-        "يبطح",
-        "الطبائع"
-      ],
+      "unverified": [],
       "engines": {
         "chars": {
           "fields_checked": 14,
@@ -84,46 +78,28 @@
           "ok": true,
           "enabled": true,
           "fields_checked": 14,
-          "words_checked": 187,
-          "unknown_words": 3,
+          "words_checked": 137,
+          "unknown_words": 0,
           "corrections": [],
           "unresolved": [],
-          "unverified": [
-            "يبطح",
-            "الطبائع"
-          ],
+          "unverified": [],
           "llm": {
-            "status": "skipped",
-            "reason": "allow_llm=False"
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
           },
           "lexicon": {
             "available": true,
             "words": 104168,
             "allowlist": 90
           },
-          "unknown_review": [
-            {
-              "field": "quote",
-              "word": "يبطح",
-              "start": 72,
-              "context": "حين تمنح غيرك فرصة كاملة للكلام دون مقاطعة، فإنك تكشف ملامح فكره قبل أن يبطح دفاعاته.",
-              "reason": "كلمة غير معروفة"
-            },
-            {
-              "field": "caption",
-              "word": "الطبائع",
-              "start": 183,
-              "context": "فهم نوايا الناس في العلاقات الاجتماعية   لماذا يسبق الإنصات الكلام دائماً؟  • الفكرة: التأني في الاستماع يمنح الإنسان قدرة فريدة على قراءة ما بين السطور ومعرفة الطبائع الحقيقية للناس.  • التطبيق العملي: اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد.   لماذا يسبق الإنصات الكلام دائماً في",
-              "reason": "كلمة غير معروفة"
-            }
-          ],
-          "review_required": true
+          "unknown_review": [],
+          "review_required": false
         },
         "grammar": {
           "ok": true,
           "enabled": true,
           "fields_checked": 11,
-          "chars_checked": 1042,
+          "chars_checked": 705,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -141,14 +117,11 @@
       "fields_checked": 12,
       "issues": [],
       "corrections": [],
-      "unverified": [
-        "يبطح",
-        "الطبائع"
-      ],
+      "unverified": [],
       "claims_flagged": [],
       "llm": {
         "status": "unavailable",
-        "reason": "سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+        "reason": "الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).",
         "applied": 0,
         "rejected": 0
       }
@@ -163,46 +136,28 @@
       "ok": true,
       "enabled": true,
       "fields_checked": 14,
-      "words_checked": 187,
-      "unknown_words": 3,
+      "words_checked": 137,
+      "unknown_words": 0,
       "corrections": [],
       "unresolved": [],
-      "unverified": [
-        "يبطح",
-        "الطبائع"
-      ],
+      "unverified": [],
       "llm": {
-        "status": "skipped",
-        "reason": "allow_llm=False"
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
       },
       "lexicon": {
         "available": true,
         "words": 104168,
         "allowlist": 90
       },
-      "unknown_review": [
-        {
-          "field": "quote",
-          "word": "يبطح",
-          "start": 72,
-          "context": "حين تمنح غيرك فرصة كاملة للكلام دون مقاطعة، فإنك تكشف ملامح فكره قبل أن يبطح دفاعاته.",
-          "reason": "كلمة غير معروفة"
-        },
-        {
-          "field": "caption",
-          "word": "الطبائع",
-          "start": 183,
-          "context": "فهم نوايا الناس في العلاقات الاجتماعية   لماذا يسبق الإنصات الكلام دائماً؟  • الفكرة: التأني في الاستماع يمنح الإنسان قدرة فريدة على قراءة ما بين السطور ومعرفة الطبائع الحقيقية للناس.  • التطبيق العملي: اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد.   لماذا يسبق الإنصات الكلام دائماً في",
-          "reason": "كلمة غير معروفة"
-        }
-      ],
-      "review_required": true
+      "unknown_review": [],
+      "review_required": false
     },
     "grammar_guard": {
       "ok": true,
       "enabled": true,
       "fields_checked": 11,
-      "chars_checked": 1042,
+      "chars_checked": 705,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -213,39 +168,24 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
   "source_grounding": {
-    "status": "unsupported",
-    "checked": true,
-    "claims": [
-      {
-        "text": "قيمة الاستماع العميق في حفظ العلاقات وفهم نوايا الآخرين دون تسرع في إصدار الأحكام",
-        "field": "core_concept",
-        "kind": "نتيجة سببية",
-        "reasons": [
-          "نتيجة سببية"
-        ]
-      }
-    ],
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
     "supported": [],
-    "unsupported": [
-      {
-        "claim": "قيمة الاستماع العميق في حفظ العلاقات وفهم نوايا الآخرين دون تسرع في إصدار الأحكام",
-        "kind": "نتيجة سببية",
-        "reason": "مفيش مصدر بيسند الادعاء"
-      }
-    ],
+    "unsupported": [],
     "source_reference": "",
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «قيمة الاستماع العميق في حفظ العلاقات وفهم نوايا الآخرين دون تسرع في إصدار الأحكا»",
-    "at": 1798296111,
-    "accepted": false,
-    "review_required": true,
-    "accepted_reason": ""
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798299567,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
-  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
     "fields_checked": 14,
     "corrections": [],
@@ -257,48 +197,30 @@
     "ok": true,
     "enabled": true,
     "fields_checked": 14,
-    "words_checked": 187,
-    "unknown_words": 3,
+    "words_checked": 137,
+    "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
-    "unverified": [
-      "يبطح",
-      "الطبائع"
-    ],
+    "unverified": [],
     "llm": {
-      "status": "skipped",
-      "reason": "allow_llm=False"
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
     },
     "lexicon": {
       "available": true,
       "words": 104168,
       "allowlist": 90
     },
-    "unknown_review": [
-      {
-        "field": "quote",
-        "word": "يبطح",
-        "start": 72,
-        "context": "حين تمنح غيرك فرصة كاملة للكلام دون مقاطعة، فإنك تكشف ملامح فكره قبل أن يبطح دفاعاته.",
-        "reason": "كلمة غير معروفة"
-      },
-      {
-        "field": "caption",
-        "word": "الطبائع",
-        "start": 183,
-        "context": "فهم نوايا الناس في العلاقات الاجتماعية   لماذا يسبق الإنصات الكلام دائماً؟  • الفكرة: التأني في الاستماع يمنح الإنسان قدرة فريدة على قراءة ما بين السطور ومعرفة الطبائع الحقيقية للناس.  • التطبيق العملي: اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد.   لماذا يسبق الإنصات الكلام دائماً في",
-        "reason": "كلمة غير معروفة"
-      }
-    ],
-    "review_required": true
+    "unknown_review": [],
+    "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 187 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 2 («يبطح»، «الطبائع») | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 137 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
     "fields_checked": 11,
-    "chars_checked": 1042,
+    "chars_checked": 705,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -312,12 +234,12 @@
   "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [
-    "اجعل الاستماع في نقاشاتك القادمة مساحة للملاحظة الهادئة لا لمجرد انتظار دورك في الرد"
+    "ابدأ بتخصيص خمس دقائق يوميًا للتنفس العميق قبل أي قرار مهم"
   ],
-  "ambiguous_arabic_review_needed": true,
-  "requires_manual_review": true,
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_16_reel",
+  "scheduled_slot": "slot_17_card",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -340,17 +262,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.874,
+    "max_sim": 0.8745,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
     "image_qa": true
   },
-  "generated_content_hash": "545c14825b7dc2fa03a5049d",
-  "reviewed_content_hash": "545c14825b7dc2fa03a5049d",
-  "content_version_hash": "545c14825b7dc2fa03a5049d",
-  "media_sha256": "f9c9b5a54ed1c8ea58b349b7",
-  "pkg_id": "db2a7ccf",
-  "generated_at": 1798296154
+  "generated_content_hash": "49e1996e081f258e34c113cc",
+  "reviewed_content_hash": "49e1996e081f258e34c113cc",
+  "content_version_hash": "49e1996e081f258e34c113cc",
+  "media_sha256": "68c3020d15039883058f8848",
+  "pkg_id": "c4685cba",
+  "generated_at": 1798299569
 }
