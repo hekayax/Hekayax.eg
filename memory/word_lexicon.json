@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798278254,
+ "updated_at": 1798281665,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -709,6 +709,18 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798278254
+  },
+  "ستتخذونها": {
+   "word": "ستتخذونها",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798281665
+  },
+  "بالاستنكار": {
+   "word": "بالاستنكار",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798281665
   }
  },
  "corrections": {
@@ -834,10 +846,10 @@
   }
  },
  "stats": {
-  "checks": 89,
+  "checks": 90,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 75
+  "unverified": 76
  }
 }
