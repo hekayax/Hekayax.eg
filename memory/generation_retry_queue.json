@@ -1,15 +1,4 @@
 {
-  "bb74a159": {
-    "pkg_id": "bb74a159",
-    "attempts": 3,
-    "created_at": 1798192354,
-    "format": "reel",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798229742,
-    "updated_at": 1798227942,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
   "beff6b62": {
     "pkg_id": "beff6b62",
     "attempts": 3,
@@ -320,43 +309,47 @@
   },
   "8f506c48": {
     "pkg_id": "8f506c48",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798227925,
     "format": "story_photo",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798228225,
-    "updated_at": 1798227925
+    "next_at": 1798293864,
+    "updated_at": 1798292964,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "f33e8d66": {
     "pkg_id": "f33e8d66",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798227941,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798228241,
-    "updated_at": 1798227941
+    "next_at": 1798293917,
+    "updated_at": 1798293017,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "506b7777": {
     "pkg_id": "506b7777",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798227962,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798228262,
-    "updated_at": 1798227962
+    "next_at": 1798293969,
+    "updated_at": 1798293069,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "7eda9d1a": {
     "pkg_id": "7eda9d1a",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798227986,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798228286,
-    "updated_at": 1798227986
+    "next_at": 1798294027,
+    "updated_at": 1798293127,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "2ec40e37": {
     "pkg_id": "2ec40e37",
@@ -617,5 +610,55 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798290046,
     "updated_at": 1798289746
+  },
+  "6f7f11d0": {
+    "pkg_id": "6f7f11d0",
+    "attempts": 0,
+    "created_at": 1798292913,
+    "format": "carousel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798293213,
+    "updated_at": 1798292913
+  },
+  "c4cf5cc7": {
+    "pkg_id": "c4cf5cc7",
+    "attempts": 0,
+    "created_at": 1798292964,
+    "format": "story_photo",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798293264,
+    "updated_at": 1798292964
+  },
+  "2bfa8311": {
+    "pkg_id": "2bfa8311",
+    "attempts": 0,
+    "created_at": 1798293017,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798293317,
+    "updated_at": 1798293017
+  },
+  "d5e05f15": {
+    "pkg_id": "d5e05f15",
+    "attempts": 0,
+    "created_at": 1798293069,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798293369,
+    "updated_at": 1798293069
+  },
+  "f3f7f13e": {
+    "pkg_id": "f3f7f13e",
+    "attempts": 0,
+    "created_at": 1798293126,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798293426,
+    "updated_at": 1798293126
   }
 }
