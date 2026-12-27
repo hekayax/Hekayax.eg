@@ -2,9 +2,9 @@
   "app_version": "4.74",
   "status": "ok",
   "mode": "production",
-  "format": "text_post",
+  "format": "card",
   "pillar": "facts",
-  "title": "لماذا تتحول السماء إلى اللون الأحمر عند الغروب؟",
+  "title": "لماذا يعجّل العقل بنشر الخطأ دون تدقيق؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -21,7 +21,9 @@
     "evidence_url": "",
     "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
-    "advice_skipped": [],
+    "advice_skipped": [
+      "شاركنا كيف تتأكد من أخبارك اليومية"
+    ],
     "supported_claims": [],
     "unsupported_claims": [],
     "contradicted_claims": [],
@@ -46,14 +48,16 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 12,
+    "fields_checked": 14,
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [],
+    "unverified": [
+      "زلل"
+    ],
     "llm": {
-      "status": "unavailable",
-      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "status": "ok",
+      "reason": "",
       "applied": 0,
       "rejected": 0
     },
@@ -61,13 +65,15 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 12,
+      "fields_checked": 14,
       "corrections": [],
       "issues": [],
-      "unverified": [],
+      "unverified": [
+        "زلل"
+      ],
       "engines": {
         "chars": {
-          "fields_checked": 12,
+          "fields_checked": 14,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -75,15 +81,17 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 12,
-          "words_checked": 299,
-          "unknown_words": 0,
+          "fields_checked": 14,
+          "words_checked": 164,
+          "unknown_words": 2,
           "corrections": [],
           "unresolved": [],
-          "unverified": [],
+          "unverified": [
+            "زلل"
+          ],
           "llm": {
-            "status": "not_needed",
-            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+            "status": "skipped",
+            "reason": "allow_llm=False"
           },
           "lexicon": {
             "available": true,
@@ -97,7 +105,7 @@
           "ok": true,
           "enabled": true,
           "fields_checked": 11,
-          "chars_checked": 1851,
+          "chars_checked": 845,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -112,20 +120,22 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 11,
+      "fields_checked": 12,
       "issues": [],
       "corrections": [],
-      "unverified": [],
+      "unverified": [
+        "زلل"
+      ],
       "claims_flagged": [],
       "llm": {
-        "status": "unavailable",
-        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "status": "ok",
+        "reason": "",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 12,
+      "fields_checked": 14,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -133,15 +143,17 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 12,
-      "words_checked": 299,
-      "unknown_words": 0,
+      "fields_checked": 14,
+      "words_checked": 164,
+      "unknown_words": 2,
       "corrections": [],
       "unresolved": [],
-      "unverified": [],
+      "unverified": [
+        "زلل"
+      ],
       "llm": {
-        "status": "not_needed",
-        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+        "status": "skipped",
+        "reason": "allow_llm=False"
       },
       "lexicon": {
         "available": true,
@@ -155,7 +167,7 @@
       "ok": true,
       "enabled": true,
       "fields_checked": 11,
-      "chars_checked": 1851,
+      "chars_checked": 845,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -166,7 +178,7 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 12 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: ok",
   "source_grounding": {
     "status": "editorial_internal",
     "checked": false,
@@ -178,14 +190,14 @@
     "provider": "",
     "network_errors": 0,
     "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
-    "at": 1798371886,
+    "at": 1798376078,
     "accepted": true,
     "review_required": false,
     "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
   "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
-    "fields_checked": 12,
+    "fields_checked": 14,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -194,15 +206,17 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 12,
-    "words_checked": 299,
-    "unknown_words": 0,
+    "fields_checked": 14,
+    "words_checked": 164,
+    "unknown_words": 2,
     "corrections": [],
     "unresolved": [],
-    "unverified": [],
+    "unverified": [
+      "زلل"
+    ],
     "llm": {
-      "status": "not_needed",
-      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      "status": "skipped",
+      "reason": "allow_llm=False"
     },
     "lexicon": {
       "available": true,
@@ -213,12 +227,12 @@
     "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 299 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 164 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
     "fields_checked": 11,
-    "chars_checked": 1851,
+    "chars_checked": 845,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -231,14 +245,21 @@
   "grammar_guard_corrections": 0,
   "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
-  "advice_skipped": [],
+  "advice_skipped": [
+    "شاركنا كيف تتأكد من أخبارك اليومية"
+  ],
   "ambiguous_arabic_review_needed": false,
   "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_13_text",
+  "scheduled_slot": "slot_14_card",
   "approval_gate_forced": false,
   "preflight": {
-    "fonts": {},
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
     "media_budget": {
       "has_pexels": false,
       "has_pixabay": true,
@@ -253,16 +274,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.7657,
+    "max_sim": 0.8625,
     "calibrated": false
   },
   "checks": {
-    "caption_qa": true
+    "caption_qa": true,
+    "image_qa": true
   },
-  "generated_content_hash": "5507561939ad0802a0c92843",
-  "reviewed_content_hash": "5507561939ad0802a0c92843",
-  "content_version_hash": "5507561939ad0802a0c92843",
-  "media_sha256": "",
-  "pkg_id": "bca42876",
-  "generated_at": 1798371887
+  "generated_content_hash": "94280d4ab0ba0846cd4e67f0",
+  "reviewed_content_hash": "94280d4ab0ba0846cd4e67f0",
+  "content_version_hash": "94280d4ab0ba0846cd4e67f0",
+  "media_sha256": "f74c0b47a8a59d3c77b84037",
+  "pkg_id": "e8057d62",
+  "generated_at": 1798376080
 }

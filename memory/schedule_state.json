@@ -2,12 +2,6 @@
   "last_morning_date": "2026-12-20",
   "last_evening_date": "2026-12-19",
   "daily_slots_done": {
-    "2026-12-20": [
-      "slot_01_morning_card",
-      "slot_02_midmorning",
-      "slot_04_afternoon_card",
-      "slot_05_pre_evening"
-    ],
     "2026-12-21": [
       "slot_04_afternoon_card",
       "slot_05_pre_evening"
@@ -46,13 +40,14 @@
       "slot_18_reel"
     ],
     "2026-12-27": [
-      "slot_13_text"
+      "slot_13_text",
+      "slot_14_card"
     ]
   },
   "last_paused_alert_date": "2026-12-21",
-  "last_skipped_slot": "١:٠٠ بوست نصي",
-  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا تتحول السماء إلى اللون الأحمر عند الغروب؟)",
-  "last_skipped_at": "2026-12-27 13:44",
+  "last_skipped_slot": "٢:٠٠ كارت",
+  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا يعجّل العقل بنشر الخطأ دون تدقيق؟)",
+  "last_skipped_at": "2026-12-27 14:54",
   "skipped_slots_log": [
     {
       "ts": 1797923670,
@@ -143,7 +138,13 @@
       "slot": "١:٠٠ بوست نصي",
       "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا تتحول السماء إلى اللون الأحمر عند الغروب؟)",
       "at": "2026-12-27 13:44"
+    },
+    {
+      "ts": 1798376080,
+      "slot": "٢:٠٠ كارت",
+      "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا يعجّل العقل بنشر الخطأ دون تدقيق؟)",
+      "at": "2026-12-27 14:54"
     }
   ],
-  "last_slot_run_ts": 1798371887
+  "last_slot_run_ts": 1798376080
 }
