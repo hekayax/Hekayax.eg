@@ -1534,5 +1534,31 @@
     "reason": "",
     "created_at": 1798393098,
     "updated_at": 1798393098
+  },
+  {
+    "pkg_id": "476313e4",
+    "title": "الاستماع كجسر بين الأجيال",
+    "core_concept": "الوعي الاجتماعي داخل الأسرة يعزز التماسك",
+    "full_hash": "c0e6147cfdcf8ec6d46af979",
+    "title_hash": "4484af138d734764e0ab6841",
+    "concept_hash": "8499525e2fc5dc744c143c62",
+    "toks": [
+      "الاجتماعي",
+      "الاجيال",
+      "الاستماع",
+      "الاسره",
+      "التماسك",
+      "الوعي",
+      "بين",
+      "داخل",
+      "كجسر",
+      "يعزز"
+    ],
+    "pillar": "society",
+    "format": "story_photo",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798400501,
+    "updated_at": 1798400501
   }
 ]
