@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 35,
+  "reserved_episode_number": 36,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -36,7 +36,8 @@
     "f3fb3dc9": 32,
     "32ae6c33": 33,
     "0c0e7314": 34,
-    "786f0a52": 35
+    "786f0a52": 35,
+    "5b58adfb": 36
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -120,10 +121,10 @@
       "created_at": 1797958531,
       "parts": {
         "1": {
-          "pkg_id": "43fbf233",
-          "title": "كيف غيّرت خريطة واحدة مصير الأمم والحدود عبر التاريخ؟",
+          "pkg_id": "5b58adfb",
+          "title": "كيف غيّرت خريطة واحدة وجه التجارة والمصير العالمي؟",
           "status": "reserved",
-          "reserved_at": 1797958531,
+          "reserved_at": 1798397284,
           "published_at": 0
         },
         "2": {
