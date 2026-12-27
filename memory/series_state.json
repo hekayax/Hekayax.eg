@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 33,
+  "reserved_episode_number": 34,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -34,7 +34,8 @@
     "4fe90822": 30,
     "427d2491": 31,
     "f3fb3dc9": 32,
-    "32ae6c33": 33
+    "32ae6c33": 33,
+    "0c0e7314": 34
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -95,10 +96,10 @@
           "published_at": 0
         },
         "4": {
-          "pkg_id": "278725ec",
-          "title": "كيف ترد على من يتجاوز حدوده بصمت يزلزل مكانه؟",
+          "pkg_id": "0c0e7314",
+          "title": "كيف ترد على الإهانة دون أن ترفع صوتك وتفرض احترامك بهدوء تام؟",
           "status": "reserved",
-          "reserved_at": 1798052221,
+          "reserved_at": 1798368513,
           "published_at": 0
         },
         "5": {

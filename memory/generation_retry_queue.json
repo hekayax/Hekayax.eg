@@ -474,53 +474,58 @@
   },
   "34d7f6d1": {
     "pkg_id": "34d7f6d1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798289521,
     "format": "card",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798289821,
-    "updated_at": 1798289521
+    "next_at": 1798369074,
+    "updated_at": 1798368174,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "7bacc3da": {
     "pkg_id": "7bacc3da",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798289576,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798289876,
-    "updated_at": 1798289576
+    "next_at": 1798369242,
+    "updated_at": 1798368342,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "d492320e": {
     "pkg_id": "d492320e",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798289634,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798289934,
-    "updated_at": 1798289634
+    "next_at": 1798369249,
+    "updated_at": 1798368349,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 6.71ث) — HTTP 429 {\"error\":{\"message\":\"Provider return"
   },
   "97a4212e": {
     "pkg_id": "97a4212e",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798289691,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798289991,
-    "updated_at": 1798289691
+    "next_at": 1798369309,
+    "updated_at": 1798368409,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "b43f5ad9": {
     "pkg_id": "b43f5ad9",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798289746,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798290046,
-    "updated_at": 1798289746
+    "next_at": 1798369413,
+    "updated_at": 1798368513,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "6f7f11d0": {
     "pkg_id": "6f7f11d0",
@@ -881,5 +886,55 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798365561,
     "updated_at": 1798365261
+  },
+  "b49ac720": {
+    "pkg_id": "b49ac720",
+    "attempts": 0,
+    "created_at": 1798368119,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798368419,
+    "updated_at": 1798368119
+  },
+  "c2f9bad4": {
+    "pkg_id": "c2f9bad4",
+    "attempts": 0,
+    "created_at": 1798368173,
+    "format": "card",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798368473,
+    "updated_at": 1798368173
+  },
+  "29aaa928": {
+    "pkg_id": "29aaa928",
+    "attempts": 0,
+    "created_at": 1798368341,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798368641,
+    "updated_at": 1798368341
+  },
+  "c90e7c8f": {
+    "pkg_id": "c90e7c8f",
+    "attempts": 0,
+    "created_at": 1798368409,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798368709,
+    "updated_at": 1798368409
+  },
+  "0c0e7314": {
+    "pkg_id": "0c0e7314",
+    "attempts": 0,
+    "created_at": 1798368513,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+    "next_at": 1798368813,
+    "updated_at": 1798368513
   }
 }
