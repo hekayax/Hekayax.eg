@@ -1,5 +1,5 @@
 {
-  "checked_at": 1798010917,
+  "checked_at": 1798355799,
   "interval_sec": 172800,
   "providers": {
     "gemini": {
@@ -17,16 +17,15 @@
       "sanity": {}
     },
     "openrouter": {
-      "ok": false,
-      "detail": "OPENROUTER_API_KEY مش مضبوط",
-      "listed": 0,
+      "ok": true,
+      "detail": "496 موديل",
+      "listed": 496,
       "disabled": [],
-      "sanity": {},
-      "unverified": true
+      "sanity": {}
     },
     "cloudflare": {
       "ok": false,
-      "detail": "CLOUDFLARE_API_TOKEN مش مضبوط",
+      "detail": "HTTP 403",
       "listed": 0,
       "disabled": [],
       "sanity": {},
