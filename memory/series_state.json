@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 32,
+  "reserved_episode_number": 33,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -33,7 +33,8 @@
     "5cb1b564": 29,
     "4fe90822": 30,
     "427d2491": 31,
-    "f3fb3dc9": 32
+    "f3fb3dc9": 32,
+    "32ae6c33": 33
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -87,10 +88,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "2809e9cf",
-          "title": "كيف ترد على من يتجاوز حدوده معك دون أن ترفع صوتك؟",
+          "pkg_id": "32ae6c33",
+          "title": "كيف ترد على من يتجاوز حدوده معك دون صراخ؟",
           "status": "reserved",
-          "reserved_at": 1798044935,
+          "reserved_at": 1798361456,
           "published_at": 0
         },
         "4": {
