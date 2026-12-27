@@ -7,21 +7,21 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798379129.6405172,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798364729,
-    "kind": "degraded"
-  },
-  "groq": {
-    "until": 1798379152.0266094,
-    "reason": "provider_error: HTTP 400 JSON غير صالح",
-    "at": 1798364752,
+    "until": 1798396818.4904141,
+    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
+    "at": 1798382418,
     "kind": "degraded"
   },
   "openrouter": {
     "until": 1798382748.9530003,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
     "at": 1798368348,
+    "kind": "degraded"
+  },
+  "groq": {
+    "until": 1798396840.6106267,
+    "reason": "provider_error: HTTP 400 JSON غير صالح",
+    "at": 1798382440,
     "kind": "degraded"
   }
 }
