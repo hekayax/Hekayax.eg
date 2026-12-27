@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798379405,
+ "updated_at": 1798393086,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -763,6 +763,24 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798379405
+  },
+  "صمود": {
+   "word": "صمود",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798393086
+  },
+  "العواصم": {
+   "word": "العواصم",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798393086
+  },
+  "حماستهم": {
+   "word": "حماستهم",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798393086
   }
  },
  "corrections": {
@@ -906,10 +924,10 @@
   }
  },
  "stats": {
-  "checks": 96,
+  "checks": 98,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 82
+  "unverified": 84
  }
 }
