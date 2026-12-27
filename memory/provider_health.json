@@ -17,5 +17,11 @@
     "reason": "provider_error: HTTP 400 JSON غير صالح",
     "at": 1798364752,
     "kind": "degraded"
+  },
+  "openrouter": {
+    "until": 1798382748.9530003,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
+    "at": 1798368348,
+    "kind": "degraded"
   }
 }
