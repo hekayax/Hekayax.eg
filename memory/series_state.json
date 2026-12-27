@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 34,
+  "reserved_episode_number": 35,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -35,7 +35,8 @@
     "427d2491": 31,
     "f3fb3dc9": 32,
     "32ae6c33": 33,
-    "0c0e7314": 34
+    "0c0e7314": 34,
+    "786f0a52": 35
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -103,10 +104,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "5742c484",
-          "title": "الهيبة والوعي الاجتماعي: صمت أم رد فعل؟",
+          "pkg_id": "786f0a52",
+          "title": "كيف ترد على من يستفزك بهدوء يفقده صوابه؟",
           "status": "reserved",
-          "reserved_at": 1798052360,
+          "reserved_at": 1798393058,
           "published_at": 0
         }
       },
