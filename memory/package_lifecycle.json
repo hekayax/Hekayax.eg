@@ -1,23 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798369197,
+ "updated_at": 1798371887,
  "entries": [
-  {
-   "pkg_id": "afc12f35",
-   "started_at": 1798026414,
-   "started_at_cairo": "2026-12-23 13:46",
-   "status": "archived",
-   "fmt": "text_post",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_13_text",
-   "finished_at": 1798026464,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798026464,
-   "finished_at_cairo": "2026-12-23 13:47",
-   "alert_sent": true
-  },
   {
    "pkg_id": "83cbf3dc",
    "started_at": 1798030785,
@@ -3084,6 +3068,21 @@
    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-27 12:48"
+  },
+  {
+   "pkg_id": "bca42876",
+   "started_at": 1798371860,
+   "started_at_cairo": "2026-12-27 13:44",
+   "status": "preview_sent",
+   "fmt": "text_post",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_13_text",
+   "finished_at": 1798371887,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-27 13:44"
   }
  ]
 }
