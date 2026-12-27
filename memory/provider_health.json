@@ -7,21 +7,15 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798328603.9443045,
+    "until": 1798379129.6405172,
     "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798314203,
-    "kind": "degraded"
-  },
-  "openrouter": {
-    "until": 1798328553.0286171,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798314153,
+    "at": 1798364729,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798331985.0995922,
+    "until": 1798379152.0266094,
     "reason": "provider_error: HTTP 400 JSON غير صالح",
-    "at": 1798317585,
+    "at": 1798364752,
     "kind": "degraded"
   }
 }
