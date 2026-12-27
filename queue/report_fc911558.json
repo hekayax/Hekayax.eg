@@ -1,0 +1,13 @@
+{
+  "pkg_id": "fc911558",
+  "app_version": "4.74",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).",
+  "generated_at": 1798397369
+}
