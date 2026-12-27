@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798317619,
+ "updated_at": 1798376030,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -745,6 +745,12 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798317619
+  },
+  "زلل": {
+   "word": "زلل",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798376030
   }
  },
  "corrections": {
@@ -888,10 +894,10 @@
   }
  },
  "stats": {
-  "checks": 94,
+  "checks": 95,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 80
+  "unverified": 81
  }
 }
