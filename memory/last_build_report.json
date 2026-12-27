@@ -3,8 +3,8 @@
   "status": "ok",
   "mode": "production",
   "format": "story_photo",
-  "pillar": "society",
-  "title": "الاستماع كجسر بين الأجيال",
+  "pillar": "wisdom",
+  "title": "لماذا يندم العجلان بعد فوات الأوان؟",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -49,46 +49,9 @@
     "fields_checked": 15,
     "corrections": [],
     "issues": [],
-    "claims_flagged": [
-      {
-        "type": "unsupported_claim",
-        "field": "body",
-        "text": "دراسة أُجريت في جامعة هارفارد عام 2019 حول تأثير الاستماع الفعّال على الروابط الأسرية.",
-        "suggestion": "إزالة أو إضافة مصدر موثوق",
-        "position": -1,
-        "confidence": "low",
-        "reason": "claim without source"
-      },
-      {
-        "type": "unsupported_claim",
-        "field": "body",
-        "text": "7 من كل 10 عائلات يواجهون صراعًا غير مرئي بين أفرادها",
-        "suggestion": "إزالة أو إضافة مصدر موثوق",
-        "position": -1,
-        "confidence": "low",
-        "reason": "claim without source"
-      },
-      {
-        "type": "unsupported_claim",
-        "field": "body",
-        "text": "الوعي العاطفي هو المفتاح",
-        "suggestion": "إزالة أو إضافة مصدر موثوق",
-        "position": -1,
-        "confidence": "low",
-        "reason": "claim without source"
-      },
-      {
-        "type": "unsupported_claim",
-        "field": "caption",
-        "text": "كيف يرفع الاستماع الفعّال جودة العلاقات الأسرية",
-        "suggestion": "إزالة أو إضافة مصدر موثوق",
-        "position": -1,
-        "confidence": "low",
-        "reason": "claim without source"
-      }
-    ],
+    "claims_flagged": [],
     "unverified": [
-      "اكتسبوا"
+      "ضفته"
     ],
     "llm": {
       "status": "ok",
@@ -104,7 +67,7 @@
       "corrections": [],
       "issues": [],
       "unverified": [
-        "اكتسبوا"
+        "ضفته"
       ],
       "engines": {
         "chars": {
@@ -116,13 +79,13 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 14,
-          "words_checked": 233,
+          "fields_checked": 15,
+          "words_checked": 201,
           "unknown_words": 1,
           "corrections": [],
           "unresolved": [],
           "unverified": [
-            "اكتسبوا"
+            "ضفته"
           ],
           "llm": {
             "status": "skipped",
@@ -133,14 +96,22 @@
             "words": 104168,
             "allowlist": 90
           },
-          "unknown_review": [],
-          "review_required": false
+          "unknown_review": [
+            {
+              "field": "title",
+              "word": "العجلان",
+              "start": 11,
+              "context": "لماذا يندم العجلان بعد فوات الأوان؟",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
         },
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 13,
-          "chars_checked": 1464,
+          "fields_checked": 12,
+          "chars_checked": 1081,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -159,46 +130,9 @@
       "issues": [],
       "corrections": [],
       "unverified": [
-        "اكتسبوا"
+        "ضفته"
       ],
-      "claims_flagged": [
-        {
-          "type": "unsupported_claim",
-          "field": "body",
-          "text": "دراسة أُجريت في جامعة هارفارد عام 2019 حول تأثير الاستماع الفعّال على الروابط الأسرية.",
-          "suggestion": "إزالة أو إضافة مصدر موثوق",
-          "position": -1,
-          "confidence": "low",
-          "reason": "claim without source"
-        },
-        {
-          "type": "unsupported_claim",
-          "field": "body",
-          "text": "7 من كل 10 عائلات يواجهون صراعًا غير مرئي بين أفرادها",
-          "suggestion": "إزالة أو إضافة مصدر موثوق",
-          "position": -1,
-          "confidence": "low",
-          "reason": "claim without source"
-        },
-        {
-          "type": "unsupported_claim",
-          "field": "body",
-          "text": "الوعي العاطفي هو المفتاح",
-          "suggestion": "إزالة أو إضافة مصدر موثوق",
-          "position": -1,
-          "confidence": "low",
-          "reason": "claim without source"
-        },
-        {
-          "type": "unsupported_claim",
-          "field": "caption",
-          "text": "كيف يرفع الاستماع الفعّال جودة العلاقات الأسرية",
-          "suggestion": "إزالة أو إضافة مصدر موثوق",
-          "position": -1,
-          "confidence": "low",
-          "reason": "claim without source"
-        }
-      ],
+      "claims_flagged": [],
       "llm": {
         "status": "ok",
         "reason": "",
@@ -215,13 +149,13 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 14,
-      "words_checked": 233,
+      "fields_checked": 15,
+      "words_checked": 201,
       "unknown_words": 1,
       "corrections": [],
       "unresolved": [],
       "unverified": [
-        "اكتسبوا"
+        "ضفته"
       ],
       "llm": {
         "status": "skipped",
@@ -232,14 +166,22 @@
         "words": 104168,
         "allowlist": 90
       },
-      "unknown_review": [],
-      "review_required": false
+      "unknown_review": [
+        {
+          "field": "title",
+          "word": "العجلان",
+          "start": 11,
+          "context": "لماذا يندم العجلان بعد فوات الأوان؟",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
     },
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 13,
-      "chars_checked": 1464,
+      "fields_checked": 12,
+      "chars_checked": 1081,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -252,51 +194,22 @@
   },
   "text_review_line": "مرورين (حتمي + تحريري) | حقول: 15 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: ok",
   "source_grounding": {
-    "status": "unsupported",
-    "checked": true,
-    "claims": [
-      {
-        "text": "كيف يرفع الاستماع الفعّال جودة العلاقات الأسرية",
-        "field": "caption",
-        "kind": "نتيجة سببية",
-        "reasons": [
-          "نتيجة سببية"
-        ]
-      },
-      {
-        "text": "دراسة أُجريت في جامعة هارفارد عام 2019 حول تأثير الاستماع الفعّال على الروابط الأسرية",
-        "field": "editorial_review",
-        "kind": "رقم",
-        "reasons": [
-          "رقم",
-          "تاريخ"
-        ]
-      }
-    ],
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
     "supported": [],
-    "unsupported": [
-      {
-        "claim": "كيف يرفع الاستماع الفعّال جودة العلاقات الأسرية",
-        "kind": "نتيجة سببية",
-        "reason": "مفيش مصدر بيسند الادعاء"
-      },
-      {
-        "claim": "دراسة أُجريت في جامعة هارفارد عام 2019 حول تأثير الاستماع الفعّال على الروابط الأسرية",
-        "kind": "رقم",
-        "reason": "مفيش مصدر بيسند الادعاء"
-      }
-    ],
+    "unsupported": [],
     "source_reference": "",
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (2 ادعاء): «كيف يرفع الاستماع الفعّال جودة العلاقات الأسرية»",
-    "at": 1798400494,
-    "accepted": false,
-    "review_required": true,
-    "accepted_reason": ""
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798404066,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
-  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 2",
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
     "fields_checked": 15,
     "corrections": [],
@@ -307,13 +220,13 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 233,
+    "fields_checked": 15,
+    "words_checked": 201,
     "unknown_words": 1,
     "corrections": [],
     "unresolved": [],
     "unverified": [
-      "اكتسبوا"
+      "ضفته"
     ],
     "llm": {
       "status": "skipped",
@@ -324,16 +237,24 @@
       "words": 104168,
       "allowlist": 90
     },
-    "unknown_review": [],
-    "review_required": false
+    "unknown_review": [
+      {
+        "field": "title",
+        "word": "العجلان",
+        "start": 11,
+        "context": "لماذا يندم العجلان بعد فوات الأوان؟",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 233 | تصحيحات: 0 | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 201 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 1 («العجلان») | غير متحقق منها: 1 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 13,
-    "chars_checked": 1464,
+    "fields_checked": 12,
+    "chars_checked": 1081,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -344,13 +265,13 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 13 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [],
-  "ambiguous_arabic_review_needed": true,
-  "requires_manual_review": true,
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_21_story",
+  "scheduled_slot": "slot_22_reel",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -373,17 +294,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8558,
+    "max_sim": 0.8609,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
     "image_qa": true
   },
-  "generated_content_hash": "162a403f7595712da6332429",
-  "reviewed_content_hash": "162a403f7595712da6332429",
-  "content_version_hash": "162a403f7595712da6332429",
-  "media_sha256": "5e27875f4d90b5f7e85b5f27",
-  "pkg_id": "476313e4",
-  "generated_at": 1798400501
+  "generated_content_hash": "a6d77a76131cc49528f0e518",
+  "reviewed_content_hash": "a6d77a76131cc49528f0e518",
+  "content_version_hash": "a6d77a76131cc49528f0e518",
+  "media_sha256": "c1a714de617e6033013bcb4e",
+  "pkg_id": "d832ab98",
+  "generated_at": 1798404068
 }

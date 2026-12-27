@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 36,
+  "reserved_episode_number": 38,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -37,7 +37,9 @@
     "32ae6c33": 33,
     "0c0e7314": 34,
     "786f0a52": 35,
-    "5b58adfb": 36
+    "5b58adfb": 36,
+    "b2c3b220": 37,
+    "f5689c27": 38
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -128,17 +130,17 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "18e04da5",
-          "title": "لماذا تدمرك أشهر نصيحة في التنمية البشرية دون أن تدري؟",
+          "pkg_id": "b2c3b220",
+          "title": "كيف تختفي حدود بلاد كاملة بسبب خطأ قلم على خريطة قديمة؟",
           "status": "reserved",
-          "reserved_at": 1797972636,
+          "reserved_at": 1798404041,
           "published_at": 0
         },
         "3": {
-          "pkg_id": "5742c484",
-          "title": "لماذا يربكك الهدوء المفاجئ أكثر من ألف كلمة؟",
+          "pkg_id": "f5689c27",
+          "title": "كيف أخطأت الخريطة فغيرت وجه التاريخ للأبد؟",
           "status": "reserved",
-          "reserved_at": 1798052528,
+          "reserved_at": 1798404059,
           "published_at": 0
         },
         "4": {

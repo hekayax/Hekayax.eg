@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798400494,
+ "updated_at": 1798404065,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -811,6 +811,30 @@
    "verdict": "correct",
    "src": "llm",
    "at": 1798400494
+  },
+  "سياديا": {
+   "word": "سياديا",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798404039
+  },
+  "يرتسم": {
+   "word": "يرتسم",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798404039
+  },
+  "البوسله": {
+   "word": "البوسلة",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798404059
+  },
+  "ضفته": {
+   "word": "ضفته",
+   "verdict": "correct",
+   "src": "llm",
+   "at": 1798404065
   }
  },
  "corrections": {
@@ -954,10 +978,10 @@
   }
  },
  "stats": {
-  "checks": 101,
+  "checks": 105,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 87
+  "unverified": 90
  }
 }
