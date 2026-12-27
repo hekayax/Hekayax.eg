@@ -44,13 +44,14 @@
       "slot_14_card",
       "slot_15_carousel",
       "slot_19_carousel",
-      "slot_21_story"
+      "slot_21_story",
+      "slot_22_reel"
     ]
   },
   "last_paused_alert_date": "2026-12-21",
-  "last_skipped_slot": "٩:٠٠ ستوري",
-  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:الاستماع كجسر بين الأجيال)",
-  "last_skipped_at": "2026-12-27 21:41",
+  "last_skipped_slot": "١٠:٠٠ ريل",
+  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا يندم العجلان بعد فوات الأوان؟)",
+  "last_skipped_at": "2026-12-27 22:41",
   "skipped_slots_log": [
     {
       "ts": 1797923670,
@@ -165,7 +166,13 @@
       "slot": "٩:٠٠ ستوري",
       "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:الاستماع كجسر بين الأجيال)",
       "at": "2026-12-27 21:41"
+    },
+    {
+      "ts": 1798404068,
+      "slot": "١٠:٠٠ ريل",
+      "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا يندم العجلان بعد فوات الأوان؟)",
+      "at": "2026-12-27 22:41"
     }
   ],
-  "last_slot_run_ts": 1798400501
+  "last_slot_run_ts": 1798404068
 }
