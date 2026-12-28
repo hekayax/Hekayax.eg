@@ -7,21 +7,21 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798481910.24643,
+    "until": 1798488166.792066,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798467510,
+    "at": 1798473766,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798473318.0855324,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
-    "at": 1798458918,
+    "until": 1798487673.7899652,
+    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
+    "at": 1798473273,
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798481750.2459419,
+    "until": 1798488126.251369,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798467350,
+    "at": 1798473726,
     "kind": "degraded"
   }
 }
