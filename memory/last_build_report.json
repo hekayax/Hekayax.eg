@@ -2,10 +2,10 @@
   "app_version": "4.74",
   "status": "ok",
   "mode": "production",
-  "format": "card",
-  "pillar": "history",
-  "title": "لماذا يعيد التاريخ درسه بصوت هادئ؟",
-  "source_reference": "صياغة أصلية — حكاية X",
+  "format": "story_photo",
+  "pillar": "wisdom",
+  "title": "لماذا يملك أفقر أهل الحارة أغنى كنز فيها؟",
+  "source_reference": "صياغة أصلية — حكاية X. المثل المتداول على الألسنة في هذا المعنى يُعدّ من المعرفة العامة الشائعة، ولم أتحقق من أقدم مصدر مكتوب له ولا من قائله، لذلك لم يُنسب إلى كتاب ولا إلى شخص بعينه، والحكاية والأمثلة الواردة فيها صياغة أدبية أصلية.",
   "source_exists": true,
   "claim_supported": true,
   "source_verified": true,
@@ -17,12 +17,13 @@
     "status": "editorial_internal",
     "label_ar": "محتوى تحريري داخلي",
     "provider": "internal",
-    "matched_title": "صياغة أصلية — حكاية X",
+    "matched_title": "صياغة أصلية — حكاية X. المثل المتداول على الألسنة في هذا المعنى يُعدّ من المعرفة العامة الشائعة، ولم أتحقق من أقدم مصدر مكتوب له ولا من قائله، لذلك لم يُنسب إلى كتاب ولا إلى شخص بعينه، والحكاية والأمثلة الواردة فيها صياغة أدبية أصلية.",
     "evidence_url": "",
-    "evidence_excerpt": "صياغة أصلية — حكاية X",
+    "evidence_excerpt": "صياغة أصلية — حكاية X. المثل المتداول على الألسنة في هذا المعنى يُعدّ من المعرفة العامة الشائعة، ولم أتحقق من أقدم مصدر مكتوب له ولا من قائله، لذلك لم يُنسب إلى كتاب ولا إلى شخص بعينه، والحكاية والأمثلة الواردة فيها صياغة أدبية أصلية.",
     "claims_checked": 0,
     "advice_skipped": [
-      "قبل قرار اليوم، اسأل نفسك: هل رأيت موقفاً مشابهاً من قبل"
+      "جرّب ثلاثة أشياء عملية: أولاً، قبل أن تنظر إلى ما عند غيرك، اكتب في ورقة ثلاث نعم موجودة عندك اليوم ولا تُشترى بمال",
+      "ثالثاً، اجعل القناعة سقفاً للرضا لا عذراً للتقاعس، فمن قنع بلا عمل خدع نفسه، ومن عمل بلا قناعة أتعب نفسه بلا نهاية"
     ],
     "supported_claims": [],
     "unsupported_claims": [],
@@ -48,16 +49,18 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 14,
+    "fields_checked": 15,
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
     "unverified": [
-      "والاتعاظ"
+      "يقنعوا",
+      "للتقاعس",
+      "قنع"
     ],
     "llm": {
-      "status": "unavailable",
-      "reason": "سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+      "status": "ok",
+      "reason": "",
       "applied": 0,
       "rejected": 0
     },
@@ -65,15 +68,17 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 14,
+      "fields_checked": 15,
       "corrections": [],
       "issues": [],
       "unverified": [
-        "والاتعاظ"
+        "يقنعوا",
+        "للتقاعس",
+        "قنع"
       ],
       "engines": {
         "chars": {
-          "fields_checked": 14,
+          "fields_checked": 15,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -81,13 +86,15 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 14,
-          "words_checked": 196,
-          "unknown_words": 1,
+          "fields_checked": 15,
+          "words_checked": 402,
+          "unknown_words": 3,
           "corrections": [],
           "unresolved": [],
           "unverified": [
-            "والاتعاظ"
+            "يقنعوا",
+            "للتقاعس",
+            "قنع"
           ],
           "llm": {
             "status": "skipped",
@@ -98,22 +105,14 @@
             "words": 104168,
             "allowlist": 90
           },
-          "unknown_review": [
-            {
-              "field": "caption",
-              "word": "والاتعاظ",
-              "start": 246,
-              "context": "كرة: الحكمة تقول إن العبرة لا تأتي من حفظ الوقائع، بل من الإنصات لمعناها المتكرر عبر الزمن.  • الدليل والمصدر: هذه صياغة أصلية من روح التراث العربي في الاعتبار والاتعاظ، ولا تُنسب إلى قائل بعينه ولا إلى كتاب محدد.  • التطبيق العملي: قبل قرار اليوم، اسأل نفسك: هل رأيت موقفاً مشابهاً من قبل؟ وما الذي كان سيغيّر النتيجة لو انتبهت",
-              "reason": "كلمة غير معروفة"
-            }
-          ],
-          "review_required": true
+          "unknown_review": [],
+          "review_required": false
         },
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 11,
-          "chars_checked": 1001,
+          "fields_checked": 12,
+          "chars_checked": 1913,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -128,22 +127,24 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 12,
+      "fields_checked": 13,
       "issues": [],
       "corrections": [],
       "unverified": [
-        "والاتعاظ"
+        "يقنعوا",
+        "للتقاعس",
+        "قنع"
       ],
       "claims_flagged": [],
       "llm": {
-        "status": "unavailable",
-        "reason": "سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+        "status": "ok",
+        "reason": "",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 14,
+      "fields_checked": 15,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -151,13 +152,15 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 14,
-      "words_checked": 196,
-      "unknown_words": 1,
+      "fields_checked": 15,
+      "words_checked": 402,
+      "unknown_words": 3,
       "corrections": [],
       "unresolved": [],
       "unverified": [
-        "والاتعاظ"
+        "يقنعوا",
+        "للتقاعس",
+        "قنع"
       ],
       "llm": {
         "status": "skipped",
@@ -168,22 +171,14 @@
         "words": 104168,
         "allowlist": 90
       },
-      "unknown_review": [
-        {
-          "field": "caption",
-          "word": "والاتعاظ",
-          "start": 246,
-          "context": "كرة: الحكمة تقول إن العبرة لا تأتي من حفظ الوقائع، بل من الإنصات لمعناها المتكرر عبر الزمن.  • الدليل والمصدر: هذه صياغة أصلية من روح التراث العربي في الاعتبار والاتعاظ، ولا تُنسب إلى قائل بعينه ولا إلى كتاب محدد.  • التطبيق العملي: قبل قرار اليوم، اسأل نفسك: هل رأيت موقفاً مشابهاً من قبل؟ وما الذي كان سيغيّر النتيجة لو انتبهت",
-          "reason": "كلمة غير معروفة"
-        }
-      ],
-      "review_required": true
+      "unknown_review": [],
+      "review_required": false
     },
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 11,
-      "chars_checked": 1001,
+      "fields_checked": 12,
+      "chars_checked": 1913,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -194,7 +189,7 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 15 | تصحيحات: 0 | غير متحقق منه: 3 | المراجعة التحريرية: ok",
   "source_grounding": {
     "status": "editorial_internal",
     "checked": false,
@@ -206,14 +201,14 @@
     "provider": "",
     "network_errors": 0,
     "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
-    "at": 1798490882,
+    "at": 1798487782,
     "accepted": true,
     "review_required": false,
     "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
   "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
-    "fields_checked": 14,
+    "fields_checked": 15,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -222,13 +217,15 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 196,
-    "unknown_words": 1,
+    "fields_checked": 15,
+    "words_checked": 402,
+    "unknown_words": 3,
     "corrections": [],
     "unresolved": [],
     "unverified": [
-      "والاتعاظ"
+      "يقنعوا",
+      "للتقاعس",
+      "قنع"
     ],
     "llm": {
       "status": "skipped",
@@ -239,24 +236,16 @@
       "words": 104168,
       "allowlist": 90
     },
-    "unknown_review": [
-      {
-        "field": "caption",
-        "word": "والاتعاظ",
-        "start": 246,
-        "context": "كرة: الحكمة تقول إن العبرة لا تأتي من حفظ الوقائع، بل من الإنصات لمعناها المتكرر عبر الزمن.  • الدليل والمصدر: هذه صياغة أصلية من روح التراث العربي في الاعتبار والاتعاظ، ولا تُنسب إلى قائل بعينه ولا إلى كتاب محدد.  • التطبيق العملي: قبل قرار اليوم، اسأل نفسك: هل رأيت موقفاً مشابهاً من قبل؟ وما الذي كان سيغيّر النتيجة لو انتبهت",
-        "reason": "كلمة غير معروفة"
-      }
-    ],
-    "review_required": true
+    "unknown_review": [],
+    "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 196 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 1 («والاتعاظ») | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 402 | تصحيحات: 0 | غير متحقق منها: 3 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 11,
-    "chars_checked": 1001,
+    "fields_checked": 12,
+    "chars_checked": 1913,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -267,15 +256,16 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [
-    "قبل قرار اليوم، اسأل نفسك: هل رأيت موقفاً مشابهاً من قبل"
+    "جرّب ثلاثة أشياء عملية: أولاً، قبل أن تنظر إلى ما عند غيرك، اكتب في ورقة ثلاث نعم موجودة عندك اليوم ولا تُشترى بمال",
+    "ثالثاً، اجعل القناعة سقفاً للرضا لا عذراً للتقاعس، فمن قنع بلا عمل خدع نفسه، ومن عمل بلا قناعة أتعب نفسه بلا نهاية"
   ],
   "ambiguous_arabic_review_needed": false,
   "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_22_reel",
+  "scheduled_slot": "slot_21_story",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -298,17 +288,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8441,
+    "max_sim": 0.8206,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
     "image_qa": true
   },
-  "generated_content_hash": "6ed0a9dedb818aea65b10975",
-  "reviewed_content_hash": "6ed0a9dedb818aea65b10975",
-  "content_version_hash": "6ed0a9dedb818aea65b10975",
-  "media_sha256": "95b4ccc7bd1e229f5693da8a",
-  "pkg_id": "7246d531",
-  "generated_at": 1798490883
+  "generated_content_hash": "f21f295e633203bb99c8ec37",
+  "reviewed_content_hash": "f21f295e633203bb99c8ec37",
+  "content_version_hash": "f21f295e633203bb99c8ec37",
+  "media_sha256": "8eec23f20c0a01ea350a4f6b",
+  "pkg_id": "cd92ed33",
+  "generated_at": 1798487784
 }
