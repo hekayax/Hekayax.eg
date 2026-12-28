@@ -1647,5 +1647,30 @@
     "reason": "",
     "created_at": 1798459077,
     "updated_at": 1798459077
+  },
+  {
+    "pkg_id": "a0477fe4",
+    "title": "العلم كالنقش على الحجر",
+    "core_concept": "قيمة التعلم المبكر وتأثيره الدائم",
+    "full_hash": "29650c339636c84bf4a6c859",
+    "title_hash": "00b36c73b6d25ca3d7eb817a",
+    "concept_hash": "d4f81bbbb960521a82153629",
+    "toks": [
+      "التعلم",
+      "الحجر",
+      "الدائم",
+      "العلم",
+      "المبكر",
+      "علي",
+      "قيمه",
+      "كالنقش",
+      "وتاثيره"
+    ],
+    "pillar": "facts",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798477027,
+    "updated_at": 1798477027
   }
 ]
