@@ -1,10 +1,10 @@
 {
-  "backup_mb": 0.76,
-  "backup_bytes": 796917,
+  "backup_mb": 0.77,
+  "backup_bytes": 807403,
   "threshold_mb": 50,
   "over_threshold": false,
-  "recorded_at": 1798405106,
-  "recorded_at_cairo": "2026-12-27 22:58",
+  "recorded_at": 1798491833,
+  "recorded_at_cairo": "2026-12-28 23:03",
   "source": "evolve_job",
   "tar_path": "/home/runner/work/Hekayax.eg/Hekayax.eg/memory_latest.tar.gz"
 }
