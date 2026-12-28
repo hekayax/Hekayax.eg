@@ -1,27 +1,27 @@
 {
   "cloudflare": {
-    "until": 1798479418.0345204,
+    "until": 1798566655.079092,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798393018,
+    "at": 1798480255,
     "kind": "permanent",
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798488166.792066,
+    "until": 1798494670.024168,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798473766,
+    "at": 1798480270,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798491417.4498303,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
-    "at": 1798477017,
+    "until": 1798494692.7532005,
+    "reason": "provider_error: HTTP 400 JSON غير صالح",
+    "at": 1798480292,
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798488126.251369,
+    "until": 1798494878.0148237,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798473726,
+    "at": 1798480478,
     "kind": "degraded"
   }
 }
