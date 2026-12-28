@@ -13,9 +13,9 @@
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798487673.7899652,
-    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
-    "at": 1798473273,
+    "until": 1798491417.4498303,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
+    "at": 1798477017,
     "kind": "degraded"
   },
   "openrouter": {
