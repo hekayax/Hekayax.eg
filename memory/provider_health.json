@@ -7,15 +7,15 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798494670.024168,
+    "until": 1798502016.6400142,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798480270,
+    "at": 1798487616,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798494692.7532005,
+    "until": 1798502039.7668667,
     "reason": "provider_error: HTTP 400 JSON غير صالح",
-    "at": 1798480292,
+    "at": 1798487639,
     "kind": "degraded"
   },
   "openrouter": {
