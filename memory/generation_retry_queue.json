@@ -386,36 +386,36 @@
   },
   "3ed57e51": {
     "pkg_id": "3ed57e51",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798285325,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798362401,
-    "updated_at": 1798361501,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798460671,
+    "updated_at": 1798458871,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 30.02ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"me"
   },
   "038de34c": {
     "pkg_id": "038de34c",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798285551,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798362446,
-    "updated_at": 1798361546,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798460700,
+    "updated_at": 1798458900,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: الطلب أكبر من حد المزوّد (413) — اتصغّر الطلب (request_too_large، 6.43ث) — HTTP 413 request_too_large\n"
   },
   "9791836c": {
     "pkg_id": "9791836c",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798285611,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798362501,
-    "updated_at": 1798361601,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798460718,
+    "updated_at": 1798458918,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 6.38ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached fo"
   },
   "34d7f6d1": {
     "pkg_id": "34d7f6d1",
@@ -791,25 +791,16 @@
     "updated_at": 1798455992,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
-  "088b3d15": {
-    "pkg_id": "088b3d15",
-    "attempts": 0,
-    "created_at": 1798364678,
-    "format": "carousel",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798364978,
-    "updated_at": 1798364678
-  },
   "a90498c7": {
     "pkg_id": "a90498c7",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798364804,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798365104,
-    "updated_at": 1798364804
+    "next_at": 1798459977,
+    "updated_at": 1798459077,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "6eaccb4d": {
     "pkg_id": "6eaccb4d",
@@ -1300,5 +1291,15 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798456457,
     "updated_at": 1798456157
+  },
+  "a38bd98c": {
+    "pkg_id": "a38bd98c",
+    "attempts": 0,
+    "created_at": 1798458840,
+    "format": "text_post",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798459140,
+    "updated_at": 1798458840
   }
 }
