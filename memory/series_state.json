@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 39,
+  "reserved_episode_number": 41,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -40,7 +40,9 @@
     "5b58adfb": 36,
     "b2c3b220": 37,
     "f5689c27": 38,
-    "43f48d6a": 39
+    "43f48d6a": 39,
+    "3f749878": 40,
+    "f754b23a": 41
   },
   "total_published_ever": 9,
   "last_archive_at_count": 0,
@@ -152,10 +154,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "5d2766cf",
-          "title": "لماذا تخسر أكثر حين تحاول استرداد ما فاتك بعجلة؟",
+          "pkg_id": "3f749878",
+          "title": "لماذا يضيع الوقت حين نحسبه بدقة بالغة؟",
           "status": "reserved",
-          "reserved_at": 1798109837,
+          "reserved_at": 1798467408,
           "published_at": 0
         }
       },
@@ -164,14 +166,14 @@
     },
     "arc:دروس من التاريخ": {
       "name": "دروس من التاريخ",
-      "pillar": "facts",
+      "pillar": "history",
       "created_at": 1798109900,
       "parts": {
         "1": {
-          "pkg_id": "5d2766cf",
-          "title": "الحلقة 10 – ساعة إضافية، قرارٌ يغيّر الحياة",
+          "pkg_id": "f754b23a",
+          "title": "لماذا يندم العجلان على قرار اتخذه في لحظة غضب؟",
           "status": "reserved",
-          "reserved_at": 1798109900,
+          "reserved_at": 1798467502,
           "published_at": 0
         },
         "2": {
