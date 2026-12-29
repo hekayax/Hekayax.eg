@@ -1,0 +1,13 @@
+{
+  "pkg_id": "95d82b3e",
+  "app_version": "4.78",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generate_content",
+  "format": "reel",
+  "title": "",
+  "source_reference": "",
+  "error_type": "ProviderOutageError",
+  "error": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• groq: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 15.01ث)\n• gemini: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 12.01ث)\n• openrouter: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 20.04ث) — HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is temporar\n• cloudflare: المزوّد رجّع خطأ أو مهلة (provider_error، 0.18ث) — HTTP 401 {\"success\":false,\"errors\"",
+  "generated_at": 1798570592
+}
