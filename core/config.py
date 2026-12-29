@@ -390,16 +390,26 @@ LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 8192, 512, 16384)
 # ==================== V4.76 (بند ٢): ميزانيات الوقت من البيئة ====================
 # كانت مثبتة في الكود (150/240/20/45)، فأي ضبط كان محتاج نسخة جديدة. بقت من متغيرات الريبو،
 # والقيم الافتراضية هي نفس أرقام 4.75 بالظبط (مفيش تغيير سلوك غير مقصود).
-LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 240.0, 30.0, 3600.0)
-LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 150.0, 20.0, 3600.0)
-LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 20.0, 5.0, 120.0)
+# V4.78 (بند ٢١): الميزانية الكلية 300ث — التوليد الحقيقي بالموديلات المجانية بياخد 60–150ث،
+# و240 كانت بتخلص قبل ما السلسلة توصل لمزوّد بيرد كامل.
+LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 300.0, 30.0, 3600.0)
+LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 240.0, 20.0, 3600.0)
+LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 LLM_BUDGET_SHORT_REEL_SEC = env_float("LLM_BUDGET_SHORT_REEL_SEC", 45.0, 5.0, 600.0)
 LLM_PROVIDER_SLICE_MIN_SEC = env_float("LLM_PROVIDER_SLICE_MIN_SEC", 8.0, 1.0, 120.0)
-LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 60.0, 5.0, 600.0)
+LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 90.0, 5.0, 600.0)
+# V4.78 (بند ٢١): نصيب المزوّد لازم يشيل توليد حقيقي. النداء الحقيقي بالموديلات المجانية 60–150ث،
+# فالسقف القديم (12–20ث) كان بيقطع كل مزوّد قبل ما يخلّص: الأول 90ث، وكل اللي بعده 60ث.
+LLM_PROVIDER_SLICE_FIRST_SEC = env_float("LLM_PROVIDER_SLICE_FIRST_SEC", 90.0, 10.0, 600.0)
+LLM_PROVIDER_SLICE_LATER_SEC = env_float("LLM_PROVIDER_SLICE_LATER_SEC", 60.0, 10.0, 600.0)
+# على نصيب ضيّق (مزوّد بطيء/متأخر في السلسلة) بنطلب مخرجات أصغر عشان الرد يخلص في الوقت —
+# ٤٠٩٦ توكن كافية جداً لسكريبت ٧–١٢ مشهد (السكريبت كامل ≈ ١٢٠٠–١٥٠٠ توكن).
+LLM_MAX_OUTPUT_TOKENS_SMALL = env_int("LLM_MAX_OUTPUT_TOKENS_SMALL", 4096, 512, 16384)
+LLM_SMALL_OUTPUT_SLICE_THRESHOLD_SEC = env_float("LLM_SMALL_OUTPUT_SLICE_THRESHOLD_SEC", 90.0, 5.0, 600.0)
 # V4.76 (بند ٣): سقف أقصر لمزوّد gemini تحديداً — نداء بطيء واحد (44.9ث) ماياكلش نصيب الباقي.
-LLM_GEMINI_CALL_TIMEOUT_SEC = env_float("LLM_GEMINI_CALL_TIMEOUT_SEC", 12.0, 5.0, 120.0)
-LLM_GROQ_CALL_TIMEOUT_SEC = env_float("LLM_GROQ_CALL_TIMEOUT_SEC", 15.0, 5.0, 120.0)
-LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 20.0, 5.0, 120.0)
+LLM_GEMINI_CALL_TIMEOUT_SEC = env_float("LLM_GEMINI_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
+LLM_GROQ_CALL_TIMEOUT_SEC = env_float("LLM_GROQ_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
+LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 # V4.74 (بند ١+٣): سقف نداءات الـLLM لكل حزمة — «٣ نداءات بالكتير»: كتابة + مراجعة + إصلاح.
 # أي نداء اختياري (تشكيل إضافي/إعادة صياغة كلمة/فحص معنى) بيتخطى بهدوء لما السقف يخلص،
 # والفحوص الحتمية (الطول/المدة/اللاتيني/عدد المشاهد/الهاشتاجات/JSON) مابتحتاجش نداء خالص.

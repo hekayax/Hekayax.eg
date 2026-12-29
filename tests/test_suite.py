@@ -17649,9 +17649,10 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert "get_page_access_token()" in wrap_body
 
     # ================= (2) ميزانية الـAI ونصيب كل مزوّد =================
-    assert config.LLM_PER_CALL_TIMEOUT_SEC <= 25.0, config.LLM_PER_CALL_TIMEOUT_SEC
+    # V4.78 (بند ٢١): النداء الواحد لازم يسيب مساحة جوه نصيبه — مهلة النداء مش أكبر من النصيب.
+    assert config.LLM_PER_CALL_TIMEOUT_SEC <= config.LLM_PROVIDER_SLICE_FIRST_SEC, config.LLM_PER_CALL_TIMEOUT_SEC
     assert config.LLM_PROVIDER_SLICE_MIN_SEC >= 5.0
-    assert config.LLM_PROVIDER_SLICE_MAX_SEC <= 60.0
+    assert config.LLM_PROVIDER_SLICE_MAX_SEC <= 90.0, config.LLM_PROVIDER_SLICE_MAX_SEC
 
     seen: list = []
     audit_146: list = []
@@ -17683,8 +17684,10 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     # V4.76 (بند ١+٣): الترتيب بقى الأسرع الأول — Groq → Gemini (سقف 12ث) → OpenRouter → Cloudflare.
     # السبب: Gemini كان بياخد 45ث للنداء الواحد فيحرق ميزانية الحزمة قبل ما Groq ياخد فرصة.
     assert names_146 == ["_call_groq", "_call_gemini", "_call_openrouter"], names_146
-    caps_146 = {"_call_gemini": config.LLM_GEMINI_CALL_TIMEOUT_SEC, "_call_groq": 15.0,
-                "_call_openrouter": 20.0, "_call_cloudflare": config.CF_CALL_TIMEOUT_SEC}
+    caps_146 = {"_call_gemini": config.LLM_GEMINI_CALL_TIMEOUT_SEC,
+                "_call_groq": config.LLM_GROQ_CALL_TIMEOUT_SEC,
+                "_call_openrouter": config.LLM_OPENROUTER_CALL_TIMEOUT_SEC,
+                "_call_cloudflare": config.CF_CALL_TIMEOUT_SEC}
     for name, slice_left in seen:
         assert slice_left is not None, (name, slice_left)
         assert slice_left <= caps_146[name] + 1.0, (name, slice_left, caps_146[name])
@@ -17697,7 +17700,8 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     with patch.object(br, "_read_provider_health", return_value={}):
         assert [n for n, _fn, _c in br._provider_chain()] == ["groq", "gemini", "openrouter", "cloudflare"]
         assert [c for _n, _fn, c in br._provider_chain()] == [
-            15.0, config.LLM_GEMINI_CALL_TIMEOUT_SEC, 20.0, config.CF_CALL_TIMEOUT_SEC]
+            config.LLM_GROQ_CALL_TIMEOUT_SEC, config.LLM_GEMINI_CALL_TIMEOUT_SEC,
+            config.LLM_OPENROUTER_CALL_TIMEOUT_SEC, config.CF_CALL_TIMEOUT_SEC]
     assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "openrouter" for a in audit_146), audit_146
     # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
     assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
@@ -18154,7 +18158,8 @@ def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
     with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
         chain = brain._provider_chain()
     assert [c[0] for c in chain] == ["groq", "gemini", "openrouter", "cloudflare"], chain
-    assert [c[2] for c in chain] == [15.0, config.LLM_GEMINI_CALL_TIMEOUT_SEC, 20.0,
+    assert [c[2] for c in chain] == [config.LLM_GROQ_CALL_TIMEOUT_SEC, config.LLM_GEMINI_CALL_TIMEOUT_SEC,
+                                    config.LLM_OPENROUTER_CALL_TIMEOUT_SEC,
                                      config.CF_CALL_TIMEOUT_SEC], chain
 
     payloads_153: list = []
@@ -20777,7 +20782,7 @@ def test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_tr
     assert "_max_out_tokens()" in brain_src
 
     # ================= (د) الميزانية =================
-    assert config.LLM_TOTAL_BUDGET_SEC >= 240.0, config.LLM_TOTAL_BUDGET_SEC
+    assert config.LLM_TOTAL_BUDGET_SEC >= 300.0, config.LLM_TOTAL_BUDGET_SEC
     assert "_reserve = LLM_PROVIDER_SLICE_MIN_SEC * max(0, _remaining_providers - 1)" in brain_src
 
     # ================= (هـ) تعارض queue/*.json =================
@@ -21437,7 +21442,8 @@ def test_183_v472_shared_llm_budget_one_slow_call_cannot_eat_everything():
     # (ب) ميزانية التوليد أقل من الميزانية الكلية = الباقي محجوز للصوت والفيديو
     assert config.LLM_GENERATION_BUDGET_SEC < config.LLM_TOTAL_BUDGET_SEC
     assert config.LLM_GUARD_BUDGET_SEC < config.LLM_TOTAL_BUDGET_SEC
-    assert config.LLM_PER_CALL_TIMEOUT_SEC <= 20.0
+    # V4.78 (بند ٢١): مهلة النداء الواحد بتتقاس على نصيب المزوّد مش على رقم ثابت صغير
+    assert config.LLM_PER_CALL_TIMEOUT_SEC <= config.LLM_PROVIDER_SLICE_FIRST_SEC
 
     # (ج) ميزانية خلصت: فشل سريع (LLMBudgetExhausted = TimeoutError) بلا أي نداء مزوّد
     provider_calls: list = []
@@ -22433,9 +22439,13 @@ def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
         chain = brain._provider_chain("")
         assert [c[0] for c in chain][:2] == ["groq", "gemini"], [c[0] for c in chain]
         caps = {name: cap for name, _fn, cap in chain}
-    assert caps["gemini"] == float(_cfg.LLM_GEMINI_CALL_TIMEOUT_SEC) == 12.0, caps
-    assert caps["gemini"] < caps["openrouter"], caps
-    assert caps["gemini"] < 45.0, "سقف gemini القديم (45ث) هو اللي كان بيحرق الميزانية"
+    # V4.78 (بند ٢١): السقوف بقت متساوية (90ث) لأن الحد الفعلي هو **نصيب المزوّد**: الأول 90ث
+    # واللي بعده 60ث. الشرط القديم (سقف 12ث لـgemini) كان بيقطع كل مزوّد قبل ما يخلّص.
+    assert caps["gemini"] == float(_cfg.LLM_GEMINI_CALL_TIMEOUT_SEC) == 90.0, caps
+    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) == 90.0, _cfg.LLM_PROVIDER_SLICE_FIRST_SEC
+    assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) == 60.0, _cfg.LLM_PROVIDER_SLICE_LATER_SEC
+    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) > float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC)
+    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) < float(_cfg.LLM_TOTAL_BUDGET_SEC) / 3.0
     # الترتيب قابل للتغيير من نص env — أسماء معروفة بس، والباقي بيكمل السلسلة
     assert _cfg.parse_provider_chain("openrouter,groq") == ["openrouter", "groq", "gemini", "cloudflare"]
     assert _cfg.parse_provider_chain("gemini, gemini, بلا") == ["gemini", "groq", "openrouter", "cloudflare"]
@@ -22448,8 +22458,9 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
     import importlib
     import os as _os
 
-    assert config.LLM_TOTAL_BUDGET_SEC == 240.0 and config.LLM_GENERATION_BUDGET_SEC == 150.0
-    assert config.LLM_PER_CALL_TIMEOUT_SEC == 20.0 and config.LLM_BUDGET_SHORT_REEL_SEC == 45.0
+    assert config.LLM_TOTAL_BUDGET_SEC == 300.0 and config.LLM_GENERATION_BUDGET_SEC == 240.0
+    assert config.LLM_PER_CALL_TIMEOUT_SEC == 90.0 and config.LLM_BUDGET_SHORT_REEL_SEC == 45.0
+    assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 90.0 and config.LLM_PROVIDER_SLICE_LATER_SEC == 60.0
     try:
         with patch.dict(_os.environ, {
             "LLM_PROVIDER_CHAIN": "openrouter,groq",
@@ -22458,6 +22469,8 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
             "LLM_PER_CALL_TIMEOUT_SEC": "9",
             "LLM_BUDGET_SHORT_REEL_SEC": "20",
             "LLM_GEMINI_CALL_TIMEOUT_SEC": "7",
+            "LLM_PROVIDER_SLICE_FIRST_SEC": "55",
+            "LLM_PROVIDER_SLICE_LATER_SEC": "33",
         }, clear=False):
             importlib.reload(config)
             assert config.FIXED_PROVIDER_CHAIN[:2] == ["openrouter", "groq"], config.FIXED_PROVIDER_CHAIN
@@ -22466,6 +22479,8 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
             assert config.LLM_PER_CALL_TIMEOUT_SEC == 9.0, config.LLM_PER_CALL_TIMEOUT_SEC
             assert config.LLM_BUDGET_SHORT_REEL_SEC == 20.0, config.LLM_BUDGET_SHORT_REEL_SEC
             assert config.LLM_GEMINI_CALL_TIMEOUT_SEC == 7.0, config.LLM_GEMINI_CALL_TIMEOUT_SEC
+            assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 55.0, config.LLM_PROVIDER_SLICE_FIRST_SEC
+            assert config.LLM_PROVIDER_SLICE_LATER_SEC == 33.0, config.LLM_PROVIDER_SLICE_LATER_SEC
             # brain بيقرا السلسلة والسقوف من الإعداد وقت النداء — فالتغيير بيسري فوراً
             with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
                 chain = brain._provider_chain("")
@@ -22474,7 +22489,7 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
     finally:
         importlib.reload(config)
     assert config.FIXED_PROVIDER_CHAIN[0] == "groq", config.FIXED_PROVIDER_CHAIN
-    assert config.LLM_TOTAL_BUDGET_SEC == 240.0 and config.LLM_GEMINI_CALL_TIMEOUT_SEC == 12.0
+    assert config.LLM_TOTAL_BUDGET_SEC == 300.0 and config.LLM_GEMINI_CALL_TIMEOUT_SEC == 90.0
 
 
 def test_199_v476_a_slow_provider_is_cut_at_its_cap_and_cannot_eat_the_budget():
@@ -22503,6 +22518,8 @@ def test_199_v476_a_slow_provider_is_cut_at_its_cap_and_cannot_eat_the_budget():
          patch.object(brain, "LLM_TOTAL_BUDGET_SEC", 20.0), \
          patch.object(brain, "LLM_PROVIDER_SLICE_MIN_SEC", 0.5), \
          patch.object(brain, "LLM_PROVIDER_SLICE_MAX_SEC", 30.0), \
+         patch.object(brain._cfgmod, "LLM_PROVIDER_SLICE_FIRST_SEC", 1.0), \
+         patch.object(brain._cfgmod, "LLM_PROVIDER_SLICE_LATER_SEC", 5.0), \
          patch.object(memory, "AUDIT_LOG_FILE", Path(tempfile.mkdtemp()) / "audit.json"):
         t0 = time.monotonic()
         out = brain.generate_json_from_llm("اكتب", "scenes")
@@ -23484,6 +23501,67 @@ def test_220_v478_dry_run_is_not_blocked_by_the_idempotency_guard():
     assert "publish_capable=_publish_capable" in src
 
 
+def test_221_v478_provider_slice_fits_a_real_generation_and_is_env_configurable():
+    """V4.78 (بند ٢١): نصيب المزوّد لازم يشيل توليد حقيقي — الأول 90ث وكل اللي بعده 60ث (من الإعداد)،
+    والميزانية الكلية 300ث. النداء الحقيقي 60–150ث، والسقوف القديمة (12–20ث) كانت بتقطع كل مزوّد
+    قبل ما يخلّص. وعلى نصيب ضيّق بنطلب مخرجات أصغر (4096) عشان الرد يخلص في الوقت."""
+    import time as _time
+
+    assert float(config.LLM_PROVIDER_SLICE_FIRST_SEC) >= 90.0, config.LLM_PROVIDER_SLICE_FIRST_SEC
+    assert float(config.LLM_PROVIDER_SLICE_LATER_SEC) >= 60.0, config.LLM_PROVIDER_SLICE_LATER_SEC
+    assert float(config.LLM_TOTAL_BUDGET_SEC) >= 300.0, config.LLM_TOTAL_BUDGET_SEC
+    cfg_src = (ROOT / "core" / "config.py").read_text(encoding="utf-8")
+    assert 'env_float("LLM_PROVIDER_SLICE_FIRST_SEC"' in cfg_src
+    assert 'env_float("LLM_PROVIDER_SLICE_LATER_SEC"' in cfg_src
+
+    brain._CURRENT_SLICE_SEC = 60.0
+    assert brain._max_out_tokens() == int(config.LLM_MAX_OUTPUT_TOKENS_SMALL) == 4096, brain._max_out_tokens()
+    brain._CURRENT_SLICE_SEC = 90.0
+    assert brain._max_out_tokens() == int(config.LLM_MAX_OUTPUT_TOKENS) == 8192, brain._max_out_tokens()
+    brain._CURRENT_SLICE_SEC = 0.0
+
+    calls = {"gemini": 0, "groq": 0}
+
+    def _slow_gemini(*a, **kw):
+        calls["gemini"] += 1
+        _time.sleep(4)
+        return {"ok": True}, "none"
+
+    def _fast_groq(*a, **kw):
+        calls["groq"] += 1
+        return {"title": "عنوان سليم"}, "none"
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "_provider_health_path",
+                                         lambda: tmp / "provider_health.json"))
+        stack.enter_context(patch.object(brain._cfgmod, "LLM_PROVIDER_SLICE_FIRST_SEC", 1.0))
+        stack.enter_context(patch.object(brain._cfgmod, "LLM_PROVIDER_SLICE_LATER_SEC", 1.0))
+        stack.enter_context(patch.object(brain, "_provider_chain",
+                                         return_value=(("gemini", _slow_gemini, 90.0),
+                                                       ("groq", _fast_groq, 90.0))))
+        t0 = _time.monotonic()
+        out = brain.generate_json_from_llm("فكرة", required_key="title")
+        elapsed = _time.monotonic() - t0
+    assert out.get("title") == "عنوان سليم", out
+    assert elapsed < 6, f"السقف مش مطبّق: {elapsed:.2f}ث"
+    assert calls == {"gemini": 1, "groq": 1}, calls
+
+
+def test_222_v478_a_slice_cut_names_the_provider_and_its_elapsed_time():
+    """V4.78 (بند ٢١): القطع بيتسجل باسم المزوّد والوقت اللي اتقطع عنده (مش «timeout» بس)،
+    والسطر ده هو اللي بيوصل لسبب إعادة المحاولة في الطابور."""
+    rec = brain._note_provider_failure("groq", "timeout", 15.01, 90.0)
+    assert rec["provider"] == "groq" and rec["kind"] == "timeout", rec
+    assert "15.01" in rec["hint_ar"] and "90" in rec["hint_ar"], rec["hint_ar"]
+    assert "اتقطع" in rec["hint_ar"], rec["hint_ar"]
+
+    # الرسالة النهائية (اللي بتتحول لسبب في طابور الإعادة) فيها اسم المزوّد ووقت القطع
+    msg = brain.describe_llm_provider_failures([rec])
+    assert "groq" in msg and "15.01" in msg and "اتقطع" in msg, msg
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -23713,6 +23791,8 @@ if __name__ == "__main__":
         test_218_v478_all_providers_truncating_fails_the_package_within_budget,
         test_219_v478_no_user_facing_string_carries_a_hardcoded_version_literal,
         test_220_v478_dry_run_is_not_blocked_by_the_idempotency_guard,
+        test_221_v478_provider_slice_fits_a_real_generation_and_is_env_configurable,
+        test_222_v478_a_slice_cut_names_the_provider_and_its_elapsed_time,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

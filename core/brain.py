@@ -448,8 +448,19 @@ LLM_TRUNCATION_RETRY_CAP = 16384
 _MAX_OUTPUT_TOKENS_OVERRIDE: int = 0
 
 
+_CURRENT_SLICE_SEC: float = 0.0
+
+
 def _max_out_tokens() -> int:
-    return int(_MAX_OUTPUT_TOKENS_OVERRIDE or LLM_MAX_OUTPUT_TOKENS)
+    """V4.78 (بند ٢١): على نصيب ضيّق بنطلب مخرجات أصغر — الرد لازم يخلص في الوقت المتاح."""
+    base = int(_MAX_OUTPUT_TOKENS_OVERRIDE or LLM_MAX_OUTPUT_TOKENS)
+    try:
+        tight = 0.0 < float(_CURRENT_SLICE_SEC) < float(_cfgmod.LLM_SMALL_OUTPUT_SLICE_THRESHOLD_SEC)
+    except Exception:  # noqa: BLE001
+        tight = False
+    if tight:
+        return min(base, int(_cfgmod.LLM_MAX_OUTPUT_TOKENS_SMALL))
+    return base
 
 
 def _truncation_retry_tokens(current: int) -> int:
@@ -891,10 +902,14 @@ _PROVIDER_FAILURE_HINTS = {
 
 
 def _note_provider_failure(provider: str, kind: str, elapsed_s: float, slice_s: float, detail: str = "") -> dict:
+    _hint = _PROVIDER_FAILURE_HINTS.get(kind, "فشل غير معروف")
+    if kind == "timeout":
+        # V4.78 (بند ٢١): السطر لازم يقول **مين اتقطع وفين** — مش «timeout» بس.
+        _hint = f"المزوّد اتقطع على سقف وقته ({round(float(elapsed_s), 2)}ث من {round(float(slice_s), 2)}ث)"
     rec = {
         "provider": provider,
         "kind": kind,
-        "hint_ar": _PROVIDER_FAILURE_HINTS.get(kind, "فشل غير معروف"),
+        "hint_ar": _hint,
         "elapsed_s": round(float(elapsed_s), 2),
         "slice_s": round(float(slice_s), 2),
         "detail": str(detail or "")[:200],
@@ -1329,17 +1344,35 @@ def generate_json_from_llm(
         # لسه ما اتنادىش — فمزوّد بطيء ميقدرش ياكل الميزانية كلها ويحرق الباقي.
         _remaining_providers = len([c for c in chain[idx:] if c[1] not in already_called])
         _reserve = LLM_PROVIDER_SLICE_MIN_SEC * max(0, _remaining_providers - 1)
-        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC, min(cap_s, remaining - _reserve - 0.5))
+        # V4.78 (بند ٢١): الأول 90ث وكل اللي بعده 60ث — النداء الحقيقي 60–150ث، فالسقوف القديمة
+        # (12–20ث) كانت بتقطع كل مزوّد قبل ما يخلّص وتحرق الميزانية على قطع فاضي.
+        try:
+            _slice_cap = float(_cfgmod.LLM_PROVIDER_SLICE_FIRST_SEC if idx == 0
+                               else _cfgmod.LLM_PROVIDER_SLICE_LATER_SEC)
+        except Exception:  # noqa: BLE001
+            _slice_cap = float(cap_s)
+        # سقف المزوّد نفسه حد أعلى للنصيب (cloudflare مثلاً 20ث) — النصيب مش أكبر من سقف اللي بيتنادى
+        slice_budget = max(LLM_PROVIDER_SLICE_MIN_SEC,
+                           min(_slice_cap, float(cap_s), remaining - _reserve - 0.5))
         slice_deadline = min(eff_deadline, now_mono + slice_budget)
+        global _CURRENT_SLICE_SEC
+        _CURRENT_SLICE_SEC = float(slice_budget)
         t_prov = time.monotonic()
         # V4.74 (بند ٢): JSON مكسور = إعادة واحدة بتعليمة «JSON بس» على نفس المزوّد، وبعدها مزوّد فاشل.
         # V4.78 (بند ١٥): سقف جدار ساعة حوالين النداء نفسه (requests timeout مش سقف كلي).
         _slice_left = max(0.5, slice_deadline - time.monotonic())
-        res, kind, _json_retried = _call_with_slice_watchdog(
-            lambda: _provider_call_with_json_retry(
-                provider, prompt, temperature=temperature, deadline_mono=slice_deadline),
-            _slice_left, label)
+        _tokens_used = _max_out_tokens()
+        try:
+            res, kind, _json_retried = _call_with_slice_watchdog(
+                lambda: _provider_call_with_json_retry(
+                    provider, prompt, temperature=temperature, deadline_mono=slice_deadline),
+                _slice_left, label)
+        finally:
+            # نصيب ضيّق بيخص النداء ده بس — مانسيبش السقف الصغير شغّال على النداءات اللي بعده
+            _CURRENT_SLICE_SEC = 0.0
         spent_s[label] = round(time.monotonic() - t_prov, 2)
+        print(f"LLM_PROVIDER_ATTEMPT: {label} {spent_s[label]}s من نصيب {round(slice_budget, 2)}s "
+              f"kind={kind} max_tokens={_tokens_used}", flush=True)
         if kind == "truncated":
             # V4.78 (بند ١٧): القطع = **فشل مزوّد**. مفيش إعادة على نفس المزوّد بسقف أكبر (كانت
             # بتاكل نصيب تاني وتحرق الميزانية) — بنعدّي للمزوّد اللي بعده فوراً. إعادة بسقف أعلى
