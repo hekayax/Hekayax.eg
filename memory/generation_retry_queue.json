@@ -188,24 +188,24 @@
   },
   "295b8f95": {
     "pkg_id": "295b8f95",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798275044,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798387840,
-    "updated_at": 1798386040,
+    "next_at": 1798551110,
+    "updated_at": 1798549310,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "91f7d4d3": {
     "pkg_id": "91f7d4d3",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798275096,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798387894,
-    "updated_at": 1798386094,
+    "next_at": 1798551110,
+    "updated_at": 1798549310,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "9b36c144": {
@@ -925,33 +925,36 @@
   },
   "e483aeb1": {
     "pkg_id": "e483aeb1",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798389826,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798390126,
-    "updated_at": 1798389826
+    "next_at": 1798550210,
+    "updated_at": 1798549310,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "78b2f293": {
     "pkg_id": "78b2f293",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798389887,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798390187,
-    "updated_at": 1798389887
+    "next_at": 1798550210,
+    "updated_at": 1798549310,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "4173dc10": {
     "pkg_id": "4173dc10",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798390044,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798390344,
-    "updated_at": 1798390044
+    "next_at": 1798550210,
+    "updated_at": 1798549310,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "f581ada9": {
     "pkg_id": "f581ada9",
