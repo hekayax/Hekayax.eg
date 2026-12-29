@@ -331,7 +331,15 @@
   "review_warning_shown": true,
   "publish_blocked": false,
   "publish_block_reason": "",
-  "manual_approval": null,
+  "manual_approval": {
+    "approved": true,
+    "warning_shown": true,
+    "generated_content_hash": "10af147eb150c030f8ea2b75",
+    "reviewed_content_hash": "10af147eb150c030f8ea2b75",
+    "content_version_hash": "10af147eb150c030f8ea2b75",
+    "approved_by": "telegram:5419294097",
+    "approved_at": 1798579446
+  },
   "has_fyp": true,
   "idea_embedding": [
     0.028,
@@ -620,13 +628,33 @@
   ],
   "audio_file_id": "",
   "cover_file_id": "",
-  "published_state": "",
-  "ig_media_id": "",
-  "fb_post_id": "",
+  "published_state": "both",
+  "ig_media_id": "18093829403290977",
+  "fb_post_id": "2831220527295848",
   "generated_content_hash": "10af147eb150c030f8ea2b75",
   "reviewed_content_hash": "10af147eb150c030f8ea2b75",
   "content_version_hash": "10af147eb150c030f8ea2b75",
   "content_modified_since_generation": false,
   "evidence_bound_hash": "10af147eb150c030f8ea2b75",
-  "created_at": 1798574124
+  "created_at": 1798574124,
+  "ig_published_at": 1798579459,
+  "fb_published_at": 1798579464,
+  "selected_target": "both",
+  "platform_statuses": {
+    "ig": {
+      "status": "published",
+      "id": "18093829403290977",
+      "url": "",
+      "reason": "",
+      "updated_at": 1798579464
+    },
+    "fb": {
+      "status": "published",
+      "id": "2831220527295848",
+      "url": "https://www.facebook.com/2831220527295848",
+      "reason": "",
+      "updated_at": 1798579464
+    }
+  },
+  "review_status": "completed"
 }
