@@ -7,15 +7,15 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798552836.3712738,
+    "until": 1798559531.7635746,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798538436,
+    "at": 1798545131,
     "kind": "degraded"
   },
   "groq": {
-    "until": 1798552857.8840945,
-    "reason": "provider_error: HTTP 400 JSON غير صالح",
-    "at": 1798538457,
+    "until": 1798559628.0824893,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01mad11k53ew3rh8kqw",
+    "at": 1798545228,
     "kind": "degraded"
   },
   "openrouter": {

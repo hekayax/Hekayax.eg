@@ -1744,5 +1744,28 @@
     "reason": "",
     "created_at": 1798542299,
     "updated_at": 1798542299
+  },
+  {
+    "pkg_id": "df390d6a",
+    "title": "أجنحة الفراشة وإلهام الطاقة الشمسية",
+    "core_concept": "استلهام الطاقة المتجددة من أجنحة الفراشة",
+    "full_hash": "14b0b318c6e6de6bcb8dfb4b",
+    "title_hash": "6e9a5898cfd8e5d9c0dff696",
+    "concept_hash": "54676e85de3ad9e6ebaa9526",
+    "toks": [
+      "اجنحه",
+      "استلهام",
+      "الشمسيه",
+      "الطاقه",
+      "الفراشه",
+      "المتجدده",
+      "والهام"
+    ],
+    "pillar": "facts",
+    "format": "text_post",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798545229,
+    "updated_at": 1798545229
   }
 ]

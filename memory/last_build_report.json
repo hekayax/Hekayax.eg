@@ -2,9 +2,9 @@
   "app_version": "4.74",
   "status": "ok",
   "mode": "production",
-  "format": "card",
-  "pillar": "society",
-  "title": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+  "format": "text_post",
+  "pillar": "facts",
+  "title": "أجنحة الفراشة وإلهام الطاقة الشمسية",
   "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
@@ -46,14 +46,20 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 14,
+    "fields_checked": 13,
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [],
+    "unverified": [
+      "استوحينا",
+      "الميكروية",
+      "مستدام",
+      "كفاءتها",
+      "استلهام"
+    ],
     "llm": {
       "status": "unavailable",
-      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+      "reason": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 6.37ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached fo",
       "applied": 0,
       "rejected": 0
     },
@@ -61,13 +67,19 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 14,
+      "fields_checked": 13,
       "corrections": [],
       "issues": [],
-      "unverified": [],
+      "unverified": [
+        "استوحينا",
+        "الميكروية",
+        "مستدام",
+        "كفاءتها",
+        "استلهام"
+      ],
       "engines": {
         "chars": {
-          "fields_checked": 14,
+          "fields_checked": 13,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -75,29 +87,71 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 14,
-          "words_checked": 186,
-          "unknown_words": 0,
+          "fields_checked": 12,
+          "words_checked": 368,
+          "unknown_words": 9,
           "corrections": [],
           "unresolved": [],
-          "unverified": [],
+          "unverified": [
+            "استوحينا",
+            "الميكروية",
+            "مستدام",
+            "كفاءتها",
+            "استلهام"
+          ],
           "llm": {
-            "status": "not_needed",
-            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+            "status": "skipped",
+            "reason": "allow_llm=False"
           },
           "lexicon": {
             "available": true,
             "words": 104168,
             "allowlist": 90
           },
-          "unknown_review": [],
-          "review_required": false
+          "unknown_review": [
+            {
+              "field": "caption",
+              "word": "استوحينا",
+              "start": 507,
+              "context": "درٍ خارجية، مما يلهمنا لإعادة التفكير في تقنيات الطاقة المتجددة. نستخدم الألواح الشمسية منذ عقود. لكن كفاءة التحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة. إذا استوحينا من بنية أجنحة الفراشة، قد نتمكن من تحسين التقاط الضوء وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر مو",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "caption",
+              "word": "الميكروية",
+              "start": 616,
+              "context": "لتحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة. إذا استوحينا من بنية أجنحة الفراشة، قد نتمكن من تحسين التقاط الضوء وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر موقعًا مشمسًا للتجربة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي:",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "caption",
+              "word": "مستدام",
+              "start": 729,
+              "context": "وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر موقعًا مشمسًا للتجربة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي: صمم نموذجًا بسيطًا لألواح شمسية مستوحاة من نمط جناح الفراشة واختبر كفاءتها في ضوء الشمس.   كيف يمكننا دمج مباد",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "caption",
+              "word": "كفاءتها",
+              "start": 852,
+              "context": "بة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي: صمم نموذجًا بسيطًا لألواح شمسية مستوحاة من نمط جناح الفراشة واختبر كفاءتها في ضوء الشمس.   كيف يمكننا دمج مبادئ التصميم الطبيعي في حلول الطاقة اليومية؟  #fyp #HekayaX #طاقة_متجددة #إبداع_طبيعي #معلومة_موثّقة",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "core_concept",
+              "word": "استلهام",
+              "start": 0,
+              "context": "استلهام الطاقة المتجددة من أجنحة الفراشة",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
         },
         "grammar": {
           "ok": true,
           "enabled": true,
           "fields_checked": 11,
-          "chars_checked": 1016,
+          "chars_checked": 2340,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -112,20 +166,26 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 12,
+      "fields_checked": 11,
       "issues": [],
       "corrections": [],
-      "unverified": [],
+      "unverified": [
+        "استوحينا",
+        "الميكروية",
+        "مستدام",
+        "كفاءتها",
+        "استلهام"
+      ],
       "claims_flagged": [],
       "llm": {
         "status": "unavailable",
-        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+        "reason": "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 6.37ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached fo",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 14,
+      "fields_checked": 13,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -133,29 +193,71 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 14,
-      "words_checked": 186,
-      "unknown_words": 0,
+      "fields_checked": 12,
+      "words_checked": 368,
+      "unknown_words": 9,
       "corrections": [],
       "unresolved": [],
-      "unverified": [],
+      "unverified": [
+        "استوحينا",
+        "الميكروية",
+        "مستدام",
+        "كفاءتها",
+        "استلهام"
+      ],
       "llm": {
-        "status": "not_needed",
-        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+        "status": "skipped",
+        "reason": "allow_llm=False"
       },
       "lexicon": {
         "available": true,
         "words": 104168,
         "allowlist": 90
       },
-      "unknown_review": [],
-      "review_required": false
+      "unknown_review": [
+        {
+          "field": "caption",
+          "word": "استوحينا",
+          "start": 507,
+          "context": "درٍ خارجية، مما يلهمنا لإعادة التفكير في تقنيات الطاقة المتجددة. نستخدم الألواح الشمسية منذ عقود. لكن كفاءة التحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة. إذا استوحينا من بنية أجنحة الفراشة، قد نتمكن من تحسين التقاط الضوء وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر مو",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "caption",
+          "word": "الميكروية",
+          "start": 616,
+          "context": "لتحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة. إذا استوحينا من بنية أجنحة الفراشة، قد نتمكن من تحسين التقاط الضوء وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر موقعًا مشمسًا للتجربة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي:",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "caption",
+          "word": "مستدام",
+          "start": 729,
+          "context": "وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر موقعًا مشمسًا للتجربة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي: صمم نموذجًا بسيطًا لألواح شمسية مستوحاة من نمط جناح الفراشة واختبر كفاءتها في ضوء الشمس.   كيف يمكننا دمج مباد",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "caption",
+          "word": "كفاءتها",
+          "start": 852,
+          "context": "بة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي: صمم نموذجًا بسيطًا لألواح شمسية مستوحاة من نمط جناح الفراشة واختبر كفاءتها في ضوء الشمس.   كيف يمكننا دمج مبادئ التصميم الطبيعي في حلول الطاقة اليومية؟  #fyp #HekayaX #طاقة_متجددة #إبداع_طبيعي #معلومة_موثّقة",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "core_concept",
+          "word": "استلهام",
+          "start": 0,
+          "context": "استلهام الطاقة المتجددة من أجنحة الفراشة",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
     },
     "grammar_guard": {
       "ok": true,
       "enabled": true,
       "fields_checked": 11,
-      "chars_checked": 1016,
+      "chars_checked": 2340,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -166,25 +268,25 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 13 | تصحيحات: 0 | غير متحقق منه: 5 | المراجعة التحريرية: unavailable",
   "source_grounding": {
     "status": "unsupported",
     "checked": true,
     "claims": [
       {
-        "text": "علم الاجتماع المعاصر يؤكد أن استنزاف الطاقة في الرد على التفاهات يقلل من الإنتاجية ويضعف الهيبة الشخصية",
+        "text": "لكن كفاءة التحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة",
         "field": "caption",
-        "kind": "نتيجة سببية",
+        "kind": "رقم",
         "reasons": [
-          "نتيجة سببية"
+          "رقم"
         ]
       }
     ],
     "supported": [],
     "unsupported": [
       {
-        "claim": "علم الاجتماع المعاصر يؤكد أن استنزاف الطاقة في الرد على التفاهات يقلل من الإنتاجية ويضعف الهيبة الشخصية",
-        "kind": "نتيجة سببية",
+        "claim": "لكن كفاءة التحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة",
+        "kind": "رقم",
         "reason": "مفيش مصدر بيسند الادعاء"
       }
     ],
@@ -192,15 +294,15 @@
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «علم الاجتماع المعاصر يؤكد أن استنزاف الطاقة في الرد على التفاهات يقلل من الإنتاج»",
-    "at": 1798542296,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «لكن كفاءة التحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة»",
+    "at": 1798545228,
     "accepted": false,
     "review_required": true,
     "accepted_reason": ""
   },
   "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
   "text_integrity": {
-    "fields_checked": 14,
+    "fields_checked": 13,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -209,31 +311,73 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 14,
-    "words_checked": 186,
-    "unknown_words": 0,
+    "fields_checked": 12,
+    "words_checked": 368,
+    "unknown_words": 9,
     "corrections": [],
     "unresolved": [],
-    "unverified": [],
+    "unverified": [
+      "استوحينا",
+      "الميكروية",
+      "مستدام",
+      "كفاءتها",
+      "استلهام"
+    ],
     "llm": {
-      "status": "not_needed",
-      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      "status": "skipped",
+      "reason": "allow_llm=False"
     },
     "lexicon": {
       "available": true,
       "words": 104168,
       "allowlist": 90
     },
-    "unknown_review": [],
-    "review_required": false
+    "unknown_review": [
+      {
+        "field": "caption",
+        "word": "استوحينا",
+        "start": 507,
+        "context": "درٍ خارجية، مما يلهمنا لإعادة التفكير في تقنيات الطاقة المتجددة. نستخدم الألواح الشمسية منذ عقود. لكن كفاءة التحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة. إذا استوحينا من بنية أجنحة الفراشة، قد نتمكن من تحسين التقاط الضوء وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر مو",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "caption",
+        "word": "الميكروية",
+        "start": 616,
+        "context": "لتحويل لا تزال أقل من 25٪ في كثيرٍ من الأنظمة. إذا استوحينا من بنية أجنحة الفراشة، قد نتمكن من تحسين التقاط الضوء وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر موقعًا مشمسًا للتجربة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي:",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "caption",
+        "word": "مستدام",
+        "start": 729,
+        "context": "وزيادة الفعالية عبر هياكلٍ مدمجة تشبه الخلايا الميكروية. التجربة العملية تبدأ بتصميم نماذج بسيطة. اختر موقعًا مشمسًا للتجربة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي: صمم نموذجًا بسيطًا لألواح شمسية مستوحاة من نمط جناح الفراشة واختبر كفاءتها في ضوء الشمس.   كيف يمكننا دمج مباد",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "caption",
+        "word": "كفاءتها",
+        "start": 852,
+        "context": "بة. وبذلك يتحول كل صرح صغير إلى مصدر مستدام للطاقة يدمج الجمال والابتكار.  • التطبيق العملي: صمم نموذجًا بسيطًا لألواح شمسية مستوحاة من نمط جناح الفراشة واختبر كفاءتها في ضوء الشمس.   كيف يمكننا دمج مبادئ التصميم الطبيعي في حلول الطاقة اليومية؟  #fyp #HekayaX #طاقة_متجددة #إبداع_طبيعي #معلومة_موثّقة",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "core_concept",
+        "word": "استلهام",
+        "start": 0,
+        "context": "استلهام الطاقة المتجددة من أجنحة الفراشة",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 186 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 368 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 5 («استوحينا»، «الميكروية»، «مستدام») | غير متحقق منها: 5 | الحكم اللغوي: skipped",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
     "fields_checked": 11,
-    "chars_checked": 1016,
+    "chars_checked": 2340,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -250,15 +394,10 @@
   "ambiguous_arabic_review_needed": true,
   "requires_manual_review": true,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_12_reel",
+  "scheduled_slot": "slot_13_text",
   "approval_gate_forced": false,
   "preflight": {
-    "fonts": {
-      "sans": "IBMPlexSansArabic-Bold.ttf",
-      "amiri": "Amiri-Bold.ttf",
-      "cairo": "IBMPlexSansArabic-Bold.ttf",
-      "latin": "IBMPlexSansArabic-Bold.ttf"
-    },
+    "fonts": {},
     "media_budget": {
       "has_pexels": false,
       "has_pixabay": true,
@@ -273,17 +412,16 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8212,
+    "max_sim": 0.8178,
     "calibrated": false
   },
   "checks": {
-    "caption_qa": true,
-    "image_qa": true
+    "caption_qa": true
   },
-  "generated_content_hash": "50cc2951afff7f3346f4f5c9",
-  "reviewed_content_hash": "50cc2951afff7f3346f4f5c9",
-  "content_version_hash": "50cc2951afff7f3346f4f5c9",
-  "media_sha256": "f962f6b1c702ef21b5aa0942",
-  "pkg_id": "5efd298a",
-  "generated_at": 1798542299
+  "generated_content_hash": "d246171e1c320ed8d5179b1b",
+  "reviewed_content_hash": "d246171e1c320ed8d5179b1b",
+  "content_version_hash": "d246171e1c320ed8d5179b1b",
+  "media_sha256": "",
+  "pkg_id": "df390d6a",
+  "generated_at": 1798545229
 }
