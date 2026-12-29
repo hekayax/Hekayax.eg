@@ -339,12 +339,12 @@ def provider_chain_for_task(task: str) -> list[str]:
     """
     key = str(task or "").strip()
     if key in PROTECTED_TASKS:
-        return list(FIXED_PROVIDER_CHAIN)
+        return list(_cfgmod.FIXED_PROVIDER_CHAIN)
     routed = TASK_PROVIDER_ROUTING.get(key)
     if not routed:
-        return list(FIXED_PROVIDER_CHAIN)
-    chain = [p for p in routed if p in FIXED_PROVIDER_CHAIN]
-    chain += [p for p in FIXED_PROVIDER_CHAIN if p not in chain]
+        return list(_cfgmod.FIXED_PROVIDER_CHAIN)
+    chain = [p for p in routed if p in _cfgmod.FIXED_PROVIDER_CHAIN]
+    chain += [p for p in _cfgmod.FIXED_PROVIDER_CHAIN if p not in chain]
     return chain
 
 
@@ -858,14 +858,16 @@ def _provider_chain(task: str = "") -> tuple:
     V4.65: الترتيب بقى من `provider_chain_for_task` (الـrouting الحقيقي بدل الكود الميت) وبعده
     بيتحرك بحسب صحة المزوّدين.
     """
+    # V4.76 (بند ٣): سقوف كل مزوّد من الإعداد — gemini كان 45ث والسقف ده لوحده كان بياكل تلت
+    # ميزانية الحزمة (نداء 44.9ث في تشغيل 26 ديسمبر). دلوقتي 12ث افتراضياً وقابل للتغيير من env.
     base = (
-        ("gemini", _call_gemini, 45.0),
-        ("groq", _call_groq, 15.0),
-        ("openrouter", _call_openrouter, 20.0),
+        ("gemini", _call_gemini, float(_cfgmod.LLM_GEMINI_CALL_TIMEOUT_SEC)),
+        ("groq", _call_groq, float(_cfgmod.LLM_GROQ_CALL_TIMEOUT_SEC)),
+        ("openrouter", _call_openrouter, float(_cfgmod.LLM_OPENROUTER_CALL_TIMEOUT_SEC)),
         ("cloudflare", _call_cloudflare, CF_CALL_TIMEOUT_SEC),
     )
     by_name = {p[0]: p for p in base}
-    routed = provider_chain_for_task(task) if task else [p[0] for p in base]
+    routed = provider_chain_for_task(task) if task else list(_cfgmod.FIXED_PROVIDER_CHAIN)
     order = order_chain_by_health(routed)
     chain = tuple(by_name[n] for n in order if n in by_name)
     missing = tuple(p for p in base if p[0] not in {c[0] for c in chain})
@@ -3258,6 +3260,9 @@ def _regenerate_reflective_claims(content_format, topic, strategy, avoid_titles,
         ed2 = _text_review.editorial_review(res2, deterministic=det2)
     except WordIntegrityError as wi_exc:
         return None, f"النص الجديد لسه فيه كلمة مشوّهة: {wi_exc}"
+    except LLMCallCapExceeded as cap_exc:
+        # V4.75 (بند ٢): إعادة الصياغة خطوة **اختيارية** — سقف النداءات مايقتلش الحزمة ولا يعمل retry.
+        return None, f"cap_exhausted: {str(cap_exc)[:160]}"
     review2 = _text_review.combine_reports(det2, ed2)
     res2["text_review"] = review2
     res2["text_integrity"] = review2.get("text_integrity") or {}
@@ -3553,7 +3558,18 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
                 multiplied_from=multiplied_from, series_ctx=series_due,
                 unsupported=ground.get("unsupported") or [], original=res,
             )
-            if regen_g is None:
+            _cap_regen = str(regen_g_err or "").startswith("cap_exhausted")
+            if regen_g is None and _cap_regen:
+                # V4.75 (بند ٢): إعادة الصياغة اختيارية وسقف النداءات منعها — بنسجّل تحذير ونكمّل،
+                # ومفيش retry للحزمة بسبب خطوة اختيارية.
+                append_audit_log({
+                    "action": "source_grounding_rephrase_skipped_no_budget",
+                    "format": content_format,
+                    "reason": str(regen_g_err)[:200],
+                })
+                log_warning("brain", "source_grounding_rephrase_skipped_no_budget",
+                            f"إعادة صياغة الادعاء اتخطت (سقف النداءات): {str(regen_g_err)[:120]}")
+            elif regen_g is None:
                 # لسه بتدّعي حقيقة بلا مصدر -> الحزمة تتوقف للمراجعة اليدوية برسالة واضحة (مش تتنشر)
                 res["source_grounding_manual_review"] = True
                 res.setdefault("safety_flags", [])

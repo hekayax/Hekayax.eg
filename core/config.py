@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.74"
+APP_VERSION = "4.76"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -198,22 +198,17 @@ CLIP_COOLDOWN_REELS = 40
 
 MAX_HASHTAGS = 5
 MAX_IDEA_RETRIES = 5
-LLM_TOTAL_BUDGET_SEC = 240.0
 # V4.58 (بند 2): 40ث للمحاولة كان بيسمح لمزوّد واحد (Gemini) يحرق 160ث في 4 موديلات
 # ويوصل التشغيل للميزانية قبل ما يشوف Groq/OpenRouter. 25ث كافية لتوليد JSON،
 # وأي مزوّد محروق بيتقفل بنصيبه (LLM_PROVIDER_SLICE_MIN_SEC) عشان الباقي ياخد فرصة.
-LLM_PER_CALL_TIMEOUT_SEC = 25.0
 LLM_PROVIDER_SLICE_MIN_SEC = 8.0
 # وسقف كمان: مفيش مزوّد واحد ياخد أكتر من 60ث، فضمن 180ث فيه فرصة لثلاث مزوّدين على الأقل
 LLM_PROVIDER_SLICE_MAX_SEC = 60.0
 # V4.72 (بند ٣): لو فضل من ميزانية الحزمة أقل من كده، الريل مايعملش إعادة توليد — بينزل نسخة أقصر
 # بدل ما يموت على الميزانية. وبوابة المراجعة التحريرية ليها سقف لوحدها عشان متاكلش ميزانية التوليد.
-LLM_BUDGET_SHORT_REEL_SEC = 45.0
 LLM_GUARD_BUDGET_SEC = 90.0
 # V4.72 (بند ٢-النص): ميزانية التوليد النصي محجوزة ومحدودة — الباقي محفوظ لمراحل الصوت والفيديو.
 # نداء واحد بطيء ميقدرش ياكل ميزانية الحزمة كلها، وأي نداء ليه سقف أقصر من الأول.
-LLM_GENERATION_BUDGET_SEC = 150.0
-LLM_PER_CALL_TIMEOUT_SEC = 20.0
 # V4.72 (بند ١-الصوت): edge-tts بيسقط بـclose code 1006 (انقطاع مؤقت). محاولات أكتر بمهلة أطول
 # وbackoff تصاعدي، ودورتين على الأصوات الأربعة بالتبادل قبل ما نعتبره انقطاع.
 EDGE_TTS_SCENE_TIMEOUT_SEC = 60.0
@@ -372,6 +367,10 @@ COVERR_ATTRIBUTION = "Videos by Coverr (coverr.co)"
 TEXT_FOREIGN_MIN_LETTERS = env_int("TEXT_FOREIGN_MIN_LETTERS", 3, 1, 100)
 
 GENERATION_RETRY_FILE = MEMORY_DIR / "generation_retry_queue.json"
+# V4.77 (بند ١٢): طابور الإعادة محتاج سقف — ١٥٤ حزمة متراكمة كانت بتضرب المزوّدين المجانيين على
+# مؤقت، فأول ما كولداون يخلص الحزمة اللي بعدها بترجّع القفل، والطابور نفسه بيمنع التعافي.
+RETRY_QUEUE_MAX_ENTRIES = env_int("RETRY_QUEUE_MAX_ENTRIES", 20, 1, 500)
+RETRY_QUEUE_MAX_AGE_HOURS = env_int("RETRY_QUEUE_MAX_AGE_HOURS", 24, 1, 720)
 FAILED_TOPICS_FILE = MEMORY_DIR / "failed_topics.json"
 # 0 في الاختبارات (بلا انتظار حقيقي) — القيم بالثواني زي ما طلب صاحب المشروع.
 GENERATION_RETRY_BACKOFF_SEC = tuple(
@@ -382,6 +381,19 @@ FAILED_TOPIC_COOLDOWN_DAYS = env_int("FAILED_TOPIC_COOLDOWN_DAYS", 7, 1, 60)
 # V4.62: سقف مخرجات صريح لكل نداء LLM. كان مفيش max_tokens خالص في V4.61، فالموديل كان ممكن
 # يقطع الرد (10 خطافات + 12 مشهد + الكابشن) ويطلع «سكريبت أقصر من المطلوب» أو JSON ناقص.
 LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 8192, 512, 16384)
+# ==================== V4.76 (بند ٢): ميزانيات الوقت من البيئة ====================
+# كانت مثبتة في الكود (150/240/20/45)، فأي ضبط كان محتاج نسخة جديدة. بقت من متغيرات الريبو،
+# والقيم الافتراضية هي نفس أرقام 4.75 بالظبط (مفيش تغيير سلوك غير مقصود).
+LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 240.0, 30.0, 3600.0)
+LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 150.0, 20.0, 3600.0)
+LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 20.0, 5.0, 120.0)
+LLM_BUDGET_SHORT_REEL_SEC = env_float("LLM_BUDGET_SHORT_REEL_SEC", 45.0, 5.0, 600.0)
+LLM_PROVIDER_SLICE_MIN_SEC = env_float("LLM_PROVIDER_SLICE_MIN_SEC", 8.0, 1.0, 120.0)
+LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 60.0, 5.0, 600.0)
+# V4.76 (بند ٣): سقف أقصر لمزوّد gemini تحديداً — نداء بطيء واحد (44.9ث) ماياكلش نصيب الباقي.
+LLM_GEMINI_CALL_TIMEOUT_SEC = env_float("LLM_GEMINI_CALL_TIMEOUT_SEC", 12.0, 5.0, 120.0)
+LLM_GROQ_CALL_TIMEOUT_SEC = env_float("LLM_GROQ_CALL_TIMEOUT_SEC", 15.0, 5.0, 120.0)
+LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 20.0, 5.0, 120.0)
 # V4.74 (بند ١+٣): سقف نداءات الـLLM لكل حزمة — «٣ نداءات بالكتير»: كتابة + مراجعة + إصلاح.
 # أي نداء اختياري (تشكيل إضافي/إعادة صياغة كلمة/فحص معنى) بيتخطى بهدوء لما السقف يخلص،
 # والفحوص الحتمية (الطول/المدة/اللاتيني/عدد المشاهد/الهاشتاجات/JSON) مابتحتاجش نداء خالص.
@@ -715,7 +727,24 @@ def redact_secrets(text: str) -> str:
 # ==================== V4.64 (بند ٤): توزيع الشغل بالتوع (routing ثابت task←سلسلة) ====================
 # ممنوع يتحرك أبداً (دقة وأمانة، مش إبداع): التحقق من المصادر، التشكيل، محكّم التشابه، كتابة السكريبت.
 PROTECTED_TASKS = ("source_verification", "diacritics", "similarity_judge", "script_writing")
-FIXED_PROVIDER_CHAIN = ["gemini", "groq", "openrouter", "cloudflare"]
+def parse_provider_chain(raw) -> list[str]:
+    """V4.76 (بند ١): ترتيب المزوّدين من نص env — أسماء معروفة بس، وبلا تكرار، وباقي السلسلة في الآخر."""
+    known = ("groq", "gemini", "openrouter", "cloudflare")
+    out: list[str] = []
+    for part in str(raw or "").replace(";", ",").split(","):
+        name = part.strip().lower()
+        if name in known and name not in out:
+            out.append(name)
+    for name in known:
+        if name not in out:
+            out.append(name)
+    return out
+
+
+# V4.76 (بند ١): الأسرع الأول. groq كان بييجي بعد gemini في السلسلة الثابتة، وgemini النهاردة
+# وصل 44.9ث للنداء الواحد فكان بيحرق الميزانية قبل ما groq ياخد فرصة (30+ حزمة وقعت 26 ديسمبر).
+# الترتيب بقى من env (`LLM_PROVIDER_CHAIN`) بدل ما يكون مثبت في الكود.
+FIXED_PROVIDER_CHAIN = parse_provider_chain(env_str("LLM_PROVIDER_CHAIN", "groq,gemini,openrouter,cloudflare"))
 TASK_PROVIDER_ROUTING = {
     "titles_captions": ["openrouter", "groq", "gemini", "cloudflare"],
     "idea_generation": ["groq", "gemini", "openrouter", "cloudflare"],

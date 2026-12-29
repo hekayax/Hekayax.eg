@@ -146,6 +146,10 @@ CONTENT_TEXT_FIELDS = (
     "caption_idea", "caption_evidence", "caption_application", "story_caption",
     "search_phrase", "preview_caption", "visual_family",
 )
+# V4.75 (بند ١): حقول **إنجليزية بالتصميم** (مش كلام بيوصل للمشاهد) — ممنوع تدخل فحص «عربي فقط»،
+# وإلا كل ريل بيتولد ويترفض وبيتعاد توليده ويستهلك سقف النداءات ويموت.
+# `visual_family` البرومبت نفسه بيطلبها إنجليزية (brain) والكود بيحطها "cinematic dark portrait" افتراضياً.
+LATIN_CHECK_EXEMPT_FIELDS = ("visual_family", "stock_query", "visual_query", "search_query_en")
 # الحقول داخل العناصر المتداخلة (شرائح / مشاهد)
 NESTED_TEXT_FIELDS = ("heading", "body", "text", "content", "narration", "narration_tts",
                       "cover_hook", "subtitle", "quote")
@@ -357,6 +361,8 @@ def find_latin_words_in_content(content: dict) -> list[str]:
     if not isinstance(content, dict):
         return found
     for key in CONTENT_TEXT_FIELDS:
+        if key in LATIN_CHECK_EXEMPT_FIELDS:
+            continue  # V4.75: حقل إنجليزي بالتصميم — مش مخالفة «عربي فقط»
         val = content.get(key)
         if isinstance(val, str):
             found.extend(find_latin_words(val))

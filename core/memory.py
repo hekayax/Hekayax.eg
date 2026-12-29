@@ -75,6 +75,8 @@ from core.config import (
     REEL_DURATION_MODE,
     RETRY_QUEUE_FILE,
     GENERATION_RETRY_FILE,
+    RETRY_QUEUE_MAX_AGE_HOURS,
+    RETRY_QUEUE_MAX_ENTRIES,
     FAILED_TOPICS_FILE,
     FAILED_TOPIC_COOLDOWN_DAYS,
     GENERATION_RETRY_BACKOFF_SEC,
@@ -3342,6 +3344,15 @@ def generation_retry_delay(retry_no: int) -> int:
 def enqueue_generation_retry(pkg_id: str, fmt: str, topic: str, reason: str) -> dict:
     with _state_lock(_generation_retry_file().with_suffix(".lock")):
         q = load_generation_retry_queue()
+        # V4.77: مفيش مدخل مكرر لنفس (الصيغة + الموضوع) — نفس الحاجة بتتراكم وتقفل المزوّدين.
+        for other_pid, other in list(q.items()):
+            if other_pid == pkg_id or not isinstance(other, dict):
+                continue
+            if (str(other.get("format") or "") == str(fmt or "")
+                    and str(other.get("topic") or "").strip() == str(topic or "").strip()):
+                append_audit_log({"action": "generation_retry_deduplicated", "pkg_id": pkg_id,
+                                  "duplicate_of": other_pid})
+                return other
         entry = q.get(pkg_id) or {"pkg_id": pkg_id, "attempts": 0, "created_at": int(time.time())}
         entry.update({
             "format": str(fmt or ""),
@@ -3352,6 +3363,12 @@ def enqueue_generation_retry(pkg_id: str, fmt: str, topic: str, reason: str) -> 
             "updated_at": int(time.time()),
         })
         q[pkg_id] = entry
+        # V4.77: السقف بيتطبق وقت الإضافة كمان — الطابور مايكبرش أصلاً (154 مدخل كان بيقفل المزوّدين).
+        cap = int(RETRY_QUEUE_MAX_ENTRIES)
+        if len(q) > cap:
+            ordered = sorted(q.items(),
+                             key=lambda kv: int((kv[1] or {}).get("updated_at") or 0), reverse=True)
+            q = dict(ordered[:cap])
         _write_json(_generation_retry_file(), q)
     append_audit_log({"action": "generation_retry_enqueued", "pkg_id": pkg_id, "attempts": entry["attempts"],
                       "next_at": entry["next_at"], "reason": entry["reason"][:200]})
@@ -3379,6 +3396,78 @@ def record_generation_retry_attempt(pkg_id: str, reason: str = "") -> dict | Non
     append_audit_log({"action": "generation_retry_attempt", "pkg_id": pkg_id,
                       "attempts": entry["attempts"], "next_at": entry["next_at"]})
     return entry
+
+
+def trim_generation_retry_queue(*, max_entries: int | None = None,
+                                max_age_hours: float | None = None) -> dict:
+    """V4.77 (بند ١٢): سقف دائم لطابور الإعادة.
+
+    بيحتفظ بأحدث `max_entries` مدخل، ويشيل أي مدخل أقدم من `max_age_hours`، ويمنع تكرار نفس
+    (الصيغة + الموضوع). التشغيل التاني على طابور منظّف مابيعملش أي حاجة (مفيش كتابة ولا أوديت).
+    """
+    cap = int(max_entries if max_entries is not None else RETRY_QUEUE_MAX_ENTRIES)
+    age_h = float(max_age_hours if max_age_hours is not None else RETRY_QUEUE_MAX_AGE_HOURS)
+    now_ts = int(time.time())
+    with _state_lock(_generation_retry_file().with_suffix(".lock")):
+        q = load_generation_retry_queue()
+        if not isinstance(q, dict) or not q:
+            return {"before": 0, "after": 0, "removed": 0, "dropped_age": 0,
+                    "dropped_cap": 0, "dropped_duplicate": 0, "changed": False}
+        ordered = sorted(
+            ((pid, e) for pid, e in q.items() if isinstance(e, dict)),
+            key=lambda kv: int(kv[1].get("updated_at") or kv[1].get("created_at") or 0),
+            reverse=True,
+        )
+        kept: dict = {}
+        seen_keys: set = set()
+        dropped_age = dropped_cap = dropped_duplicate = 0
+        for pid, entry in ordered:
+            ts = int(entry.get("updated_at") or entry.get("created_at") or 0)
+            if ts and (now_ts - ts) > age_h * 3600:
+                dropped_age += 1
+                continue
+            key = (str(entry.get("format") or ""), str(entry.get("topic") or "").strip())
+            if key in seen_keys:
+                dropped_duplicate += 1
+                continue
+            if len(kept) >= cap:
+                dropped_cap += 1
+                continue
+            seen_keys.add(key)
+            kept[pid] = entry
+        removed = dropped_age + dropped_cap + dropped_duplicate
+        if removed:
+            _write_json(_generation_retry_file(), kept)
+            append_audit_log({
+                "action": "retry_queue_trimmed",
+                "before": len(q), "after": len(kept), "removed": removed,
+                "dropped_age": dropped_age, "dropped_cap": dropped_cap,
+                "dropped_duplicate": dropped_duplicate,
+                "max_entries": cap, "max_age_hours": age_h,
+            })
+    return {"before": len(q), "after": len(kept), "removed": removed,
+            "dropped_age": dropped_age, "dropped_cap": dropped_cap,
+            "dropped_duplicate": dropped_duplicate, "changed": bool(removed)}
+
+
+def restore_rejected_ideas() -> dict:
+    """V4.77 (بند ١٢): الأفكار المرفوضة ترجع «متاحة» مرة واحدة (طلب صاحب المشروع).
+
+    التشغيل التاني مابيعملش أي حاجة: بعد الأول مفيش أي حالة `rejected` فمفيش كتابة ولا أوديت.
+    """
+    cleared = 0
+    with _state_lock(IDEA_REGISTRY_FILE.with_suffix(".lock")):
+        items = load_idea_registry()
+        for it in items:
+            if str(it.get("status") or "") == "rejected":
+                it["status"] = "available"
+                it["restored_at"] = int(time.time())
+                it["restore_reason"] = "owner request: rejected ideas are available again"
+                cleared += 1
+        if cleared:
+            _write_json(IDEA_REGISTRY_FILE, items)
+            append_audit_log({"action": "idea_rejections_cleared", "count": cleared})
+    return {"cleared": cleared, "changed": bool(cleared)}
 
 
 def drop_generation_retry(pkg_id: str, reason: str = "") -> None:

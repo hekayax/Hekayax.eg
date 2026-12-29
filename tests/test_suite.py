@@ -12198,7 +12198,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.74", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.76", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12872,7 +12872,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.74", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.76", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
@@ -13143,7 +13143,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.74"' in js and 'version: "4.70"' not in js
+    assert 'version: "4.76"' in js and 'version: "4.70"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13426,10 +13426,10 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.74", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.76", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in js and 'version: "4.70"' not in js
-    assert "V4.74" in js
+    assert 'version: "4.76"' in js and 'version: "4.70"' not in js
+    assert "V4.76" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
     print("[PASS] 106. V4.43(6)+V4.44(10) every requirement pinned with ==, gTTS removed, OPERATIONS/DECISION_LOG updated, APP_VERSION + worker.js = 4.44, heartbeat alert_only wired")
@@ -13813,9 +13813,9 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in js and "V4.74" in js and 'version: "4.70"' not in js
+    assert 'version: "4.76"' in js and "V4.76" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -14999,9 +14999,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in js and "V4.74" in js and 'version: "4.70"' not in js
+    assert 'version: "4.76"' in js and "V4.76" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -15595,7 +15595,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -16669,7 +16669,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.74"' in wk_src
+    assert 'version: "4.76"' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17262,9 +17262,9 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.76"' in wk_js and "V4.76" in wk_js and 'version: "4.70"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17562,9 +17562,9 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.74", config.APP_VERSION
+        assert config.APP_VERSION == "4.76", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
+        assert 'version: "4.76"' in wk_js and "V4.76" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17654,7 +17654,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
         return {"ok": True}, "none"
 
     t_budget0 = time.monotonic()
-    with patch.object(br, "_call_groq", side_effect=_fake_fail("_call_groq")), \
+    # V4.76: ترتيب الصحة بيتصفر هنا — الاختبار بيقيس ترتيب الإعداد (Groq الأول) مش حالة صحة المزوّدين
+    with patch.object(br, "order_chain_by_health", side_effect=lambda c: list(c)), \
+         patch.object(br, "_call_groq", side_effect=_fake_fail("_call_groq")), \
          patch.object(br, "_call_gemini", side_effect=_fake_fail("_call_gemini")), \
          patch.object(br, "_call_openrouter", side_effect=_fake_ok), \
          patch.object(br, "append_audit_log", side_effect=lambda d: audit_146.append(d)), \
@@ -17664,10 +17666,11 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert res_146 == {"ok": True}, res_146
     assert br.LLM_LAST_PROVIDER["provider"] == "openrouter", br.LLM_LAST_PROVIDER
     names_146 = [n for n, _ in seen]
-    # V4.62: الترتيب بقى Gemini (سقف 45ث) → Groq فوراً → OpenRouter → Pollinations،
-    # بسقف ثابت لكل مزوّد بدل التقسيم المتساوي اللي كان بيستهلك الميزانية كلها ثم يفشل.
-    assert names_146 == ["_call_gemini", "_call_groq", "_call_openrouter"], names_146
-    caps_146 = {"_call_gemini": 45.0, "_call_groq": 15.0, "_call_openrouter": 20.0, "_call_cloudflare": config.CF_CALL_TIMEOUT_SEC}
+    # V4.76 (بند ١+٣): الترتيب بقى الأسرع الأول — Groq → Gemini (سقف 12ث) → OpenRouter → Cloudflare.
+    # السبب: Gemini كان بياخد 45ث للنداء الواحد فيحرق ميزانية الحزمة قبل ما Groq ياخد فرصة.
+    assert names_146 == ["_call_groq", "_call_gemini", "_call_openrouter"], names_146
+    caps_146 = {"_call_gemini": config.LLM_GEMINI_CALL_TIMEOUT_SEC, "_call_groq": 15.0,
+                "_call_openrouter": 20.0, "_call_cloudflare": config.CF_CALL_TIMEOUT_SEC}
     for name, slice_left in seen:
         assert slice_left is not None, (name, slice_left)
         assert slice_left <= caps_146[name] + 1.0, (name, slice_left, caps_146[name])
@@ -17676,9 +17679,11 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert seen[-1][1] > 5, seen[-1]
     # سقوف السلسلة معرّفة في مكان واحد والترتيب مطابق للقرار.
     # V4.67: الترتيب بيتحرك بحسب صحة المزوّدين — بنقيس الترتيب الأساسي على حالة صحية نظيفة.
+    # V4.76 (بند ١+٣): الترتيب الأساسي بقى الأسرع أول (Groq قبل Gemini) وسقف Gemini 12ث من الإعداد.
     with patch.object(br, "_read_provider_health", return_value={}):
-        assert [n for n, _fn, _c in br._provider_chain()] == ["gemini", "groq", "openrouter", "cloudflare"]
-        assert [c for _n, _fn, c in br._provider_chain()] == [45.0, 15.0, 20.0, config.CF_CALL_TIMEOUT_SEC]
+        assert [n for n, _fn, _c in br._provider_chain()] == ["groq", "gemini", "openrouter", "cloudflare"]
+        assert [c for _n, _fn, c in br._provider_chain()] == [
+            15.0, config.LLM_GEMINI_CALL_TIMEOUT_SEC, 20.0, config.CF_CALL_TIMEOUT_SEC]
     assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "openrouter" for a in audit_146), audit_146
     # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
     assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
@@ -17709,9 +17714,9 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.76"' in wk_js and "V4.76" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17809,9 +17814,9 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.76"' in wk_js and "V4.76" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17942,9 +17947,9 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.74"' in wk_js and "V4.74" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: "4.76"' in wk_js and "V4.76" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -18130,11 +18135,13 @@ def test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory():
 
 
 def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
-    """V4.62(7,10): Gemini بسقف 45ث → Groq → OpenRouter، أسماء الموديلات من /models وقت التشغيل،
+    """V4.62(7,10) + V4.76: Groq → Gemini (سقف 12ث) → OpenRouter، أسماء الموديلات من /models وقت التشغيل،
     وسقف مخرجات صريح في كل نداء (مافيش max_tokens كان سبب «سكريبت أقصر من المطلوب»)."""
-    chain = brain._provider_chain()
-    assert [c[0] for c in chain] == ["gemini", "groq", "openrouter", "cloudflare"], chain
-    assert [c[2] for c in chain] == [45.0, 15.0, 20.0, config.CF_CALL_TIMEOUT_SEC], chain
+    with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
+        chain = brain._provider_chain()
+    assert [c[0] for c in chain] == ["groq", "gemini", "openrouter", "cloudflare"], chain
+    assert [c[2] for c in chain] == [15.0, config.LLM_GEMINI_CALL_TIMEOUT_SEC, 20.0,
+                                     config.CF_CALL_TIMEOUT_SEC], chain
 
     payloads_153: list = []
 
@@ -19540,9 +19547,10 @@ def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram
         stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
         stack.enter_context(patch.object(config, "MEMORY_DIR", tmp))
 
-        # (١) الترتيب الأساسي: جيميني الأول (زي الثابت القديم)
+        # (١) الترتيب الأساسي (V4.76): الأسرع الأول — groq قبل gemini
         order0 = [p[0] for p in _brain._provider_chain()]
-        assert order0[0] == "gemini", order0
+        assert order0[0] == "groq", order0
+        assert order0.index("groq") < order0.index("gemini"), order0
 
         # (٢) مزوّد واقع بيتأخر لآخر السلسلة، والشغال بيتقدم
         _brain.mark_provider_degraded("gemini", hours=4, reason="provider_error")
@@ -19558,7 +19566,8 @@ def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram
 
         # (٤) الـrouting الحقيقي: المهمة الإبداعية بتبدأ من مزوّدها، والمحمية بتفضل على الثابت
         assert _brain.provider_chain_for_task("titles_captions")[0] == "openrouter"
-        assert _brain.provider_chain_for_task("source_verification")[0] == "gemini"
+        # V4.76: السلسلة الثابتة بقت تبدأ بـgroq (الأسرع)، والمهام المحمية بتاخدها زي ما هي
+        assert _brain.provider_chain_for_task("source_verification")[0] == "groq"
         routed = [p[0] for p in _brain._provider_chain("titles_captions")]
         assert routed[0] == "openrouter", routed
 
@@ -19566,7 +19575,7 @@ def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram
         _brain._provider_health_path().write_text(json.dumps(
             {"gemini": {"until": time.time() - 5, "reason": "old", "at": 0}}), encoding="utf-8")
         assert _brain.provider_penalty_active("gemini") is False
-        assert [p[0] for p in _brain._provider_chain()][0] == "gemini"
+        assert [p[0] for p in _brain._provider_chain()][0] == "groq"
 
     # (٦) توكن GitHub في Actions: التوكن المدمج مش "غير مضبوط" — والبره Actions الإنذار بيفضل
     with patch.dict(_os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_TOKEN": "", "GH_PAT_BACKUP": ""}):
@@ -19623,7 +19632,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.74", config.APP_VERSION
+    assert config.APP_VERSION == "4.76", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -20033,7 +20042,9 @@ def test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_das
                 res_back = _brain.generate_json_from_llm("برومبت", required_key="ok",
                                                          deadline_mono=time.monotonic() + _config.LLM_TOTAL_BUDGET_SEC)
             assert res_back == {"ok": True}, res_back
-            assert [n for n, _ in seen] == ["_call_gemini"], seen
+            # V4.76: السلسلة بقت تبدأ بـgroq — فبيتجرّب الأول ويفشل (سيناريو الاختبار)، وبعدها
+            # gemini (اللي عقوبته خلصت) بينجح. المقصود زي ما هو: gemini رجع يشتغل بعد انتهاء العقوبة.
+            assert [n for n, _ in seen] == ["_call_groq", "_call_gemini"], seen
 
             # تقرير التجاوز: لو الميزانية خلصت، الرسالة تقول استهلك إيه ومين اتخطّى
             # V4.72: لازم نرجّع تعليم جيميني كواقع عشان الرسالة تسمّيه (ده اللي الاختبار بيقيسه)
@@ -21053,7 +21064,7 @@ def test_180_v471_local_fixture_never_reaches_real_queue_purge_skipped_slot_dedu
             env_ex = (ROOT / ".env.example").read_text(encoding="utf-8")
             for key in ("CLOUDFLARE_API_TOKEN=", "CLOUDFLARE_ACCOUNT_ID=", "GDRIVE_SERVICE_ACCOUNT_JSON="):
                 assert key in env_ex, f"{key} ناقص من .env.example"
-            assert "V4.74" in env_ex.splitlines()[0]
+            assert "V4.76" in env_ex.splitlines()[0]
             assert "control_and_check" in env_ex, "التعليق لازم يوضّح إن المفاتيح لازم توصل لجوب الفحص كمان"
 
             # ---------- (ز) الوركفلو: كل مفاتيح الموديلات في جوب الفحص ----------
@@ -22220,10 +22231,332 @@ def test_194_v474_llm_budget_collapse_saves_package_for_retry_not_death():
         assert int(entry.get("next_at") or 0) > 0, entry
         assert "LLMBudgetExhausted" in str(entry.get("reason") or ""), entry
 
-    # وفي مسار الريبو: الاستثناء ده مش «عطل كود» — بيتصنّف PackageLevelError زي انقطاع المزوّد
+    # وفي مسار الريبو: الاستثناء ده مش «عطل كود» — بيتصنّف PackageLevelError زي انقطاع المزوّد.
+    # V4.75 (بند ٢): المعالج اتفرّق لاتنين — الميزانية (LLMBudgetExhausted) بتعمل retry،
+    # وسقف النداءات (LLMCallCapExceeded) بيتسجل ويتخطى بلا retry (اختبار 196 بيغطي ده).
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "except (LLMBudgetExhausted, LLMCallCapExceeded)" in main_src, "لازم معالجة صريحة لسقوط الميزانية"
+    assert "except LLMBudgetExhausted as llm_budget_exc:" in main_src, "لازم معالجة صريحة لسقوط الميزانية"
     assert "LLM_BUDGET_HOLD" in main_src, "لازم تسجيل واضح إن الحزمة اتحفظت للـretry"
+    budget_block = main_src.split("except LLMBudgetExhausted as llm_budget_exc:")[1].split("except GeneratorFaultError")[0]
+    assert "enqueue_generation_retry" in budget_block, "سقوط الميزانية لازم يتحفظ retry"
+
+
+def test_195_v475_visual_family_is_english_by_design_and_never_trips_the_arabic_only_gate():
+    """V4.75 (بند ١): `visual_family` حقل إنجليزي بالتصميم — ممنوع فحص «عربي فقط» يرفضه ويعيد توليد
+    الريل كل مرة لحد ما سقف النداءات يقتل الحزمة (سبب موت 877a5637 و16947844)."""
+    from core import text_integrity as _ti
+
+    assert "visual_family" in _ti.CONTENT_TEXT_FIELDS, "الحقل لسه بيتفحص في فحص الأحرف"
+    assert "visual_family" in _ti.LATIN_CHECK_EXEMPT_FIELDS, "لازم يكون مستثنى من فحص اللاتيني"
+    # الحزمة اللي وقعت فعلاً: نفس القيم اللي في الـaudit
+    pkg = {
+        "title": "قوة التمهّل في مواجهة الغضب",
+        "caption": "التمهل يحفظ القرار. #HekayaX",
+        "visual_family": "cinematic dark portrait",
+        "core_concept": "التمهل يحفظ القرار",
+    }
+    assert _ti.find_latin_words_in_content(pkg) == [], "visual_family إنجليزي بالتصميم — ممنوع يترفض"
+    # وسايبين باقي الحقول زي ما هي: اللاتيني في الكلام نفسه لسه مرفوض
+    assert _ti.find_latin_words_in_content({**pkg, "title": "قوة Temmoh"}) == ["Temmoh"]
+    assert _ti.find_latin_words_in_content({**pkg, "caption": "فكرة idea"}) == ["idea"]
+    # وsearch_phrase بتفضل عربية (البرومبت بيطلبها عربية) وبتتفحص عادي
+    assert _ti.find_latin_words_in_content({**pkg, "search_phrase": "قوة التمهّل عند الغضب"}) == []
+
+    # مسار التوليد: حزمة ريل فيها visual_family إنجليزي بتتولد عادي وبتحمل القيمة الإنجليزية
+    script = {
+        "hook_candidates": ["سؤال واحد غيّر كل شيء في يوم واحد"] * 10,
+        "core_concept": "التمهل يحفظ القرار",
+        "source_reference": "صياغة أصلية — حكاية X (بلا اقتباس)",
+        "visual_family": "cinematic dark portrait",
+        "cover_hook": "قوة التمهّل",
+        "title": "قوة التمهّل في مواجهة الغضب",
+        "cover_subtitle": "تفصيلة صغيرة تصنع الفارق",
+        "caption_idea": "التمهل قرار.",
+        "caption_evidence": "صياغة أصلية.",
+        "caption_application": "خذ نفساً قبل الرد.",
+        "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+        "search_phrase": "قوة التمهّل عند الغضب",
+        "hashtags": ["#HekayaX"],
+        "scenes": [
+            {"narration": f"مشهد {i} يتكلم عن التمهّل في لحظة الغضب. وأثره الواضح في القرار بعدها.",
+             "narration_tts": f"مَشْهَدُ {i} يَتَكَلَّمُ عَنِ التَّمَهُّلِ فِي لَحْظَةِ الْغَضَبِ.",
+             "stock_query": "calm desk", "mood": "deep", "sfx": "none"}
+            for i in range(1, 7)
+        ],
+    }
+
+    def _prov(prompt, temperature=0.0, deadline_mono=None):
+        return json.loads(json.dumps(script)), "none"
+
+    with patch.object(brain, "_provider_chain", return_value=(("fake", _prov, 10.0),)), \
+         patch.object(brain, "provider_permanently_failed", return_value=False), \
+         patch.object(brain, "provider_penalty_active", return_value=False), \
+         patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _diacritize(t)):
+        brain.begin_package_llm_scope()
+        try:
+            content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_75", "", "", None)
+        finally:
+            brain.end_package_llm_scope()
+    assert content.get("visual_family") == "cinematic dark portrait", content.get("visual_family")
+    assert _ti.find_latin_words_in_content(content) == [], "الحزمة نفسها لازم تعدي فحص «عربي فقط»"
+    assert brain.llm_calls_used() == 0  # النطاق اتقفل بعد الحزمة
+
+
+def test_196_v475_call_cap_from_an_optional_step_never_retries_or_kills_the_package():
+    """V4.75 (بند ٢): `LLMCallCapExceeded` من خطوة اختيارية = تحذير وكمل — ممنوع يعمل retry للحزمة
+    أو يدخلها حلقة «retry ثم dropped» (سبب موت الحزمتين في تشغيل 4.74)."""
+    # (أ) إعادة صياغة الادعاء: بترجّع سبب cap بدل ما ترمي استثناء يقتل الحزمة
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "verify_content_quotes", return_value={"ok": True, "status": "no_quote"}))
+        stack.enter_context(patch.object(brain, "_generate_single_attempt",
+                                         side_effect=lambda *a, **k: {"format": "card", "title": "ت", "caption": "فكرة"}))
+        stack.enter_context(patch.object(brain._text_review, "editorial_review",
+                                         side_effect=brain.LLMCallCapExceeded("سقف نداءات الذكاء الاصطناعي خلص (3/3)")))
+        res, err = brain._regenerate_reflective_claims(
+            "card", "موضوع", {}, [], None, multiplied_from=None, series_ctx=None,
+            unsupported=[{"claim": "ادعاء"}], original={"format": "card"})
+        assert res is None and str(err).startswith("cap_exhausted"), (res, err)
+
+    # (ب) المستدعي بيسجّل تحذير ويكمّل (مفيش manual review من السقف)
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "source_grounding_rephrase_skipped_no_budget" in brain_src, "لازم تحذير واضح بدل قتل الحزمة"
+    assert "_cap_regen" in brain_src, "لازم تفريق بين فشل السقف وفشل الادعاء الحقيقي"
+
+    # (ج) main: السقف مابيعملش retry — بيتسجل ويتخطى
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "LLM_CALL_CAP_SKIPPED" in main_src and "llm_call_cap_skipped_package" in main_src, \
+        "لازم مسار تحذير للسقف"
+    cap_block = main_src.split("except LLMCallCapExceeded as cap_exc:")[1].split("except LLMBudgetExhausted")[0]
+    assert "enqueue_generation_retry" not in cap_block, "السقف ممنوع يدخل طابور إعادة المحاولة"
+
+    # (د) سلوكياً: حزمة اتقتلت بالسقف => مفيش مدخل في طابور الإعادة
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(app_main, "generate_content",
+                                         side_effect=brain.LLMCallCapExceeded("سقف نداءات الحزمة خلص (3/3)")))
+        stack.enter_context(patch.object(app_main, "notify", side_effect=lambda *a, **k: None))
+        local_out = tmp / "local_out"
+        pid = asyncio.run(app_main.run_generate_one(
+            "text_post", "", "auto", auto_publish=False, defer_buttons=False, dry_run=True, local_test=True,
+            local_out_dir=local_out,
+        ))
+        assert pid == "", pid
+        q_files = list(local_out.glob("run_*/memory/generation_retry_queue.json"))
+        assert not q_files or json.loads(q_files[0].read_text(encoding="utf-8")) == {}, \
+            "سقف النداءات ممنوع يعمل retry للحزمة"
+
+
+def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
+    """V4.76 (بند ١+٣): السلسلة بتبدأ بالأسرع (groq) مش بالأبطأ (gemini)، وgemini له سقف أقصر
+    عشان نداء واحد بطيء (44.9ث في 26 ديسمبر) ماياكلش ميزانية الحزمة."""
+    from core import config as _cfg
+
+    assert _cfg.FIXED_PROVIDER_CHAIN[0] == "groq", _cfg.FIXED_PROVIDER_CHAIN
+    assert _cfg.FIXED_PROVIDER_CHAIN.index("groq") < _cfg.FIXED_PROVIDER_CHAIN.index("gemini")
+    assert brain.provider_chain_for_task("script_writing")[0] == "groq"
+    with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
+        chain = brain._provider_chain("")
+        assert [c[0] for c in chain][:2] == ["groq", "gemini"], [c[0] for c in chain]
+        caps = {name: cap for name, _fn, cap in chain}
+    assert caps["gemini"] == float(_cfg.LLM_GEMINI_CALL_TIMEOUT_SEC) == 12.0, caps
+    assert caps["gemini"] < caps["openrouter"], caps
+    assert caps["gemini"] < 45.0, "سقف gemini القديم (45ث) هو اللي كان بيحرق الميزانية"
+    # الترتيب قابل للتغيير من نص env — أسماء معروفة بس، والباقي بيكمل السلسلة
+    assert _cfg.parse_provider_chain("openrouter,groq") == ["openrouter", "groq", "gemini", "cloudflare"]
+    assert _cfg.parse_provider_chain("gemini, gemini, بلا") == ["gemini", "groq", "openrouter", "cloudflare"]
+    assert _cfg.parse_provider_chain("") == ["groq", "gemini", "openrouter", "cloudflare"]
+
+
+def test_198_v476_chain_order_and_time_budgets_come_from_env():
+    """V4.76 (بند ٢): ترتيب المزوّدين وميزانيات الوقت كلهم من متغيرات البيئة — مفيش أرقام مثبتة
+    في الكود تحتاج نسخة جديدة كل ما نضبطها."""
+    import importlib
+    import os as _os
+
+    assert config.LLM_TOTAL_BUDGET_SEC == 240.0 and config.LLM_GENERATION_BUDGET_SEC == 150.0
+    assert config.LLM_PER_CALL_TIMEOUT_SEC == 20.0 and config.LLM_BUDGET_SHORT_REEL_SEC == 45.0
+    try:
+        with patch.dict(_os.environ, {
+            "LLM_PROVIDER_CHAIN": "openrouter,groq",
+            "LLM_TOTAL_BUDGET_SEC": "120",
+            "LLM_GENERATION_BUDGET_SEC": "77",
+            "LLM_PER_CALL_TIMEOUT_SEC": "9",
+            "LLM_BUDGET_SHORT_REEL_SEC": "20",
+            "LLM_GEMINI_CALL_TIMEOUT_SEC": "7",
+        }, clear=False):
+            importlib.reload(config)
+            assert config.FIXED_PROVIDER_CHAIN[:2] == ["openrouter", "groq"], config.FIXED_PROVIDER_CHAIN
+            assert config.LLM_TOTAL_BUDGET_SEC == 120.0, config.LLM_TOTAL_BUDGET_SEC
+            assert config.LLM_GENERATION_BUDGET_SEC == 77.0, config.LLM_GENERATION_BUDGET_SEC
+            assert config.LLM_PER_CALL_TIMEOUT_SEC == 9.0, config.LLM_PER_CALL_TIMEOUT_SEC
+            assert config.LLM_BUDGET_SHORT_REEL_SEC == 20.0, config.LLM_BUDGET_SHORT_REEL_SEC
+            assert config.LLM_GEMINI_CALL_TIMEOUT_SEC == 7.0, config.LLM_GEMINI_CALL_TIMEOUT_SEC
+            # brain بيقرا السلسلة والسقوف من الإعداد وقت النداء — فالتغيير بيسري فوراً
+            with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
+                chain = brain._provider_chain("")
+            assert [c[0] for c in chain][:2] == ["openrouter", "groq"], [c[0] for c in chain]
+            assert {n: cap for n, _f, cap in chain}["gemini"] == 7.0
+    finally:
+        importlib.reload(config)
+    assert config.FIXED_PROVIDER_CHAIN[0] == "groq", config.FIXED_PROVIDER_CHAIN
+    assert config.LLM_TOTAL_BUDGET_SEC == 240.0 and config.LLM_GEMINI_CALL_TIMEOUT_SEC == 12.0
+
+
+def test_199_v476_a_slow_provider_is_cut_at_its_cap_and_cannot_eat_the_budget():
+    """V4.76 (بند ٣): المزوّد البطيء بيتقطع عند سقفه (نصيبه من الوقت) وبيسيب مساحة للمزوّد اللي بعده."""
+    from core import config as _cfg
+
+    slow_calls: list[float] = []
+    fast_calls: list[float] = []
+
+    def _slow(prompt, temperature=0.0, deadline_mono=None):
+        t0 = time.monotonic()
+        # نفس سلوك المزوّد الحقيقي: بينتظر لحد السقف اللي اتبعتله وبعدين يرجّع فشل
+        budget = max(0.1, float(deadline_mono) - time.monotonic()) if deadline_mono else 1.0
+        time.sleep(min(budget, 30.0))
+        slow_calls.append(round(time.monotonic() - t0, 2))
+        return None, "provider_error"
+
+    def _fast(prompt, temperature=0.0, deadline_mono=None):
+        fast_calls.append(round(float(brain._remaining_timeout(deadline_mono, 30.0)), 2))
+        return {"scenes": [{"narration": "ن"}]}, "none"
+
+    with patch.object(brain, "_provider_chain", return_value=(
+            ("slow", _slow, 1.0), ("fast", _fast, 5.0))), \
+         patch.object(brain, "provider_permanently_failed", return_value=False), \
+         patch.object(brain, "provider_penalty_active", return_value=False), \
+         patch.object(brain, "LLM_TOTAL_BUDGET_SEC", 20.0), \
+         patch.object(brain, "LLM_PROVIDER_SLICE_MIN_SEC", 0.5), \
+         patch.object(brain, "LLM_PROVIDER_SLICE_MAX_SEC", 30.0), \
+         patch.object(memory, "AUDIT_LOG_FILE", Path(tempfile.mkdtemp()) / "audit.json"):
+        t0 = time.monotonic()
+        out = brain.generate_json_from_llm("اكتب", "scenes")
+        elapsed = time.monotonic() - t0
+
+    assert out and out.get("scenes"), out
+    assert len(slow_calls) == 1 and len(fast_calls) == 1, (slow_calls, fast_calls)
+    assert slow_calls[0] <= 1.6, f"المزوّد البطيء اتقطع بعد {slow_calls[0]}ث بدل سقفه (1ث)"
+    assert elapsed < 4.0, f"النداء البطيء أكل الميزانية: {elapsed}ث"
+    assert fast_calls[0] >= 3.0, f"المزوّد اللي بعده فضله {fast_calls[0]}ث بس من الميزانية"
+    assert _cfg.LLM_PROVIDER_SLICE_MIN_SEC <= _cfg.LLM_PROVIDER_SLICE_MAX_SEC
+
+
+def test_200_v476_retry_queue_is_trimmed_to_twenty_and_the_trim_does_not_repeat():
+    """V4.77 (بند ١٢): طابور الإعادة المتراكم (154 مدخل) بيتقصّ لأحدث 20 مرة واحدة، والأقدم بيتشال،
+    والتشغيل التاني مابيعملش أي حاجة (مفيش كتابة ولا أوديت) — عشان مايتحوّلش لحمل دائم على المزوّدين."""
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit_log.json"))
+        now = int(time.time())
+        q = {}
+        for i in range(154):
+            q[f"pkg{i:03d}"] = {
+                "pkg_id": f"pkg{i:03d}", "format": "reel", "topic": f"موضوع {i}", "attempts": 0,
+                "created_at": now - i * 60, "updated_at": now - i * 60, "next_at": now + 60,
+            }
+        memory._write_json(memory._generation_retry_file(), q)
+
+        first = memory.trim_generation_retry_queue()
+        assert first["before"] == 154 and first["after"] == 20, first
+        assert first["removed"] == 134 and first["changed"] is True, first
+        kept = memory.load_generation_retry_queue()
+        assert len(kept) == 20, len(kept)
+        # الأحدث بس اللي فضل
+        assert "pkg000" in kept and "pkg019" in kept, sorted(kept)[:5]
+        assert "pkg020" not in kept and "pkg153" not in kept, "الأقدم لازم يتشال"
+        audit = json.loads((tmp / "audit_log.json").read_text(encoding="utf-8"))
+        trimmed = [a for a in audit if isinstance(a, dict) and a.get("action") == "retry_queue_trimmed"]
+        assert len(trimmed) == 1 and trimmed[0]["before"] == 154 and trimmed[0]["after"] == 20, trimmed
+
+        # التشغيل التاني على طابور منظّف: مفيش تغيير ومفيش أوديت جديد
+        second = memory.trim_generation_retry_queue()
+        assert second["changed"] is False and second["removed"] == 0, second
+        audit2 = json.loads((tmp / "audit_log.json").read_text(encoding="utf-8"))
+        assert len([a for a in audit2 if isinstance(a, dict) and a.get("action") == "retry_queue_trimmed"]) == 1, \
+            "التنظيف ممنوع يتكرر أو يسجّل تاني"
+        assert len(memory.load_generation_retry_queue()) == 20
+
+
+def test_201_v476_rejected_ideas_come_back_available_once():
+    """V4.77 (بند ١٢): أي فكرة حالتها `rejected` بترجع `available` مرة واحدة (طلب صاحب المشروع)،
+    مع أوديت بالعدد، والتشغيل التاني مابيعملش أي حاجة."""
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(memory, "IDEA_REGISTRY_FILE", tmp / "idea_registry.json"))
+        stack.enter_context(patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit_log.json"))
+        memory._write_json(tmp / "idea_registry.json", [
+            {"pkg_id": "a1", "status": "rejected", "title": "فكرة مرفوضة 1"},
+            {"pkg_id": "a2", "status": "rejected", "title": "فكرة مرفوضة 2"},
+            {"pkg_id": "a3", "status": "pending_review", "title": "فكرة مستنية"},
+            {"pkg_id": "a4", "status": "published", "title": "فكرة منشورة"},
+        ])
+        first = memory.restore_rejected_ideas()
+        assert first["cleared"] == 2 and first["changed"] is True, first
+        statuses = {it["pkg_id"]: it["status"] for it in memory.load_idea_registry()}
+        assert statuses["a1"] == "available" and statuses["a2"] == "available", statuses
+        assert statuses["a3"] == "pending_review" and statuses["a4"] == "published", \
+            "المرفوض بس هو اللي بيتغيّر"
+        audit = json.loads((tmp / "audit_log.json").read_text(encoding="utf-8"))
+        cleared = [a for a in audit if isinstance(a, dict) and a.get("action") == "idea_rejections_cleared"]
+        assert len(cleared) == 1 and cleared[0]["count"] == 2, cleared
+
+        second = memory.restore_rejected_ideas()
+        assert second["cleared"] == 0 and second["changed"] is False, second
+        audit2 = json.loads((tmp / "audit_log.json").read_text(encoding="utf-8"))
+        assert len([a for a in audit2 if isinstance(a, dict) and a.get("action") == "idea_rejections_cleared"]) == 1
+
+
+def test_202_v476_retry_queue_has_a_permanent_cap_age_limit_and_no_duplicates():
+    """V4.77 (بند ١٢ + بند ١١): سقف دائم ٢٠، وأقدم من ٢٤ ساعة بيتشال، ومايتضافش مدخل مكرر
+    لنفس (الصيغة + الموضوع) — والتنظيف متوصل في بداية التشغيل."""
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(memory, "AUDIT_LOG_FILE", tmp / "audit_log.json"))
+        now = int(time.time())
+
+        # (أ) أقدم من ٢٤ ساعة بيتشال
+        memory._write_json(memory._generation_retry_file(), {
+            "old1": {"pkg_id": "old1", "format": "reel", "topic": "قديم", "created_at": now - 30 * 3600,
+                     "updated_at": now - 30 * 3600, "next_at": now},
+            "fresh": {"pkg_id": "fresh", "format": "card", "topic": "جديد", "created_at": now - 60,
+                      "updated_at": now - 60, "next_at": now},
+        })
+        res = memory.trim_generation_retry_queue()
+        assert res["dropped_age"] == 1, res
+        assert set(memory.load_generation_retry_queue()) == {"fresh"}, memory.load_generation_retry_queue()
+
+        # (ب) تكرار نفس (الصيغة + الموضوع) بيتشال
+        memory._write_json(memory._generation_retry_file(), {
+            "a": {"pkg_id": "a", "format": "reel", "topic": "نفس الموضوع", "updated_at": now, "created_at": now},
+            "b": {"pkg_id": "b", "format": "reel", "topic": "نفس الموضوع", "updated_at": now - 5, "created_at": now - 5},
+        })
+        res2 = memory.trim_generation_retry_queue()
+        assert res2["dropped_duplicate"] == 1 and len(memory.load_generation_retry_queue()) == 1, res2
+
+        # (ج) الإضافة بتحترم السقف ومابتضيفش مكرر
+        memory._write_json(memory._generation_retry_file(), {})
+        for i in range(25):
+            memory.enqueue_generation_retry(f"p{i}", "reel", f"موضوع {i}", "سبب")
+        q = memory.load_generation_retry_queue()
+        assert len(q) == config.RETRY_QUEUE_MAX_ENTRIES == 20, len(q)
+        before = len(memory.load_generation_retry_queue())
+        memory.enqueue_generation_retry("dup_pkg", "reel", "موضوع 24", "نفس الحاجة تاني")
+        assert len(memory.load_generation_retry_queue()) == before, "المدخل المكرر ممنوع يتضاف"
+
+    # (د) التنظيف متوصل في بداية التشغيل (مرة واحدة، وبصمت لو مفيش حاجة)
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "trim_generation_retry_queue()" in main_src and "restore_rejected_ideas()" in main_src, \
+        "التنظيف لازم يشتغل من الكود نفسه مش بإيد صاحب المشروع"
+    assert "RETRY_QUEUE_TRIMMED" in main_src and "IDEA_REJECTIONS_CLEARED" in main_src
 
 
 if __name__ == "__main__":
@@ -22429,6 +22762,14 @@ if __name__ == "__main__":
         test_192_v474_reel_path_uses_at_most_three_llm_calls,
         test_193_v474_broken_json_retried_once_then_provider_fails_and_is_deferred,
         test_194_v474_llm_budget_collapse_saves_package_for_retry_not_death,
+        test_195_v475_visual_family_is_english_by_design_and_never_trips_the_arabic_only_gate,
+        test_196_v475_call_cap_from_an_optional_step_never_retries_or_kills_the_package,
+        test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap,
+        test_198_v476_chain_order_and_time_budgets_come_from_env,
+        test_199_v476_a_slow_provider_is_cut_at_its_cap_and_cannot_eat_the_budget,
+        test_200_v476_retry_queue_is_trimmed_to_twenty_and_the_trim_does_not_repeat,
+        test_201_v476_rejected_ideas_come_back_available_once,
+        test_202_v476_retry_queue_has_a_permanent_cap_age_limit_and_no_duplicates,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

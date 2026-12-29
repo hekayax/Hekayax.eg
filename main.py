@@ -161,6 +161,8 @@ from core.memory import (
     due_generation_retries,
     drop_generation_retry,
     enqueue_generation_retry,
+    restore_rejected_ideas,
+    trim_generation_retry_queue,
     generation_retry_delay,
     record_failed_topic,
     record_generation_retry_attempt,
@@ -1023,7 +1025,25 @@ async def _run_generate_one_impl(
                 else:
                     content = generate_content(fmt, topic=topic, pkg_id=pkg_id, dry_plan=isolated_local,
                                                rephrase_of=rephrase_of, rephrase_title=rephrase_title)
-            except (LLMBudgetExhausted, LLMCallCapExceeded) as llm_budget_exc:
+            except LLMCallCapExceeded as cap_exc:
+                # V4.75 (بند ٢): سقف النداءات اللي بيطلع من خطوة **اختيارية** ممنوع يعمل retry للحزمة
+                # ولا يدخلها حلقة موت (كانت بتتسجل retry ثم dropped). بنسجّل تحذير ونقفل الحزمة بهدوء.
+                _cap_reason = f"LLMCallCapExceeded: {redact_secrets(str(cap_exc))[:240]}"
+                print(f"LLM_CALL_CAP_SKIPPED: {_cap_reason}")
+                try:
+                    append_audit_log({"action": "llm_call_cap_skipped_package",
+                                      "pkg_id": pkg_id, "reason": _cap_reason[:300]})
+                except Exception:  # noqa: BLE001
+                    pass
+                if not isolated_local:
+                    finish_package_lifecycle(pkg_id, "skipped", reason=_cap_reason, fmt=fmt)
+                    notify(
+                        "⚠️ الحزمة اتخطت: سقف نداءات الذكاء الاصطناعي (٣) خلص في خطوة اختيارية — "
+                        "مفيش إعادة محاولة ولا نشر:\n" + _cap_reason,
+                        chat_id=CHAT_ID,
+                    )
+                return ""
+            except LLMBudgetExhausted as llm_budget_exc:
                 # V4.74 (بند ٣): الميزانية/السقف خلصوا في النص = الحزمة تتحفظ retry، مش تموت كعطل كود.
                 _reason = f"{type(llm_budget_exc).__name__}: {redact_secrets(str(llm_budget_exc))[:240]}"
                 print(f"LLM_BUDGET_HOLD: {_reason}")
@@ -2200,6 +2220,24 @@ async def main():
                       f"files_removed={_bl.get('files_removed', 0)}")
         except Exception as _bl_exc:  # noqa: BLE001
             print(f"STALE_BACKLOG_SKIPPED: {type(_bl_exc).__name__}: {str(_bl_exc)[:160]}")
+
+    # V4.77 (بند ١٢): سقف طابور الإعادة + إرجاع الأفكار المرفوضة — مرة واحدة، وصامت لو مفيش حاجة.
+    # (154 مدخل متراكم كان بيضرب المزوّدين المجانيين على مؤقت ويمنع التعافي.)
+    if not bool(getattr(args, "offline", False)) and args.mode != "local_test":
+        try:
+            _trim = trim_generation_retry_queue()
+            if _trim.get("changed"):
+                print(f"RETRY_QUEUE_TRIMMED: before={_trim['before']} after={_trim['after']} "
+                      f"removed={_trim['removed']} age={_trim['dropped_age']} "
+                      f"cap={_trim['dropped_cap']} duplicate={_trim['dropped_duplicate']}")
+        except Exception as _trim_exc:  # noqa: BLE001
+            print(f"RETRY_QUEUE_TRIM_SKIPPED: {type(_trim_exc).__name__}: {str(_trim_exc)[:160]}")
+        try:
+            _ideas = restore_rejected_ideas()
+            if _ideas.get("changed"):
+                print(f"IDEA_REJECTIONS_CLEARED: count={_ideas['cleared']}")
+        except Exception as _ideas_exc:  # noqa: BLE001
+            print(f"IDEA_REJECTIONS_CLEAR_SKIPPED: {type(_ideas_exc).__name__}: {str(_ideas_exc)[:160]}")
 
     # V4.71 (بند ١): ترميج — أي حزمة اختبار محلي اتسرّبت للطابور الحقيقي بتتمسح قبل أي وضع تشغيل.
     if not bool(getattr(args, "offline", False)) and args.mode != "local_test":
