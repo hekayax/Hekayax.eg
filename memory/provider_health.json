@@ -1,22 +1,4 @@
 {
-  "groq": {
-    "until": 1798584960.4245694,
-    "reason": "timeout: ",
-    "at": 1798570560,
-    "kind": "degraded"
-  },
-  "gemini": {
-    "until": 1798584972.4394891,
-    "reason": "timeout: ",
-    "at": 1798570572,
-    "kind": "degraded"
-  },
-  "openrouter": {
-    "until": 1798584992.4752533,
-    "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
-    "at": 1798570592,
-    "kind": "degraded"
-  },
   "cloudflare": {
     "until": 1798656992.6586754,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
