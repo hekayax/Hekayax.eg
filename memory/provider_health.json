@@ -7,9 +7,9 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798559531.7635746,
+    "until": 1798567898.4350324,
     "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798545131,
+    "at": 1798553498,
     "kind": "degraded"
   },
   "groq": {
@@ -19,9 +19,9 @@
     "kind": "degraded"
   },
   "openrouter": {
-    "until": 1798556645.9089022,
+    "until": 1798567856.6023865,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798542245,
+    "at": 1798553456,
     "kind": "degraded"
   }
 }
