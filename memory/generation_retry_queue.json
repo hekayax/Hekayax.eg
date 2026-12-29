@@ -494,17 +494,6 @@
     "updated_at": 1798542060,
     "last_reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• العنوان مكرر جوّه الوصف («لماذا يجب توثيق الاتفاقات المالية بين الأصدقاء والأقارب») — ممنوع يتكتب مرتين في نفس الكابشن."
   },
-  "retry_1798303270_1": {
-    "pkg_id": "retry_1798303270_1",
-    "attempts": 1,
-    "created_at": 1798303270,
-    "format": "daily_auto",
-    "topic": "",
-    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 17.64ث) — HTTP 429 {\"error\":{\"message\":\"Rate limit reached f",
-    "next_at": 1798386890,
-    "updated_at": 1798385990,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
   "retry_1798306618_1": {
     "pkg_id": "retry_1798306618_1",
     "attempts": 1,
@@ -892,43 +881,47 @@
   },
   "ce3fe700": {
     "pkg_id": "ce3fe700",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798385932,
     "format": "card",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798386232,
-    "updated_at": 1798385932
+    "next_at": 1798545979,
+    "updated_at": 1798545079,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "d7fff702": {
     "pkg_id": "d7fff702",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798385990,
     "format": "card",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798386290,
-    "updated_at": 1798385990
+    "next_at": 1798546017,
+    "updated_at": 1798545117,
+    "last_reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• العنوان مكرر جوّه الوصف («كيف غير طريق رأس الرجاء الصالح خريطة التجارة العالمية تاريخي») — ممنوع يتكتب مرتين في نفس الكابشن."
   },
   "a38deb32": {
     "pkg_id": "a38deb32",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798386040,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798386340,
-    "updated_at": 1798386040
+    "next_at": 1798546031,
+    "updated_at": 1798545131,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.82ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"mes"
   },
   "2c2f3e3f": {
     "pkg_id": "2c2f3e3f",
-    "attempts": 0,
+    "attempts": 1,
     "created_at": 1798386094,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798386394,
-    "updated_at": 1798386094
+    "next_at": 1798546098,
+    "updated_at": 1798545198,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "e483aeb1": {
     "pkg_id": "e483aeb1",
@@ -1519,5 +1512,35 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798542535,
     "updated_at": 1798542235
+  },
+  "91e185bb": {
+    "pkg_id": "91e185bb",
+    "attempts": 0,
+    "created_at": 1798545033,
+    "format": "text_post",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798545333,
+    "updated_at": 1798545033
+  },
+  "0e82ea5c": {
+    "pkg_id": "0e82ea5c",
+    "attempts": 0,
+    "created_at": 1798545078,
+    "format": "card",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798545378,
+    "updated_at": 1798545078
+  },
+  "56857e68": {
+    "pkg_id": "56857e68",
+    "attempts": 0,
+    "created_at": 1798545198,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798545498,
+    "updated_at": 1798545198
   }
 }
