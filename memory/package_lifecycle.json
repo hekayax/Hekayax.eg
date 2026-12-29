@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1798579323,
+  "updated_at": 1798579372,
   "entries": [
     {
       "pkg_id": "9cdb6a3a",
@@ -3075,6 +3075,21 @@
       "finished_at": 0,
       "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
       "alerted_at": 1798579323,
+      "alert_sent": true
+    },
+    {
+      "pkg_id": "66c32e4d",
+      "started_at": 1798577306,
+      "started_at_cairo": "2026-12-29 22:48",
+      "status": "died_alerted",
+      "fmt": "reel",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_22_reel",
+      "finished_at": 0,
+      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+      "alerted_at": 1798579372,
       "alert_sent": true
     }
   ]
