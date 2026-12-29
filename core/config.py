@@ -413,7 +413,23 @@ LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 9
 # V4.74 (بند ١+٣): سقف نداءات الـLLM لكل حزمة — «٣ نداءات بالكتير»: كتابة + مراجعة + إصلاح.
 # أي نداء اختياري (تشكيل إضافي/إعادة صياغة كلمة/فحص معنى) بيتخطى بهدوء لما السقف يخلص،
 # والفحوص الحتمية (الطول/المدة/اللاتيني/عدد المشاهد/الهاشتاجات/JSON) مابتحتاجش نداء خالص.
-LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 3, 1, 10)
+# V4.78 (بند ٢٩): السقف 6 مش 3 — التوليد + إعادة المدة + إعادة JSON + تشكيل الخطاف + مراجعة + تصحيح كلمة.
+LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 6, 1, 12)
+# النداءات المحجوزة للخطوات الأساسية — الاختيارية ما تاكلش منها أبداً.
+LLM_ESSENTIAL_CALL_RESERVE = env_int("LLM_ESSENTIAL_CALL_RESERVE", 4, 0, 10)
+# ميزانية التوكِنز في الدقيقة للمزوّدين المجانيين (بتحدد max_tokens مع حجم البرومبت، مش 8192 دايماً).
+LLM_PROVIDER_TPM_TOKENS = {
+    "groq": env_int("LLM_TPM_GROQ", 6000, 1000, 200000),
+    "gemini": env_int("LLM_TPM_GEMINI", 1000000, 1000, 4000000),
+    "openrouter": env_int("LLM_TPM_OPENROUTER", 20000, 1000, 1000000),
+    "cloudflare": env_int("LLM_TPM_CLOUDFLARE", 10000, 1000, 1000000),
+}
+LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
+# V4.78 (بند ٣٠): ميزانية جدار ساعة للحزمة كلها — جوب ٢٠ دقيقة، فبنقف عند ١٣ ونكمّل بمسار متدهور.
+PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
+# V4.78 (بند ٣٢): صوت بيفشل مرتين ورا بعض بيتخطى لساعات بدل ما يحرق كل محاولات الحزمة.
+VOICE_FAILURES_TO_SKIP = env_int("VOICE_FAILURES_TO_SKIP", 2, 1, 5)
+VOICE_FAILURE_SKIP_HOURS = env_int("VOICE_FAILURE_SKIP_HOURS", 6, 1, 72)
 # V4.74 (بند ٢): مزوّد بيرجّع JSON مكسور مرتين متتاليتين بيتأجل **مؤقتاً** (مش قفل دائم).
 LLM_BAD_JSON_DEFER_THRESHOLD = env_int("LLM_BAD_JSON_DEFER_THRESHOLD", 2, 1, 10)
 LLM_BAD_JSON_DEFER_SEC = env_float("LLM_BAD_JSON_DEFER_SEC", 600.0, 30.0, 21600.0)
@@ -527,6 +543,36 @@ CF_CALL_TIMEOUT_SEC = env_float("CF_CALL_TIMEOUT_SEC", 20.0, 5.0, 60.0)
 REEL_DURATION_MODE = "standard"
 # V4.67: الغلاف المصمم لكل ريل — cover_url هو الافتراضي (كان thumb_offset).
 REEL_COVER_MODE = env_str("REEL_COVER_MODE", "cover_url").lower()
+
+# V4.78 (بند ٢٣): الخطاف لازم يخلص جوه أول 3 ثواني (قاعدة عبدالله: «خطاف قوي جداً في أول 3 ثواني»).
+# المدة بتتحسب من نفس معدل النطق المستخدم في معايرة المدة (ARABIC_CHARS_PER_SEC).
+HOOK_MAX_SEC = env_float("HOOK_MAX_SEC", 3.0, 1.0, 10.0)
+
+# V4.78 (بند ٢٥): المحور الآمن اللي بنرجعله لما مفيش دليل على محور معيّن (حكاية وعبرة = الأعم).
+SAFE_PILLAR_FALLBACK = "story_moral"
+
+# V4.78 (بند ٢٦): حارس الخصوصية — القاعدة الأصعب عند عبدالله: «محدش يعرف إني عامل الصفحة».
+# القائمة في الإعداد مش في المنطق، فبتتوسّع من غير ما نلمس الكود. المطابقة على نص مُطبّع
+# (بدون تشكيل، أ/إ/آ -> ا، لاتيني lowercase، أرقام بدون + أو مسافات).
+PERSONAL_IDENTIFIER_TERMS = {
+    "name": ("عبدالله", "عبد الله", "عبداللَّه", "البيك", "abdullah", "elbeek", "el-beek"),
+    "phone": ("201030485118", "01030485118", "1030485118"),
+    "city": ("الإسكندرية", "اسكندرية", "alexandria", "سموحة", "سموحه"),
+    "school": ("moe.edu.eg", "northsinai1", "3675751"),
+    "job": (),
+    "volunteering": ("الهلال الأحمر", "الهلال الاحمر", "بنك الطعام", "red crescent", "food bank"),
+    "family": ("خالد محمد", "khaled mohammed"),
+    # V4.78 (بند ٢٧): المكان فئة لوحده — مسموح كموضوع (جغرافيا/تاريخ)، ممنوع كإشارة شخصية.
+    "place": ("شمال سيناء", "شمال سينا"),
+}
+
+# V4.78 (بند ٢٧): صيغ المتكلم اللي بتحوّل المكان لإشارة شخصية (أنا من… / شغلي في… / ساكن…).
+PERSONAL_FIRST_PERSON_MARKERS = (
+    "أنا", "انا", "عندنا", "مدينتي", "مدينتى", "ساكن", "أسكن", "اسكن", "بيتي", "بيتى",
+    "شغلي", "شغلى", "مدرستي", "مدرستى", "أعمل", "اعمل", "مولود", "بلدي", "بلدى",
+    "منطقتي", "منطقتى", "جيراني", "جيرانی", "أهلي", "اهلي", "أسرتي", "اسرتي",
+)
+
 # V4.67 (بند ٧): ممنوع نشر معاينة تليجرام (crf23) كأنها ماستر. الافتراضي منع تام.
 ALLOW_PREVIEW_AS_MASTER = env_str("ALLOW_PREVIEW_AS_MASTER", "false").lower() == "true"
 REEL_THUMB_OFFSET_MS = env_int("REEL_THUMB_OFFSET_MS", 500, 0, 5000)

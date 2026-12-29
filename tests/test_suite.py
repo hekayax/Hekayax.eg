@@ -599,9 +599,13 @@ def test_06_content_integrity_all_3_modes_scene_cap_source_and_multiplier():
              patch.object(brain, "select_best_hook", return_value=(long_winning_hook, [{"hook": long_winning_hook, "score": 95}])):
             res_reel = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "value_70", "موضوع", "دستور", None)
         assert len(res_reel["scenes"]) == expected_max
-        assert long_winning_hook in res_reel["scenes"][0]["narration"]
+        # V4.78 (بند ٢٣): الخطاف الطويل بيتقصّ لنافذة أول ٣ ثواني، والمحقون فعلاً هو اللي في المشهد
+        injected = str((res_reel.get("hook_window") or {}).get("hook") or "")
+        assert injected and injected in res_reel["scenes"][0]["narration"], res_reel.get("hook_window")
+        assert float(res_reel["hook_window"]["sec"]) <= float(config.HOOK_MAX_SEC), res_reel["hook_window"]
+        assert injected.rstrip("…").strip() in long_winning_hook, injected
         # V4.51: الخطاف والسؤال التفاعلي لازم يكونوا في النص المنطوق كمان مش في العرض بس.
-        assert audio_studio.strip_arabic_diacritics(long_winning_hook) in audio_studio.strip_arabic_diacritics(res_reel["scenes"][0]["narration_tts"])
+        assert audio_studio.strip_arabic_diacritics(injected) in audio_studio.strip_arabic_diacritics(res_reel["scenes"][0]["narration_tts"])
         assert final_q_text in res_reel["scenes"][-1]["narration"]
         assert final_q_text in audio_studio.strip_arabic_diacritics(res_reel["scenes"][-1]["narration_tts"])
 
@@ -15548,7 +15552,12 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     # بيوصل للحارس متشكّل أصلاً ومش محتاج إصلاح — ده أفضل من إن الحارس يصلّحه بعد الحقن.
     assert 1 not in content["tts_diacritics"]["repaired_scenes"], content["tts_diacritics"]
     assert audio_studio.is_fully_diacritized_arabic(content["scenes"][0]["narration_tts"]), content["scenes"][0]
-    assert gen_calls and long_hook in gen_calls, "نص الخطاف المحقون لازم يتبعت للتشكيل بنفس كلامه"
+    # V4.78 (بند ٢٣): الخطاف بيتقصّ لنافذة أول ٣ ثواني، واللي بيتحقن فعلاً هو اللي بيتشكّل وبيتنطق
+    _injected_hook = str((content.get("hook_window") or {}).get("hook") or "")
+    assert _injected_hook, content.get("hook_window")
+    assert _injected_hook in content["scenes"][0]["narration"], content["hook_window"]
+    assert float(content["hook_window"]["sec"]) <= float(config.HOOK_MAX_SEC), content["hook_window"]
+    assert gen_calls and _injected_hook in gen_calls, "نص الخطاف المحقون (بعد ضبط النافذة) لازم يتبعت للتشكيل بنفس كلامه"
     # السؤال التفاعلي في النص المنطوق كمان
     assert "؟" in content["scenes"][-1]["narration_tts"] and "؟" in content["scenes"][-1]["narration"], content["scenes"][-1]
 
@@ -18191,9 +18200,13 @@ def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
         brain._call_gemini("p", deadline_mono=time.monotonic() + 10)
         brain._call_openrouter("p", deadline_mono=time.monotonic() + 10)
     assert len(payloads_153) >= 3, payloads_153
-    assert payloads_153[0].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[0]
-    assert payloads_153[1].get("generationConfig", {}).get("maxOutputTokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[1]
-    assert payloads_153[2].get("max_tokens") == config.LLM_MAX_OUTPUT_TOKENS, payloads_153[2]
+    # V4.78 (بند ٣١): السقف بقى محسوب على TPM المزوّد — مش 8192 دايماً — وبيفضل جوه الحد العام
+    for _i, _pl in enumerate(payloads_153[:3]):
+        _tok = _pl.get("max_tokens") if "max_tokens" in _pl else (_pl.get("generationConfig") or {}).get("maxOutputTokens")
+        assert _tok is not None, _pl
+        assert int(_tok) <= int(config.LLM_MAX_OUTPUT_TOKENS), (_i, _tok)
+        assert int(_tok) >= int(config.LLM_OUTPUT_TOKENS_MIN), (_i, _tok)
+    assert int(payloads_153[0]["max_tokens"]) == int(brain._out_tokens_for("groq", len("p"))), payloads_153[0]
 
     # V4.63: Pollinations اتشال نهائياً — مفيش دالة ولا مفتاح ولا ذكر في السلسلة.
     for gone in ("_call_pollinations", "_fetch_pollinations_models", "resolve_pollinations_models"):
@@ -22177,10 +22190,12 @@ def test_192_v474_reel_path_uses_at_most_three_llm_calls():
          patch.object(brain, "provider_penalty_active", return_value=False):
         # بداية حزمة = عدّاد صفر + حجز نداءين (مراجعة + إصلاح)
         brain.begin_package_llm_scope()
-        assert brain.llm_calls_used() == 0 and brain.llm_calls_remaining() == 3
+        # V4.78 (بند ٢٩): السقف 6 (كان 3) — التوليد + إعادة المدة + إعادة JSON + تشكيل الخطاف + مراجعة + تصحيح كلمة
+        assert brain.llm_calls_used() == 0 and brain.llm_calls_remaining() == int(config.LLM_CALLS_PER_PACKAGE_MAX)
+        assert int(config.LLM_CALLS_PER_PACKAGE_MAX) >= 6
         content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_74", "", "", None)
         used_after_write = brain.llm_calls_used()
-        assert used_after_write <= 3, used_after_write
+        assert used_after_write <= int(config.LLM_CALLS_PER_PACKAGE_MAX), used_after_write
         # الضمان الحتمي لسه شغال بعد النداء الأول: ٦ مشاهد بقت ٧
         assert len(content["scenes"]) == config.MIN_REEL_SCENES == 7, content.get("scenes")
 
@@ -22188,10 +22203,11 @@ def test_192_v474_reel_path_uses_at_most_three_llm_calls():
         hook = brain._diacritize_hook_once("أخي أخذ حقي في الميراث")
         scenes, tts_rep = brain.apply_tts_diacritics_guard(
             [{"narration": "نص بلا تشكيل", "narration_tts": "نص بلا تشكيل"}])
-        assert brain.llm_calls_used() <= 3, f"النداءات الاختيارية كسرت السقف: {brain.llm_calls_used()}"
+        assert brain.llm_calls_used() <= int(config.LLM_CALLS_PER_PACKAGE_MAX), \
+            f"النداءات الاختيارية كسرت السقف: {brain.llm_calls_used()}"
         assert isinstance(hook, str) and scenes and tts_rep.get("llm_skipped") is True, tts_rep
 
-    assert len(calls) <= 3, f"مسار الريل استهلك {len(calls)} نداء: {calls}"
+    assert len(calls) <= int(config.LLM_CALLS_PER_PACKAGE_MAX), f"مسار الريل استهلك {len(calls)} نداء: {calls}"
     assert brain.llm_calls_remaining() >= 0
     # السقف مفروض في طبقة الـLLM نفسها: أي نداء زيادة بيترفض قبل ما يبدأ
     assert issubclass(brain.LLMCallCapExceeded, Exception)
@@ -23761,6 +23777,342 @@ def test_226_v478_online_dry_run_is_wired_into_the_workflow_and_the_cli():
         assert key in env, f"{key} مش متظبط في وضع الأونلاين"
 
 
+def test_227_v478_hook_lands_inside_the_first_three_seconds():
+    """V4.78 (بند ٢٣): الخطاف بيتقصّ حتمياً لحد جملة جوه أول ٣ ثواني؛ لو مش قابل للقص بيتعاد
+    توليده مرة؛ ولو فشل الاتنين الحزمة بتفشل برسالة واضحة. والبوابة بترفض أي خطاف أطول من النافذة."""
+    from core import config as _cfg
+    assert float(_cfg.HOOK_MAX_SEC) == 3.0, _cfg.HOOK_MAX_SEC
+
+    long_hook = ("في ليلة باردة، قرر الرجل أن يترك بيته، ومضى في طريق لا يعرف نهايته، "
+                 "وظل يمشي حتى الفجر، ثم عاد وقد تغيّر كل شيء في داخله")
+    short, sec, action = brain.fit_hook_to_window(long_hook)
+    assert action == "trimmed", (action, short)
+    assert sec <= 3.0, sec
+    assert len(short) < len(long_hook) and short in long_hook, short
+
+    # خطاف قصير يعدي زي ما هو
+    kept_text, kept_sec, kept_action = brain.fit_hook_to_window("خانَه أقربُ الناس")
+    assert kept_action == "kept" and kept_sec <= 3.0, (kept_action, kept_sec)
+
+    # خطاف مش قابل للقص (مفيش فواصل) -> إعادة توليد مرة -> لو برضه طويل، رفض واضح
+    # كلمة واحدة طويلة بلا أي مسافة (مفيش حد جملة ولا حد كلمة ينفع)
+    unbreakable = "كلمةبدونأيفواصل" * 12
+    with patch.object(brain, "_regenerate_short_hook", return_value="خانَه أقربُ الناس") as regen:
+        fixed, fixed_sec, fixed_action = brain.enforce_hook_window(unbreakable, context="عنوان")
+    assert regen.called and fixed_action == "regenerated", (fixed_action, fixed)
+    assert fixed_sec <= 3.0, fixed_sec
+
+    with patch.object(brain, "_regenerate_short_hook", return_value=unbreakable):
+        try:
+            brain.enforce_hook_window(unbreakable)
+            raise AssertionError("خطاف طويل بلا حدود قصّ عدّى من غير رفض")
+        except RuntimeError as exc:
+            assert "الخطاف أطول" in str(exc) and "3" in str(exc), str(exc)
+
+    from core import qa_gate as _qg
+    _ok, _issues = _qg.validate_caption_quality(
+        "سطر أول\nسطر تاني\n• الفكرة: فكرة\n• التطبيق العملي: تطبيق\n#fyp #HekayaX #وعي #حكمة #إنتاجية"
+    )
+    assert "الخطاف" not in " ".join(_issues)
+    # الفحص الحقيقي: دالة البوابة بترفض hook_sec > 3
+    import inspect as _inspect
+    src = _inspect.getsource(_qg.inspect_video_quality_gate)
+    assert "hook_sec" in src and "أول" in src and "الخطاف مش بيكمل" in src, src[:400]
+
+
+def test_228_v478_pillar_badge_and_hashtag_follow_the_content():
+    """V4.78 (بند ٢٥): حزمة تاريخية ما تلبسش شارة «ميزان الحكمة»، والشارة والهاشتاج والكابشن
+    كلهم على المحور الحقيقي للمحتوى."""
+    from core import config as _cfg
+
+    history = {
+        "format": "reel",
+        "pillar": "wisdom",
+        "badge_ar": "ميزان الحكمة",
+        "title": "معركة حاسمة غيّرت خريطة الأندلس",
+        "core_concept": "واقعة تاريخية عن سقوط مدينة بعد حصار",
+        "scenes": [{"narration": "في عام ١٢١٢ سقطت المدينة بعد حصار طويل في الأندلس"}],
+        "caption": "عنوان\n\n#fyp #HekayaX #ميزان_الحكمة #وعي #حكمة",
+        "hashtags_list": ["#fyp", "#HekayaX", "#ميزان_الحكمة", "#وعي", "#حكمة"],
+        "source_reference": "كتاب الأندلس — ص ١٢",
+    }
+    out = brain.finalize_content_pillar(history, topic="")
+    assert out["pillar"] == "history", out["pillar_resolution"]
+    assert out["pillar_resolution"]["reason"] == "corrected", out["pillar_resolution"]
+    assert out["badge_ar"] == _cfg.PILLARS["history"]["badge_ar"], out["badge_ar"]
+    assert "#ميزان_الحكمة" not in out["caption"] and "#حكمة" not in out["caption"], out["caption"]
+    assert "#صفحة_من_التاريخ" in out["caption"], out["caption"]
+    assert out["hashtags_list"][0].lower() == "#fyp" and len(out["hashtags_list"]) == 5, out["hashtags_list"]
+    assert "#ميزان_الحكمة" not in out["hashtags_list"], out["hashtags_list"]
+    # الكابشن والنص والشارة كلهم متسقين
+    for tag in out["hashtags_list"]:
+        assert tag in out["caption"], (tag, out["caption"])
+
+    # محتوى متسق مع محوره مايتغيّرش
+    wise = dict(history, pillar="wisdom", title="حكمة الصبر على الأذى",
+                core_concept="حكمة في ضبط النفس", scenes=[{"narration": "الصبر مفتاح الفرج"}])
+    same = brain.finalize_content_pillar(dict(wise), topic="")
+    assert same["pillar"] == "wisdom", same["pillar_resolution"]
+
+    # مفيش دليل على أي محور -> المحور الآمن
+    vague = {"format": "card", "pillar": "wisdom", "title": "عنوان", "core_concept": "كلام",
+             "caption": "نص\n\n#fyp #HekayaX #ميزان_الحكمة #وعي #حكمة", "hashtags_list": ["#fyp"]}
+    resolved = brain.resolve_content_pillar(vague, topic="")
+    assert resolved[0] in _cfg.PILLARS, resolved
+    assert _cfg.SAFE_PILLAR_FALLBACK in _cfg.PILLARS, _cfg.SAFE_PILLAR_FALLBACK
+
+
+def test_229_v478_anonymity_guard_blocks_personal_identifiers_before_publish():
+    """V4.78 (بند ٢٦+٢٧): الأثر الصريح (اسم/رقم/مدرسة/أهل/تطوّع) ممنوع في أي محور؛ والمكان مسموح
+    كموضوع في الجغرافيا والتاريخ وممنوع لما يتحوّل لإشارة شخصية. الرفض بيسبق أي رندر/نشر."""
+    from core import anonymity as _anon
+    from core import config as _cfg
+
+    assert isinstance(_cfg.PERSONAL_IDENTIFIER_TERMS, dict) and _cfg.PERSONAL_IDENTIFIER_TERMS
+    assert _cfg.PERSONAL_FIRST_PERSON_MARKERS, "قايمة صيغ المتكلم فاضية"
+
+    clean = {"title": "حكمة الصبر", "caption": "نص نضيف عن الصبر\n\n#fyp #HekayaX #وعي #حكمة #إنتاجية",
+             "scenes": [{"narration": "الصبر مفتاح الفرج"}]}
+    assert _anon.scan_content(clean) == [], _anon.scan_content(clean)
+    _anon.assert_anonymous(clean)
+
+    # (أ) المكان كموضوع: جغرافيا وتاريخ بيعدّوا
+    geo = {"title": "الإسكندرية مدينة بناها البحر", "caption": "تاريخ المدينة ومينائها"}
+    assert _anon.scan_content(geo, pillar="geography") == [], _anon.scan_content(geo, pillar="geography")
+    _anon.assert_anonymous(geo, pillar="geography")
+    hist = {"title": "معركة حاسمة في شمال سيناء", "scenes": [{"narration": "دارت المعركة عام ١٩٧٣"}]}
+    assert _anon.scan_content(hist, pillar="history") == [], _anon.scan_content(hist, pillar="history")
+    _anon.assert_anonymous(hist, pillar="history")
+
+    # (ب) المكان كإشارة شخصية: صيغة متكلم قريبة = رفض
+    for text, pillar in (("أنا من الإسكندرية", "geography"), ("شغلي في شمال سيناء", "history"),
+                         ("ساكن في سموحة", "geography"), ("مدينتي الإسكندرية", "history")):
+        hits = _anon.scan_content({"title": text}, pillar=pillar)
+        assert hits and hits[0]["rule"] == "place_first_person", (text, hits)
+        try:
+            _anon.assert_anonymous({"title": text}, pillar=pillar)
+            raise AssertionError(f"ما رفضش: {text}")
+        except RuntimeError as exc:
+            assert "أثر شخصي" in str(exc) and "ممنوع النشر" in str(exc), str(exc)
+
+    # (ج) مكان بره محور جغرافيا/تاريخ = رفض
+    outside = _anon.scan_content({"title": "رحلة إلى الإسكندرية"}, pillar="wisdom")
+    assert outside and outside[0]["rule"] == "place_outside_topic_pillar", outside
+
+    # (د) الأثر الصريح ممنوع في كل محور
+    for pillar in _cfg.PILLARS:
+        for payload in ({"title": "قال عبدالله إن الصبر مفتاح"},
+                        {"caption": "اتصل على ‎+20 103 048 5118‎"},
+                        {"post_body": "كنت متطوع في الهلال الأحمر"},
+                        {"cover_hook": "من مدرسة 3675751"},
+                        {"core_concept": "عن بنك الطعام"}):
+            hits = _anon.scan_content({**clean, **payload}, pillar=pillar)
+            assert hits and hits[0]["rule"] == "hard_term", (pillar, payload, hits)
+            try:
+                _anon.assert_anonymous({**clean, **payload}, pillar=pillar)
+                raise AssertionError(f"ما رفضش في {pillar}: {payload}")
+            except RuntimeError:
+                pass
+
+    # (هـ) الكابشن في بوابة الجودة بيحترم نفس القواعد (ومحور الجغرافيا بيعدي)
+    from core import qa_gate as _qg
+    cap_geo = "سطر أول\nسطر تاني\n• الفكرة: فكرة\n• التطبيق العملي: تطبيق\nالإسكندرية مدينة قديمة\n#fyp #HekayaX #أطلس_وجغرافيا #وعي #إنتاجية"
+    ok_geo, issues_geo = _qg.validate_caption_quality(cap_geo, pillar="geography")
+    assert not any("أثر شخصي" in i for i in issues_geo), issues_geo
+    cap_bad = cap_geo.replace("الإسكندرية مدينة قديمة", "أنا من الإسكندرية")
+    ok_bad, issues_bad = _qg.validate_caption_quality(cap_bad, pillar="geography")
+    assert not ok_bad and any("أثر شخصي" in i for i in issues_bad), issues_bad
+
+    # (و) الفحص في main قبل الرندر/النشر (مش بعده) وبياخد المحور
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    _idx_guard = main_src.find('anonymity_guard.assert_anonymous(content, pillar=')
+    _idx_render = main_src.find("build_reel(")
+    assert _idx_guard != -1, "حارس الخصوصية مش موصول في main"
+    assert _idx_render == -1 or _idx_guard < _idx_render, "الحارس لازم يسبق أي رندر"
+
+
+def test_230_v478_request_too_large_shrinks_prompt_and_output_tokens_together():
+    """V4.78 (بند ٣١): 413 عند Groq = ميزانية TPM، فالبرومبت وmax_tokens بيتصغّروا **مع بعض**،
+    والمزوّد مايتقفلش نهائياً (عطل مؤقت مش انقطاع)."""
+    from core import config as _cfg
+
+    assert isinstance(_cfg.LLM_PROVIDER_TPM_TOKENS, dict) and _cfg.LLM_PROVIDER_TPM_TOKENS.get("groq")
+    # max_tokens محسوب على TPM: برومبت كبير = مخرَج أصغر
+    big = brain._out_tokens_for("groq", 9000)
+    small = brain._out_tokens_for("groq", 2000)
+    assert big < small <= int(_cfg.LLM_MAX_OUTPUT_TOKENS), (big, small)
+    assert big >= int(_cfg.LLM_OUTPUT_TOKENS_MIN), big
+
+    seen_payloads: list[dict] = []
+
+    class _Resp:
+        status_code = 413
+        text = "Request too large: tokens per minute (TPM)"
+
+        def json(self):
+            return {}
+
+    def _post(url, **kw):
+        seen_payloads.append(kw.get("payload") or {})
+        return _Resp()
+
+    with patch.object(brain, "GROQ_API_KEY", "k"), \
+         patch.object(brain, "resolve_groq_models", return_value=["m1"]), \
+         patch.object(brain, "_post_with_retry", side_effect=_post), \
+         patch.object(brain, "append_audit_log"), \
+         patch.object(brain, "_provider_health_path", lambda: Path(tempfile.mkdtemp()) / "h.json"):
+        res, kind = brain._call_groq("ن" * 12000, deadline_mono=time.monotonic() + 30)
+
+    assert res is None and kind == "request_too_large", (res, kind)
+    assert len(seen_payloads) == 2, len(seen_payloads)
+    first, second = seen_payloads
+    assert second["max_tokens"] < first["max_tokens"], (first["max_tokens"], second["max_tokens"])
+    assert len(second["messages"][0]["content"]) < len(first["messages"][0]["content"]), "البرومبت ما اتصغّرش"
+    assert second["max_tokens"] >= int(_cfg.LLM_OUTPUT_TOKENS_MIN), second["max_tokens"]
+    # عطل مؤقت: المزوّد مش متأجل ولا مقفول بعد 413
+    assert brain.provider_penalty_active("groq") is False, "المزوّد اتقفل بعد 413 — لازم يفضل متاح"
+
+
+def test_231_v478_llm_call_cap_fits_a_cold_start_and_logs_what_consumed_it():
+    """V4.78 (بند ٢٩): السقف 6 مش 3، والنداءات المحجوزة للخطوات الأساسية 4، وسطر الوصول بيقول
+    مين استهلك النداءات."""
+    from core import config as _cfg
+
+    assert int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) >= 6, _cfg.LLM_CALLS_PER_PACKAGE_MAX
+    assert int(_cfg.LLM_ESSENTIAL_CALL_RESERVE) >= 4, _cfg.LLM_ESSENTIAL_CALL_RESERVE
+
+    brain.begin_package_llm_scope()
+    try:
+        assert brain.llm_call_limit() == int(_cfg.LLM_CALLS_PER_PACKAGE_MAX)
+        assert brain.llm_calls_remaining() == int(_cfg.LLM_CALLS_PER_PACKAGE_MAX)
+        # الاختياري بيتقفل قبل ما يلمس المحجوز للأساسي
+        for _ in range(int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) - int(_cfg.LLM_ESSENTIAL_CALL_RESERVE)):
+            brain._LLM_CALLS_USED += 1
+        assert brain.llm_optional_call_allowed() is False, "نداء اختياري مسموح رغم حجز الأساسي"
+        assert brain.llm_call_cap_allows() is True
+        # الأساسي لسه شغّال جوه المحجوز
+        assert brain.llm_calls_remaining() >= int(_cfg.LLM_ESSENTIAL_CALL_RESERVE)
+    finally:
+        brain.end_package_llm_scope()
+
+    # السقف بيتطبع مع اللي استهلكه
+    import io
+    buf = io.StringIO()
+    brain.begin_package_llm_scope()
+    try:
+        brain._LLM_CALL_LIMIT = 1
+        brain._LLM_CALLS_USED = 1
+        brain._LLM_CALL_LOG[:] = ["script_writing"]
+        with contextlib.redirect_stdout(buf):
+            try:
+                brain.generate_json_from_llm("x", "scenes")
+            except Exception:
+                pass
+    finally:
+        brain.end_package_llm_scope()
+    out = buf.getvalue()
+    assert "LLM_CALL_CAP_REACHED" in out and "script_writing" in out, out[-400:]
+
+
+def test_232_v478_a_long_script_is_trimmed_deterministically_before_any_regeneration():
+    """V4.78 (بند ٣٠ب): السكربت الطويل بيتقصّ حتمياً (مشاهدة/جمل) لحد النطاق قبل إعادة التوليد."""
+    from core import duration_guard as _dg
+
+    scenes = [{"narration": "افتتاحية قصيرة قوية."}]
+    for _ in range(9):
+        scenes.append({"narration": ("جملة طويلة في المشهد الأوسط تشرح الموقف بتفصيل. " * 8).strip()})
+    scenes.append({"narration": "سؤال أخير للتفاعل؟"})
+    before = _dg.estimate_narration_seconds(scenes)
+    assert before > 60.5, before
+
+    trimmed, rep = _dg.trim_scenes_to_target(scenes)
+    assert rep["in_range"] is True, rep
+    assert rep["after_s"] <= 60.5, rep
+    assert len(trimmed) >= _dg.MIN_REEL_SCENES, len(trimmed)
+    assert trimmed[0]["narration"] == scenes[0]["narration"], "المشهد الأول لازم يفضل"
+    assert trimmed[-1]["narration"] == scenes[-1]["narration"], "السؤال الأخير لازم يفضل"
+    assert rep["dropped_scenes"] or rep["trimmed_sentences"], rep
+
+    # والمسار بيستخدمه قبل إعادة التوليد
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    i_trim = brain_src.find("trim_scenes_to_target(cleaned_scenes)")
+    i_regen = brain_src.find('action": "reel_script_off_target_regenerate"')
+    assert i_trim != -1 and i_regen != -1 and i_trim < i_regen, (i_trim, i_regen)
+
+
+def test_233_v478_an_unknown_word_blocks_publication():
+    """V4.78 (بند ٣٣): كلمة غير معروفة باقية = نشر مقفول بسبب واضح، مش تحذير صامت يعدي للنشر."""
+    content = {
+        "title": "عنوان", "caption": "نص\n\n#fyp #HekayaX #وعي #حكمة #إنتاجية",
+        "unknown_words_review": [{"word": "أبغف", "field": "scenes[2].narration"}],
+    }
+    reason = app_main._publish_block_reason(content)
+    assert reason and "أبغف" in reason and "غير معروفة" in reason, reason
+
+    clean = {"title": "عنوان", "caption": "نص\n\n#fyp #HekayaX #وعي #حكمة #إنتاجية"}
+    assert app_main._publish_block_reason(clean) == "", app_main._publish_block_reason(clean)
+
+
+def test_234_v478_a_voice_that_fails_twice_is_skipped_and_narration_never_gaps():
+    """V4.78 (بند ٣٢): صوت بيفشل مرتين ورا بعض بيتخطى ساعات، والتدوير بيكمّل بصوت تاني —
+    مفيش مشهد بلا نطق."""
+    from contextlib import ExitStack
+    from core import audio_studio as _as
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        voice = "ar-EG-ShakirNeural"
+        assert _as.voice_skip_until(voice) == 0.0
+        _as.note_voice_failure(voice)
+        assert _as.voice_skip_until(voice) == 0.0, "صوت اتخطى بعد فشل واحد"
+        _as.note_voice_failure(voice)
+        until = _as.voice_skip_until(voice)
+        assert until > time.time(), until
+        _as.note_voice_success(voice)
+        assert _as.voice_skip_until(voice) == 0.0, "النجاح ما شالش التخطي"
+
+    # التدوير بيستشير التخطي، ولسه بيرمي لو كل الأصوات متخطّاة
+    src = (ROOT / "core" / "audio_studio.py").read_text(encoding="utf-8")
+    assert "voice_skip_until(v)" in src, "حلقة التدوير مش بتستشير التخطي"
+    assert "note_voice_failure(voice_id)" in src and "note_voice_success(voice_id)" in src
+    assert "raise NarratorVoiceUnavailableError" in src, "مفيش فشل واضح لو مفيش صوت متاح"
+
+
+def test_235_v478_package_wall_budget_stops_before_the_job_timeout():
+    """V4.78 (بند ٣٠ج): ميزانية جدار ساعة للحزمة، والفحص قبل الرندر وبيسجّل الأرقام."""
+    from core import config as _cfg
+    assert 120 <= int(_cfg.PACKAGE_WALL_BUDGET_SEC) <= 1200, _cfg.PACKAGE_WALL_BUDGET_SEC
+    assert int(_cfg.PACKAGE_WALL_BUDGET_SEC) < 1200, "الميزانية لازم تكون أقل من مهلة الجوب (20 دقيقة)"
+
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    i_log = src.find("PACKAGE_WALL_BUDGET: elapsed=")
+    i_guard = src.find('action": "package_wall_budget_exceeded"')
+    i_render = src.find("build_editorial_reel(")
+    assert i_log != -1 and i_guard != -1, "مفيش تسجيل/حارس لميزانية الحزمة"
+    assert i_render == -1 or i_log < i_render, "الحارس لازم يسبق الرندر"
+    assert "PackageLevelError(" in src[i_guard - 200:i_guard + 800], "الحزمة لازم تتحفظ للإعادة مش تموت"
+
+
+def test_236_v478_coverr_credit_lands_in_the_caption_and_a_missing_cover_falls_back_loudly():
+    """V4.78 (بند ٢٨): استيراد ensure_coverr_credit كان ناقص فالإسناد ماكانش بيتطبق؛ والغلاف
+    الناقص بيرجع لـthumb_offset بسطر مسجّل، مش بصمت."""
+    assert hasattr(app_main, "ensure_coverr_credit"), "ensure_coverr_credit مش مستورد في main"
+    credited = app_main.ensure_coverr_credit("نص الكابشن", ["coverr"])
+    assert credited != "نص الكابشن" and "coverr" in credited.lower(), credited
+    assert app_main.ensure_coverr_credit("نص الكابشن", ["pexels"]) == "نص الكابشن"
+
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert "COVER_FALLBACK_THUMB_OFFSET" in pub_src and "reel_cover_fallback_thumb_offset" in pub_src
+
+
+def test_237_v478_media_source_mix_is_reported_honestly():
+    """V4.78 (بند ٣٤): مفيش ادعاء توزيع 70/30 لما المصدر واحد — المزيج الحقيقي بيتطبع وبيتسجل."""
+    src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert "MEDIA_SOURCE_MIX:" in src and "single_source" in src
+    assert '"source_mix": _mix' in src and '"single_source": _single' in src
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -23996,6 +24348,17 @@ if __name__ == "__main__":
         test_224_v478_online_dry_run_guards_refuse_telegram_publish_and_drive,
         test_225_v478_online_dry_run_fails_closed_and_prints_a_build_report,
         test_226_v478_online_dry_run_is_wired_into_the_workflow_and_the_cli,
+        test_227_v478_hook_lands_inside_the_first_three_seconds,
+        test_228_v478_pillar_badge_and_hashtag_follow_the_content,
+        test_229_v478_anonymity_guard_blocks_personal_identifiers_before_publish,
+        test_230_v478_request_too_large_shrinks_prompt_and_output_tokens_together,
+        test_231_v478_llm_call_cap_fits_a_cold_start_and_logs_what_consumed_it,
+        test_232_v478_a_long_script_is_trimmed_deterministically_before_any_regeneration,
+        test_233_v478_an_unknown_word_blocks_publication,
+        test_234_v478_a_voice_that_fails_twice_is_skipped_and_narration_never_gaps,
+        test_235_v478_package_wall_budget_stops_before_the_job_timeout,
+        test_236_v478_coverr_credit_lands_in_the_caption_and_a_missing_cover_falls_back_loudly,
+        test_237_v478_media_source_mix_is_reported_honestly,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

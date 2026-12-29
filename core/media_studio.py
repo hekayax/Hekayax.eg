@@ -957,8 +957,25 @@ def acquire_reel_media_assets(
         except Exception as _fp_exc:  # noqa: BLE001
             log_warning("media_studio", "save fingerprints", _fp_exc)
 
+    # V4.78 (بند ٣٤): صدق في مصدر الميديا — بنقول المزيج الحقيقي، ومفيش ادعاء توزيع 70/30 لما المصدر واحد.
+    _mix: dict[str, int] = {}
+    for _a in acquired:
+        _src = str(_a.get("source") or "?")
+        _mix[_src] = _mix.get(_src, 0) + 1
+    _single = len(_mix) == 1
+    print(f"MEDIA_SOURCE_MIX: {_mix} total={len(acquired)} single_source={_single}"
+          + (" (مصدر واحد بس — التوزيع 70/30 مش شغّال)" if _single else ""), flush=True)
+    try:
+        log_warning("media_studio", "media_source_mix",
+                    f"{_mix} single_source={_single} available_keys="
+                    f"pexels={bool(PEXELS_API_KEY)} pixabay={bool(PIXABAY_API_KEY)} coverr={bool(COVERR_API_KEY)}")
+    except Exception:  # noqa: BLE001
+        pass
+
     stats = {
         "needs_coverr_attribution": any(str(a.get("source") or "") == "coverr" for a in acquired),
+        "source_mix": _mix,
+        "single_source": _single,
         "stock_clips_used": stock_videos_count + stock_photos_count,
         "stock_videos_used": stock_videos_count,
         "stock_photos_used": stock_photos_count,

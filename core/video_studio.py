@@ -785,6 +785,8 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         stock_clips_used=media_stats["stock_clips_used"],
         total_scenes=len(scenes),
         first_scene_is_video=bool(scene_media and scene_media[0].get("is_video")),
+        # V4.78 (بند ٢٣): المدة المقاسة للخطاف من التوليد — البوابة بترفض لو عدّت أول ٣ ثواني
+        hook_sec=((content.get("hook_window") or {}).get("sec")),
         last_scene_narration=str(scenes[-1].get("narration") or ""),
         clip_ids=media_stats["clip_ids"],
         caption=content.get("caption", ""),

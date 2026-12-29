@@ -17,6 +17,15 @@ from core.config import MAX_REEL_SCENES, MAX_REEL_SEC, MIN_REEL_SCENES, MIN_REEL
 # بيطلع 33.12ث والتقدير بيقول 44ث. القياس الفعلي على الريلز المنشورة ≈20 حرف/ثانية.
 # الرقم قابل للتغيير من البيئة عشان المعايرة المستقبلية تبقى بلا نشر كود.
 ARABIC_CHARS_PER_SEC = float(env_str("ARABIC_CHARS_PER_SEC", "20.0") or "20.0")
+
+
+def estimate_speech_sec(text: str, speed: float = 1.0) -> float:
+    """V4.78 (بند ٢٣): تقدير مدة النطق لنص عربي بنفس معدل المعايرة (20 حرف/ثانية)."""
+    import re as _re
+    chars = len(_re.sub(r"\s+", " ", str(text or "")).strip())
+    rate = float(ARABIC_CHARS_PER_SEC) * max(0.5, float(speed or 1.0))
+    return round(chars / rate, 2)
+
 # هامش قبول ناعم: الفرق الصغير تحت الحد الأدنى بيتعالج بالسرعة أو بيتقبل بتحذير بدل إلغاء الريل.
 DURATION_SOFT_TOLERANCE_SEC = float(env_str("DURATION_SOFT_TOLERANCE_SEC", "1.5") or "1.5")
 # هامش الأمان: أقل من (الحد الأدنى - الهامش) = «قصير بشكل واضح» ويستحق تطويل قبل الرندر
@@ -131,7 +140,8 @@ def describe_target_for_prompt(spec: dict | None = None) -> str:
         f"(~{sp['chars_per_sec']:g} حرف/ثانية). لازم يكون عدد المشاهد **{sp['scenes_min']} إلى {sp['scenes_max']} مشهداً**، "
         f"وكل مشهد نصه **{sp['chars_per_scene_min']} إلى {sp['chars_per_scene_max']} حرفاً** عربياً على الأقل، "
         f"ومجموع نص المشاهد كلها **{sp['chars_total_min']} إلى {sp['chars_total_max']} حرفاً** — "
-        "السكربت الأقصر من كده بيترفض وبيتعاد توليده."
+        "السكربت الأقصر من كده أو الأطول من السقف بيترفض — التزم بالميزانية من أول مرة، "
+        "وممنوع تكتب مشاهد إضافية أو تكرّر فكرة عشان تطوّل النص."
     )
 
 
@@ -222,6 +232,47 @@ def pad_scenes_to_min(scenes, min_scenes: int | None = None, *, max_splits: int 
         if not done:
             break
     return out, splits
+
+
+def trim_scenes_to_target(scenes: list[dict], *, max_sec: float | None = None,
+                          min_scenes: int | None = None, speed: float = 1.0) -> tuple[list[dict], dict]:
+    """V4.78 (بند ٣٠ب): قصّ حتمي للمدة قبل أي إعادة توليد.
+
+    بيشيل أقصر مشهد أوسط (الأول والأخير محفوظين دايماً) لحد ما التقدير يدخل النطاق، وبعدين
+    بيقصّ آخر جملة من أطول مشهد أوسط. صفر نداءات نموذج.
+    """
+    import re as _re
+    limit = float(MAX_REEL_SEC if max_sec is None else max_sec)
+    floor_n = int(MIN_REEL_SCENES if min_scenes is None else min_scenes)
+    work = [dict(sc) for sc in (scenes or [])]
+    before_s = estimate_narration_seconds(work, speed)
+    dropped = 0
+    trimmed_sentences = 0
+    while len(work) > max(floor_n, 2) and estimate_narration_seconds(work, speed) > limit:
+        mid = list(range(1, len(work) - 1))
+        if not mid:
+            break
+        idx = min(mid, key=lambda i: len(scene_narration(work[i])))
+        work.pop(idx)
+        dropped += 1
+    while estimate_narration_seconds(work, speed) > limit:
+        mid = list(range(1, len(work) - 1))
+        if not mid:
+            break
+        idx = max(mid, key=lambda i: len(scene_narration(work[i])))
+        txt = scene_narration(work[idx])
+        parts = [p for p in _re.split(r"(?<=[.!؟…])\s+", txt) if p.strip()]
+        if len(parts) <= 1:
+            break
+        work[idx]["narration"] = " ".join(parts[:-1]).strip()
+        work[idx].pop("narration_tts", None)
+        trimmed_sentences += 1
+    after_s = estimate_narration_seconds(work, speed)
+    return work, {
+        "before_s": before_s, "after_s": after_s, "limit_s": limit,
+        "dropped_scenes": dropped, "trimmed_sentences": trimmed_sentences,
+        "scenes": len(work), "in_range": after_s <= limit,
+    }
 
 
 def short_reel_scene_count() -> int:

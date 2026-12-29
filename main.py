@@ -32,6 +32,7 @@ from core.text_integrity import TextIntegrityError, sanitize_content
 from core.word_integrity import check_content as check_word_integrity, describe_report as describe_word_integrity
 from core.grammar_guard import check_content as check_grammar_integrity, describe_report as describe_grammar_guard
 from core import text_review as _text_review
+from core import anonymity as anonymity_guard
 from core import source_grounding as _source_grounding
 from core.package_lifecycle import (
     alert_once as alert_once_lifecycle,
@@ -65,7 +66,7 @@ from core.config import (
 )
 from core.design_studio import check_arabic_shaping_available, render_carousel_slides, render_wisdom_card, verify_all_editorial_fonts
 from core.evolver import run_weekly_evolution, sync_post_and_account_analytics
-from core.media_studio import estimate_reel_media_requests, get_media_budget_status
+from core.media_studio import ensure_coverr_credit, estimate_reel_media_requests, get_media_budget_status
 from core.memory import (
     archive_old_published_history,
     calibrate_semantic_thresholds_from_history,
@@ -623,6 +624,11 @@ def _publish_block_reason(content: dict) -> str:
     فرع «مسودة محلية» اتشال: الحالة دي مستحيلة بعد V4.62 — المسودة المحلية بتتولد بس في وضع
     local_test المعزول اللي مابينشرش أصلاً، ومفيش مسار إنتاجي بيعمل generation_fallback محلي.
     """
+    # V4.78 (بند ٣٣): كلمة غير معروفة باقية بعد الإصلاح/إعادة الصياغة = نشر مقفول (مش تحذير صامت).
+    _unknown = content.get("unknown_words_review") or []
+    if _unknown:
+        _words = "، ".join(str(w.get("word") or "") for w in _unknown[:5] if isinstance(w, dict))
+        return f"كلمات غير معروفة في النص ({_words}) — لازم تتصحّح أو تتبدّل قبل النشر"
     qv = content.get("quote_verification") or {}
     if content_has_literal_quote(content):
         if not qv.get("ok"):
@@ -1139,6 +1145,8 @@ async def _run_generate_one_impl(
                 )
 
             stage = "caption_qa"
+            # V4.78 (بند ٢٦): حارس الخصوصية — قبل أي رندر أو نشر، مش بعدهم.
+            anonymity_guard.assert_anonymous(content, pillar=str(content.get("pillar") or ""))
             ok_cap, cap_issues = validate_caption_quality(content.get("caption", ""), hashtags_list=content.get("hashtags_list"))
             if not ok_cap:
                 raise RuntimeError("فشل بوابة جودة الكابشن قبل التسليم:\n• " + "\n• ".join(cap_issues))
@@ -1196,6 +1204,20 @@ async def _run_generate_one_impl(
             }
 
             stage = f"build_{effective_fmt}"
+            # V4.78 (بند ٣٠ج): ميزانية جدار ساعة للحزمة — ممنوع نقرب من مهلة الجوب (٢٠ دقيقة).
+            _wall_elapsed = time.monotonic() - t_impl0
+            _wall_left = float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC) - _wall_elapsed
+            print(f"PACKAGE_WALL_BUDGET: elapsed={round(_wall_elapsed, 1)}s "
+                  f"budget={int(_cfg_mod.PACKAGE_WALL_BUDGET_SEC)}s left={round(_wall_left, 1)}s stage={stage}", flush=True)
+            if effective_fmt == "reel" and _wall_left < 240.0:
+                append_audit_log({"action": "package_wall_budget_exceeded", "pkg_id": pkg_id,
+                                  "elapsed_s": round(_wall_elapsed, 1),
+                                  "budget_s": int(_cfg_mod.PACKAGE_WALL_BUDGET_SEC),
+                                  "stage": stage})
+                raise PackageLevelError(
+                    f"ميزانية الحزمة الزمنية خلصت ({int(_cfg_mod.PACKAGE_WALL_BUDGET_SEC)}ث، "
+                    f"استُهلك {round(_wall_elapsed, 1)}ث قبل الرندر) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
+                )
             if effective_fmt == "reel":
                 t0_reel = time.monotonic()
                 try:

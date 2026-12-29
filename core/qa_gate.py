@@ -17,6 +17,7 @@ from core.config import (
     LUFS_TARGET,
     LUFS_TOLERANCE,
     MAX_AV_DRIFT_SEC,
+    HOOK_MAX_SEC,
     MAX_HASHTAGS,
     MAX_MASTER_REEL_MB,
     MAX_REEL_SEC,
@@ -84,7 +85,8 @@ def caption_title_repeat(caption: str) -> str:
     return title if repeats > 1 else ""
 
 
-def validate_caption_quality(caption: str, hashtags_list: list[str] | None = None) -> tuple[bool, list[str]]:
+def validate_caption_quality(caption: str, hashtags_list: list[str] | None = None,
+                            pillar: str = "") -> tuple[bool, list[str]]:
     issues: list[str] = []
     cap = (caption or "").strip()
     non_empty_lines = [ln.strip() for ln in cap.splitlines() if ln.strip()]
@@ -108,6 +110,15 @@ def validate_caption_quality(caption: str, hashtags_list: list[str] | None = Non
     _dup_title = caption_title_repeat(cap)
     if _dup_title:
         issues.append(f"العنوان مكرر جوّه الوصف («{_dup_title[:60]}») — ممنوع يتكتب مرتين في نفس الكابشن.")
+
+    # V4.78 (بند ٢٦): أي أثر شخصي في الكابشن = رفض (الصفحة مجهولة)
+    try:
+        from core import anonymity as _anon
+        _anon_hits = _anon.scan_text_rules(cap, pillar=str(pillar or ""))
+        if _anon_hits:
+            issues.append("الكابشن فيه أثر شخصي يكشف صاحب الصفحة: " + _anon.describe_issues(_anon_hits))
+    except Exception:  # noqa: BLE001
+        pass
 
     found_tags = re.findall(r"#[\w\u0600-\u06FF]+", cap)
     effective_tags = hashtags_list if hashtags_list is not None else found_tags
@@ -208,6 +219,8 @@ def inspect_video_quality_gate(
     expected_video_frames: int | None = None,
     require_mobile_compat: bool = True,
     metrics_out: dict | None = None,
+    hook_sec: float | None = None,
+    hook_limit_sec: float | None = None,
 ) -> tuple[bool, list[str]]:
     issues: list[str] = []
     if not video_path.exists():
@@ -218,6 +231,14 @@ def inspect_video_quality_gate(
         issues.append(f"حجم الفيديو صغير جداً بشكل مريب ({size_mb:.2f}MB)")
     if size_mb > MAX_MASTER_REEL_MB:
         issues.append(f"حجم الماستر تجاوز سقف ميتا ({size_mb:.1f}MB > {MAX_MASTER_REEL_MB}MB)")
+
+    # V4.78 (بند ٢٣): الخطاف لازم يخلص جوه أول ٣ ثواني — القياس جاي من brain (hook_window)
+    if hook_sec is not None:
+        _limit = float(hook_limit_sec if hook_limit_sec is not None else HOOK_MAX_SEC)
+        if float(hook_sec) > _limit:
+            issues.append(
+                f"الخطاف مش بيكمل في أول {_limit:g} ثانية (المدة المقاسة {float(hook_sec):g}ث) — مرفوض."
+            )
 
     if first_scene_is_video is False:
         issues.append("المشهد الأول ليس فيديو حقيقياً (ممنوع صورة ثابتة أو كارت عنوان في أول ثانيتين).")

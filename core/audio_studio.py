@@ -1,4 +1,5 @@
 import os
+import time
 import asyncio
 import base64
 import inspect
@@ -1263,6 +1264,52 @@ async def _try_edge_tts(
     return False, [], last_err
 
 
+def voice_skip_until(voice_id: str) -> float:
+    """V4.78 (بند ٣٢): لحد إمتى الصوت ده متخطّى (0 = متاح)."""
+    try:
+        from core import memory as _mem
+        st = _mem.load_voice_rotation_state()
+        ent = (st.get("voice_health") or {}).get(str(voice_id)) or {}
+        return float(ent.get("until") or 0.0)
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def note_voice_failure(voice_id: str) -> dict:
+    """يسجّل فشل صوت؛ وبعد VOICE_FAILURES_TO_SKIP مرات ورا بعض بيتخطى VOICE_FAILURE_SKIP_HOURS ساعة."""
+    try:
+        from core import config as _cfg
+        from core import memory as _mem
+        st = _mem.load_voice_rotation_state()
+        health = dict(st.get("voice_health") or {})
+        ent = dict(health.get(str(voice_id)) or {})
+        ent["fails"] = int(ent.get("fails") or 0) + 1
+        if ent["fails"] >= int(_cfg.VOICE_FAILURES_TO_SKIP):
+            ent["until"] = time.time() + int(_cfg.VOICE_FAILURE_SKIP_HOURS) * 3600
+            print(f"VOICE_TEMPORARILY_SKIPPED: {voice_id} بعد {ent['fails']} فشل — "
+                  f"متخطّى {int(_cfg.VOICE_FAILURE_SKIP_HOURS)} ساعة", flush=True)
+        health[str(voice_id)] = ent
+        st["voice_health"] = health
+        _mem.save_voice_rotation_state(st)
+        return ent
+    except Exception as exc:  # noqa: BLE001
+        print(f"VOICE_HEALTH_WRITE_FAILED: {type(exc).__name__}: {exc}", flush=True)
+        return {}
+
+
+def note_voice_success(voice_id: str) -> None:
+    try:
+        from core import memory as _mem
+        st = _mem.load_voice_rotation_state()
+        health = dict(st.get("voice_health") or {})
+        if str(voice_id) in health:
+            health.pop(str(voice_id), None)
+            st["voice_health"] = health
+            _mem.save_voice_rotation_state(st)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def synthesize_voice_with_timings(
     text: str,
     mood: str,
@@ -1298,6 +1345,13 @@ async def synthesize_reel_scenes_single_voice(
         prepared_texts.append(p_txt)
 
     valid_candidates = [v for v in (candidate_voices or []) if v in VOICE_ROTATION_IDS]
+    # V4.78 (بند ٣٢): الصوت اللي فشل مرتين ورا بعض بيتخطى مؤقتاً — بس لازم يفضل صوت واحد على الأقل.
+    _now_ts = time.time()
+    _eligible = [v for v in valid_candidates if voice_skip_until(v) <= _now_ts]
+    if _eligible and len(_eligible) < len(valid_candidates):
+        print(f"VOICE_ROTATION_SKIPPED: {[v for v in valid_candidates if v not in _eligible]} "
+              f"(فشل متكرر) — المتاح {_eligible}", flush=True)
+        valid_candidates = _eligible
     if not valid_candidates:
         raise NarratorVoiceUnavailableError("لا يوجد صوت مؤهّل متاح للتدوير (تأكد من إعدادات التدوير وسجل آخر صوت).")
 
@@ -1337,6 +1391,7 @@ async def synthesize_reel_scenes_single_voice(
                     shutil.move(str(tp), str(dst))
                     final_paths.append(dst)
                 attempts_log.append({"voice": voice_id, "status": "ok", "scenes_completed": len(final_paths)})
+                note_voice_success(voice_id)
                 return final_paths, timings_list, voice_id, attempts_log
 
             for tp in try_paths:
@@ -1349,6 +1404,7 @@ async def synthesize_reel_scenes_single_voice(
                 "discarded_partial_scenes": len(try_paths),
                 "error": fail_err[:180],
             })
+            note_voice_failure(voice_id)
             log_warning(
                 "audio_studio",
                 f"voice_rotation_fallback ({voice_id} failed at scene {failed_scene}/{len(prepared_texts)}; discarded {len(try_paths)} partial scenes -> trying next eligible voice)",

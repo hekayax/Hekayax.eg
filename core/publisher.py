@@ -5134,6 +5134,17 @@ def execute_publish_package(
                                       "reason": str(cov_exc)[:300]})
                     cover_cdn_url = ""
 
+            if do_ig and REEL_COVER_MODE == "cover_url" and not cover_cdn_url:
+                # V4.78 (بند ٢٨): مفيش غلاف جاهز = fallback صريح لـthumb_offset، مسجّل، مش صامت.
+                print(f"COVER_FALLBACK_THUMB_OFFSET: pkg={pkg_id} mode=cover_url cover_file_id="
+                      f"{bool(pkg.get('cover_file_id'))} — النشر بإطار الفيديو عند {REEL_THUMB_OFFSET_MS}ms", flush=True)
+                try:
+                    append_audit_log({"action": "reel_cover_fallback_thumb_offset", "pkg_id": pkg_id,
+                                      "had_cover_file_id": bool(pkg.get("cover_file_id")),
+                                      "thumb_offset_ms": REEL_THUMB_OFFSET_MS})
+                except Exception:  # noqa: BLE001
+                    pass
+
             if do_ig:
                 cb_ig_r: dict = {}
                 ok, res, ek, skipped = _attempt_platform_publish(

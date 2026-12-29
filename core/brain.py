@@ -463,6 +463,26 @@ def _max_out_tokens() -> int:
     return base
 
 
+def _out_tokens_for(provider: str, prompt_chars: int) -> int:
+    """V4.78 (بند ٣١): max_tokens محسوب على ميزانية التوكِنز/دقيقة للمزوّد، مش 8192 دايماً.
+
+    Groq المجاني 6000 TPM: برومبت 9000 حرف ≈ 2800 توكن + 8192 مخرَج = فوق السقف → 413 دايماً.
+    """
+    base = int(_max_out_tokens())
+    try:
+        tpm = int((_cfgmod.LLM_PROVIDER_TPM_TOKENS or {}).get(provider, 0) or 0)
+    except Exception:  # noqa: BLE001
+        tpm = 0
+    if tpm <= 0:
+        return base
+    prompt_tokens = int(max(0, int(prompt_chars)) / 3.2) + 200
+    room = tpm - prompt_tokens
+    floor = int(getattr(_cfgmod, "LLM_OUTPUT_TOKENS_MIN", 1024))
+    if room <= floor:
+        return floor
+    return max(floor, min(base, room))
+
+
 def _truncation_retry_tokens(current: int) -> int:
     try:
         cur = int(current or 0)
@@ -495,6 +515,8 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
     if len(_prompt_g) != len(str(prompt or "")):
         print(f"LLM_PROMPT_TRIMMED: groq {len(str(prompt or ''))}→{len(_prompt_g)} حرف (سقف {_cap})", flush=True)
     _shrunk_once = False
+    # V4.78 (بند ٣١): max_tokens محسوب على TPM المزوّد مش 8192 دايماً
+    _out_g = _out_tokens_for("groq", len(_prompt_g))
     for model in resolve_groq_models():
         for attempt in range(2):
             try:
@@ -503,19 +525,26 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
                     payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}], "temperature": temperature,
-                             "response_format": {"type": "json_object"}, "max_tokens": _max_out_tokens()},
+                             "response_format": {"type": "json_object"}, "max_tokens": _out_g},
                     timeout=to_s,
                 )
                 if is_request_too_large(getattr(r, "status_code", 0), getattr(r, "text", "")):
                     _LAST_PROVIDER_DETAIL["groq"] = f"HTTP {r.status_code} request_too_large"
                     if not _shrunk_once:
                         _shrunk_once = True
+                        # V4.78 (بند ٣١): 413 عند Groq = ميزانية TPM، فالبرومبت وmax_tokens بيتصغّروا **مع بعض**
+                        _old_cap, _old_out = _cap, _out_g
                         _cap = max(1200, int(_cap * 0.5))
+                        _out_g = max(int(getattr(_cfgmod, "LLM_OUTPUT_TOKENS_MIN", 1024)), int(_out_g * 0.5))
                         _prompt_g = trim_prompt_for_provider(prompt, "groq", cap_chars=_cap)
-                        print(f"LLM_REQUEST_TOO_LARGE_RETRY: groq بسقف {_cap} حرف", flush=True)
+                        print(f"LLM_REQUEST_TOO_LARGE_RETRY: groq prompt {_old_cap}→{_cap} حرف، "
+                              f"max_tokens {_old_out}→{_out_g}", flush=True)
                         try:
                             append_audit_log({"action": "llm_request_too_large_retry",
-                                              "provider": "groq", "new_cap_chars": _cap})
+                                              "provider": "groq", "old_cap_chars": _old_cap,
+                                              "new_cap_chars": _cap, "old_max_tokens": _old_out,
+                                              "new_max_tokens": _out_g,
+                                              "prompt_chars": len(_prompt_g)})
                         except Exception:
                             pass
                         continue
@@ -525,7 +554,7 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                     _payload = r.json()
                     if _finish_reason_truncated(_payload):
                         log_warning("brain", f"Groq output truncated ({model})",
-                                    f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_max_out_tokens()}")
+                                    f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_out_g}")
                         last_kind = "truncated"
                         continue
                     try:
@@ -583,7 +612,7 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     url,
                     headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
                     payload={"contents": [{"parts": [{"text": prompt}]}],
-                         "generationConfig": {**cfg, "maxOutputTokens": _max_out_tokens()}},
+                         "generationConfig": {**cfg, "maxOutputTokens": _out_tokens_for("gemini", len(prompt))}},
                     timeout=to_s,
                     attempts=1,  # الحلقة الداخلية للمزوّد هي المسؤولة عن إعادة المحاولة/تبديل الموديل
                 )
@@ -591,7 +620,7 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     _gpayload = r.json()
                     if _finish_reason_truncated(_gpayload):
                         log_warning("brain", f"Gemini output truncated ({model_name})",
-                                    f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={_max_out_tokens()}")
+                                    f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={_out_tokens_for('gemini', len(prompt))}")
                         last_kind = "truncated"
                         continue
                     cands = _gpayload.get("candidates", [])
@@ -640,14 +669,14 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
                 "https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "Content-Type": "application/json", "HTTP-Referer": "https://hekayax.studio"},
                 payload={"model": model, "messages": [{"role": "user", "content": prompt}],
-                         "temperature": temperature, "max_tokens": _max_out_tokens()},
+                         "temperature": temperature, "max_tokens": _out_tokens_for("openrouter", len(prompt))},
                 timeout=to_s,
             )
             if r.status_code == 200:
                 _opayload = r.json()
                 if _finish_reason_truncated(_opayload):
                     log_warning("brain", f"OpenRouter output truncated ({model})",
-                                f"finish_reason={(_opayload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_max_out_tokens()}")
+                                f"finish_reason={(_opayload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_out_tokens_for('openrouter', len(prompt))}")
                     last_kind = "truncated"
                     continue
                 try:
@@ -681,14 +710,14 @@ def _call_cloudflare(prompt: str, temperature: float = 0.78, deadline_mono: floa
                 url,
                 headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"},
                 payload={"model": model, "messages": [{"role": "user", "content": prompt}],
-                         "temperature": temperature, "max_tokens": _max_out_tokens()},
+                         "temperature": temperature, "max_tokens": _out_tokens_for("cloudflare", len(prompt))},
                 timeout=to_s,
             )
             if r.status_code == 200:
                 _payload = r.json()
                 if _finish_reason_truncated(_payload):
                     log_warning("brain", f"Cloudflare output truncated ({model})",
-                                f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_max_out_tokens()}")
+                                f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_out_tokens_for('cloudflare', len(prompt))}")
                     last_kind = "truncated"
                     continue
                 try:
@@ -965,6 +994,8 @@ _LLM_SCOPE_BUDGET_S = 0.0
 # الحل: سقف نداءات صريح لكل حزمة + كل فحص يقدر الكود يعمله بيخرج من الـLLM + JSON المكسور
 # بيتصلّح مرة واحدة بتعليمة «JSON بس» وبعدها المزوّد بيتحسب فاشل (والحزمة تكمّل بمزوّد تاني).
 _LLM_CALLS_USED = 0
+# V4.78 (بند ٢٩): سجل مين استهلك نداءات الحزمة — بيتطبع مع السقف وبيتصفّر مع كل حزمة.
+_LLM_CALL_LOG: list[str] = []
 
 
 class LLMCallCapExceeded(PackageLevelError, TimeoutError):
@@ -1035,11 +1066,12 @@ def llm_optional_call_allowed() -> bool:
     return llm_calls_remaining() > int(_LLM_RESERVED_CALLS)
 
 
-def begin_package_llm_scope(reserve: int = 2) -> None:
+def begin_package_llm_scope(reserve: int | None = None) -> None:
     """V4.74 (بند ١): بداية حزمة = عدّاد نداءات صفر + حجز نداءين (مراجعة + إصلاح) للمراحل الأساسية."""
     global _LLM_CALLS_USED, _LLM_RESERVED_CALLS, _LLM_CALL_LIMIT
     _LLM_CALLS_USED = 0
-    _LLM_RESERVED_CALLS = max(0, int(reserve))
+    _LLM_CALL_LOG.clear()
+    _LLM_RESERVED_CALLS = max(0, int(reserve if reserve is not None else _cfgmod.LLM_ESSENTIAL_CALL_RESERVE))
     _LLM_CALL_LIMIT = int(LLM_CALLS_PER_PACKAGE_MAX)
 
 
@@ -1233,12 +1265,17 @@ def generate_json_from_llm(
     global _LLM_CALLS_USED
     _cap = llm_call_limit()
     if _cap is not None and _LLM_CALLS_USED >= _cap:
-        print(f"LLM_CALL_CAP_REACHED: {_LLM_CALLS_USED}/{_cap}", flush=True)
+        # V4.78 (بند ٢٩): السقف بيتطبع مع اللي استهلكه — مش رقم مجهول.
+        print(f"LLM_CALL_CAP_REACHED: {_LLM_CALLS_USED}/{_cap} consumed_by={_LLM_CALL_LOG}", flush=True)
         raise LLMCallCapExceeded(
             f"سقف نداءات الذكاء الاصطناعي للحزمة خلص ({_LLM_CALLS_USED}/{_cap}) — "
             "الخطوة دي اختيارية، الحزمة تكمّل من غيرها."
         )
     _LLM_CALLS_USED += 1
+    try:
+        _LLM_CALL_LOG.append(str(required_key or "?"))
+    except Exception:  # noqa: BLE001
+        pass
     if scope_deadline is not None and (eff_deadline - time.monotonic()) < LLM_PROVIDER_SLICE_MIN_SEC:
         # V4.72 (بند ٣): مفيش وقت يسمح بمحاولة مزوّد — نفشل بسرعة برسالة مفهومة بدل ما نبدأ نداء ونموت.
         raise LLMBudgetExhausted(
@@ -3070,9 +3107,16 @@ def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bo
     if len(out) < MAX_HASHTAGS:
         add(generic_tag)
     # V4.62: العدد لازم يكون MAX_HASHTAGS بالظبط (5) و#fyp أولهم — بنكمّل من مخزون آمن بدل ما نسيبها أقل.
+    # V4.78 (بند ٢٥): مفيش هاشتاج من محور تاني (ممنوع #حكمة على حزمة تاريخ مثلاً)
+    _other_pillar_tags = {("#" + PILLARS[k]["badge_ar"].replace(" ", "_")).lower()
+                          for k in PILLARS if k != pillar}
+    _other_pillar_tags |= {"#حكمة", "#حكم", "#معلومة_موثقة", "#تاريخ", "#جغرافيا", "#قصص_ملهمة"}
+    _other_pillar_tags.discard(("#" + PILLARS[pillar]["badge_ar"].replace(" ", "_")).lower())
     for filler in HASHTAG_FILLERS:
         if len(out) >= MAX_HASHTAGS:
             break
+        if filler.lower() in _other_pillar_tags:
+            continue
         if filler.lower() == "#تطوير_الذات" and pillar == "society":
             continue
         if filler.lower() == "#وعي" and pillar != "society" and generic_tag == "#تطوير_الذات":
@@ -3881,6 +3925,11 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
             log_warning("brain", "latin_words_stripped",
                         f"الكلمات اللاتينية رجعت بعد إعادة التوليد — اتشالت ({', '.join(_removed_words[:5])})")
 
+        # V4.78 (بند ٢٥): المحور والشارة والهاشتاج يتبعوا المحتوى الفعلي (مش اختيار عشوائي سابق)
+        try:
+            res = finalize_content_pillar(res, topic)
+        except Exception as exc:  # noqa: BLE001
+            log_warning("brain", "pillar_finalize_failed", exc)
         return res
 
     # V4.49 (بند 7): لو الأفكار خلصت، خطوة بحث عن موضوع جديد — مش إعادة تدوير كروت قديمة ولا ضياع للسلوت.
@@ -3984,6 +4033,167 @@ def _generate_single_attempt(content_format: str, topic: str, strategy: dict, av
         out["series_part"] = int(series_ctx["part"])
     return out
     raise ValueError(f"Unsupported format: {content_format}")
+
+
+# ==================== V4.78 (بند ٢٣): الخطاف جوه أول ٣ ثواني ====================
+def _speech_sec(text: str) -> float:
+    from core.duration_guard import estimate_speech_sec
+    try:
+        speed = float(_cfgmod.VOICE_SPEED)
+    except Exception:  # noqa: BLE001
+        speed = 1.0
+    return estimate_speech_sec(text, speed)
+
+
+def fit_hook_to_window(text: str, max_sec: float | None = None) -> tuple[str, float, str]:
+    """يقصّ الخطاف لحد حد جملة جوه نافذة أول ٣ ثواني.
+
+    يرجّع (النص، مدته المقدّرة، إجراء: kept / trimmed / unfit).
+    القصّ حتمي (مفيش نداء نموذج) وبيقطع عند فاصل جملة، ومش بيسيب نص ناقص بلا معنى.
+    """
+    limit = float(max_sec if max_sec is not None else _cfgmod.HOOK_MAX_SEC)
+    raw = str(text or "").strip()
+    if not raw:
+        return raw, 0.0, "kept"
+    sec = _speech_sec(raw)
+    if sec <= limit:
+        return raw, sec, "kept"
+    parts = [part for part in re.split(r"(?<=[،؛:.!؟…])\s+", raw) if part.strip()]
+    acc = ""
+    for part in parts:
+        cand = f"{acc} {part}".strip() if acc else part
+        if _speech_sec(cand) <= limit:
+            acc = cand
+        else:
+            break
+    acc = acc.strip().rstrip("،؛:, ")
+    if acc and _speech_sec(acc) <= limit and acc != raw:
+        return acc, _speech_sec(acc), "trimmed"
+    # V4.78: مفيش فاصل جملة ينفع -> قصّ عند آخر كلمة تدخل في النافذة (حتمي)
+    words = raw.split()
+    cut = ""
+    for word in words:
+        cand = f"{cut} {word}".strip() if cut else word
+        if _speech_sec(cand) > limit:
+            break
+        cut = cand
+    if cut and len(cut) >= 8 and cut != raw:
+        cut = cut.rstrip("،؛:, ") + "…"
+        return cut, _speech_sec(cut), "trimmed"
+    return raw, sec, "unfit"
+
+
+def _regenerate_short_hook(hook: str, max_sec: float, context: str = "") -> str:
+    """نداء واحد لإعادة توليد خطاف أقصر (دالة قابلة للاستبدال في الاختبارات)."""
+    max_chars = max(12, int(float(max_sec) * 20.0))
+    prompt = f"""أنت محرر عناوين عربية. اكتب خطافاً واحداً أقصر من هذا، بنفس المعنى والجاذبية.
+الشرط الصارم: لا يزيد عن {max_chars} حرفاً (يتنطق في {float(max_sec):g} ثانية أو أقل)، جملة واحدة عربية فصحى.
+الخطاف الطويل: «{str(hook or '').strip()}»
+{f"السياق: {context}" if context else ""}
+أعد JSON صالحاً فقط: {{"hook": "الخطاف الأقصر"}}"""
+    res = generate_json_from_llm(prompt, "hook", temperature=0.4)
+    return str(res.get("hook") or "").strip()
+
+
+def enforce_hook_window(hook: str, context: str = "") -> tuple[str, float, str]:
+    """يضمن خطافاً ينطق في أول ٣ ثواني: قصّ حتمي، وإلا إعادة توليد مرة، وإلا رفض واضح."""
+    text, sec, action = fit_hook_to_window(hook)
+    if action == "unfit":
+        try:
+            candidate = _regenerate_short_hook(hook, float(_cfgmod.HOOK_MAX_SEC), context)
+        except Exception as exc:  # noqa: BLE001
+            log_warning("brain", "hook_regenerate_failed", exc)
+            candidate = ""
+        if candidate:
+            text, sec, action2 = fit_hook_to_window(candidate)
+            if action2 != "unfit":
+                action = "regenerated"
+    if action == "unfit":
+        append_audit_log({
+            "action": "hook_window_rejected", "hook": str(hook or "")[:160],
+            "sec": sec, "limit": float(_cfgmod.HOOK_MAX_SEC),
+        })
+        raise RuntimeError(
+            f"الخطاف أطول من أول {float(_cfgmod.HOOK_MAX_SEC):g} ثواني ({sec}ث) ومش قابل للقص "
+            f"ولا لإعادة التوليد: «{str(hook or '')[:80]}» — الريل مايطلعش بخطاف بره النافذة."
+        )
+    print(f"HOOK_WINDOW: sec={sec} limit={float(_cfgmod.HOOK_MAX_SEC):g} action={action}", flush=True)
+    return text, sec, action
+
+
+# ==================== V4.78 (بند ٢٥): المحور يتبع المحتوى فعلاً ====================
+def _content_pillar_text(content: dict) -> str:
+    parts = [
+        str(content.get("title") or ""),
+        str(content.get("cover_hook") or ""),
+        str(content.get("core_concept") or ""),
+        str(content.get("body_excerpt") or ""),
+        str(content.get("quote") or ""),
+    ]
+    for sc in (content.get("scenes") or [])[:3]:
+        if isinstance(sc, dict):
+            parts.append(str(sc.get("narration") or ""))
+    for sl in (content.get("slides") or [])[:3]:
+        if isinstance(sl, dict):
+            parts.append(str(sl.get("heading") or sl.get("title") or ""))
+    return " ".join(p for p in parts if p.strip())
+
+
+def resolve_content_pillar(content: dict, topic: str = "") -> tuple[str, str]:
+    """المحور اللي المحتوى فعلاً ينتمي له، مش المحور اللي اتختار عشوائي قبل التوليد.
+
+    يرجّع (المحور، السبب): corrected = المحتوى خالف المحور المختار فاتصحّح، derived = من نص المحتوى،
+    stated = المحتوى متسق مع المحور المختار، fallback = مفيش أي دليل (بنرجع للمحور الآمن).
+    """
+    stated = normalize_pillar_key(str(content.get("pillar") or "")) if content.get("pillar") else ""
+    if stated not in PILLARS:
+        stated = ""
+    derived = pick_pillar_for_topic(_content_pillar_text(content)) or ""
+    if not derived and topic:
+        derived = pick_pillar_for_topic(str(topic)) or ""
+    if derived and stated and derived != stated:
+        return derived, "corrected"
+    if derived:
+        return derived, "derived"
+    if stated:
+        return stated, "stated"
+    return str(_cfgmod.SAFE_PILLAR_FALLBACK), "fallback"
+
+
+def _replace_hashtag_block(caption: str, tags: str) -> str:
+    """يبدّل بلوك الهاشتاجات (آخر بلوك في الكابشن) من غير ما يلمس باقي النص."""
+    blocks = str(caption or "").split("\n\n")
+    for idx in range(len(blocks) - 1, -1, -1):
+        stripped = blocks[idx].strip()
+        if stripped.startswith("#") and all(tok.startswith("#") for tok in stripped.split()):
+            blocks[idx] = tags
+            return "\n\n".join(blocks)
+    return f"{str(caption or '').rstrip()}\n\n{tags}" if str(caption or "").strip() else tags
+
+
+def finalize_content_pillar(content: dict, topic: str = "") -> dict:
+    """يخلي الشارة والهاشتاج والكابشن كلهم على المحور الحقيقي للمحتوى."""
+    before = str(content.get("pillar") or "")
+    pillar, reason = resolve_content_pillar(content, topic)
+    content["pillar_resolution"] = {"from": before, "to": pillar, "reason": reason}
+    if pillar == before:
+        return content
+    content["pillar"] = pillar
+    evidence = str(content.get("source_reference") or "")
+    content["badge_ar"] = effective_badge_ar(pillar, PILLARS[pillar]["badge_ar"], evidence)
+    tags, has_fyp = build_clean_hashtags(None, pillar, evidence=evidence)
+    content["hashtags_list"] = tags.split()
+    content["has_fyp"] = has_fyp
+    content["caption"] = _replace_hashtag_block(content.get("caption") or "", tags)
+    try:
+        append_audit_log({
+            "action": "pillar_corrected", "from": before, "to": pillar, "reason": reason,
+            "format": content.get("format", ""), "title": str(content.get("title") or "")[:120],
+        })
+    except Exception:  # noqa: BLE001
+        pass
+    log_warning("brain", "pillar_corrected", f"المحور اتغيّر من {before} إلى {pillar} ({reason})")
+    return content
 
 
 def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX) -> dict:
@@ -4203,6 +4413,17 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
     # صريحة، والتطويل في video_studio يبقى احتياطي بس.
     _dur_report = _dg.duration_report(cleaned_scenes)
+    # V4.78 (بند ٣٠ب): الطويل بيتقصّ حتمياً الأول — إعادة التوليد آخر حل مش أول حل.
+    if _dur_report["status"] == "long" and not _length_hint:
+        _trimmed, _trim_rep = _dg.trim_scenes_to_target(cleaned_scenes)
+        if _trim_rep["dropped_scenes"] or _trim_rep["trimmed_sentences"]:
+            append_audit_log({"action": "reel_duration_trimmed", **_trim_rep})
+            log_warning("brain", "reel_duration_trimmed",
+                        f"المدة {_trim_rep['before_s']}ث → {_trim_rep['after_s']}ث بقصّ حتمي "
+                        f"(مشاهد محذوفة {_trim_rep['dropped_scenes']}، جمل مقصوصة {_trim_rep['trimmed_sentences']})")
+        if _trim_rep["in_range"]:
+            cleaned_scenes = _trimmed
+            _dur_report = _dg.duration_report(cleaned_scenes)
     if (_dur_report["status"] != "in_range" and not _length_hint
             and (_regen_left <= 0 or not llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC))):
         # V4.72 (بند ٣): ميزانية قربت تخلص أو استهلكنا إعادة التوليد — بننزل بالمدة الحالية
@@ -4240,10 +4461,15 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         )
 
     # حقن الخطاف الفائز أولاً ثم تطبيق دالة القصّ الموحّدة _cap_scenes_preserving_ending مرة واحدة لجميع الأوضاع (short/standard/long)!
+    hook_window: dict = {"hook": "", "sec": 0.0, "limit": float(_cfgmod.HOOK_MAX_SEC), "action": "none"}
     if cleaned_scenes and winning_hook and win_score > 0:
         scene1_nar = cleaned_scenes[0]["narration"]
         scene1_score = score_hook_candidate(scene1_nar)["score"]
         if win_score > scene1_score and winning_hook not in scene1_nar:
+            # V4.78 (بند ٢٣): الخطاف لازم ينطق كامل جوه أول ٣ ثواني — قصّ حتمي، وإلا إعادة توليد، وإلا رفض.
+            winning_hook, hook_sec, hook_action = enforce_hook_window(winning_hook, context=title)
+            hook_window = {"hook": winning_hook, "sec": hook_sec,
+                           "limit": float(_cfgmod.HOOK_MAX_SEC), "action": hook_action}
             combined_words = len(winning_hook.split()) + len(scene1_nar.split())
             # V4.51 (بند 1): أي حقن للخطاف لازم يتحقن في `narration_tts` كمان، وإلا المشهد
             # بيوصل للنطق بنص غير مشكّل (ده كان سبب نسبة التشكيل 0.00 في تشغيل حي).
@@ -4266,6 +4492,21 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                         "sfx": "none",
                     },
                 )
+
+    if cleaned_scenes and not hook_window["hook"]:
+        # مفيش خطاف محقون: الافتتاحية نفسها هي الخطاف — بنقيسها ونقصّها لنفس النافذة.
+        opening = str(cleaned_scenes[0]["narration"] or "")
+        opening_fit, opening_sec, opening_action = fit_hook_to_window(opening)
+        if opening_action == "trimmed":
+            cleaned_scenes[0]["narration"] = opening_fit
+            if str(cleaned_scenes[0].get("narration_tts") or ""):
+                cleaned_scenes[0]["narration_tts"] = opening_fit
+            append_audit_log({"action": "hook_window_trimmed_opening",
+                              "sec_before": _speech_sec(opening), "sec_after": opening_sec})
+        hook_window = {"hook": opening_fit, "sec": opening_sec,
+                       "limit": float(_cfgmod.HOOK_MAX_SEC), "action": f"opening_{opening_action}"}
+        print(f"HOOK_WINDOW: sec={opening_sec} limit={float(_cfgmod.HOOK_MAX_SEC):g} "
+              f"action=opening_{opening_action}", flush=True)
 
     # نقطة القصّ الموحّدة الوحيدة: تضمن الاحتفاظ بالمشهد الأول والمشهد الأخير (السؤال التفاعلي) دائماً!
     cleaned_scenes = _cap_scenes_preserving_ending(cleaned_scenes, max_scenes)
@@ -4304,6 +4545,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "evo_tag": evo_tag,
         "cover_hook": cover_hook,
         "winning_hook": winning_hook,
+        "hook_window": hook_window,
         "winning_hook_score": scored_hooks[0]["score"] if scored_hooks else 0,
         "title": title,
         "cover_subtitle": cover_sub,

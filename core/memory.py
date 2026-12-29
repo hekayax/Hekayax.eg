@@ -2623,6 +2623,13 @@ def reconcile_voice_rotation_state(state: dict) -> dict:
     """
     clean = _default_voice_rotation_state()
     if isinstance(state, dict):
+        # V4.78 (بند ٣٢): صحة الأصوات (فشل متكرر => تخطي مؤقت) بتتحفظ مع حالة التدوير.
+        raw_health = state.get("voice_health")
+        if isinstance(raw_health, dict):
+            clean["voice_health"] = {
+                str(v): {"fails": int((e or {}).get("fails") or 0), "until": float((e or {}).get("until") or 0.0)}
+                for v, e in raw_health.items() if v in VOICE_ROTATION_IDS and isinstance(e, dict)
+            }
         try:
             clean["next_index"] = int(state.get("next_index") or 0) % len(VOICE_ROTATION_IDS)
         except Exception:
@@ -2688,6 +2695,13 @@ def load_voice_rotation_state() -> dict:
     if not isinstance(raw, dict):
         return _default_voice_rotation_state()
     base = _default_voice_rotation_state()
+    # V4.78 (بند ٣٢): صحة الأصوات بتترجع مع الحالة (تخطي المؤقت بعد فشل متكرر)
+    raw_health = raw.get("voice_health")
+    if isinstance(raw_health, dict):
+        base["voice_health"] = {
+            str(v): {"fails": int((e or {}).get("fails") or 0), "until": float((e or {}).get("until") or 0.0)}
+            for v, e in raw_health.items() if v in VOICE_ROTATION_IDS and isinstance(e, dict)
+        }
     try:
         base["next_index"] = int(raw.get("next_index") or 0) % len(VOICE_ROTATION_IDS)
     except Exception:
