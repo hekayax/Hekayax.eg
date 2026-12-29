@@ -30,7 +30,7 @@
     ],
     "pillar": "wisdom",
     "format": "carousel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797697936,
     "updated_at": 1797770367
@@ -60,7 +60,7 @@
     ],
     "pillar": "society",
     "format": "reel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797705698,
     "updated_at": 1797770343
@@ -89,7 +89,7 @@
     ],
     "pillar": "society",
     "format": "reel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797712503,
     "updated_at": 1797770322
@@ -120,7 +120,7 @@
     ],
     "pillar": "facts",
     "format": "card",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797749224,
     "updated_at": 1797770299
@@ -158,7 +158,7 @@
     ],
     "pillar": "story_moral",
     "format": "carousel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797755999,
     "updated_at": 1797770261
@@ -191,7 +191,7 @@
     ],
     "pillar": "facts",
     "format": "story_photo",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797770638,
     "updated_at": 1797776319
@@ -516,7 +516,7 @@
     ],
     "pillar": "facts",
     "format": "reel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797801426,
     "updated_at": 1798041158
@@ -544,7 +544,7 @@
     ],
     "pillar": "facts",
     "format": "reel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797844899,
     "updated_at": 1798041158
@@ -619,7 +619,7 @@
     ],
     "pillar": "facts",
     "format": "reel",
-    "status": "rejected",
+    "status": "available",
     "reason": "رفض المالك من المعاينة",
     "created_at": 1797886219,
     "updated_at": 1798041163
