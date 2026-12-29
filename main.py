@@ -907,6 +907,7 @@ async def _run_generate_one_impl(
     rephrase_title: str = "",
 ) -> str:
     isolated_local = bool(local_test or dry_run)
+    t_impl0 = time.monotonic()
     pkg_id = new_pkg_id()
 
     if isolated_local:
@@ -930,6 +931,10 @@ async def _run_generate_one_impl(
         state_ctx = contextlib.nullcontext()
 
     with state_ctx:
+        if ONLINE_DRYRUN_ACTIVE:
+            # fail-closed: لو أي مسار حالة طلع بره مجلد التشغيلة، بنفشل قبل أي توليد
+            assert_online_dryrun_isolation(local_run_dir=local_run_dir, isolated_local=isolated_local,
+                                           auto_publish=auto_publish, dry_run=dry_run)
         fmt = pick_scheduled_format(content_format, active_slot_cfg=active_slot_cfg)
         # V4.49 (بند 11): تحقق صريح من توقيت Africa/Cairo قبل أي شغل مجدول (الكرونات UTC بتزح ساعة في الصيف).
         if is_scheduled and scheduled_slot_name and not isolated_local:
@@ -1518,6 +1523,8 @@ async def _run_generate_one_impl(
                 build_report["local_artifacts"] = local_artifacts
                 (local_queue_dir / f"pkg_{pkg_id}.json").write_text(json.dumps(pkg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 (local_queue_dir / f"report_{pkg_id}.json").write_text(json.dumps(build_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                if ONLINE_DRYRUN_ACTIVE:
+                    print(format_online_dryrun_report(pkg, build_report, time.monotonic() - t_impl0), flush=True)
                 saved_successfully = True
                 print(f"[local_test] Saved isolated package & report in {local_queue_dir} (zero Telegram/Drive/Meta/prod-queue/memory side effects).")
                 return pkg_id
@@ -2165,6 +2172,122 @@ def _reactivate_batch_buttons(chat_id: str = "") -> int:
     return activated
 
 
+# ==================== V4.78 (بند ٢٢): وضع الأونلاين الجاف ====================
+# local_test العادي بيشغّل fixture محلي ومبيدخلش أي مزوّد، فمكانش فيه طريق نقيس بيه زمن المزوّدين
+# الحقيقي. الوضع ده بيعمل توليد حقيقي (مزوّدين + TTS + رندر + QA) وبيمنع كل أثر جانبي من بابه.
+ONLINE_DRYRUN_ACTIVE: bool = False
+ONLINE_DRYRUN_REFUSALS: list[str] = []
+
+
+class OnlineDryRunRefused(RuntimeError):
+    """محاولة أثر جانبي (نشر/رسالة/رفع/كتابة حالة) جوه وضع الأونلاين الجاف."""
+
+
+def _online_dryrun_blocked(name: str, *, ret=None, raise_it: bool = False):
+    """بديل بيرفض الأثر الجانبي ويسجّله بدل ما ينفّذه."""
+    def _stub(*_a, **_k):
+        ONLINE_DRYRUN_REFUSALS.append(name)
+        print(f"ONLINE_DRYRUN_REFUSED: {name}", flush=True)
+        if raise_it:
+            raise OnlineDryRunRefused(
+                f"{name} ممنوع في وضع الأونلاين الجاف — الوضع ده بيولّد ويعرض بس، مش بينشر ولا بيبعت ولا بيرفع."
+            )
+        return dict(ret) if isinstance(ret, dict) else ret
+    return _stub
+
+
+def install_online_dryrun_guards() -> list[str]:
+    """بيقفل كل باب أثر جانبي في العملية الحالية: تليجرام، نشر، رفع (درايف/ريلز)، وكتابة حالة.
+
+    بيشتغل على مستوى الموديول نفسه، فأي مسار بينادي `notify` أو `execute_publish_package`
+    أو `upload_master_*` بيقابل الرفض حتى لو شرط `isolated_local` اتفوّت بالغلط.
+    """
+    import core.publisher as _pub
+    import core.storage as _st
+    import core.telegram_ui as _tg
+
+    me = sys.modules[__name__]
+    tg_refuse = _online_dryrun_blocked("telegram.notify", ret={"ok": False, "refused": True})
+    pub_refuse = _online_dryrun_blocked("publish.execute_publish_package", raise_it=True)
+    drive_refuse = _online_dryrun_blocked("drive.upload_master_auto", ret={})
+    targets = [
+        (_tg, "notify", tg_refuse),
+        (me, "notify", tg_refuse),
+        (_tg, "tg_call", _online_dryrun_blocked("telegram.tg_call", ret={"ok": False, "refused": True})),
+        (_pub, "execute_publish_package", pub_refuse),
+        (me, "execute_publish_package", pub_refuse),
+        (_st, "upload_master_auto", drive_refuse),
+        (_st, "upload_master_to_gdrive", _online_dryrun_blocked("drive.upload_master_to_gdrive", ret="")),
+        (_st, "upload_master_to_github_release", _online_dryrun_blocked("drive.upload_master_to_github_release", ret="")),
+    ]
+    guarded: list[str] = []
+    for mod, attr, stub in targets:
+        setattr(mod, attr, stub)
+        guarded.append(attr)
+    return guarded
+
+
+def assert_online_dryrun_isolation(*, local_run_dir=None, isolated_local: bool = False,
+                                   auto_publish: bool = False, dry_run: bool = False) -> dict:
+    """فحص fail-closed: لو أي باب أثر جانبي مفتوح، التشغيلة بتفشل قبل أي شغل."""
+    problems: list[str] = []
+    if not isolated_local:
+        problems.append("المسار مش معزول (isolated_local=False)")
+    if not dry_run:
+        problems.append("dry_run مش مفعّل")
+    if auto_publish:
+        problems.append("auto_publish مفعّل")
+    try:
+        mem_dir = Path(memory.MEMORY_DIR).resolve()
+        q_dir = Path(memory.QUEUE_DIR).resolve()
+    except Exception as exc:  # noqa: BLE001
+        problems.append(f"تعذر قراءة مسارات الحالة: {exc}")
+        mem_dir = q_dir = None
+    if local_run_dir is not None and mem_dir is not None:
+        run_root = Path(local_run_dir).resolve()
+        for label, d in (("memory", mem_dir), ("queue", q_dir)):
+            try:
+                d.relative_to(run_root)
+            except ValueError:
+                problems.append(f"مسار {label} بره مجلد التشغيلة: {d}")
+    if problems:
+        raise OnlineDryRunRefused("وضع الأونلاين الجاف مش معزول:\n• " + "\n• ".join(problems))
+    return {"memory_dir": str(mem_dir), "queue_dir": str(q_dir)}
+
+
+def format_online_dryrun_report(pkg: dict, build_report: dict, wall_s: float) -> str:
+    """تقرير بناء مختصر في اللوج: مشاهد، كويري كل مشهد، الكليبات، المدد، بوابة الجودة، الزمن الكلي."""
+    pkg = pkg or {}
+    build_report = build_report or {}
+    scenes = [sc for sc in (build_report.get("scenes") or []) if isinstance(sc, dict)]
+    lines = ["ONLINE_DRYRUN_BUILD_REPORT:"]
+    lines.append(f"  pkg={pkg.get('pkg_id', '')} format={pkg.get('format', '')} "
+                 f"theme={pkg.get('theme', '')} wall={round(float(wall_s), 1)}s")
+    lines.append(f"  scenes={len(scenes)}")
+    for sc in scenes:
+        lines.append(
+            f"  scene {sc.get('scene', '?')}: query=\"{sc.get('query', '')}\" "
+            f"clip={sc.get('clip_id', '')} source={sc.get('source', '')} "
+            f"kind={sc.get('media_kind', '')} dur={sc.get('video_dur_s', '')}s "
+            f"audio={sc.get('trimmed_audio_dur_s', '')}s"
+        )
+    clip_ids = build_report.get("clip_ids") or []
+    lines.append(f"  clip_ids={len(clip_ids)}")
+    lines.append(f"  duration={build_report.get('duration_s')}s "
+                 f"voice={build_report.get('voice_name', '')} "
+                 f"provider={build_report.get('voice_provider', '')}")
+    checks = build_report.get("checks") or {}
+    failed = [k for k, v in checks.items() if not v]
+    lines.append(f"  qa={'pass' if not failed else 'fail'} "
+                 f"failed_checks={failed} checks_total={len(checks)}")
+    try:
+        lines.append("  qa_metrics=" + json.dumps(build_report.get("qa_metrics") or {}, ensure_ascii=False))
+    except Exception:  # noqa: BLE001
+        lines.append("  qa_metrics=<unserializable>")
+    lines.append(f"  side_effects_refused={ONLINE_DRYRUN_REFUSALS}")
+    return "\n".join(lines)
+
+
 async def main():
     parser = argparse.ArgumentParser(description=f"HekayaX | حكاية X V{APP_VERSION} — Audited Editorial Platform")
     parser.add_argument(
@@ -2223,6 +2346,15 @@ async def main():
     # من إعدادات المشروع نفسها قبل أي شغل، فمفيش أي مسار يقدر يعمل نداء شبكة بالغلط.
     if bool(getattr(args, "offline", False)) or (args.mode == "local_test" and not bool(getattr(args, "online", False))):
         _cfg_mod.set_offline_mode(True)
+
+    # V4.78 (بند ٢٢): وضع الأونلاين الجاف = توليد حقيقي بمزوّدين حقيقيين، وكل الأبواب الجانبية مقفولة.
+    global ONLINE_DRYRUN_ACTIVE
+    ONLINE_DRYRUN_ACTIVE = bool(args.mode == "local_test" and bool(getattr(args, "online", False))
+                                and not bool(getattr(args, "offline", False)))
+    if ONLINE_DRYRUN_ACTIVE:
+        _guarded = install_online_dryrun_guards()
+        print(f"ONLINE_DRYRUN: mode=local_test providers=real isolation=on "
+              f"guards={','.join(_guarded)}", flush=True)
 
     # V4.72 (بند ٢-التنظيف): قفل الـbacklog المعلّق (preview_sent/failed قديمة) قبل أي شغل،
     # بدل ما يفضل يعايد كل تشغيل. صامت تماماً — بيسجل تقرير واحد بس.

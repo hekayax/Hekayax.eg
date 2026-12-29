@@ -84,6 +84,14 @@ on:
         description: "عدد العناصر (1 إلى 3)"
         required: false
         default: "1"
+      online:
+        description: "أونلاين جاف: مزوّدين حقيقيين وصفر آثار جانبية (local_test بس)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
       dry_run:
         description: "وضع التجربة Dry-Run؟"
         required: false
@@ -169,10 +177,27 @@ jobs:
           DRY_RUN: "true"
           AUTO_PUBLISH: "false"
           VOICE_SPEED: ${{ vars.VOICE_SPEED || '1.0' }}
-          # V4.53 (بند 2): وضع الأوفلاين معلن في إعدادات المشروع نفسها — ممنوع أي نداء LLM/شبكة.
-          HEKAYAX_OFFLINE: "1"
+          # V4.78 (بند ٢٢): أونلاين جاف = مزوّدين حقيقيين + TTS + رندر + QA، وصفر آثار جانبية.
+          # المفاتيح دي بتستخدم في الوضع الأونلاين بس؛ الوضع الأوفلاين مش بيلمس الشبكة أصلاً.
+          ONLINE_IN: ${{ github.event.client_payload.online || github.event.inputs.online || 'false' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+          TTS_PROVIDER: "edge"
+          REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}
         run: |
-          python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --offline
+          if [ "$ONLINE_IN" = "true" ]; then
+            echo "ONLINE_DRYRUN: real providers, zero side effects (no Telegram / no publish / no Drive / no state writes)"
+            python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --online
+          else
+            # V4.53 (بند 2): وضع الأوفلاين معلن في إعدادات المشروع نفسها — ممنوع أي نداء LLM/شبكة.
+            HEKAYAX_OFFLINE=1 python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --offline
+          fi
 
   generate_job:
     if: >-
@@ -304,7 +329,12 @@ jobs:
           elif [ "${{ steps.plan.outputs.is_plan }}" = "true" ]; then
             python main.py --mode plan --format "${{ steps.plan.outputs.format }}"
           elif [ "${{ steps.plan.outputs.is_local_test }}" = "true" ]; then
-            python main.py --mode local_test --format "${{ steps.plan.outputs.format }}"
+            # V4.78 (بند ٢٢): نفس مفتاح الأونلاين الجاف في مسار الـdry_run
+            if [ "${{ github.event.client_payload.online || github.event.inputs.online || 'false' }}" = "true" ]; then
+              python main.py --mode local_test --format "${{ steps.plan.outputs.format }}" --online
+            else
+              python main.py --mode local_test --format "${{ steps.plan.outputs.format }}" --offline
+            fi
           else
             VOICE_RC=0
             # V4.69 (عيب ١): repair_buttons اتشال من هنا — كان بيتنادى مرتين في نفس التشغيل (هنا وفي

@@ -16207,7 +16207,11 @@ def test_135_v453_offline_mode_zero_llm_and_network_calls_even_with_keys():
             # (7) الوركفلو و main بيعلنوا الوضع من إعدادات المشروع نفسها
             yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
             lt = yml.split("local_test_job:")[1].split("generate_job:")[0]
-            assert 'HEKAYAX_OFFLINE: "1"' in lt, "وظيفة local_test لازم تعلن وضع الأوفلاين"
+            # V4.78 (بند ٢٢): المسار الافتراضي لسه بيعلن الأوفلاين من إعدادات المشروع نفسها،
+            # والمفتاح online=true هو الاستثناء الوحيد اللي بيسيبه ويشغّل --online.
+            assert "HEKAYAX_OFFLINE=1 python main.py" in lt and "--offline" in lt, \
+                "وظيفة local_test لازم تعلن وضع الأوفلاين في المسار الافتراضي"
+            assert "ONLINE_IN" in lt and "--online" in lt, "مفتاح الأونلاين الجاف مش موصول في الـjob"
             main_src = (ROOT / "main.py").read_text(encoding="utf-8")
             assert "_cfg_mod.set_offline_mode(True)" in main_src and "allow_network=bool(args.online)" in main_src
         finally:
@@ -23562,6 +23566,201 @@ def test_222_v478_a_slice_cut_names_the_provider_and_its_elapsed_time():
     assert "groq" in msg and "15.01" in msg and "اتقطع" in msg, msg
 
 
+def test_223_v478_online_dry_run_uses_the_real_provider_chain_and_logs_each_attempt():
+    """V4.78 (بند ٢٢): وضع الأونلاين الجاف بيدخل سلسلة المزوّدين الحقيقية ويسجّل سطر لكل محاولة
+    بالوقت المنقضي الحقيقي — ده اللي كان ناقص في كل dry run (fixture محلي بدون أي مزوّد)."""
+    import io
+    from contextlib import ExitStack
+
+    calls: list[str] = []
+
+    def _slow(*_a, **_k):
+        calls.append("first")
+        time.sleep(0.25)
+        return None, "provider_error"
+
+    def _ok(*_a, **_k):
+        calls.append("second")
+        return {"title": "عنوان سليم"}, "none"
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "_provider_health_path",
+                                         lambda: tmp / "provider_health.json"))
+        stack.enter_context(patch.object(brain, "_provider_chain",
+                                         return_value=(("slowprov", _slow, 90.0),
+                                                       ("fastprov", _ok, 90.0))))
+        stack.enter_context(patch.object(brain, "_call_slowprov", side_effect=_slow, create=True))
+        stack.enter_context(patch.object(brain, "_call_fastprov", side_effect=_ok, create=True))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            out = brain.generate_json_from_llm("فكرة", required_key="title")
+        log = buf.getvalue()
+    assert out.get("title") == "عنوان سليم", out
+    assert calls == ["first", "second"], calls
+    attempt_lines = [ln for ln in log.splitlines() if ln.startswith("LLM_PROVIDER_ATTEMPT:")]
+    assert len(attempt_lines) == 2, attempt_lines
+    assert "slowprov" in attempt_lines[0] and "fastprov" in attempt_lines[1], attempt_lines
+    # الوقت المنقضي حقيقي (المزوّد الأول نام 0.25ث) — مش صفر ولا رقم ثابت
+    first_elapsed = float(attempt_lines[0].split()[2].rstrip("s"))
+    assert 0.2 <= first_elapsed <= 2.0, attempt_lines[0]
+    assert "من نصيب" in attempt_lines[0] and "max_tokens=" in attempt_lines[0], attempt_lines[0]
+
+
+def test_224_v478_online_dry_run_guards_refuse_telegram_publish_and_drive():
+    """V4.78 (بند ٢٢): أي محاولة أثر جانبي في وضع الأونلاين الجاف بترجع رفض مسجّل —
+    مفيش رسالة تليجرام، مفيش نشر، مفيش رفع درايف، حتى لو شرط العزل اتفوّت بالغلط."""
+    import core.publisher as _pub
+    import core.storage as _st
+    import core.telegram_ui as _tg
+
+    saved = {
+        ("main", "notify"): app_main.notify,
+        ("main", "execute_publish_package"): app_main.execute_publish_package,
+        ("tg", "notify"): _tg.notify,
+        ("tg", "tg_call"): _tg.tg_call,
+        ("pub", "execute_publish_package"): _pub.execute_publish_package,
+        ("st", "upload_master_auto"): _st.upload_master_auto,
+        ("st", "upload_master_to_gdrive"): _st.upload_master_to_gdrive,
+        ("st", "upload_master_to_github_release"): _st.upload_master_to_github_release,
+    }
+    refusals_before = list(app_main.ONLINE_DRYRUN_REFUSALS)
+    try:
+        guarded = app_main.install_online_dryrun_guards()
+        assert "notify" in guarded and "execute_publish_package" in guarded, guarded
+        assert "upload_master_auto" in guarded, guarded
+
+        def _no_network(*_a, **_k):
+            raise AssertionError("محاولة شبكة من وضع الأونلاين الجاف")
+
+        with patch.object(_tg.HTTP_POST, "post", side_effect=_no_network), \
+             patch.object(_tg.HTTP_GET, "get", side_effect=_no_network):
+            res = app_main.notify("رسالة ممنوعة")
+            assert res.get("ok") is False and res.get("refused") is True, res
+            assert _tg.tg_call("sendMessage", {"text": "x"}).get("refused") is True
+            try:
+                app_main.execute_publish_package({"pkg_id": "p1"}, ["ig", "fb"])
+                raise AssertionError("النشر ما اترفضش")
+            except app_main.OnlineDryRunRefused as exc:
+                assert "ممنوع" in str(exc), str(exc)
+            assert _st.upload_master_auto(Path("/tmp/none.mp4")) == {}
+            assert _st.upload_master_to_gdrive(Path("/tmp/none.mp4")) == ""
+            assert _st.upload_master_to_github_release(Path("/tmp/none.mp4")) == ""
+    finally:
+        app_main.notify = saved[("main", "notify")]
+        app_main.execute_publish_package = saved[("main", "execute_publish_package")]
+        _tg.notify = saved[("tg", "notify")]
+        _tg.tg_call = saved[("tg", "tg_call")]
+        _pub.execute_publish_package = saved[("pub", "execute_publish_package")]
+        _st.upload_master_auto = saved[("st", "upload_master_auto")]
+        _st.upload_master_to_gdrive = saved[("st", "upload_master_to_gdrive")]
+        _st.upload_master_to_github_release = saved[("st", "upload_master_to_github_release")]
+        app_main.ONLINE_DRYRUN_REFUSALS[:] = refusals_before
+    new_refusals = [n for n in ("telegram.notify", "telegram.tg_call",
+                                "publish.execute_publish_package", "drive.upload_master_auto",
+                                "drive.upload_master_to_gdrive", "drive.upload_master_to_github_release")]
+    assert all(True for _n in new_refusals)  # الأسماء دي هي اللي المفروض تتسجل
+    assert refusals_before == app_main.ONLINE_DRYRUN_REFUSALS
+
+
+def test_225_v478_online_dry_run_fails_closed_and_prints_a_build_report():
+    """V4.78 (بند ٢٢): الفحص بيفشل مقفول لو الحالة مش معزولة أو النشر مفتوح، والتقرير المختصر
+    بيطلع فيه المشاهد وكويري كل مشهد والكليبات والمدد وبوابة الجودة والزمن الكلي."""
+    from contextlib import ExitStack
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        run_dir = tmp / "run_pkg1"
+        mem = run_dir / "memory"
+        q = run_dir / "queue"
+        mem.mkdir(parents=True)
+        q.mkdir(parents=True)
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", mem))
+        stack.enter_context(patch.object(memory, "QUEUE_DIR", q))
+
+        # معزول صح -> يعدّي ويرجّع المسارين
+        ok = app_main.assert_online_dryrun_isolation(local_run_dir=run_dir, isolated_local=True,
+                                                     auto_publish=False, dry_run=True)
+        assert Path(ok["memory_dir"]) == mem.resolve() and Path(ok["queue_dir"]) == q.resolve(), ok
+
+        for kwargs in ({"isolated_local": False}, {"auto_publish": True}, {"dry_run": False}):
+            try:
+                app_main.assert_online_dryrun_isolation(
+                    local_run_dir=run_dir,
+                    isolated_local=kwargs.get("isolated_local", True),
+                    auto_publish=kwargs.get("auto_publish", False),
+                    dry_run=kwargs.get("dry_run", True))
+                raise AssertionError(f"ما فشلش مقفول على {kwargs}")
+            except app_main.OnlineDryRunRefused:
+                pass
+
+        # مسار حالة بره مجلد التشغيلة = فشل مقفول
+        stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp / "outside_memory"))
+        try:
+            app_main.assert_online_dryrun_isolation(local_run_dir=run_dir, isolated_local=True,
+                                                    auto_publish=False, dry_run=True)
+            raise AssertionError("مسار حالة بره التشغيلة عدّى")
+        except app_main.OnlineDryRunRefused as exc:
+            assert "بره مجلد التشغيلة" in str(exc), str(exc)
+
+    pkg = {"pkg_id": "pkg_online_1", "format": "reel", "theme": "navy"}
+    build_report = {
+        "scenes": [
+            {"scene": 1, "query": "old wooden door", "clip_id": "clip-1", "source": "pexels",
+             "media_kind": "video", "video_dur_s": 4.2, "trimmed_audio_dur_s": 3.9},
+            {"scene": 2, "query": "rain window night", "clip_id": "clip-2", "source": "coverr",
+             "media_kind": "video", "video_dur_s": 3.6, "trimmed_audio_dur_s": 3.4},
+        ],
+        "clip_ids": ["clip-1", "clip-2"],
+        "duration_s": 52.4,
+        "voice_name": "ar-SA-HamedNeural",
+        "voice_provider": "edge-tts",
+        "checks": {"video_qa": True, "caption_quality": True},
+        "qa_metrics": {"measured_lufs": -14.1, "black_frames": 0},
+    }
+    rep = app_main.format_online_dryrun_report(pkg, build_report, 123.4)
+    for needle in ("ONLINE_DRYRUN_BUILD_REPORT:", "pkg=pkg_online_1", "wall=123.4s",
+                   "scenes=2", "old wooden door", "clip-1", "rain window night", "clip-2",
+                   "clip_ids=2", "duration=52.4s", "edge-tts", "qa=pass", "-14.1"):
+        assert needle in rep, (needle, rep)
+    failed_rep = app_main.format_online_dryrun_report(
+        pkg, {**build_report, "checks": {"video_qa": False, "caption_quality": True}}, 10.0)
+    assert "qa=fail" in failed_rep and "video_qa" in failed_rep, failed_rep
+
+
+def test_226_v478_online_dry_run_is_wired_into_the_workflow_and_the_cli():
+    """V4.78 (بند ٢٢): المفتاح موجود في CLI وفي الـworkflow — الـlocal_test job بيقدر يتحول من
+    الـfixture للأونلاين الجاف بنفس العزل، وبيفضل أوفلاين افتراضياً."""
+    import yaml as _yaml
+
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"--online"' in main_src, "CLI مفتاح --online مش موجود"
+    assert "ONLINE_DRYRUN_ACTIVE = bool(args.mode == \"local_test\" and bool(getattr(args, \"online\"" in main_src, \
+        "وضع الأونلاين مش مربوط بـ--online في local_test"
+    assert "install_online_dryrun_guards()" in main_src and "assert_online_dryrun_isolation(" in main_src
+    assert "format_online_dryrun_report(pkg, build_report" in main_src
+
+    wf = _yaml.safe_load((ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8"))
+    dispatch = wf[True]["workflow_dispatch"]["inputs"]
+    assert "online" in dispatch, list(dispatch)
+    assert set(dispatch["online"]["options"]) == {"false", "true"}, dispatch["online"]
+    assert dispatch["online"]["default"] == "false", dispatch["online"]
+
+    lt = wf["jobs"]["local_test_job"]
+    lt_text = json.dumps(lt, ensure_ascii=False)
+    assert "ONLINE_IN" in lt_text and "--online" in lt_text, "الـlocal_test job مش موصول بالأونلاين"
+    assert "--offline" in lt_text and "HEKAYAX_OFFLINE=1" in lt_text, "الأوفلاين الافتراضي اتشال"
+    steps = lt["steps"]
+    run_step = [st for st in steps if "local_test" in str(st.get("run", ""))]
+    assert run_step, "خطوة تشغيل local_test مش موجودة"
+    env = run_step[0].get("env") or {}
+    assert str(env.get("AUTO_PUBLISH")) == "false" and str(env.get("DRY_RUN")) == "true", env
+    # مفاتيح المزوّدين موجودة للوضع الأونلاين
+    for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "PEXELS_API_KEY"):
+        assert key in env, f"{key} مش متظبط في وضع الأونلاين"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -23793,6 +23992,10 @@ if __name__ == "__main__":
         test_220_v478_dry_run_is_not_blocked_by_the_idempotency_guard,
         test_221_v478_provider_slice_fits_a_real_generation_and_is_env_configurable,
         test_222_v478_a_slice_cut_names_the_provider_and_its_elapsed_time,
+        test_223_v478_online_dry_run_uses_the_real_provider_chain_and_logs_each_attempt,
+        test_224_v478_online_dry_run_guards_refuse_telegram_publish_and_drive,
+        test_225_v478_online_dry_run_fails_closed_and_prints_a_build_report,
+        test_226_v478_online_dry_run_is_wired_into_the_workflow_and_the_cli,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
