@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1798560066,
+  "updated_at": 1798560196,
   "entries": [
     {
       "pkg_id": "295b8f95",
@@ -3103,6 +3103,38 @@
       "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
       "alerted_at": 1798473274,
       "finished_at_cairo": "2026-12-28 17:54",
+      "alert_sent": true
+    },
+    {
+      "pkg_id": "734dd7bb",
+      "started_at": 1798473718,
+      "started_at_cairo": "2026-12-28 18:01",
+      "status": "archived",
+      "fmt": "reel",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_17_card",
+      "finished_at": 1798473726,
+      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
+      "alerted_at": 1798473726,
+      "finished_at_cairo": "2026-12-28 18:02",
+      "alert_sent": true
+    },
+    {
+      "pkg_id": "30c5613a",
+      "started_at": 1798473726,
+      "started_at_cairo": "2026-12-28 18:02",
+      "status": "archived",
+      "fmt": "reel",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_17_card",
+      "finished_at": 1798473766,
+      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
+      "alerted_at": 1798473767,
+      "finished_at_cairo": "2026-12-28 18:02",
       "alert_sent": true
     }
   ]
