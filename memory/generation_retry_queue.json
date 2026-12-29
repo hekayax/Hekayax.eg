@@ -1,13 +1,13 @@
 {
   "9b228870": {
     "pkg_id": "9b228870",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798559294,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798565378,
-    "updated_at": 1798563578,
+    "next_at": 1798568325,
+    "updated_at": 1798566525,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   }
 }

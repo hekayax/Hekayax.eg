@@ -5,23 +5,5 @@
     "at": 1798480255,
     "kind": "permanent",
     "key_fp": "e745e665c1b60b93"
-  },
-  "gemini": {
-    "until": 1798567898.4350324,
-    "reason": "provider_error: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798553498,
-    "kind": "degraded"
-  },
-  "groq": {
-    "until": 1798570475.4405746,
-    "reason": "provider_error: HTTP 400 JSON غير صالح",
-    "at": 1798556075,
-    "kind": "degraded"
-  },
-  "openrouter": {
-    "until": 1798567856.6023865,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798553456,
-    "kind": "degraded"
   }
 }
