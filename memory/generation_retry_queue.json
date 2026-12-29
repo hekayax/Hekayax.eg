@@ -155,46 +155,35 @@
   },
   "2ec40e37": {
     "pkg_id": "2ec40e37",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798231370,
     "format": "reel",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798384297,
-    "updated_at": 1798382497,
+    "next_at": 1798544035,
+    "updated_at": 1798542235,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "d56b080a": {
     "pkg_id": "d56b080a",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798231376,
     "format": "card",
     "topic": "",
     "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-    "next_at": 1798384355,
-    "updated_at": 1798382555,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
-  "2ba112ff": {
-    "pkg_id": "2ba112ff",
-    "attempts": 2,
-    "created_at": 1798274908,
-    "format": "card",
-    "topic": "",
-    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798384473,
-    "updated_at": 1798382673,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798544046,
+    "updated_at": 1798542246,
+    "last_reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• openrouter: المزوّد رجّع خطأ أو مهلة (provider_error، 9.93ث) — HTTP 429 {\"error\":{\"message\":\"Provider return"
   },
   "7d89057d": {
     "pkg_id": "7d89057d",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798274952,
     "format": "reel",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798384524,
-    "updated_at": 1798382724,
+    "next_at": 1798544099,
+    "updated_at": 1798542299,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "295b8f95": {
@@ -496,14 +485,14 @@
   },
   "ee4c5fa3": {
     "pkg_id": "ee4c5fa3",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798299554,
     "format": "card",
     "topic": "",
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-    "next_at": 1798383517,
-    "updated_at": 1798382617,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798543860,
+    "updated_at": 1798542060,
+    "last_reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• العنوان مكرر جوّه الوصف («لماذا يجب توثيق الاتفاقات المالية بين الأصدقاء والأقارب») — ممنوع يتكتب مرتين في نفس الكابشن."
   },
   "retry_1798303270_1": {
     "pkg_id": "retry_1798303270_1",
@@ -1510,5 +1499,25 @@
     "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
     "next_at": 1798538925,
     "updated_at": 1798538625
+  },
+  "5ce5a4b0": {
+    "pkg_id": "5ce5a4b0",
+    "attempts": 0,
+    "created_at": 1798541932,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798542232,
+    "updated_at": 1798541932
+  },
+  "eb644d02": {
+    "pkg_id": "eb644d02",
+    "attempts": 0,
+    "created_at": 1798542235,
+    "format": "reel",
+    "topic": "",
+    "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
+    "next_at": 1798542535,
+    "updated_at": 1798542235
   }
 }
