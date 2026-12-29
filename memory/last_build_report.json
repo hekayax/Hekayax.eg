@@ -2,10 +2,10 @@
   "app_version": "4.74",
   "status": "ok",
   "mode": "production",
-  "format": "story_photo",
-  "pillar": "wisdom",
-  "title": "لماذا يملك أفقر أهل الحارة أغنى كنز فيها؟",
-  "source_reference": "صياغة أصلية — حكاية X. المثل المتداول على الألسنة في هذا المعنى يُعدّ من المعرفة العامة الشائعة، ولم أتحقق من أقدم مصدر مكتوب له ولا من قائله، لذلك لم يُنسب إلى كتاب ولا إلى شخص بعينه، والحكاية والأمثلة الواردة فيها صياغة أدبية أصلية.",
+  "format": "card",
+  "pillar": "society",
+  "title": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+  "source_reference": "صياغة أصلية — حكاية X",
   "source_exists": true,
   "claim_supported": true,
   "source_verified": true,
@@ -17,14 +17,11 @@
     "status": "editorial_internal",
     "label_ar": "محتوى تحريري داخلي",
     "provider": "internal",
-    "matched_title": "صياغة أصلية — حكاية X. المثل المتداول على الألسنة في هذا المعنى يُعدّ من المعرفة العامة الشائعة، ولم أتحقق من أقدم مصدر مكتوب له ولا من قائله، لذلك لم يُنسب إلى كتاب ولا إلى شخص بعينه، والحكاية والأمثلة الواردة فيها صياغة أدبية أصلية.",
+    "matched_title": "صياغة أصلية — حكاية X",
     "evidence_url": "",
-    "evidence_excerpt": "صياغة أصلية — حكاية X. المثل المتداول على الألسنة في هذا المعنى يُعدّ من المعرفة العامة الشائعة، ولم أتحقق من أقدم مصدر مكتوب له ولا من قائله، لذلك لم يُنسب إلى كتاب ولا إلى شخص بعينه، والحكاية والأمثلة الواردة فيها صياغة أدبية أصلية.",
+    "evidence_excerpt": "صياغة أصلية — حكاية X",
     "claims_checked": 0,
-    "advice_skipped": [
-      "جرّب ثلاثة أشياء عملية: أولاً، قبل أن تنظر إلى ما عند غيرك، اكتب في ورقة ثلاث نعم موجودة عندك اليوم ولا تُشترى بمال",
-      "ثالثاً، اجعل القناعة سقفاً للرضا لا عذراً للتقاعس، فمن قنع بلا عمل خدع نفسه، ومن عمل بلا قناعة أتعب نفسه بلا نهاية"
-    ],
+    "advice_skipped": [],
     "supported_claims": [],
     "unsupported_claims": [],
     "contradicted_claims": [],
@@ -49,18 +46,14 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 15,
+    "fields_checked": 14,
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [
-      "يقنعوا",
-      "للتقاعس",
-      "قنع"
-    ],
+    "unverified": [],
     "llm": {
-      "status": "ok",
-      "reason": "",
+      "status": "unavailable",
+      "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
       "applied": 0,
       "rejected": 0
     },
@@ -68,17 +61,13 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 15,
+      "fields_checked": 14,
       "corrections": [],
       "issues": [],
-      "unverified": [
-        "يقنعوا",
-        "للتقاعس",
-        "قنع"
-      ],
+      "unverified": [],
       "engines": {
         "chars": {
-          "fields_checked": 15,
+          "fields_checked": 14,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -86,19 +75,15 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 15,
-          "words_checked": 402,
-          "unknown_words": 3,
+          "fields_checked": 14,
+          "words_checked": 186,
+          "unknown_words": 0,
           "corrections": [],
           "unresolved": [],
-          "unverified": [
-            "يقنعوا",
-            "للتقاعس",
-            "قنع"
-          ],
+          "unverified": [],
           "llm": {
-            "status": "skipped",
-            "reason": "allow_llm=False"
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
           },
           "lexicon": {
             "available": true,
@@ -111,8 +96,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 12,
-          "chars_checked": 1913,
+          "fields_checked": 11,
+          "chars_checked": 1016,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -127,24 +112,20 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 13,
+      "fields_checked": 12,
       "issues": [],
       "corrections": [],
-      "unverified": [
-        "يقنعوا",
-        "للتقاعس",
-        "قنع"
-      ],
+      "unverified": [],
       "claims_flagged": [],
       "llm": {
-        "status": "ok",
-        "reason": "",
+        "status": "unavailable",
+        "reason": "انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
         "applied": 0,
         "rejected": 0
       }
     },
     "text_integrity": {
-      "fields_checked": 15,
+      "fields_checked": 14,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -152,19 +133,15 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 15,
-      "words_checked": 402,
-      "unknown_words": 3,
+      "fields_checked": 14,
+      "words_checked": 186,
+      "unknown_words": 0,
       "corrections": [],
       "unresolved": [],
-      "unverified": [
-        "يقنعوا",
-        "للتقاعس",
-        "قنع"
-      ],
+      "unverified": [],
       "llm": {
-        "status": "skipped",
-        "reason": "allow_llm=False"
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
       },
       "lexicon": {
         "available": true,
@@ -177,8 +154,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 12,
-      "chars_checked": 1913,
+      "fields_checked": 11,
+      "chars_checked": 1016,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -189,26 +166,41 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 15 | تصحيحات: 0 | غير متحقق منه: 3 | المراجعة التحريرية: ok",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | المراجعة التحريرية: unavailable",
   "source_grounding": {
-    "status": "editorial_internal",
-    "checked": false,
-    "claims": [],
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "علم الاجتماع المعاصر يؤكد أن استنزاف الطاقة في الرد على التفاهات يقلل من الإنتاجية ويضعف الهيبة الشخصية",
+        "field": "caption",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      }
+    ],
     "supported": [],
-    "unsupported": [],
+    "unsupported": [
+      {
+        "claim": "علم الاجتماع المعاصر يؤكد أن استنزاف الطاقة في الرد على التفاهات يقلل من الإنتاجية ويضعف الهيبة الشخصية",
+        "kind": "نتيجة سببية",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
     "source_reference": "",
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
-    "at": 1798487782,
-    "accepted": true,
-    "review_required": false,
-    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (1 ادعاء): «علم الاجتماع المعاصر يؤكد أن استنزاف الطاقة في الرد على التفاهات يقلل من الإنتاج»",
+    "at": 1798542296,
+    "accepted": false,
+    "review_required": true,
+    "accepted_reason": ""
   },
-  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
   "text_integrity": {
-    "fields_checked": 15,
+    "fields_checked": 14,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -217,19 +209,15 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 15,
-    "words_checked": 402,
-    "unknown_words": 3,
+    "fields_checked": 14,
+    "words_checked": 186,
+    "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
-    "unverified": [
-      "يقنعوا",
-      "للتقاعس",
-      "قنع"
-    ],
+    "unverified": [],
     "llm": {
-      "status": "skipped",
-      "reason": "allow_llm=False"
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
     },
     "lexicon": {
       "available": true,
@@ -240,12 +228,12 @@
     "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 402 | تصحيحات: 0 | غير متحقق منها: 3 | الحكم اللغوي: skipped",
+  "word_integrity_line": "كلمات مفحوصة: 186 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 12,
-    "chars_checked": 1913,
+    "fields_checked": 11,
+    "chars_checked": 1016,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -256,16 +244,13 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
-  "advice_skipped": [
-    "جرّب ثلاثة أشياء عملية: أولاً، قبل أن تنظر إلى ما عند غيرك، اكتب في ورقة ثلاث نعم موجودة عندك اليوم ولا تُشترى بمال",
-    "ثالثاً، اجعل القناعة سقفاً للرضا لا عذراً للتقاعس، فمن قنع بلا عمل خدع نفسه، ومن عمل بلا قناعة أتعب نفسه بلا نهاية"
-  ],
-  "ambiguous_arabic_review_needed": false,
-  "requires_manual_review": false,
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_21_story",
+  "scheduled_slot": "slot_12_reel",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -288,17 +273,17 @@
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8206,
+    "max_sim": 0.8212,
     "calibrated": false
   },
   "checks": {
     "caption_qa": true,
     "image_qa": true
   },
-  "generated_content_hash": "f21f295e633203bb99c8ec37",
-  "reviewed_content_hash": "f21f295e633203bb99c8ec37",
-  "content_version_hash": "f21f295e633203bb99c8ec37",
-  "media_sha256": "8eec23f20c0a01ea350a4f6b",
-  "pkg_id": "cd92ed33",
-  "generated_at": 1798487784
+  "generated_content_hash": "50cc2951afff7f3346f4f5c9",
+  "reviewed_content_hash": "50cc2951afff7f3346f4f5c9",
+  "content_version_hash": "50cc2951afff7f3346f4f5c9",
+  "media_sha256": "f962f6b1c702ef21b5aa0942",
+  "pkg_id": "5efd298a",
+  "generated_at": 1798542299
 }
