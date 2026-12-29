@@ -1,3 +1,6 @@
+// V4.78 (بند ١٨): نسخة الوركر من مكان واحد — كل نص بيوصل للمستخدم بيتحسب منها.
+const WORKER_VERSION = "4.78";
+
 const RATE_LIMIT_BUCKETS = {
   publish: [],  // النشر والرفض والـ Kill Switch — عداد مستقل لا يتأثر أبداً بفحص /status
   general: [],  // التوليد وفحص الحالة والربط
@@ -19,7 +22,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "hekayax-editorial-worker",
-          version: "4.78",
+          version: WORKER_VERSION,
           authorized_configured: Boolean((env.ALLOWED_CHAT_ID || "").trim()),
           webhook_secret_configured: Boolean((env.TELEGRAM_WEBHOOK_SECRET || "").trim()),
           github_configured: Boolean(getRepoSlug(env) && (env.GITHUB_TOKEN || "").trim()),
@@ -46,7 +49,7 @@ export default {
     }
 
     if (request.method !== "POST") {
-      return new Response("HekayaX | حكاية X Studio Worker V4.78 Active", { status: 200 });
+      return new Response(`HekayaX | حكاية X Studio Worker V${WORKER_VERSION} Active`, { status: 200 });
     }
 
     const expectedSecret = (env.TELEGRAM_WEBHOOK_SECRET || "").trim();
@@ -106,7 +109,7 @@ export default {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: "application/vnd.github+json",
-              "User-Agent": "HekayaX-Editorial-Worker-V4.78",
+              "User-Agent": `HekayaX-Editorial-Worker-V${WORKER_VERSION}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -1051,7 +1054,7 @@ async function dispatchGithub(env, eventType, clientPayload) {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
-        "User-Agent": "HekayaX-Editorial-Worker-V4.38",
+        "User-Agent": `HekayaX-Editorial-Worker-V${WORKER_VERSION}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ event_type: eventType, client_payload: clientPayload }),
@@ -1087,7 +1090,7 @@ async function sendMainPanel(chatId, env) {
   await tgApi(env, "sendMessage", {
     chat_id: chatId,
     text:
-      "🏛️ منصة HekayaX | حكاية X (V4.72)\n\n" +
+      `🏛️ منصة HekayaX | حكاية X (V${WORKER_VERSION})\n\n` +
       "• صفر موسيقى | لوجو logo.png | راوٍ ثابت | خطوط متحقّق منها\n" +
       "• حفظ النص الكامل (>1000 حرف) + استرجاع رقم الحلقة عند الرفض/إعادة الصياغة\n" +
       "• جدولة مقاومة للتأخير والتوقيت الصيفي + تأمين خاص فقط\n\n" +
@@ -1676,7 +1679,7 @@ async function handleCallback(cb, env) {
       await tgApi(env, "sendMessage", { chat_id: chatId, text: "⚠️ تعذر فحص العمليات: GITHUB_REPO أو GITHUB_TOKEN غير مضبوط." });
       return;
     }
-    const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "HekayaX-Editorial-Worker-V4.38" };
+    const headers = { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": `HekayaX-Editorial-Worker-V${WORKER_VERSION}` };
     const r = await fetchWithTimeout(`https://api.github.com/repos/${repo}/actions/runs?per_page=10`, { headers }, 7000);
     if (!r.ok) {
       await tgApi(env, "sendMessage", { chat_id: chatId, text: `⚠️ فشل الاستعلام من GitHub (${r.status}) — تأكد من GITHUB_REPO وصلاحية Actions.` });
@@ -1706,7 +1709,7 @@ async function sendStatus(chatId, env) {
   }
   const r = await fetchWithTimeout(
     `https://api.github.com/repos/${repo}/actions/runs?per_page=5`,
-    { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "HekayaX-Editorial-Worker-V4.38" } },
+    { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": `HekayaX-Editorial-Worker-V${WORKER_VERSION}` } },
     7000
   );
   if (!r.ok) {

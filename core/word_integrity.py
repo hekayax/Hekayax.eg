@@ -671,7 +671,7 @@ def _llm_adjudicate(items: list[dict], *, editorial: list[dict] | None = None) -
         return {"status": "disabled", "verdicts": {}, "issues": [], "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
     if config.offline_mode():
         return {"status": "offline", "verdicts": {}, "issues": [],
-                "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM (V4.53)"}
+                "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM "}
     if not _providers_configured():
         return {"status": "no_provider", "verdicts": {}, "issues": [], "reason": "مفيش مفاتيح مزوّد AI مضبوطة"}
     try:
@@ -804,7 +804,7 @@ def _resolve_occurrences(occurrences: list[dict], *, allow_llm: bool) -> dict:
             llm_meta = {"status": "skipped", "reason": "allow_llm=False"}
         elif config.offline_mode():
             llm_meta = {"status": "offline",
-                        "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM (V4.53)"}
+                        "reason": "وضع أوفلاين/اختبار محلي — ممنوع أي نداء LLM "}
         elif not config.WORD_INTEGRITY_LLM_ENABLED:
             llm_meta = {"status": "disabled", "reason": "WORD_INTEGRITY_LLM_ENABLED=false"}
         elif not _providers_configured():

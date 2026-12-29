@@ -262,7 +262,7 @@ def resend_package_preview(pkg: dict) -> dict:
 
         if preview_sent_recently(pkg):
             log_warning("telegram_ui", f"resend_preview({pid})",
-                        "اتخطّى: معاينة اتبعتت للحزمة دي في آخر ساعة (منع التكرار V4.69)")
+                        "اتخطّى: معاينة اتبعتت للحزمة دي في آخر ساعة (منع التكرار)")
             return {"ok": False, "reason": "recent"}
     except Exception:  # noqa: BLE001 - الحاجز مش حرج؛ لو وقع بنكمل بالمسار العادي
         pass

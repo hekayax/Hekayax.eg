@@ -42,7 +42,7 @@ from core.config import (
 from core.errors import MediaSceneEmptyError, MediaSourceOutageError
 from core.memory import MEMORY_DIR, _read_json, _write_json, log_warning
 
-assert ALLOW_SOLID_BG is False, "Solid fallback backgrounds are permanently banned in HekayaX V4.1."
+assert ALLOW_SOLID_BG is False, "Solid fallback backgrounds are permanently banned in HekayaX."
 
 
 class MediaRateLimitError(RuntimeError):

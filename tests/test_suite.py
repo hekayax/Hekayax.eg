@@ -1110,7 +1110,7 @@ def test_15_v4_3_worker_atomic_rate_limit_do_and_3way_duration_rotation():
     # 1) Verify worker.js exports RateLimiterDO, does sync in-isolate check BEFORE any await, balanced brackets & version 4.3
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert js.count("{") == js.count("}") and js.count("(") == js.count(")") and js.count("[") == js.count("]")
-    assert f'version: "{config.APP_VERSION}"' in js
+    assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js and "version: WORKER_VERSION" in js
     assert "export class RateLimiterDO" in js and "env.RATE_LIMITER_DO" in js
 
     rl_body = js.split("async function checkRateLimit(")[1].split("function isDuplicatePublishClick(")[0]
@@ -12874,7 +12874,9 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
     assert config.APP_VERSION == "4.78", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert f'version: "{config.APP_VERSION}"' in js, "worker.js لازم يحمل نفس رقم الإصدار"
+    # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
+    assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
+    assert "version: WORKER_VERSION" in js, "حقل النسخة لازم ياخد من الثابت"
     assert "V4.41" not in js, "ممنوع يفضل رقم النسخة القديم في worker.js"
 
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -13155,7 +13157,7 @@ def test_102_v443_d_worker_deadman_switch_hourly_and_safe_when_unconfigured():
     assert "deadmanHourlySlot" in js and '"/deadman"' in js
     wr = (ROOT / "wrangler.toml").read_text(encoding="utf-8")
     assert "[triggers]" in wr and 'crons = ["0 * * * *"]' in wr
-    assert 'version: "4.78"' in js and 'version: "4.70"' not in js
+    assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
 
     node_bin = shutil.which("node")
     if not node_bin:
@@ -13440,7 +13442,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
     assert config.APP_VERSION == "4.78", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in js and 'version: "4.70"' not in js
+    assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
     yml = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "ALERT_ONLY" in yml and "--alert-only" in yml, "heartbeat الـdead-man لازم يشتغل بـalert-only"
@@ -13827,7 +13829,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
 
     assert config.APP_VERSION == "4.78", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in js and "V4.78" in js and 'version: "4.70"' not in js
+    assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
 
 
@@ -15013,7 +15015,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     # الإصدار والتوثيق
     assert config.APP_VERSION == "4.78", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in js and "V4.78" in js and 'version: "4.70"' not in js
+    assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
     for kw in ("V4.52", "numpy==2.5.5", "Pillow==13.0.0", "python-bidi==0.6.12", "urllib3==2.8.1", "v27.0", "python-version"):
         assert kw in ops, f"docs/OPERATIONS.md ناقص {kw!r}"
@@ -16681,7 +16683,7 @@ def test_138_v455_b_reject_vs_rephrase_same_idea():
     assert 'callback_data: `reject:${pkgId}`' in wk_src and "ارفض الفكرة" in wk_src, "زر الرفض لازم يفضل موجود"
     assert 'callback_data: `rephrase:${pkgId}`' in wk_src and "أعد صياغة نفس الفكرة" in wk_src, "زر إعادة الصياغة ناقص"
     assert 'data.startsWith("rephrase:")' in wk_src and 'dispatchGithub(env, "rephrase_package"' in wk_src
-    assert 'version: "4.78"' in wk_src
+    assert 'version: WORKER_VERSION' in wk_src
     wf_src = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "rephrase_package" in wf_src and "--mode rephrase" in wf_src
 
@@ -17276,7 +17278,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     # (ز) الإصدار: 4.58 في الكود والـworker
     assert config.APP_VERSION == "4.78", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
     # (و) الكود نفسه مايحتويش أي قراءة من /video_reels (فحص نصي على المصدر)
     src_txt = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -17576,7 +17578,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         # (ح) الإصدار
         assert config.APP_VERSION == "4.78", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-        assert 'version: "4.78"' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
+        assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 145. V4.57(1): page token من توكن المستخدم مرة واحدة + كاش في ذاكرة العملية فقط (صفر كتابة على القرص)، "
           "كل عمليات الصفحة (unpublished photo/video_reels/photo_stories//videos//feed) بتستخدمه، "
@@ -17728,7 +17730,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     # ================= الإصدار =================
     assert config.APP_VERSION == "4.78", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 146. V4.58: (1) فشل توكن الصفحة = توقف واضح بلا أي نداء بتوكن المستخدم (شبكة/5xx/رد غريب/بلا access_token)، "
           "(2) نصيب زمني عادل لكل مزوّد AI فالمزوّد الرابع بيوصل قبل نهاية الـ180ث + تسجيل مين أنتج فعلاً، "
@@ -17828,7 +17830,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     # ============ (و) الإصدار ============
     assert config.APP_VERSION == "4.78", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 147. V4.59/V4.61: تقدير مدة + إعادة توليد كاملة عند الخروج من النطاق (مفيش تطويل) + "
           "3 محاولات محدودة برسالة واضحة + فشل بوابة الجودة مايفشّلش الـjob (وأعطال الكود لسه بتفشّله)")
@@ -17961,7 +17963,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     # ===== (و) الإصدار =====
     assert config.APP_VERSION == "4.78", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
-    assert 'version: "4.78"' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
+    assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
     print("[PASS] 148. V4.60/V4.61: مسار التطويل اتشال خلاص + إعادة التوليد الكاملة بتعدي على حارس التشكيل + "
           "التوليد بيستهدف النطاق من الأول + حارس التشكيل QualityGateError فالـjob بيفضل أخضر")
@@ -18588,6 +18590,27 @@ def _memory_state_files() -> tuple[Path, ...]:
 
 
 _STATE_ISOLATION_FILES = _memory_state_files()
+# V4.78 (بند ٢٠): حالة التشغيل بتبدأ **نظيفة ومعروفة** في كل اختبار، مش لقطة من اللي على القرص.
+# قبل كده اللقطة كانت بتحفظ أي أثر سايب في memory/ (سجل نشر، دورة حياة حزمة، طابور إعادة) فالسويت
+# تبقى خضرا أو حمرا حسب اللي اترسّب من تشغيل يدوي — وده نفس اللي بيحصل في Actions.
+# كل ملف ليه القيمة الفاضية **بالشكل اللي الكود بيطلبه**: published = list، الطوابير = dict،
+# ودورة حياة الحزمة = ملف مش موجود خالص.
+_STATE_EMPTY_CONTENT: dict[str, str | None] = {
+    str(config.PUBLISHED_FILE): "[]\n",
+    str(config.PUBLISHED_ARCHIVE_FILE): "[]\n",
+    str(config.PUBLISH_INFLIGHT_FILE): "{}\n",
+    str(config.RETRY_QUEUE_FILE): "{}\n",
+    str(config.GENERATION_RETRY_FILE): "{}\n",
+    str(config.MEDIA_QUOTA_FILE): "{}\n",
+    str(config.IG_QUOTA_CACHE_FILE): "{}\n",
+    str(config.PENDING_VOICE_REELS_FILE): "{}\n",
+    str(config.TTS_PROBE_FILE): "{}\n",
+    str(config.SAFETY_LOG_FILE): "{}\n",
+    str(config.MEMORY_DIR / "package_lifecycle.json"): None,
+    str(config.MEMORY_DIR / "provider_health.json"): "{}\n",
+    str(config.MEMORY_DIR / "model_health.json"): "{}\n",
+    str(config.MEMORY_DIR / "word_lexicon.json"): "{}\n",
+}
 _STATE_ALWAYS_EMPTY = (
     config.MEDIA_QUOTA_FILE,
     config.IG_QUOTA_CACHE_FILE,
@@ -18599,6 +18622,8 @@ def _capture_state_pristine() -> None:
     if _STATE_PRISTINE:
         return
     for _f in _STATE_ISOLATION_FILES:
+        if str(_f) in _STATE_EMPTY_CONTENT:
+            continue  # بيتصفّر لقيمة معروفة، فمش محتاج لقطة
         try:
             _STATE_PRISTINE[str(_f)] = _f.read_bytes() if _f.exists() else None
         except Exception:
@@ -18607,10 +18632,23 @@ def _capture_state_pristine() -> None:
 
 def _restore_state_pristine() -> None:
     _capture_state_pristine()
+    # V4.78: ملفات حالة التشغيل بتتكتب فاضية بالشكل الصح — مش لقطة من القرص.
+    for _p_str, _content in _STATE_EMPTY_CONTENT.items():
+        _p = Path(_p_str)
+        try:
+            if _content is None:
+                _p.unlink(missing_ok=True)
+            else:
+                _p.parent.mkdir(parents=True, exist_ok=True)
+                _p.write_text(_content, encoding="utf-8")
+        except Exception:
+            pass
     _empty = {str(x) for x in _STATE_ALWAYS_EMPTY}
     # بنلف على قايمة الملفات نفسها (مش على dict اللقطة) عشان ملفات «الفاضي دايماً» تتصفّر
     # حتى لو اللقطة نفسها فشلت أو لسه ما اتاخدتش.
     for _p_str in [str(x) for x in _STATE_ISOLATION_FILES]:
+        if _p_str in _STATE_EMPTY_CONTENT:
+            continue  # اتكتب فوق بقيمته الفاضية الصح — اللقطة مايمسحهاش
         _data = _STATE_PRISTINE.get(_p_str)
         _p = Path(_p_str)
         try:
@@ -19940,15 +19978,16 @@ def test_172_v468_failure_report_written_for_raw_github_and_suite_state_isolated
             {"request_timestamps": list(range(500)), "pexels_count": 200, "pixabay_count": 100,
              "blocked_until": {"pexels": 9999999999}}), encoding="utf-8")
         config.IG_QUOTA_CACHE_FILE.write_text(json.dumps({"blocked_until": 9999999999}), encoding="utf-8")
-        # لقطة معروفة صريحة لملف الطابور، وبعدها نوسّخه ونشوف الاسترجاع بيرجّعه.
-        _pristine_retry = json.dumps({"known": True}).encode()
-        _STATE_PRISTINE[str(config.RETRY_QUEUE_FILE)] = _pristine_retry
+        # V4.78: طابور الإعادة بيبدأ **نظيف** مهما كان على القرص — حتى لو حطينا لقطة مزيفة،
+        # العزل بيتجاهلها ويكتب الحالة الفاضية الصح.
+        _STATE_PRISTINE[str(config.RETRY_QUEUE_FILE)] = json.dumps({"known": True}).encode()
         config.RETRY_QUEUE_FILE.write_text(json.dumps({"dirty:ig": {"attempts": 3}}), encoding="utf-8")
         _isolate_test_env()
         assert json.loads(config.MEDIA_QUOTA_FILE.read_text(encoding="utf-8")) == {}, "حصة الميديا لازم تبدأ فاضية"
         assert json.loads(config.IG_QUOTA_CACHE_FILE.read_text(encoding="utf-8")) == {}, "كاش حصة إنستجرام فاضي"
-        _now_retry = (config.RETRY_QUEUE_FILE.read_bytes() if config.RETRY_QUEUE_FILE.exists() else None)
-        assert _now_retry == _pristine_retry, "طابور إعادة المحاولة لازم يرجع لحالته المعروفة قبل الاختبار"
+        _now_retry = json.loads(config.RETRY_QUEUE_FILE.read_text(encoding="utf-8")) \
+            if config.RETRY_QUEUE_FILE.exists() else {}
+        assert _now_retry == {}, f"طابور إعادة المحاولة لازم يبدأ نظيف مش لقطة: {_now_retry}"
 
     _isolated = {str(x) for x in _STATE_ISOLATION_FILES}
     for _needle in ("media_quota.json", "ig_quota_cache.json", "provider_health.json",
@@ -23369,6 +23408,82 @@ def test_218_v478_all_providers_truncating_fails_the_package_within_budget():
     assert elapsed < float(config.LLM_TOTAL_BUDGET_SEC) + 5, elapsed
 
 
+def test_219_v478_no_user_facing_string_carries_a_hardcoded_version_literal():
+    """V4.78 (بند ١٨): كل نص بيوصل للمستخدم بيتحسب من ثابت النسخة الواحد. لوحة `/start` في الوركر
+    كانت بتطبع «(V4.72)» والوركر 4.78 — النص بقى من `WORKER_VERSION`، وكل لترال نسخة في
+    core/*.py وmain.py اتشال أو اتحوّل لـAPP_VERSION."""
+    import ast as _ast
+    import re as _re
+
+    # (أ) الوركر: ثابت واحد، وبيساوي نسخة البايثون
+    js = (ROOT / "worker.js").read_text(encoding="utf-8")
+    m = _re.search(r'const WORKER_VERSION = "([0-9.]+)";', js)
+    assert m, "WORKER_VERSION مش معرّف في worker.js"
+    assert m.group(1) == config.APP_VERSION, (m.group(1), config.APP_VERSION)
+    assert "version: WORKER_VERSION" in js
+    assert "(V${WORKER_VERSION})" in js, "لوحة /start لازم تبني النسخة من الثابت"
+    assert "V${WORKER_VERSION} Active" in js and "Editorial-Worker-V${WORKER_VERSION}" in js
+    # مفيش لترال نسخة تاني في الوركر (خارج سطر تعريف الثابت والتعليقات)
+    literals = []
+    for ln in js.split("\n"):
+        code = ln.split("//")[0]
+        if "WORKER_VERSION =" in code or not code.strip() or code.strip().startswith(("*", "/*")):
+            continue
+        if _re.search(r'V4\.[0-9]+|"(4\.[0-9]{2})"', code):
+            literals.append(ln.strip())
+    assert literals == [], literals[:5]
+
+    # (ب) بايثون: مفيش لترال نسخة في أي نص (غير الـdocstrings) في core/*.py وmain.py
+    pat = _re.compile(r"V\d+\.\d+|\b4\.\d\d\b")
+    offenders = []
+    for f in sorted(Path(ROOT / "core").glob("*.py")) + [ROOT / "main.py"]:
+        tree = _ast.parse(f.read_text(encoding="utf-8"))
+        docs = set()
+        for node in _ast.walk(tree):
+            if isinstance(node, (getattr(_ast, "Module"), _ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
+                d = _ast.get_docstring(node, clean=False)
+                if d:
+                    docs.add(d)
+        for node in _ast.walk(tree):
+            if isinstance(node, _ast.Constant) and isinstance(node.value, str):
+                if node.value in docs:
+                    continue
+                if f.name == "config.py" and node.value == config.APP_VERSION:
+                    continue
+                if pat.search(node.value):
+                    offenders.append((f.name, node.lineno, node.value[:60]))
+    assert offenders == [], offenders[:6]
+
+    # (ج) والنسخة اللي بتتبعت في User-Agent والرسائل جاية من APP_VERSION (مش رقم مكتوب)
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "HekayaX-SourceVerifier/{APP_VERSION}" in brain_src, "User-Agent لازم ياخد النسخة من الثابت"
+
+
+def test_220_v478_dry_run_is_not_blocked_by_the_idempotency_guard():
+    """V4.78 (بند ١٩): حارس IDEM_URL بيحمي **النشر** من التكرار، فمايصحّش يقفل تشغيل مايقدرش ينشر
+    (dry-run / local test). أول Dry Run على ريبو جديد وقع على الحارس ده. المطلوب: تشغيل بلا قدرة
+    نشر يعدّي ويسجّل سطر معلوماتي، وتشغيل قادر على النشر لسه بيفشل بنفس الرسالة."""
+    with patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "IDEM_URL": "", "CLOUDFLARE_KV_URL": ""}, clear=False), \
+         patch.object(app_main._cfg_mod, "IDEM_URL", ""), \
+         patch.object(app_main._cfg_mod, "CLOUDFLARE_KV_URL", ""):
+        dry = app_main.run_preflight_checks(require_telegram=False, require_fonts=False, require_media=False,
+                                           publish_capable=False)
+        prod = app_main.run_preflight_checks(require_telegram=False, require_fonts=False, require_media=False,
+                                            publish_capable=True)
+
+    assert dry["ok"] is True, dry["errors"]
+    assert not [e for e in dry["errors"] if "IDEM_URL" in e], dry["errors"]
+    assert any("IDEM_URL" in w for w in dry["warnings"]), dry["warnings"]
+
+    assert prod["ok"] is False, "تشغيل قادر على النشر لازم يفضل يفشل بلا IDEM_URL"
+    assert any("IDEM_URL" in e for e in prod["errors"]), prod["errors"]
+
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "_publish_capable = bool(auto_publish) and not dry_run and not isolated_local" in src, \
+        "القدرة على النشر لازم تتحسب من إعدادات التشغيل نفسها"
+    assert "publish_capable=_publish_capable" in src
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -23596,6 +23711,8 @@ if __name__ == "__main__":
         test_216_v478_a_provider_that_passed_preflight_is_not_skipped_by_stale_health,
         test_217_v478_a_truncated_answer_fails_that_provider_and_moves_on,
         test_218_v478_all_providers_truncating_fails_the_package_within_budget,
+        test_219_v478_no_user_facing_string_carries_a_hardcoded_version_literal,
+        test_220_v478_dry_run_is_not_blocked_by_the_idempotency_guard,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

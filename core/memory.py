@@ -936,7 +936,7 @@ def default_strategy() -> dict:
         ],
         "multiplier_queue": [],
         "living_archive_due": False,
-        "weekly_notes": "بداية التأسيس — V4.2.",
+        "weekly_notes": "بداية التأسيس.",
     }
 
 

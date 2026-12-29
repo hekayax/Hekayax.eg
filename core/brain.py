@@ -1202,7 +1202,7 @@ def generate_json_from_llm(
     # الحارس هنا (مش في الاختبار) عشان يغطي كل مسارات الـLLM في المشروع من نقطة واحدة.
     if _cfgmod.offline_mode():
         raise RuntimeError(
-            "نداءات الـAI متوقفة في وضع الأوفلاين/الاختبار المحلي (V4.53 بند 2) — مفيش أي نداء شبكة في الوضع ده."
+            "نداءات الـAI متوقفة في وضع الأوفلاين/الاختبار المحلي — مفيش أي نداء شبكة في الوضع ده."
         )
     # V4.72: أي نداء بياخد أضيق سقف بين اللي طلبه المستدعي والميزانية المشتركة المفتوحة للحزمة.
     scope_deadline = _LLM_SCOPE_DEADLINE
@@ -1406,7 +1406,7 @@ def generate_json_from_llm(
     report = describe_llm_provider_failures()
     print("LLM_PROVIDERS_EXHAUSTED:\n" + report, flush=True)
     raise ProviderOutageError(
-        "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n"
+        "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n"
         + report
         + "\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) "
           "ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر شيء."
@@ -2134,7 +2134,7 @@ def _query_openlibrary_source(query: str) -> list[dict]:
     r = HTTP_GET.get(
         "https://openlibrary.org/search.json",
         params={"q": query[:120], "limit": 3},
-        headers={"User-Agent": "HekayaX-SourceVerifier/4.10"},
+        headers={"User-Agent": f"HekayaX-SourceVerifier/{APP_VERSION}"},
         timeout=8,
     )
     if not r.ok:
@@ -2161,7 +2161,7 @@ def _query_crossref_source(query: str) -> list[dict]:
     r = HTTP_GET.get(
         "https://api.crossref.org/works",
         params={"query": query[:120], "rows": 3},
-        headers={"User-Agent": "HekayaX-SourceVerifier/4.10"},
+        headers={"User-Agent": f"HekayaX-SourceVerifier/{APP_VERSION}"},
         timeout=8,
     )
     if not r.ok:

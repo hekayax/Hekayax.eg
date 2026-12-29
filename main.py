@@ -437,7 +437,7 @@ def _raise_if_unexpected_package_exceptions() -> None:
 
 
 def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool = True, require_media: bool = False,
-                         check_gdrive: bool = False) -> dict:
+                         check_gdrive: bool = False, publish_capable: bool = True) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -451,7 +451,15 @@ def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool =
         or env_str("CLOUDFLARE_KV_URL", "")
     ).strip()
     if env_str("GITHUB_ACTIONS", "").lower() == "true" and not eff_idem_url:
-        errors.append("تشغيل إنتاجي بدون مخزن Idempotency (IDEM_URL) ممنوع في GitHub Actions — اضبط IDEM_URL وIDEM_TOKEN.")
+        _idem_msg = ("تشغيل إنتاجي بدون مخزن Idempotency (IDEM_URL) ممنوع في GitHub Actions — "
+                     "اضبط IDEM_URL وIDEM_TOKEN.")
+        if publish_capable:
+            errors.append(_idem_msg)
+        else:
+            # V4.78 (بند ١٩): حارس الإنتاج ده بيحمي النشر من التكرار. تشغيل **مايقدرش ينشر**
+            # (dry-run / local test) مالوش دعوة بيه — كان بيقفل أول Dry Run على ريبو جديد.
+            warnings.append("Idempotency: IDEM_URL مش مضبوط — مسموح في تشغيل ماينشرش (dry-run/local test). "
+                            + _idem_msg)
 
     # V4.71: تقرير مصادقة Drive بالطريقة الفعلية (Service Account أولاً، وإلا OAuth) + إيميل الحساب
     # اللي لازم يتشارك معاه المجلد. قبل كده كان بيقول «ناقص client_id…» حتى لو فيه Service Account.
@@ -961,10 +969,13 @@ async def _run_generate_one_impl(
                 pass
 
         try:
+            # V4.78 (بند ١٩): حارس Idempotency بيتفعّل بس للتشغيل اللي **يقدر ينشر** فعلاً.
+            _publish_capable = bool(auto_publish) and not dry_run and not isolated_local
             pre = run_preflight_checks(
                 require_telegram=(not isolated_local),
                 require_fonts=(fmt != "text_post"),
                 require_media=(fmt in ("reel", "episode_zero", "response_episode") and not offline_fixture),
+                publish_capable=_publish_capable,
             )
             if not pre["ok"]:
                 raise RuntimeError("فشل الفحص الاستباقي (Preflight):\n• " + "\n• ".join(pre["errors"]))
