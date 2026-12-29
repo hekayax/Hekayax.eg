@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.76"
+APP_VERSION = "4.78"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -74,6 +74,12 @@ PILLARS = {
         "desc_ar": "قصص واقعية وإنسانية وتراثية موثّقة تحمل موقفاً ذكياً وعبرة عملية واضحة",
     },
 }
+
+# V4.77 (بند ١٢): شارة المحور بتتحوّل هاشتاج في كل بوست. أي شارة فيها ادعاء توثيق أو مصدر
+# («موثّق/موثقة/مصدر/متحقق») مايصحّش تطلع هاشتاج في حزمة **بلا مصدر متحقق** — ده ادعاء كاذب في
+# محتوى عبدالله. الشارة البديلة بلا ادعاء لكل محور، والمفتاح هو اسم المحور.
+VERIFICATION_CLAIM_MARKERS = ("موثّق", "موثق", "مصدر", "متحقق")
+PILLAR_BADGE_UNVERIFIED_AR = {"facts": "معلومة"}
 
 LEGACY_PILLAR_MAP = {
     "psychology": "society",

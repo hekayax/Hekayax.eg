@@ -508,6 +508,37 @@ def acquire_scene_media_with_quality_fallback(
     return work_scenes, media, stats
 
 
+def alert_master_upload_failure(pkg_id: str, master_mb: float, error: str) -> dict:
+    """V4.77 (بند ١٠): تنبيه واحد واضح للمالك لما رفع الماستر يفشل على كل الـbackends.
+
+    بيسجّل سطر أوديت (master_upload_failed_owner_alert) وبيبعت رسالة واحدة فيها حجم الماستر
+    وسببه وإيه اللي يتظبط — بدل ما الفشل يفضل جوه اللوج لوحده. مابيغيّرش قرار النشر:
+    master_upload_failed بيفضل False والقرار (أ)/(ب) لصاحب المشروع.
+    """
+    mb = round(float(master_mb or 0.0), 2)
+    err = str(error or "")
+    out: dict = {"audited": False, "notified": False}
+    try:
+        append_audit_log({"action": "master_upload_failed_owner_alert", "pkg_id": pkg_id,
+                          "master_mb": mb, "error": err[:200]})
+        out["audited"] = True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from core.telegram_ui import notify as _notify
+        _notify(
+            f"⚠️ فشل رفع الماستر ({mb:.1f} ميجا) للحزمة {pkg_id}:\n"
+            f"{err[:300]}\n"
+            "لو مفيش أي backend شغال، النشر هيتقفل برسالة «مفيش ماستر كامل للحزمة» — "
+            "راجع GITHUB_TOKEN (contents: write) أو إعداد الدرايف.",
+            silent=False,
+        )
+        out["notified"] = True
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
     """بناء الريل مرة واحدة (الدالة الداخلية). المتدخل الخارجي هو `build_editorial_reel` اللي بيعمل محاولة التعديل."""
     verify_all_editorial_fonts()
@@ -829,7 +860,12 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             if master_upload_error:
                 log_warning("video_studio", "master_upload_skipped",
                             f"Master ({master_mb:.2f}MB) لم يُرفع لأي backend: {master_upload_error[:160]}")
+                # V4.77 (بند ١٠): تنبيه **واحد** واضح للمالك وقت فشل رفع الماستر — مش RuntimeError
+                # في اللوج بس. السلوك الحالي للنشر مابيتغيّرش هنا (القرار (أ)/(ب) لصاحب المشروع).
+                alert_master_upload_failure(pkg_id, master_mb, master_upload_error)
     # V4.72: فشل رفع الماستر مابقاش يمنع النشر — بيتسجل في meta بس، والقرار بيتاخد في publisher.
+    # V4.77 (بند ١٠): الفلاج لسه False بالقصد — تحويله True بيفعّل فرع «النشر بالمعاينة المضغوطة»
+    # في publisher، وده قرار صاحب المشروع (أ)/(ب) ولسه مفتوح. التنبيه فوق بيغطي الشفافية دلوقتي.
     master_upload_failed = False
     preview_mb = preview_mp4.stat().st_size / (1024 * 1024)
 

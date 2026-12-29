@@ -34,6 +34,7 @@ from core.grammar_guard import check_content as check_grammar_integrity, describ
 from core import text_review as _text_review
 from core import source_grounding as _source_grounding
 from core.package_lifecycle import (
+    alert_once as alert_once_lifecycle,
     finish_package as finish_package_lifecycle,
     mark_package_started as mark_package_started_lifecycle,
     sweep_dead_packages as sweep_dead_packages_lifecycle,
@@ -1053,11 +1054,15 @@ async def _run_generate_one_impl(
                     log_warning("main", "generation_retry_enqueue_failed", retry_exc)
                 if not isolated_local:
                     finish_package_lifecycle(pkg_id, "retry", reason=_reason, fmt=fmt)
-                    notify(
-                        "⏳ الحزمة اتحفظت لإعادة محاولة (ميزانية نداءات الذكاء الاصطناعي خلصت في النص) — "
-                        "مفيش نشر ومفيش ضياع للسلوت:\n" + _reason,
-                        chat_id=CHAT_ID,
-                    )
+                    # V4.77 (بند ١٣): رسالة «اتحفظت لإعادة محاولة» **مرة واحدة لكل حزمة** — إعادة
+                    # محاولة نفس الحزمة بعدين مابتكررهاش (الحالة بتتسجل في سجل دورة الحياة وبتفضل
+                    # عبر التشغيلات)، عشان البوت مايفضلش يبعت نفس الرسالة كل محاولة.
+                    if alert_once_lifecycle(pkg_id, "retry_saved_budget"):
+                        notify(
+                            "⏳ الحزمة اتحفظت لإعادة محاولة (ميزانية نداءات الذكاء الاصطناعي خلصت في النص) — "
+                            "مفيش نشر ومفيش ضياع للسلوت:\n" + _reason,
+                            chat_id=CHAT_ID,
+                        )
                 return ""
             except GeneratorFaultError as gf_err:
                 # V4.49 (بند 7): ممنوع ضياع السلوت بصمت — بنسجل السلوت كمتخطّى بسبب واضح ونبلّغ،

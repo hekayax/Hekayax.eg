@@ -80,6 +80,13 @@ def probe_providers_live(*, only_keyed: bool = True) -> list[dict]:
                         "elapsed_s": round(time.monotonic() - t0, 2)})
             continue
         ok = isinstance(res, dict) and bool(res.get("ok", True))
+        # V4.78 (بند ١٦): نجاح حي في preflight بيلغي أي تأجيل قديم — قبل كده السلسلة كانت بتستبعد
+        # مزوّد عدّى الفحص للتو بسبب عقوبة من تشغيل سابق (openrouter لوحده اشتغل).
+        if ok:
+            try:
+                br.clear_provider_deferral(name)
+            except Exception:  # noqa: BLE001
+                pass
         out.append({
             "provider": name,
             "ok": bool(ok),

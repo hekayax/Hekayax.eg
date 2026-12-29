@@ -2,6 +2,7 @@ import contextlib
 import hashlib
 import json
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -47,6 +48,8 @@ from core.config import (
     MAX_REEL_SCENES,
     MIN_REEL_SCENES,
     PILLARS,
+    PILLAR_BADGE_UNVERIFIED_AR,
+    VERIFICATION_CLAIM_MARKERS,
     PREFERRED_GEMINI_MODEL,
     PROTECTED_TASKS,
     FIXED_PROVIDER_CHAIN,
@@ -882,6 +885,7 @@ _PROVIDER_FAILURE_HINTS = {
     "provider_error": "المزوّد رجّع خطأ أو مهلة",
     "format_error": "رد المزوّد JSON ناقص/غير صالح",
     "truncated": "الرد اتقطع على سقف المخرجات (max_tokens) — السكريبت ناقص",
+    "timeout": "المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت",
     "request_too_large": "الطلب أكبر من حد المزوّد (413) — اتصغّر الطلب",
 }
 
@@ -1069,6 +1073,73 @@ JSON_ONLY_SUFFIX = (
     "\n\nمهم: أعد الرد **JSON صالح فقط** — بلا أي شرح ولا نص قبل أو بعد، وبلا علامات ```، "
     "وكل الأقواس والفواصل سليمة وكل النصوص بين علامات تنصيص مزدوجة."
 )
+
+
+def _call_with_slice_watchdog(fn, budget_s: float, label: str):
+    """V4.78 (بند ١٥): سقف **جدار ساعة** حقيقي حوالين نداء مزوّد واحد.
+
+    العيب المرصود (تشغيل حي 29 ديسمبر): سقف المزوّد كان 20ث والنداء قعد 153ث. السبب إن
+    `timeout=` في requests مهلة **قراءة لكل دفعة بايت** مش سقف زمني كلي، فمزوّد بيرسل ببطء
+    (أو إعادات محاولة متتالية) بيعدّي السقف بكتير ويحرق ميزانية الحزمة. هنا النداء بيتنفذ في
+    ثريد daemon واللي بينادي بيستنى `budget_s` بالظبط: عدّى الوقت ⇒ `(None, "timeout", False)`
+    والسلسلة تكمّل للمزوّد اللي بعده. الثريد المعلّق daemon وبيخلص لوحده عند مهلة القراءة.
+    """
+    box: dict = {}
+
+    def _run():
+        try:
+            box["out"] = fn()
+        except BaseException as exc:  # noqa: BLE001
+            box["exc"] = exc
+
+    th = threading.Thread(target=_run, daemon=True, name=f"llm-slice-{label}")
+    th.start()
+    th.join(max(0.5, float(budget_s)))
+    if th.is_alive():
+        try:
+            log_warning("brain", f"llm_slice_aborted({label})",
+                        f"النداء عدّى سقفه {round(float(budget_s), 2)}ث — اتقطع والسلسلة كمّلت")
+            append_audit_log({"action": "llm_provider_slice_aborted", "provider": label,
+                              "slice_s": round(float(budget_s), 2)})
+        except Exception:  # noqa: BLE001
+            pass
+        return None, "timeout", False
+    if "exc" in box:
+        exc = box["exc"]
+        if isinstance(exc, LLMBudgetExhausted):
+            raise exc
+        log_warning("brain", f"llm_slice_error({label})", exc)
+        return None, "provider_error", False
+    out = box.get("out")
+    return out if isinstance(out, tuple) else (None, "provider_error", False)
+
+
+def clear_provider_deferral(provider: str) -> bool:
+    """V4.78 (بند ١٦): مزوّد عدّى فحص preflight ⇒ تأجيله/عقوبته تتشال فوراً.
+
+    العيب المرصود: التلاتة (gemini/groq/openrouter) عدّوا preflight بنجاح، ومع ذلك التشغيل
+    استخدم openrouter لوحده لأن حالة تأجيل قديمة من تشغيل سابق كانت لسه في provider_health.json.
+    النجاح الحي أحدث من أي فشل قديم، فبيلغي التأجيل.
+    """
+    name = str(provider or "").strip()
+    if not name:
+        return False
+    data = _read_provider_health()
+    if name not in data:
+        return False
+    data.pop(name, None)
+    try:
+        _provider_health_path().parent.mkdir(parents=True, exist_ok=True)
+        _provider_health_path().write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        return False
+    try:
+        append_audit_log({"action": "provider_deferral_cleared", "provider": name,
+                          "reason": "preflight_probe_ok"})
+    except Exception:  # noqa: BLE001
+        pass
+    print(f"LLM_PROVIDER_DEFERRAL_CLEARED: {name} (عدّى preflight)", flush=True)
+    return True
 
 
 def _provider_call_with_json_retry(fn, prompt: str, *, temperature: float, deadline_mono: float):
@@ -1262,21 +1333,24 @@ def generate_json_from_llm(
         slice_deadline = min(eff_deadline, now_mono + slice_budget)
         t_prov = time.monotonic()
         # V4.74 (بند ٢): JSON مكسور = إعادة واحدة بتعليمة «JSON بس» على نفس المزوّد، وبعدها مزوّد فاشل.
-        res, kind, _json_retried = _provider_call_with_json_retry(
-            provider, prompt, temperature=temperature, deadline_mono=slice_deadline)
+        # V4.78 (بند ١٥): سقف جدار ساعة حوالين النداء نفسه (requests timeout مش سقف كلي).
+        _slice_left = max(0.5, slice_deadline - time.monotonic())
+        res, kind, _json_retried = _call_with_slice_watchdog(
+            lambda: _provider_call_with_json_retry(
+                provider, prompt, temperature=temperature, deadline_mono=slice_deadline),
+            _slice_left, label)
         spent_s[label] = round(time.monotonic() - t_prov, 2)
-        if kind == "truncated" and not _MAX_OUTPUT_TOKENS_OVERRIDE:
-            # V4.70 (بند ج): القطع مش فشل مزوّد — نفس المزوّد بيتنادى تاني بسقف أعلى مرة واحدة.
-            _MAX_OUTPUT_TOKENS_OVERRIDE = _truncation_retry_tokens(LLM_MAX_OUTPUT_TOKENS)
-            print(f"LLM_TRUNCATION_RETRY: {label} بسقف {_MAX_OUTPUT_TOKENS_OVERRIDE} توكن", flush=True)
+        if kind == "truncated":
+            # V4.78 (بند ١٧): القطع = **فشل مزوّد**. مفيش إعادة على نفس المزوّد بسقف أكبر (كانت
+            # بتاكل نصيب تاني وتحرق الميزانية) — بنعدّي للمزوّد اللي بعده فوراً. إعادة بسقف أعلى
+            # مسموحة فقط لو موديل المزوّد بيعلن سقف مخرجات أكبر فعلاً، ومفيش عندنا المعلومة دي.
+            print(f"LLM_TRUNCATION_PROVIDER_FAILED: {label} (سقف {_max_out_tokens()} توكن) — بنعدّي للتالي",
+                  flush=True)
             try:
-                append_audit_log({"action": "llm_truncation_retry", "provider": label,
-                                  "new_max_tokens": _MAX_OUTPUT_TOKENS_OVERRIDE})
+                append_audit_log({"action": "llm_truncation_provider_failed", "provider": label,
+                                  "max_tokens": _max_out_tokens()})
             except Exception:  # noqa: BLE001
                 pass
-            t_prov2 = time.monotonic()
-            res, kind = provider(prompt, temperature=temperature, deadline_mono=slice_deadline)
-            spent_s[label] = round(spent_s.get(label, 0.0) + (time.monotonic() - t_prov2), 2)
         if isinstance(res, dict) and res.get(required_key):
             if prev_fails > 0:
                 st["consecutive_llm_failures"] = 0
@@ -1310,7 +1384,7 @@ def generate_json_from_llm(
             # V4.74 (بند ٢): JSON مكسور حتى بعد إعادة «JSON بس» = مزوّد فاشل (نكمّل للي بعده)،
             # ومزوّد بيرجّع JSON مكسور مرتين متتاليتين بيتأجل مؤقتاً بدل ما يفضل يحرق الميزانية.
             _note_bad_json(p_label)
-        elif kind == "provider_error":
+        elif kind in ("provider_error", "timeout", "truncated"):
             had_provider_error = True
 
     if had_format_error and had_provider_error:
@@ -2520,7 +2594,7 @@ def generate_local_offline_fixture(content_format: str, topic: str = "") -> dict
     t_label = (topic or "قوة الهدوء وضبط النفس").strip()[:80]
     # V4.62: ممنوع أي نسبة لكتاب أو مؤلف في أي مسودة محلية — النص كله صياغة أصلية بلا اقتباس.
     src_ref = ORIGINAL_WRITING_SOURCE
-    _fx_tags, _ = build_clean_hashtags(["#الهدوء", "#ضبط_النفس"], "wisdom")
+    _fx_tags, _ = build_clean_hashtags(["#الهدوء", "#ضبط_النفس"], "wisdom", evidence=src_ref)
     cap = build_structured_caption(
         f"🧪 {t_label}",
         "الهدوء عند الغضب يحفظ قرارك وهيبتك في كل موقف.",
@@ -2863,7 +2937,48 @@ def llm_semantic_equivalence_judge(candidate: dict, gray_matches: list[dict]) ->
 HASHTAG_FILLERS = ("#حكمة", "#قصص_ملهمة", "#إنتاجية", "#وعي", "#تطوير_الذات", "#هدوء", "#تفكير")
 
 
-def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bool | None = None) -> tuple[str, bool]:
+def badge_claims_verification(badge_ar: str) -> bool:
+    """V4.77 (بند ١٢): هل الشارة دي فيها ادعاء توثيق/مصدر («معلومة موثّقة»)؟"""
+    badge = str(badge_ar or "")
+    return any(marker in badge for marker in VERIFICATION_CLAIM_MARKERS)
+
+
+def unverified_badge_ar(pillar: str, badge_ar: str) -> str:
+    """الشارة البديلة بلا ادعاء توثيق: «معلومة موثّقة» ⟵ «معلومة»."""
+    safe = str(PILLAR_BADGE_UNVERIFIED_AR.get(str(pillar or "")) or "").strip()
+    if safe:
+        return safe
+    # محور جديد مالوش بديل مكتوب: بنشيل **الكلمة/العبارة** اللي فيها الادعاء كاملة (مش الحروف بس —
+    # «دراسة موثّقة» كانت بتطلع «دراسة ة» والهاشتاج يبقى #دراسة_ة)، وأي توكن حرف واحد فاضل،
+    # ولو فضلت فاضية «معلومة».
+    tokens = [t for t in re.split(r"\s+", str(badge_ar or "").strip()) if t]
+    keep = [len(t) >= 2 and not any(marker in t for marker in VERIFICATION_CLAIM_MARKERS) for t in tokens]
+    # حرف جر فضل معلّق جنب كلمة اتشالت («تحليل من مصدر رسمي» ⟵ «تحليل من رسمي») بيتشال هو كمان.
+    connectors = {"من", "في", "على", "عن", "إلى", "مع", "ب", "ل", "ال"}
+    for i, tok in enumerate(tokens):
+        if not keep[i] or tok not in connectors:
+            continue
+        if (i > 0 and not keep[i - 1]) or (i + 1 < len(tokens) and not keep[i + 1]):
+            keep[i] = False
+    cleaned = re.sub(r"\s+", " ", " ".join(t for t, k in zip(tokens, keep) if k)).strip(" -_")
+    return cleaned if len(cleaned) >= 2 else "معلومة"
+
+
+def effective_badge_ar(pillar: str, badge_ar: str, evidence: str) -> str:
+    """V4.77 (بند ١٢): الشارة **الفعّالة** — المرجع الوحيد للشارة المرسومة على الكارت وهاشتاج المحور.
+
+    لو الشارة بتدّعي توثيق/مصدر ومفيش مصدر متحقق فعلاً (نفس مفهوم الكابشن: evidence_is_real)
+    بترجع البديل بلا ادعاء («معلومة» لـfacts)، غير كده بترجع الشارة زي ما هي. الاتنين بينادوا
+    الدالة دي بنفس المدخلات، فمستحيل يختلفوا.
+    """
+    badge = str(badge_ar or "")
+    if badge_claims_verification(badge) and not evidence_is_real(evidence):
+        return unverified_badge_ar(pillar, badge)
+    return badge
+
+
+def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bool | None = None,
+                         evidence: str = "") -> tuple[str, bool]:
     """
     بناء الهاشتاجات النهائية (V4.43 — بند 7):
       1. `#fyp` أول هاشتاج (اتفاق عبدالله) بدل ما كان آخر واحد.
@@ -2874,7 +2989,20 @@ def build_clean_hashtags(ai_tags: list[str] | None, pillar: str, include_fyp: bo
     """
 # V4.49 (بند 14): #fyp أول هاشتاج دايماً — مفيش تبادل ولا إيقاف حتى لو المتصل طلب غير كده.
     use_fyp = True
-    pillar_tag = "#" + PILLARS.get(pillar, PILLARS["story_moral"])["badge_ar"].replace(" ", "_")
+    # V4.77 (بند ١٢): الشارة هاشتاج بس لو الحزمة فيها مصدر متحقق فعلاً — نفس المفهوم اللي الكابشن
+    # بيستخدمه (evidence_is_real). «معلومة موثّقة» لحزمة بلا مصدر = ادعاء كاذب في محتوى عبدالله،
+    # فبتبقى «#معلومة». عدد الهاشتاجات وسقف MAX_HASHTAGS و#fyp زي ما هم.
+    badge_ar = str(PILLARS.get(pillar, PILLARS["story_moral"])["badge_ar"])
+    verified = evidence_is_real(evidence)
+    effective_badge = effective_badge_ar(pillar, badge_ar, evidence)
+    if effective_badge != badge_ar:
+        log_warning("brain", "hashtag_verification_claim_downgraded",
+                    f"محور {pillar}: «{badge_ar}» ⟵ «{effective_badge}» (مفيش مصدر متحقق في الحزمة)")
+    pillar_tag = "#" + effective_badge.replace(" ", "_")
+    if not verified:
+        # نفس القاعدة على وسوم الموديل: وسم فيه ادعاء توثيق مايعدّيش في حزمة مش متحققة.
+        ai_tags = [t for t in (ai_tags or [])
+                   if not badge_claims_verification(str(t or "").replace("_", " "))]
     brand_tag = f"#{BRAND_NAME_EN}"
     generic_tag = "#تطوير_الذات" if pillar == "society" else "#وعي"
     seen, out = set(), []
@@ -3898,6 +4026,21 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # بيتكشف هنا بدل ما يوصل للرندر. وسكريبت أقصر من الحد مش عطل كود: إعادة توليد واحدة
     # بتعليمة تصريحية، وبعدها QualityGateError (حزمة واحدة) مش RuntimeError يوقّع الـjob.
     _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
+    # V4.77 (بند ٩): القسمة الحتمية **قبل** إعادة التوليد — بتوفّر نداء كامل من سقف الـ٣.
+    # الموديل بيرجّع ٥/٤/٣ مشاهد كتير، والقسمة (4.73) أثبتت إنها بتوصل للحد بلا أي نداء.
+    if _schema_ok and len(scenes_in) < min_scenes:
+        _padded0, _splits0 = _dg.pad_scenes_to_min(scenes_in, min_scenes)
+        if _splits0:
+            append_audit_log({
+                "action": "reel_scenes_padded", "stage": "before_regen",
+                "scenes_before": len(scenes_in), "scenes_after": len(_padded0),
+                "splits": _splits0, "scenes_min": min_scenes,
+            })
+            log_warning("brain", "reel_scenes_padded_before_regen",
+                        f"{len(scenes_in)} مشهد — القسمة الحتمية وصلت لـ{len(_padded0)} بلا إعادة توليد")
+            scenes_in = _padded0
+    # إعادة التوليد تتحفظ للحالة الوحيدة اللي القسمة مش بتقدر تحلّها: النص كله قصير أوي
+    # ومفيهوش حد جملة يتقسم عليه (أو الشكل نفسه غير صالح).
     if (not _schema_ok) or len(scenes_in) < min_scenes:
         short_feedback = (
             f"الرد السابق فيه {len(scenes_in)} مشهد والمطلوب {min_scenes} مشهد على الأقل "
@@ -3933,18 +4076,18 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             scenes_in = raw.get("scenes") or []
             _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
             _regen_left -= 1
-    # V4.73 (بند ١): عدد أقل من الحد = قسمة حتمية لأطول مشهد عند حد جملة، بلا نداء LLM إضافي.
-    if _schema_ok and len(scenes_in) < min_scenes:
-        _padded, _splits = _dg.pad_scenes_to_min(scenes_in, min_scenes)
-        if _splits:
-            append_audit_log({
-                "action": "reel_scenes_padded",
-                "scenes_before": len(scenes_in), "scenes_after": len(_padded),
-                "splits": _splits, "scenes_min": min_scenes,
-            })
-            log_warning("brain", "reel_scenes_padded",
-                        f"{len(scenes_in)} مشهد — اتقسم أطول مشهد {_splits} مرة للوصول لـ{len(_padded)}")
-            scenes_in = _padded
+            # V4.73 (بند ١) + V4.77: قسمة حتمية كمان بعد إعادة التوليد، بلا نداء إضافي.
+            if _schema_ok and len(scenes_in) < min_scenes:
+                _padded, _splits = _dg.pad_scenes_to_min(scenes_in, min_scenes)
+                if _splits:
+                    append_audit_log({
+                        "action": "reel_scenes_padded", "stage": "after_regen",
+                        "scenes_before": len(scenes_in), "scenes_after": len(_padded),
+                        "splits": _splits, "scenes_min": min_scenes,
+                    })
+                    log_warning("brain", "reel_scenes_padded",
+                                f"{len(scenes_in)} مشهد — اتقسم أطول مشهد {_splits} مرة للوصول لـ{len(_padded)}")
+                    scenes_in = _padded
     if (not _schema_ok) or len(scenes_in) < min_scenes:
         # نسخة أقصر مقبولة لو فيه مشاهد كافية للرندر (٣ على الأقل) وباقي الشكل سليم.
         if len(scenes_in) >= SHORT_REEL_MIN_SCENES and _schema_ok:
@@ -4104,7 +4247,9 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # V4.51 (بند 1): حارس التشكيل قبل النطق — إصلاح تلقائي لكل المشاهد، والرفض بس لو كل المحاولات فشلت.
     cleaned_scenes, tts_diacritics_report = apply_tts_diacritics_guard(cleaned_scenes)
 
-    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    # V4.77 (بند ١٢): الشارة المرسومة والهاشتاج من نفس الدالة — نفس القيمة بالظبط.
+    badge_ar = effective_badge_ar(pillar, badge_ar, cap_evid or source_ref)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=cap_evid or source_ref)
     header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
     full_caption = build_structured_caption(header_line, cap_idea, cap_evid or source_ref, cap_app, closing_q, hashtags, pillar, seo_line=seo_phrase)
@@ -4194,7 +4339,8 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
     c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", takeaway))
     flags.extend(fs + fi + fe + fa)
-    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    badge_ar = effective_badge_ar(pillar, badge_ar, c_evid or src_ref)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=c_evid or src_ref)
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
     full_cap = build_structured_caption(f"📚 {title}", c_idea, c_evid or src_ref, c_app, question, hashtags, pillar, seo_line=seo_phrase)
     return {
@@ -4267,7 +4413,8 @@ def _generate_wisdom_card(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", refl or cap))
     flags.extend(fs + fi + fe + fa)
-    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    badge_ar = effective_badge_ar(pillar, badge_ar, c_evid or src_ref)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=c_evid or src_ref)
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
     full_cap = build_structured_caption(f"✨ {title}", c_idea, c_evid or src_ref, c_app, cap, hashtags, pillar, seo_line=seo_phrase)
     return {
@@ -4325,7 +4472,7 @@ def _generate_story_photo(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     core_c, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", "تأمل كيف يمكنك تطبيق هذا الدرس في مواقفك اليومية."))
     flags.extend(fs + fa)
-    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=src_ref)
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
     full_cap = build_structured_caption(f"📖 {title}", story_cap, src_ref, c_app, "ما أكثر تفصيلة استوقفتك في هذه القصة؟", hashtags, pillar, seo_line=seo_phrase)
     return {
@@ -4380,7 +4527,8 @@ def _generate_text_post(pillar: str, badge_ar: str, hook_style: str, evo_tag: st
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", "طبّق هذه القاعدة في موقف واحد اليوم وراقب النتيجة."))
     c_q, fq = clean_monetization_safe_arabic(raw.get("closing_question", "ما تجربتك الشخصية مع هذه الفكرة؟"))
     flags.extend(fs + fa + fq)
-    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar)
+    badge_ar = effective_badge_ar(pillar, badge_ar, src_ref)
+    hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=src_ref)
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
     full_text = build_structured_caption(f"✍️ {title}", body, src_ref, c_app, c_q, hashtags, pillar, seo_line=seo_phrase)
     return {

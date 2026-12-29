@@ -301,8 +301,49 @@ _PRODUCTIVE_SUFFIXES = (
 )
 
 
+# V4.77 (بند ١١): المثنّى «ان» اشتقاق منتِج، بس **بشرط**: الجذع ٤ حروف أو أكتر.
+# «الكتابان/المسلمان/الطالبان/المدينتان» كلام عربي سليم وكان بيتسجل «كلمة غير معروفة» = ضوضاء
+# مراجعة بلا سبب. أما الجذع ٣ حروف فوزنه فَعْلان (صفة) زي «العجلان» — وده بالظبط العيب اللي
+# V4.73 (بند ٣) قفل عليه، فبيفضل «مراجعة مطلوبة» زي ما هو. القاعدة ضيقة بقصد: الإيجابية الكاذبة
+# هنا (كلمة مشوّهة تعدّي) أغلى من ضوضاء مراجعة.
+_DUAL_MIN_STEM = 4
+_DUAL_ENDINGS = ("ان",)
+
+
+def _dual_stem_known(norm_word: str) -> bool:
+    """مثنّى: «...ان» بجذع ٤ حروف أو أكتر موجود في المعجم (و«ت/ي» التأنيث بترجع «ه»/للجذر).
+
+    أداة التعريف بتتشال الأول وقبل أي حساب: «العجلان» لازم تتحسب «عجل + ان» (٣ حروف = وزن
+    فَعْلان صفة) مش «العجل + ان» — «العجل» موجود في القايمة لوحده فكانت بتعدّي مثنّى غلط،
+    وده بالظبط العيب اللي V4.73 (بند ٣) قفل عليه.
+    """
+    lex = _load_lexicon()
+    ranks = lex["ranks"]
+    cands = {norm_word}
+    for p in ("وال", "بال", "كال", "فال", "لل", "ال"):
+        if norm_word.startswith(p) and len(norm_word) - len(p) >= 3:
+            cands.add(norm_word[len(p):])
+    forms = {(c[2:] if c.startswith("ال") and len(c) > 3 else c) for c in cands}
+    for form in forms:
+        for end in _DUAL_ENDINGS:
+            if not form.endswith(end):
+                continue
+            stem = form[: -len(end)]
+            if len(stem) < _DUAL_MIN_STEM:
+                continue
+            if stem in ranks:
+                return True
+            # مثنّى المؤنث: مدينتان ⟵ مدينت + ان ⟵ مدينة، وبعيدتان ⟵ بعيدت + ان ⟵ بعيد
+            if stem[-1] in "تي":
+                if (stem[:-1] + "ه") in ranks:
+                    return True
+                if len(stem) - 1 >= _DUAL_MIN_STEM and stem[:-1] in ranks:
+                    return True
+    return False
+
+
 def strict_known_word(word: str) -> bool:
-    """هل الكلمة معروفة في المعجم أو مشتقة منه اشتقاقاً منتِجاً معروف؟ (بلا «ان» ولا همزة)."""
+    """هل الكلمة معروفة في المعجم أو مشتقة منه اشتقاقاً منتِجاً معروف؟ (بلا «ان» قصير ولا همزة)."""
     nw = normalize_word(word)
     if not nw:
         return True
@@ -325,6 +366,8 @@ def strict_known_word(word: str) -> bool:
     for s in _PRODUCTIVE_SUFFIXES:
         if nw.endswith(s) and len(nw) - len(s) >= 3 and nw[: -len(s)] in lex["ranks"]:
             return True
+    if _dual_stem_known(nw):
+        return True
     return False
 
 

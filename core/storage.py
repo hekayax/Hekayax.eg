@@ -446,6 +446,51 @@ def github_master_config() -> tuple:
     return token, repo
 
 
+_REPO_PRIVATE_CACHE: dict = {}
+
+
+def repo_visibility(token: str, repo: str) -> str:
+    """V4.77 (بند ٤): هل ريبو الماسترز عام ولا خاص؟ ("private" | "public" | "unknown").
+
+    أصول الـRelease في ريبو **عام** أي حد عنده اللينك يقدر ينزّلها (الماسترز الكاملة).
+    نداء واحد مخزّن لكل تشغيل — التحذير بيتسجل مرة واحدة بس.
+    """
+    key = f"{repo}"
+    if key in _REPO_PRIVATE_CACHE:
+        return str(_REPO_PRIVATE_CACHE[key])
+    verdict = "unknown"
+    try:
+        r = HTTP_GET.get(f"https://api.github.com/repos/{repo}",
+                         headers=_gh_headers(token, accept="application/vnd.github+json"), timeout=10)
+        if int(getattr(r, "status_code", 0) or 0) == 200:
+            payload = r.json() if getattr(r, "text", "") else {}
+            if isinstance(payload, dict):
+                verdict = "private" if bool(payload.get("private")) else "public"
+    except Exception:  # noqa: BLE001
+        verdict = "unknown"
+    _REPO_PRIVATE_CACHE[key] = verdict
+    return verdict
+
+
+def warn_if_release_assets_public(token: str, repo: str) -> str:
+    """لو الريبو عام: تحذير واحد (لوج + أوديت) إن أصول الماسترز قابلة للتنزيل بأي لينك."""
+    verdict = repo_visibility(token, repo)
+    if verdict != "public":
+        return verdict
+    if _REPO_PRIVATE_CACHE.get("_warned_" + repo):
+        return verdict
+    _REPO_PRIVATE_CACHE["_warned_" + repo] = True
+    msg = (f"ريبو {repo} عام: أصول الـRelease (الماسترز) أي حد عنده اللينك يقدر ينزّلها — "
+           "يستاهل ريبو خاص أو مسار محمي")
+    try:
+        from core.memory import append_audit_log, log_warning
+        log_warning("storage", "github_release_public_repo", msg)
+        append_audit_log({"action": "github_release_public_repo_warning", "repo": repo})
+    except Exception:  # noqa: BLE001
+        pass
+    return verdict
+
+
 def is_github_master_configured() -> bool:
     token, repo = github_master_config()
     return bool(token and "/" in repo)
@@ -528,6 +573,11 @@ def upload_master_to_github_release(local_path: Path, *, name: str = "", tag: st
             url = str(payload.get("browser_download_url") or "")
             asset_id = str(payload.get("id") or "")
             if url:
+                # V4.77 (بند ٤): تحذير مرة واحدة لو الريبو عام (الأصول بتتنزّل بأي لينك).
+                try:
+                    warn_if_release_assets_public(token, repo)
+                except Exception:  # noqa: BLE001
+                    pass
                 out.update({"ok": True, "url": url, "asset_id": asset_id})
                 append_audit_log({"action": "master_uploaded_github_release", "asset": asset_name,
                                   "asset_id": asset_id, "mb": round(len(data) / (1024 * 1024), 2)})

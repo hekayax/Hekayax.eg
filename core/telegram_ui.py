@@ -77,9 +77,67 @@ def _tg_retry_after_sec(res) -> float | None:
     return None
 
 
+# V4.77 (بند ١٣): حارس إرسال على جانب الإرسال — نفس (المحادثة + نص الرسالة + الأزرار) في نافذة
+# قصيرة = رسالة مكررة. بيمنع الازدواج اللي بيجي من إعادة تشغيل أو إعادة محاولة على مستوى الوركفلو
+# (إعادة المحاولة الداخلية على مستوى HTTP في tg_call نفسها مابتتأثرش — الفحص بيحصل مرة عند الدخول).
+TG_SEND_DEDUPE_WINDOW_SEC = 600
+_RECENT_SENDS: dict[str, float] = {}
+_RECENT_SENDS_MAX = 400
+
+
+def _send_dedupe_key(payload: dict) -> str:
+    import hashlib as _hashlib
+    chat = str((payload or {}).get("chat_id") or "")
+    text = str((payload or {}).get("text") or (payload or {}).get("caption") or "")
+    markup = json.dumps((payload or {}).get("reply_markup") or {}, ensure_ascii=False, sort_keys=True)
+    return _hashlib.sha256(f"{chat}|{text}|{markup}".encode("utf-8")).hexdigest()[:24]
+
+
+def _prune_recent_sends(now: float) -> None:
+    for key, ts in list(_RECENT_SENDS.items()):
+        if now - ts >= TG_SEND_DEDUPE_WINDOW_SEC:
+            _RECENT_SENDS.pop(key, None)
+    while len(_RECENT_SENDS) > _RECENT_SENDS_MAX:
+        _RECENT_SENDS.pop(next(iter(_RECENT_SENDS)), None)
+
+
+def reset_send_dedupe_for_tests() -> None:
+    """تصفير الحارس بين الاختبارات (حالة عملية في الموديول)."""
+    _RECENT_SENDS.clear()
+
+
+def _record_send(key: str) -> None:
+    now = time.time()
+    _prune_recent_sends(now)
+    _RECENT_SENDS[key] = now
+
+
+def _recent_send_duplicate(key: str) -> bool:
+    now = time.time()
+    _prune_recent_sends(now)
+    ts = _RECENT_SENDS.get(key)
+    return bool(ts) and (now - ts) < TG_SEND_DEDUPE_WINDOW_SEC
+
+
 def tg_call(method: str, payload: dict | None = None, files: dict | None = None, timeout: int = 35) -> dict:
     if not TELEGRAM_BOT_TOKEN:
         return {}
+    # V4.77 (بند ١٣): رسالة نصية مكررة خلال ١٠ دقايق مبتتبعتش تاني — بتتسجل في اللوج والتقرير.
+    dedupe_key = ""
+    if method == "sendMessage" and not files and isinstance(payload, dict):
+        dedupe_key = _send_dedupe_key(payload)
+        if _recent_send_duplicate(dedupe_key):
+            log_warning("telegram_ui", "duplicate_send_suppressed",
+                        f"رسالة مكررة اتلغت (نفس النص في آخر {TG_SEND_DEDUPE_WINDOW_SEC} ث): "
+                        f"{str(payload.get('text') or '')[:80]}")
+            try:
+                from core.memory import append_audit_log as _audit
+                _audit({"action": "telegram_duplicate_send_suppressed",
+                        "chat_id": str(payload.get("chat_id") or ""),
+                        "text_head": str(payload.get("text") or "")[:120]})
+            except Exception:  # noqa: BLE001
+                pass
+            return {"ok": True, "suppressed": True, "duplicate": True}
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}"
     last_exc: Exception | None = None
     rate_limited_retry_used = False
@@ -117,6 +175,8 @@ def tg_call(method: str, payload: dict | None = None, files: dict | None = None,
                 _tg_rewind_files(files)
                 time.sleep(TG_RETRY_BACKOFF_SEC * (attempt + 1))
                 continue
+            if dedupe_key and status < 300:
+                _record_send(dedupe_key)
             return r.json() if r.text else {}
         except Exception as exc:
             last_exc = exc

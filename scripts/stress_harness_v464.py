@@ -149,8 +149,22 @@ def v464_fault_cycles(cycles: int) -> dict:
         tmp = Path(td)
         with ExitStack() as st:
             _mem_patch(tmp, st)
+            # V4.77: حالة صحة المزوّدين بتتقرأ من _provider_health_path (config.MEMORY_DIR مش
+            # memory.MEMORY_DIR)، فكانت دورات الأعطال بتكتب في ملف الريبو الحقيقي وتقرأ منه:
+            # مزوّد متأجل من تشغيل حي بيقفل السلسلة لمحاولة واحدة (V4.72)، فالسيناريو بيبقى
+            # «مزوّد واحد» بدل «انقطاع الأربعة» والاختبار بيفشل على حاجة مش بيقيسها.
+            st.enter_context(patch.object(brain, "_provider_health_path",
+                                          lambda: tmp / "provider_health.json"))
             for cyc in range(cycles):
                 kind = FAULT_KINDS[cyc % len(FAULT_KINDS)]
+                # V4.77: كل دورة بتجرّب عطلها من سلسلة مزوّدين نظيفة. من غير السطر ده، تأجيل
+                # المزوّدين المتراكم من الدورات اللي فاتت بيخلي V4.72 يقفل السلسلة لمحاولة واحدة
+                # (LLM_ALL_PROVIDERS_DEGRADED)، فدورة «انقطاع كامل» بتشوف مزوّد واحد بس في الرسالة
+                # وتفشل على توقّع مش بتقيسه. التراكم نفسه مقصود ومُقاس في الدورات النظيفة.
+                try:
+                    (tmp / "provider_health.json").unlink(missing_ok=True)
+                except Exception:  # noqa: BLE001
+                    pass
                 try:
                     if kind == "provider_outage":
                         def _boom(*a, **kw):
