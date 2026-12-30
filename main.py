@@ -2413,6 +2413,7 @@ async def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--local-out-dir", default=env_str("LOCAL_OUT_DIR", ""))
     parser.add_argument("--manual-approve", action="store_true")
+    parser.add_argument("--force-providers", action="store_true")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--online", action="store_true")
     parser.add_argument("--platform", default="", choices=["", "ig", "fb", "tg"])
@@ -2430,6 +2431,16 @@ async def main():
     parser.add_argument("--all-platforms", dest="all_platforms", action="store_true")
     parser.add_argument("--confirm", "--yes", dest="confirm", action="store_true")
     args = parser.parse_args()
+
+    if getattr(args, "force_providers", False):
+        # V4.78 (بند ٨٧): في مود الاختبار المحلي بنتجاهل أي علامة degraded/quota محفوظة.
+        os.environ["HEKAYAX_FORCE_PROVIDERS"] = "1"
+        try:
+            from core import brain as _brain_force
+            _brain_force.FORCE_PROVIDERS = True
+        except Exception:
+            pass
+        print("LLM_FORCE_PROVIDERS: on (--force-providers) — كل المزوّدين هيتجربوا", flush=True)
 
     if not args.mode and not args.idem_status and not args.idem_clear and not args.idem_audit and not args.idem_migrate:
         parser.error("يجب تحديد --mode أو --idem-status أو --idem-clear أو --idem-audit أو --idem-migrate.")

@@ -16356,8 +16356,15 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
             return _Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]})
         return _Resp(500, {})
 
+    # V4.78 (بند ٨٨): الفحص بقى بيسبق النداء — الاختبار ده بيقيس الانتقال عند 404، فلازم يعلن
+    # إن الموديلات الثلاثة موجودة فعلاً عشان الفحص يعدّيها بالاسم.
+    brain._GEMINI_MODEL_CHECK_CACHE.clear()
+    brain._GEMINI_AVAILABLE_PRINTED["done"] = False
     with patch.object(brain, "GEMINI_API_KEY", "dummy_key"), \
             patch.object(brain, "PREFERRED_GEMINI_MODEL", "auto"), \
+            patch.object(brain, "_fetch_gemini_models", return_value=list(config.GEMINI_TEXT_MODELS)), \
+            patch.object(brain, "resolve_gemini_models", return_value=list(config.GEMINI_TEXT_MODELS)), \
+            patch.object(brain, "_GEMINI_FETCH_STATUS", "ok"), \
             patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_404_first)):
         res, kind = brain._call_gemini("اختبار ترتيب الموديلات")
     order = [u.split("/models/")[1].split(":")[0] for u in calls]
@@ -16371,8 +16378,13 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
         calls.append(url)
         return _Resp(429, {})
 
+    brain._GEMINI_MODEL_CHECK_CACHE.clear()
+    brain._GEMINI_AVAILABLE_PRINTED["done"] = False
     with patch.object(brain, "GEMINI_API_KEY", "dummy_key"), \
             patch.object(brain, "PREFERRED_GEMINI_MODEL", "auto"), \
+            patch.object(brain, "_fetch_gemini_models", return_value=list(config.GEMINI_TEXT_MODELS)), \
+            patch.object(brain, "resolve_gemini_models", return_value=list(config.GEMINI_TEXT_MODELS)), \
+            patch.object(brain, "_GEMINI_FETCH_STATUS", "ok"), \
             patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_all_fail)):
         res2, kind2 = brain._call_gemini("اختبار الفشل الكامل")
     order2 = [u.split("/models/")[1].split(":")[0] for u in calls]
@@ -16387,7 +16399,9 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     probe2_env = {k: v for k, v in os.environ.items() if k != "GEMINI_MODEL"}
     probe2 = subprocess.run([sys.executable, "-c", "from core import config; print(config.PREFERRED_GEMINI_MODEL)"],
                             cwd=str(ROOT), env=probe2_env, capture_output=True, text=True, timeout=120)
-    assert probe2.stdout.strip() == "auto", probe2.stdout
+    # V4.78 (بند ٨٨): الافتراضي بقى موديل حقيقي موجود (gemini-2.5-flash) بدل "auto" —
+    # "auto" كان بيبعت alias مش في القائمة ويدفع مهلة ٩٠ ثانية. المتغير البيئي لسه بيتحكم.
+    assert probe2.stdout.strip() == config.PREFERRED_GEMINI_MODEL == "gemini-2.5-flash", probe2.stdout
     calls.clear()
 
     def _post_ok(url, headers=None, json=None, timeout=None, **kw):
@@ -18745,6 +18759,16 @@ def _isolate_test_env() -> None:
     V4.72: تنضيف صريح لأي أثر لقفل التلف/الإيقاف/أقفال النشر قبل كل اختبار — بعض الاختبارات بتفجّر
     الحالات دي عمداً، والاعتماد على إن كل اختبار ينضّف وراه خلّى اختبارات لاحقة تفشل بالترتيب.
     """
+    # V4.78 (بند ٨٨): كاش فحص موديلات gemini عالمي — لازم يتصفّر بين الاختبارات وإلا اختبار
+    # بيحقن قائمة بيسمّم اللي بعده.
+    try:
+        brain._GEMINI_MODEL_CHECK_CACHE.clear()
+        brain._GEMINI_AVAILABLE_PRINTED["done"] = False
+        brain._GEMINI_FETCH_STATUS = ""
+        brain.FORCE_PROVIDERS = False
+        os.environ.pop("HEKAYAX_FORCE_PROVIDERS", None)
+    except Exception:
+        pass
     try:
         for _p in (config.PAUSED_FLAG_FILE, config.PUBLISHED_CORRUPT_LOCK_FILE):
             try:
@@ -20137,10 +20161,10 @@ def test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_das
                                                   deadline_mono=time.monotonic() + _config.LLM_TOTAL_BUDGET_SEC)
                 except Exception as _exc_173:  # noqa: BLE001
                     _raised_173 = _exc_173
-            assert _raised_173 is not None, "لازم يفشل: كل المزوّدين الشغالين فشلوا والواقع اتخطّى"
+            # V4.78 (بند ٨٧): الواقع بيتأخر لآخر السلسلة وبيتجرب — فالنداء بينجح في الآخر بدل ما يفشل.
+            assert _raised_173 is None, f"لازم ينجح من المزوّد الواقع بعد تجربة الباقي: {_raised_173}"
             order = [n for n, _ in seen]
-            assert order == ["_call_groq", "_call_openrouter", "_call_cloudflare"], order
-            assert "_call_gemini" not in order, f"المزوّد الواقع اتنادى رغم إنه واقع: {order}"
+            assert order == ["_call_groq", "_call_openrouter", "_call_cloudflare", "_call_gemini"], order
 
             # ولما عقوبة التأخير تخلص، جيميني بيرجع أول السلسلة ويشتغل عادي
             seen.clear()
@@ -21598,7 +21622,8 @@ def test_184_v472_degraded_providers_skipped_from_start_permanent_locked_until_k
             with patch.object(_b, "_provider_chain", return_value=chain):
                 res = _b.generate_json_from_llm("اكتب", "scenes")
             assert res.get("scenes") == ["ok"]
-            assert calls == ["openrouter"], f"المزوّدين الواقعين اتجربوا رغم وجود شغال: {calls}"
+            # V4.78 (بند ٨٧): المزوّد المتأخر بيتأخر لآخر السلسلة (مش بيتشال) — والشغال بينجح الأول.
+            assert calls == ["openrouter"], f"الترتيب لازم يحط الشغال الأول: {calls}"
 
             # (ب) كلهم واقعين: محاولة واحدة بس على الأقرب للتعافي (أقصر عقوبة)
             calls.clear()
@@ -21616,7 +21641,8 @@ def test_184_v472_degraded_providers_skipped_from_start_permanent_locked_until_k
                     _b.generate_json_from_llm("اكتب", "scenes")
                 except Exception:
                     pass
-            assert len(calls) == 1, f"لفّ على أكتر من مزوّد واقع: {calls}"
+            # V4.78 (بند ٨٧): كلهم واقعين ⇒ برضه بيتجربوا كلهم مرة واحدة (مفيش قصّ لمزوّد واحد).
+            assert len(calls) == 3, f"كل المزوّدين الواقعين لازم يتجربوا مرة كل واحد: {calls}"
 
             # (ج) 401 دائم: مقفول، مبيتجربش، والقفل مربوط ببصمة المفتاح
             calls.clear()
@@ -25786,9 +25812,10 @@ def test_287_v479_gemini_prints_the_request_the_model_check_and_a_timing_line_on
     _b._GEMINI_MODEL_CHECK_CACHE.clear()
     assert res is None and kind == "provider_error", (res, kind)
     assert "GEMINI_MODEL_CHECK: model=gemini-helium found=false" in log, log[-500:]
-    assert "GEMINI_REQUEST: model=gemini-helium endpoint=https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent" in log, log[-500:]
+    assert "GEMINI_MODEL_FALLBACK: requested=gemini-helium using=gemini-2.5-flash" in log, log[-500:]
+    assert "GEMINI_REQUEST: model=gemini-2.5-flash endpoint=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" in log, log[-500:]
     assert f"prompt_chars={len('برومبت طويل')}" in log, log[-500:]
-    assert "LLM_TIMING: provider=gemini model=gemini-helium" in log, log[-500:]
+    assert "LLM_TIMING: provider=gemini model=gemini-2.5-flash" in log, log[-500:]
     assert "status=timeout" in log, log[-500:]
     # الاسم الموجود بيتطبع found=true
     _b._GEMINI_MODEL_CHECK_CACHE.clear()
@@ -25939,6 +25966,146 @@ def test_291_v479_the_approved_provider_order_is_declared_in_config():
     pol = _cfg.provider_registry_entry("pollinations")
     assert pol["api_key_env"] == "", pol
     assert _cfg.provider_credentials_present(pol) is True, "pollinations مش محتاج مفاتيح"
+
+
+
+def test_292_v479_a_degraded_mark_from_yesterday_does_not_affect_today():
+    """V4.78 (بند ٨٧): علامة degraded مربوطة بيومها — علامة إمبارح مش بتقصّ السلسلة النهاردة."""
+    from core import brain as _b
+
+    td = Path(tempfile.mkdtemp())
+    hp = td / "provider_health.json"
+    yesterday = (datetime.datetime.now() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    hp.write_text(json.dumps({
+        "groq": {"until": time.time() + 3600, "reason": "قديمة", "at": int(time.time()),
+                 "kind": "degraded", "date": yesterday},
+    }), encoding="utf-8")
+    with patch.object(_b, "_provider_health_path", lambda: hp):
+        assert _b.provider_penalty_active("groq") is False, "علامة إمبارح لازم تتصفّر"
+        assert _b.provider_quota_exhausted_today("groq") is False
+        _b.mark_provider_degraded("groq", hours=1, reason="فشل النهاردة", kind="degraded")
+        assert _b.provider_penalty_active("groq") is True, "علامة النهاردة لازم تشتغل"
+        assert json.loads(hp.read_text(encoding="utf-8"))["groq"]["date"] == _b._health_day()
+
+
+def test_293_the_chain_is_never_cut_to_one_provider_and_prints_the_full_order():
+    """V4.78 (بند ٨٧): ممنوع قصّ السلسلة لمزوّد واحد. كل المزوّدين بيتجربوا في الدورة،
+    والسطر LLM_CHAIN_FULL بيطبع الترتيب الفعلي، و--force-providers بيتجاهل أي علامة."""
+    import io
+    from core import brain as _b
+
+    calls: list = []
+
+    def _mk(name):
+        def _fn(prompt, temperature=0.78, deadline_mono=None):
+            calls.append(name)
+            _b._LAST_PROVIDER_DETAIL[name] = "HTTP 400 خطأ"
+            return None, "provider_error"
+        return _fn
+
+    chain = (("groq", _mk("groq"), 30.0), ("gemini", _mk("gemini"), 30.0), ("openrouter", _mk("openrouter"), 30.0))
+    td = Path(tempfile.mkdtemp())
+    hp = td / "provider_health.json"
+    today = _b._health_day()
+    hp.write_text(json.dumps({n: {"until": time.time() + 3600, "reason": "واقع", "at": int(time.time()),
+                                  "kind": "degraded", "date": today} for n in ("groq", "gemini", "openrouter")}),
+                  encoding="utf-8")
+    buf = io.StringIO()
+    with patch.object(_b, "_provider_health_path", lambda: hp), \
+         patch.object(_b, "_provider_chain", lambda task="": chain), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy", side_effect=lambda st: None):
+        try:
+            with contextlib.redirect_stdout(buf):
+                _b.generate_json_from_llm("برومبت", "scenes", deadline_mono=time.monotonic() + 40)
+        except Exception:  # noqa: BLE001
+            pass
+    log = buf.getvalue()
+    assert "LLM_CHAIN_FULL: order=" in log, log[-600:]
+    assert "single attempt" not in log, "ممنوع قصّ السلسلة لمزوّد واحد"
+    assert set(calls) == {"groq", "gemini", "openrouter"}, f"كل المزوّدين لازم يتجربوا: {calls}"
+
+    calls.clear()
+    buf2 = io.StringIO()
+    with patch.object(_b, "_provider_health_path", lambda: hp), \
+         patch.object(_b, "_provider_chain", lambda task="": chain), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy", side_effect=lambda st: None), \
+         patch.object(_b, "FORCE_PROVIDERS", True):
+        try:
+            with contextlib.redirect_stdout(buf2):
+                _b.generate_json_from_llm("برومبت", "scenes", deadline_mono=time.monotonic() + 40)
+        except Exception:  # noqa: BLE001
+            pass
+    assert "LLM_FORCE_PROVIDERS: on" in buf2.getvalue(), buf2.getvalue()[-400:]
+    assert set(calls) == {"groq", "gemini", "openrouter"}, calls
+
+
+def test_294_v479_a_missing_gemini_model_falls_back_to_an_available_one():
+    """V4.78 (بند ٨٨): اسم مش موجود في القائمة ⇒ GEMINI_MODEL_FALLBACK والنداء بيروح لموديل حقيقي،
+    مش مهلة ٩٠ ثانية على alias وهمي."""
+    import io
+    from core import brain as _b
+
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    _b._GEMINI_AVAILABLE_PRINTED["done"] = False
+    urls: list = []
+
+    class _R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}, "finishReason": "STOP"}],
+                    "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5}}
+
+    def _post(url, **kw):
+        urls.append(url)
+        return _R()
+
+    buf = io.StringIO()
+    with patch.object(_b, "GEMINI_API_KEY", "k"), \
+         patch.object(_b, "PREFERRED_GEMINI_MODEL", "gemini-helium"), \
+         patch.object(_b, "resolve_gemini_models", return_value=["gemini-helium"]), \
+         patch.object(_b, "_fetch_gemini_models", return_value=["gemini-2.5-flash", "gemini-flash-latest"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_gemini("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    assert res == {"ok": True}, (res, kind, log[-400:])
+    assert "GEMINI_MODEL_CHECK: model=gemini-helium found=false" in log, log[-500:]
+    assert "GEMINI_MODEL_FALLBACK: requested=gemini-helium using=gemini-2.5-flash reason=not_in_list" in log, log[-500:]
+    assert "GEMINI_AVAILABLE_MODELS: count=2" in log, log[-500:]
+    assert urls and "models/gemini-2.5-flash:generateContent" in urls[0], urls
+
+
+def test_295_v479_no_available_gemini_model_fails_fast_without_waiting():
+    """V4.78 (بند ٨٨): قائمة فاضية ⇒ GEMINI_MODEL_UNAVAILABLE فوراً، ومفيش أي نداء شبكة للموديل."""
+    import io
+    from core import brain as _b
+
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    _b._GEMINI_AVAILABLE_PRINTED["done"] = False
+    posted: list = []
+
+    buf = io.StringIO()
+    with patch.object(_b, "GEMINI_API_KEY", "k"), \
+         patch.object(_b, "PREFERRED_GEMINI_MODEL", "gemini-helium"), \
+         patch.object(_b, "resolve_gemini_models", return_value=["gemini-helium"]), \
+         patch.object(_b, "_fetch_gemini_models", return_value=[]), \
+         patch.object(_b, "_GEMINI_FETCH_STATUS", "ok"), \
+         patch.object(_b, "_post_with_retry", side_effect=lambda *a, **k: posted.append(a)):
+        t0 = time.monotonic()
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_gemini("برومبت", 0.5, time.monotonic() + 60)
+        elapsed = time.monotonic() - t0
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    log = buf.getvalue()
+    assert res is None and kind == "provider_error", (res, kind)
+    assert "GEMINI_MODEL_UNAVAILABLE: requested=gemini-helium available=0" in log, log[-400:]
+    assert not posted, "ممنوع أي نداء لموديل مش موجود"
+    assert elapsed < 2.0, f"لازم يفشل فوراً مش يستنى: {elapsed:.2f}s"
 
 
 if __name__ == "__main__":
@@ -26241,6 +26408,10 @@ if __name__ == "__main__":
         test_289_v479_short_payloads_are_upgraded_to_the_full_scene_structure,
         test_290_v479_the_provider_registry_lists_openai_compatible_providers_and_cloudflare_is_ready_but_off,
         test_291_v479_the_approved_provider_order_is_declared_in_config,
+        test_292_v479_a_degraded_mark_from_yesterday_does_not_affect_today,
+        test_293_the_chain_is_never_cut_to_one_provider_and_prints_the_full_order,
+        test_294_v479_a_missing_gemini_model_falls_back_to_an_available_one,
+        test_295_v479_no_available_gemini_model_fails_fast_without_waiting,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

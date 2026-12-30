@@ -276,13 +276,21 @@ def _cached_models(provider: str, fetch_fn) -> list[str]:
     return []
 
 
+# V4.78 (بند ٨٨): حالة آخر فحص لموديلات gemini — "ok" معناها القائمة موثوقة.
+_GEMINI_FETCH_STATUS: str = ""
+
+
 def _fetch_gemini_models() -> list[str]:
+    global _GEMINI_FETCH_STATUS
     if not GEMINI_API_KEY:
+        _GEMINI_FETCH_STATUS = "no_key"
         return []
     r = HTTP_GET.get("https://generativelanguage.googleapis.com/v1beta/models",
                      headers={"x-goog-api-key": GEMINI_API_KEY}, timeout=6)
     if r.status_code != 200:
+        _GEMINI_FETCH_STATUS = f"http_{r.status_code}"
         return []
+    _GEMINI_FETCH_STATUS = "ok"
     out = []
     for m in (r.json().get("models") or []):
         name = str(m.get("name") or "").split("/")[-1]
@@ -915,27 +923,59 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
 
 
 _GEMINI_MODEL_CHECK_CACHE: dict = {}
+_GEMINI_AVAILABLE_PRINTED: dict = {"done": False}
+
+# V4.78 (بند ٨٨): بدائل مرتّبة من الأفضل للأسرع — أول اسم موجود فعلاً في القائمة هو اللي بيتنادى.
+GEMINI_FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-pro-latest")
+
+
+def gemini_available_models() -> list:
+    """V4.78 (بند ٨٨): قائمة الموديلات الحقيقية مرة واحدة في العملية (مع سبب الفشل لو فشلت)."""
+    if "available" not in _GEMINI_MODEL_CHECK_CACHE:
+        try:
+            _GEMINI_MODEL_CHECK_CACHE["available"] = list(_fetch_gemini_models() or [])
+            # القائمة موثوقة بس لما الفحص نفسه نجح (200) — غير كده «مش معروف» وبنحاول بالاسم المطلوب.
+            _GEMINI_MODEL_CHECK_CACHE["fetch_ok"] = (_GEMINI_FETCH_STATUS == "ok")
+        except Exception as exc:  # noqa: BLE001
+            _GEMINI_MODEL_CHECK_CACHE["available"] = []
+            _GEMINI_MODEL_CHECK_CACHE["fetch_ok"] = False
+            _GEMINI_MODEL_CHECK_CACHE["error"] = f"{type(exc).__name__}: {str(exc)[:80]}"
+    return list(_GEMINI_MODEL_CHECK_CACHE.get("available") or [])
+
+
+def resolve_gemini_model(model_name: str) -> tuple:
+    """V4.78 (بند ٨٨): مطابقة **تامة** للاسم. مش موجود ⇒ بديل من القائمة (GEMINI_MODEL_FALLBACK)،
+    ومفيش بدائل ⇒ GEMINI_MODEL_UNAVAILABLE فوراً بدل مهلة ٩٠ ثانية على موديل وهمي.
+
+    بيرجّع (الاسم اللي هيتنادى، الحالة) — الحالة: exact | fallback | unknown | unavailable.
+    """
+    name = str(model_name or "").strip()
+    avail = gemini_available_models()
+    if avail and not _GEMINI_AVAILABLE_PRINTED["done"]:
+        print(f"GEMINI_AVAILABLE_MODELS: count={len(avail)}", flush=True)
+        _GEMINI_AVAILABLE_PRINTED["done"] = True
+    if not avail:
+        if _GEMINI_MODEL_CHECK_CACHE.get("fetch_ok"):
+            print(f"GEMINI_MODEL_UNAVAILABLE: requested={name} available=0", flush=True)
+            return None, "unavailable"
+        print(f"GEMINI_MODEL_CHECK: model={name} found=unknown available=[] "
+              f"error={_GEMINI_MODEL_CHECK_CACHE.get('error', 'قائمة فاضية')}", flush=True)
+        return name, "unknown"
+    if name in avail:
+        print(f"GEMINI_MODEL_CHECK: model={name} found=true", flush=True)
+        return name, "exact"
+    print(f"GEMINI_MODEL_CHECK: model={name} found=false available={avail[:12]}", flush=True)
+    for cand in GEMINI_FALLBACK_MODELS:
+        if cand in avail:
+            print(f"GEMINI_MODEL_FALLBACK: requested={name} using={cand} reason=not_in_list", flush=True)
+            return cand, "fallback"
+    print(f"GEMINI_MODEL_FALLBACK: requested={name} using={avail[0]} reason=not_in_list", flush=True)
+    return avail[0], "fallback"
 
 
 def gemini_model_check(model_name: str) -> None:
-    """V4.78 (بند ٨٢): نتأكد إن اسم الموديل موجود فعلاً قبل النداء — alias غلط = مهلة ٩٠ث بلا رد."""
-    try:
-        if "available" not in _GEMINI_MODEL_CHECK_CACHE:
-            try:
-                _GEMINI_MODEL_CHECK_CACHE["available"] = list(_fetch_gemini_models() or [])
-            except Exception as exc:  # noqa: BLE001
-                _GEMINI_MODEL_CHECK_CACHE["available"] = []
-                _GEMINI_MODEL_CHECK_CACHE["error"] = f"{type(exc).__name__}: {str(exc)[:80]}"
-        avail = list(_GEMINI_MODEL_CHECK_CACHE.get("available") or [])
-        if not avail:
-            print(f"GEMINI_MODEL_CHECK: model={model_name} found=unknown available=[] "
-                  f"error={_GEMINI_MODEL_CHECK_CACHE.get('error', 'قائمة فاضية')}", flush=True)
-            return
-        found = model_name in avail
-        print(f"GEMINI_MODEL_CHECK: model={model_name} found={'true' if found else 'false'} "
-              f"available={avail[:12]}", flush=True)
-    except Exception as exc:  # noqa: BLE001
-        print(f"GEMINI_MODEL_CHECK: model={model_name} found=unknown error={type(exc).__name__}", flush=True)
+    """متوافق مع النداء القديم — بيطبع نفس سطور الفحص."""
+    resolve_gemini_model(model_name)
 
 
 def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
@@ -950,10 +990,15 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
 
     last_kind = "provider_error"
     for model_name in models:
+        # V4.78 (بند ٨٨): مطابقة تامة + بديل تلقائي + فشل فوري لو مفيش أي بديل (بدل مهلة ٩٠ث).
+        _resolved, _mstatus = resolve_gemini_model(model_name)
+        if _mstatus == "unavailable":
+            last_kind = "provider_error"
+            break
+        if _resolved and _resolved != model_name:
+            model_name = _resolved
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
         use_json_mode = not model_name.startswith("gemma")
-        # V4.78 (بند ٨٢): اسم الموديل والـendpoint بالحرف + فحص وجود الاسم قبل النداء.
-        gemini_model_check(model_name)
         print(f"GEMINI_REQUEST: model={model_name} endpoint={url} "
               f"max_tokens={_out_tokens_for('gemini', len(prompt))} prompt_chars={len(prompt)}", flush=True)
         for attempt in range(2):
@@ -1180,6 +1225,21 @@ def _read_provider_health() -> dict:
         return {}
 
 
+def _health_day() -> str:
+    """V4.78 (بند ٨٧): يوم العلامة — العلامة من إمبارح ممنوع تأثر على النهاردة."""
+    return time.strftime("%Y-%m-%d")
+
+
+def hours_until_midnight() -> float:
+    """V4.78 (بند ٨٧): كام ساعة فاضلة لآخر اليوم (لعلامة حصة 429 اللي بتتصفّر ٠٠:٠٠)."""
+    try:
+        _now = time.localtime()
+        _left = (23 - _now.tm_hour) * 3600 + (59 - _now.tm_min) * 60 + (60 - _now.tm_sec)
+        return max(0.05, _left / 3600.0)
+    except Exception:  # noqa: BLE001
+        return 1.0
+
+
 def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS, reason: str = "",
                            kind: str = "degraded") -> dict:
     """تأخير مزوّد لآخر السلسلة لمدة ساعات — بيتنادى عند أي فشل نداء أو فشل فحص صحة.
@@ -1192,7 +1252,7 @@ def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS,
     data = _read_provider_health()
     now = time.time()
     entry = {"until": now + max(0.0, float(hours)) * 3600.0, "reason": str(reason)[:200],
-             "at": int(now), "kind": str(kind or "degraded")}
+             "at": int(now), "kind": str(kind or "degraded"), "date": _health_day()}
     if str(kind or "") == "permanent":
         # V4.72 (بند ٢): بنربط القفل الدائم ببصمة المفتاح اللي فشل.
         entry["key_fp"] = provider_key_fingerprint(name)
@@ -1208,12 +1268,46 @@ def mark_provider_degraded(provider: str, hours: float = PROVIDER_PENALTY_HOURS,
 
 
 def provider_penalty_active(provider: str) -> bool:
+    """V4.78 (بند ٨٧): العلامة مربوطة بيومها — علامة إمبارح مش بتأثر على النهاردة."""
     entry = _read_provider_health().get(str(provider or ""))
     try:
-        return bool(entry) and float(entry.get("until") or 0) > time.time()
+        if not entry or float(entry.get("until") or 0) <= time.time():
+            return False
+        _d = str(entry.get("date") or "")
+        if _d and _d != _health_day():
+            return False
+        return True
     except Exception:
         return False
 
+
+def mark_provider_quota_exhausted(provider: str, reason: str = "") -> dict:
+    """V4.78 (بند ٨٧): 429 حصة ⇒ المزوّد مستنفد لليوم ده بس (بيتصفّر ٠٠:٠٠)."""
+    return mark_provider_degraded(provider, hours=hours_until_midnight(),
+                                  reason=reason or "429 حصة", kind="quota")
+
+
+def provider_quota_exhausted_today(provider: str) -> bool:
+    entry = _read_provider_health().get(str(provider or ""))
+    try:
+        return (bool(entry) and str(entry.get("kind") or "") == "quota"
+                and str(entry.get("date") or "") == _health_day())
+    except Exception:
+        return False
+
+
+def providers_force_enabled() -> bool:
+    """V4.78 (بند ٨٧): --force-providers / HEKAYAX_FORCE_PROVIDERS يتجاهل أي علامة."""
+    try:
+        if bool(globals().get("FORCE_PROVIDERS", False)):
+            return True
+        return str(os.environ.get("HEKAYAX_FORCE_PROVIDERS", "")).strip().lower() in ("1", "true", "yes")
+    except Exception:
+        return False
+
+
+# V4.78 (بند ٨٧): --force-providers في مود local_test بيشغّلها.
+FORCE_PROVIDERS = False
 
 _PROVIDER_KEY_ENVS = {
     "gemini": "GEMINI_API_KEY",
@@ -1747,32 +1841,36 @@ def generate_json_from_llm(
     # V4.72 (بند ٢): المزوّد الواقع أو المقفول نهائياً بيتشال من السلسلة من أول التشغيل.
     # قبل كده كان بيتحط في آخر السلسلة بنصيب ٥ ثواني، فالتشغيلة كانت بتلف على مزوّدين ميتين
     # وتحرق ثواني ميزانية الحزمة قبل ما توصل للي شغال (أو تموت).
-    locked_chain = tuple(c for c in chain if provider_permanently_failed(c[0]))
-    usable_chain = tuple(c for c in chain if not provider_permanently_failed(c[0]))
-    healthy_chain = tuple(c for c in usable_chain if not provider_penalty_active(c[0]))
-    degraded_chain = tuple(c for c in usable_chain if provider_penalty_active(c[0]))
-    if healthy_chain:
-        chain = healthy_chain
-        if degraded_chain or locked_chain:
-            print("LLM_BUDGET_SKIP_DEGRADED: " + " ".join(
-                n for n, _f, _c in (degraded_chain + locked_chain)), flush=True)
-    elif degraded_chain:
-        # كل المزوّدين واقعين: محاولة واحدة على الأقرب للتعافي (أقصر عقوبة) بدل اللف على الأربعة.
-        _health = _read_provider_health()
-        def _until(item):
-            try:
-                return float((_health.get(item[0]) or {}).get("until") or 0)
-            except Exception:
-                return 0.0
-        best = min(degraded_chain, key=_until)
-        chain = (best,)
-        print("LLM_ALL_PROVIDERS_DEGRADED: " + " ".join(n for n, _f, _c in degraded_chain)
-              + f" -> single attempt: {best[0]}", flush=True)
-    else:
+    _force = providers_force_enabled()
+    if _force:
+        print("LLM_FORCE_PROVIDERS: on — كل العلامات بتتجاهل في الدورة دي", flush=True)
+    locked_chain = tuple() if _force else tuple(c for c in chain if provider_permanently_failed(c[0]))
+    usable_chain = tuple(c for c in chain if c not in locked_chain)
+    if not usable_chain:
         raise RuntimeError(
             "كل مزوّدي الذكاء الاصطناعي مقفولين نهائياً (401/مفتاح مرفوض) — لازم صلاحية المفاتيح تتصحح: "
             + "، ".join(n for n, _f, _c in locked_chain)
         )
+    # V4.78 (بند ٨٧): ممنوع قصّ السلسلة. كل مزوّد بيتجرب مرة على الأقل في كل دورة،
+    # ما عدا اللي رجّع 429 حصة النهاردة نفسه (علامة مربوطة بالتاريخ).
+    quota_today = set() if _force else {c[0] for c in usable_chain if provider_quota_exhausted_today(c[0])}
+    candidates = tuple(c for c in usable_chain if c[0] not in quota_today)
+    if not candidates:
+        candidates = usable_chain
+        print("LLM_QUOTA_ALL_TODAY: كل المزوّدين مستنفدين النهاردة — بنحاول برضه", flush=True)
+    if _force:
+        degraded_chain = tuple()
+    else:
+        degraded_chain = tuple(c for c in candidates if provider_penalty_active(c[0]))
+    healthy_chain = tuple(c for c in candidates if c not in degraded_chain)
+    # المزوّد المتأخر بيتأخر لآخر السلسلة بس — مش بيتشال.
+    chain = healthy_chain + degraded_chain
+    if degraded_chain:
+        print("LLM_ALL_PROVIDERS_DEGRADED: " + " ".join(n for n, _f, _c in degraded_chain)
+              + " -> trying all: " + " ".join(n for n, _f, _c in chain), flush=True)
+    print("LLM_CHAIN_FULL: order=" + " ".join(n for n, _f, _c in chain)
+          + (f" skipped_quota_today={','.join(sorted(quota_today))}" if quota_today else "")
+          + (f" locked={','.join(n for n, _f, _c in locked_chain)}" if locked_chain else ""), flush=True)
     # V4.78 (بند ٧٦): السطر لازم يقول النصيب **اللي بيتنفذ فعلاً** — قبل كده كان بيطبع سقف المزوّد
     # (90/90/90) بينما التنفيذ 90/60/60، فالأرقام كانت بتضلّل.
     try:
@@ -1933,6 +2031,14 @@ def generate_json_from_llm(
         spent_s[label] = round(time.monotonic() - t_prov, 2)
         print(f"LLM_PROVIDER_ATTEMPT: {label} {spent_s[label]}s من نصيب {round(slice_budget, 2)}s "
               f"kind={kind} max_tokens={_tokens_used}", flush=True)
+        # V4.78 (بند ٨٧): 429 حصة ⇒ المزوّد مستنفد لليوم، بيتخطى للي بعده بدل ما نعيد عليه.
+        try:
+            if "429" in str(_detail or "") or "quota" in str(_detail or "").lower():
+                mark_provider_quota_exhausted(label, str(_detail)[:120])
+                print(f"PROVIDER_QUOTA_EXHAUSTED: name={label} date={_health_day()} "
+                      f"detail={str(_detail)[:80]}", flush=True)
+        except Exception:  # noqa: BLE001
+            pass
         if kind == "truncated":
             # V4.78 (بند ١٧): القطع = **فشل مزوّد**. مفيش إعادة على نفس المزوّد بسقف أكبر (كانت
             # بتاكل نصيب تاني وتحرق الميزانية) — بنعدّي للمزوّد اللي بعده فوراً. إعادة بسقف أعلى

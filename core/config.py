@@ -539,7 +539,8 @@ GROQ_API_KEY = env_str("GROQ_API_KEY")
 GEMINI_API_KEY = env_str("GEMINI_API_KEY")
 OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
 # V4.63: Pollinations اتشال نهائياً (بقى يطلب رصيد مدفوع) — السلسلة Gemini/Groq/OpenRouter بس.
-PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "auto")
+# V4.78 (بند ٨٨): الافتراضي موديل موجود ومجاني وسريع — alias وهمي = مهلة ٩٠ث بلا رد.
+PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-2.5-flash")
 
 # V4.78 (بند ٨١): 20b الأول — أسرع وأخف في التفكير، و120b احتياطي.
 GROQ_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
