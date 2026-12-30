@@ -933,6 +933,23 @@ def render_reel_cover_overlay(
     return output_path
 
 
+def subtitle_style_for_luma(bg_luma: float | None) -> dict:
+    """V4.78 (بند ١٦١): حد وظل **تكيفي** حسب سطوع الخلفية تحت النص.
+
+    الخلفية الفاتحة (سحاب/سما) كانت بتخلي الحروف البيضا مش واضحة. كل ما السطوع يعلى،
+    الحد الخارجي يتخن والظل يبقى أقوى؛ والخلفية الغامقة تفضل خفيفة. مفيش مستطيل خلف النص.
+    """
+    luma = None if bg_luma is None else max(0.0, min(1.0, float(bg_luma)))
+    if luma is None or luma < 0.55:
+        return {"stroke_width": 6, "shadow_alpha": 130, "shadow_dx": 3, "shadow_dy": 4,
+                "strong": False, "luma": luma}
+    if luma < 0.70:
+        return {"stroke_width": 8, "shadow_alpha": 170, "shadow_dx": 4, "shadow_dy": 5,
+                "strong": True, "luma": luma}
+    return {"stroke_width": 10, "shadow_alpha": 210, "shadow_dx": 5, "shadow_dy": 6,
+            "strong": True, "luma": luma}
+
+
 def render_reel_subtitle_overlay(
     words: list[str],
     active_word_idx: int,
@@ -941,6 +958,7 @@ def render_reel_subtitle_overlay(
     episode_label: str = "",
     highlight_all_gold: bool = False,
     interactive_ending: bool = False,
+    bg_luma: float | None = None,
 ) -> Path:
     ovl = Image.new("RGBA", (REEL_W, REEL_H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(ovl)
@@ -990,6 +1008,10 @@ def render_reel_subtitle_overlay(
         draw_rtl_text(draw, (cp_x, cp_y + 6), cta_txt, cta_font, fill=(*COLORS["gold"], 255), rtl=True,
                       stroke_width=4, stroke_fill=(0, 0, 0, 235))
 
+    _style = subtitle_style_for_luma(bg_luma)
+    if _style["strong"]:
+        print(f"SUBTITLE_CONTRAST_ADAPTIVE: luma={_style['luma']:.2f} "
+              f"stroke={_style['stroke_width']} shadow={_style['shadow_alpha']}", flush=True)
     space_w = max(12, text_size(draw, " ", sub_font, rtl=True)[0])
     gold, white, stroke_col = (*COLORS["gold"], 255), (255, 255, 255, 255), (0, 0, 0, 245)
 
@@ -1002,9 +1024,11 @@ def render_reel_subtitle_overlay(
         for w, ww in zip(lw_list, w_sizes):
             is_active = highlight_all_gold or (word_cursor == active_word_idx)
             tx = max(56, right_edge - ww)
-            # ظل خفيف تحت الكلمة الأول، وبعدها الكلمة نفسها بحد خارجي أسود.
-            draw_rtl_text(draw, (tx + 3, cur_y + 4), w, sub_font, fill=(0, 0, 0, 130), rtl=True)
-            draw_rtl_text(draw, (tx, cur_y), w, sub_font, fill=gold if is_active else white, rtl=True, stroke_width=6, stroke_fill=stroke_col)
+            # ظل + حد خارجي بمقاسات تكيفية حسب سطوع الخلفية (بند ١٦١).
+            draw_rtl_text(draw, (tx + _style["shadow_dx"], cur_y + _style["shadow_dy"]), w, sub_font,
+                          fill=(0, 0, 0, _style["shadow_alpha"]), rtl=True)
+            draw_rtl_text(draw, (tx, cur_y), w, sub_font, fill=gold if is_active else white, rtl=True,
+                          stroke_width=_style["stroke_width"], stroke_fill=stroke_col)
             right_edge = tx - space_w
             word_cursor += 1
         cur_y += lh + line_gap

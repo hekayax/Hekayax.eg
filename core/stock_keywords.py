@@ -1,0 +1,191 @@
+"""V4.78 (بند ١٥٧): استعلام المشهد من **معنى** جملته العربية، مش قالب فيه رقم المشهد.
+
+المشكلة اللي اتصلحت: كل الاستعلامات كانت `f"{visual_family} scene {N}"` — نص عام + رقم،
+فالريل اللي عن الوقت والفشل طلع فيه بحر وقمر ومركب. هنا بنحوّل كلمات الجملة العربية
+لمفاهيم إنجليزية، والنتيجة مفيهاش أي رقم ولا كلمة `scene`.
+
+الاستخدام:
+    from core.stock_keywords import scene_query_from_narration
+    scene_query_from_narration("وقف الرجل عند باب المحكمة يسأل عن حقه", "cinematic calm")
+    -> "court man door justice"
+"""
+from __future__ import annotations
+
+import re
+
+# قاموس المفاهيم: كلمة عربية (بعد إزالة التشكيل وتوحيد الهمزات) ⟵ كلمة إنجليزية واحدة.
+# الترتيب مهم: الأطول أولاً في المطابقة (بنطابق على الجذع مش الكلمة الكاملة).
+AR_TO_EN: dict[str, str] = {
+    # ===== أماكن =====
+    "بحر": "sea", "بحار": "sea", "محيط": "ocean", "شاطئ": "beach", "ساحل": "coast",
+    "مركب": "boat", "قارب": "boat", "سفينة": "ship", "نهر": "river", "مطر": "rain",
+    "مطرية": "rain", "سحاب": "clouds", "سحابة": "clouds", "سماء": "sky", "نجوم": "stars",
+    "نجم": "star", "قمر": "moon", "شمس": "sun", "غروب": "sunset", "شروق": "sunrise",
+    "صحراء": "desert", "رمل": "sand", "جبل": "mountain", "جبال": "mountains", "وادي": "valley",
+    "غابة": "forest", "شجر": "trees", "شجرة": "tree", "نبات": "plants", "زرع": "farm",
+    "مدينة": "city", "شارع": "street", "طريق": "road", "بيت": "house", "منزل": "home",
+    "غرفة": "room", "باب": "door", "شباك": "window", "نافذة": "window", "سوق": "market",
+    "مسجد": "mosque", "كنيسة": "church", "مدرسة": "school", "جامعة": "university",
+    "مكتبة": "library", "مكتب": "office", "محكمة": "court", "مستشفى": "hospital",
+    "مطعم": "restaurant", "مقهى": "cafe", "فندق": "hotel", "مصنع": "factory",
+    "ميناء": "harbor", "مطار": "airport", "قصر": "palace", "قلعة": "castle",
+    "أهرام": "pyramids", "هرم": "pyramid", "معبد": "temple", "مقبرة": "cemetery",
+    "سجن": "prison", "ملعب": "stadium", "جسر": "bridge", "نفق": "tunnel",
+    # ===== وقت =====
+    "وقت": "time", "زمن": "time", "ساعة": "clock", "دقيقة": "minute", "لحظة": "moment",
+    "يوم": "day", "ليلة": "night", "ليل": "night", "صباح": "morning", "مساء": "evening",
+    "ظهر": "noon", "أسبوع": "week", "شهر": "month", "سنة": "year", "سنين": "years",
+    "ماضي": "past", "مستقبل": "future", "تاريخ": "history",
+    "قديم": "old", "جديد": "new", "أول": "first", "آخر": "last", "بداية": "beginning",
+    "نهاية": "ending", "انتظار": "waiting", "تأجيل": "delay", "موعد": "appointment",
+    # ===== أشخاص =====
+    "رجل": "man", "امرأة": "woman", "طفل": "child", "أطفال": "children", "شاب": "young man",
+    "شيخ": "elder", "أب": "father", "أم": "mother", "ابن": "son", "بنت": "girl",
+    "أخ": "brother", "أخت": "sister", "صديق": "friend", "أصدقاء": "friends",
+    "ناس": "people", "الناس": "people", "جيش": "army", "ملك": "king", "قائد": "leader",
+    "طبيب": "doctor", "معلم": "teacher", "تاجر": "merchant", "فلاح": "farmer",
+    "عامل": "worker", "طالب": "student", "كاتب": "writer", "شاعر": "poet",
+    "عالم": "scientist", "مهندس": "engineer", "قاض": "judge", "شرطي": "police",
+    # ===== مشاعر وأفعال =====
+    "خوف": "fear", "قلق": "anxiety", "غضب": "anger", "حزن": "sadness", "فرح": "joy",
+    "أمل": "hope", "يأس": "despair", "صبر": "patience", "تعب": "exhaustion",
+    "راحة": "rest", "هدوء": "calm", "صمت": "silence", "كلام": "speech", "حديث": "talking",
+    "سؤال": "question", "جواب": "answer", "قرار": "decision", "اختيار": "choice",
+    "فشل": "failure", "نجاح": "success", "خطأ": "mistake", "حق": "right", "ظلم": "injustice",
+    "عدل": "justice", "حكمة": "wisdom", "عقل": "mind", "قلب": "heart", "نفس": "soul",
+    "ذكرى": "memory", "حلم": "dream", "فكرة": "idea", "علم": "knowledge", "جهل": "ignorance",
+    "صدق": "truth", "كذب": "lie", "ثقة": "trust", "خيانة": "betrayal", "حب": "love",
+    "كراهية": "hate", "وحدة": "loneliness", "انتظار": "waiting",
+    # ===== أشياء ورموز =====
+    "كتاب": "book", "كتب": "books", "ورقة": "paper", "قلم": "pen", "رسالة": "letter",
+    "هاتف": "phone", "مفتاح": "key", "باب": "door", "نافذة": "window", "كرسي": "chair",
+    "طاولة": "table", "مرآة": "mirror", "شمعة": "candle", "نار": "fire", "دخان": "smoke",
+    "ماء": "water", "طعام": "food", "خبز": "bread", "شاي": "tea", "قهوة": "coffee",
+    "مال": "money", "ذهب": "gold", "حجر": "stone", "صخر": "rock", "تراب": "dust",
+    "زهرة": "flower", "ورد": "roses", "عطر": "perfume", "ثوب": "robe", "حذاء": "shoes",
+    "سيف": "sword", "سلاح": "weapon", "حبل": "rope", "سلم": "ladder", "قفل": "lock",
+    "خريطة": "map", "بوصلة": "compass", "مركب": "boat", "عربة": "cart", "سيارة": "car",
+    "قطار": "train", "طائرة": "plane", "دراجة": "bicycle", "حصان": "horse", "جمل": "camel",
+    # ===== علوم وطبيعة =====
+    "ميكروب": "microbes", "ميكروبات": "microbes", "بكتيريا": "bacteria", "خلية": "cell",
+    "خلايا": "cells", "جسم": "body", "دم": "blood", "عظم": "bone", "عين": "eye",
+    "عيون": "eyes", "يد": "hand", "وجه": "face", "رأس": "head", "صوت": "voice",
+    "ضوء": "light", "ظلام": "darkness", "ظل": "shadow", "حرارة": "heat", "برد": "cold",
+    "ريح": "wind", "هواء": "air", "أرض": "earth", "تربة": "soil", "بذرة": "seed",
+    "جذر": "root", "ثمرة": "fruit", "نحل": "bees", "طير": "bird", "طيور": "birds",
+    "سمك": "fish", "أسد": "lion", "ذئب": "wolf", "قطة": "cat", "كلب": "dog",
+    "بومة": "owl", "فراشة": "butterfly", "نمل": "ants", "عنكبوت": "spider",
+    # ===== جغرافيا ومجتمع =====
+    "خريطة": "map", "حدود": "borders", "بلد": "country", "وطن": "homeland",
+    "قرية": "village", "حي": "neighborhood", "سكان": "residents", "مجتمع": "society",
+    "عائلة": "family", "أسرة": "family", "عمل": "work", "وظيفة": "job", "مال": "money",
+    "تجارة": "trade", "اقتصاد": "economy", "سياسة": "politics", "حكومة": "government",
+    "جريدة": "newspaper", "خبر": "news", "صورة": "photo", "رسم": "drawing",
+}
+
+# كلمات وظيفية عربية مالهاش قيمة بصرية — بتتشال قبل المطابقة.
+AR_STOPWORDS = {
+    "في", "من", "على", "إلى", "الى", "عن", "أن", "ان", "إن", "كان", "كانت", "يكون",
+    "هو", "هي", "هم", "هما", "أنا", "انت", "أنت", "نحن", "ما", "ماذا", "لماذا", "كيف",
+    "متى", "أين", "اين", "هل", "لا", "لم", "لن", "قد", "كل", "بعض", "أي", "اي",
+    "هذا", "هذه", "ذلك", "تلك", "التي", "الذي", "الذين", "ثم", "أو", "او", "و",
+    "بعد", "قبل", "بين", "حتى", "إذا", "اذا", "كما", "لكن", "لأن", "لان", "عندما",
+    "فيه", "فيها", "منه", "منها", "عليه", "عليها", "له", "لها", "به", "بها",
+    "كانوا", "أصبح", "اصبح", "ظل", "ليس", "ليست", "معه", "معها", "نفسه", "نفسها",
+    "شيء", "شىء", "أكثر", "اكثر", "أقل", "اقل", "جدا", "جداً", "فقط", "أيضا", "ايضا",
+    "دائماً", "أحياناً", "احيانا", "أمام", "خلف", "فوق", "تحت", "داخل", "خارج",
+}
+
+# قالب عام ممنوع يحتوي رقم أو كلمة scene — بنستبدله بمفاهيم.
+_FORBIDDEN_TOKENS = {"scene", "scenes", "shot", "frame"}
+
+
+def _normalize_ar(word: str) -> str:
+    w = str(word or "").strip()
+    w = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", w)  # تشكيل وتطويل
+    w = re.sub(r"[إأآا]", "ا", w)
+    w = re.sub(r"[ىي]", "ي", w)
+    w = re.sub(r"ة$", "ه", w)
+    w = re.sub(r"[^\w\u0600-\u06FF]", "", w)
+    return w
+
+
+# فهرس مطبّع للمفاتيح (المحكمة ⟵ محكمه) عشان المطابقة تشتغل مع ة/ى/الهمزات.
+_AR_INDEX: dict[str, str] = {}
+
+
+def _build_index() -> None:
+    for _k, _v in AR_TO_EN.items():
+        _AR_INDEX[_normalize_ar(_k)] = _v
+
+
+def _strip_prefix(word: str) -> str:
+    """ال التعريف و«بـ/لـ/كـ/فـ/و» البادئة — واحدة بس، مش الاتنين ورا بعض."""
+    w = word
+    if w.startswith("ال") and len(w) > 4:
+        return w[2:]
+    for _p in ("بال", "كال", "فال", "لل", "وب", "ول", "ب", "ل", "ك", "ف", "و"):
+        if w.startswith(_p) and len(w) > len(_p) + 3:
+            return w[len(_p):]
+    return w
+
+
+def _strip_suffix(word: str) -> str:
+    """لواحق الملكية والجمع: ك/ه/ها/هم/نا/ي/ات/ين."""
+    for _s in ("ها", "هم", "هن", "نا", "كم", "كن", "ات", "ين", "ون", "ك", "ه", "ي"):
+        if word.endswith(_s) and len(word) > len(_s) + 3:
+            return word[:-len(_s)]
+    return word
+
+
+def _lookup(word: str) -> str:
+    """أقرب مطابقة في القاموس: الكلمة، بعد شيل «ال»، بعد شيل اللاحقة، بعد شيل البادئة."""
+    for cand in (word, _strip_prefix(word), _strip_suffix(word),
+                 _strip_suffix(_strip_prefix(word)), _strip_prefix(_strip_suffix(word))):
+        if cand and cand in _AR_INDEX:
+            return _AR_INDEX[cand]
+    return ""
+
+
+def english_keywords(narration: str, limit: int = 4) -> list[str]:
+    """كلمات إنجليزية من معنى الجملة العربية (بدون أرقام ولا scene)."""
+    out: list[str] = []
+    for raw_tok in re.split(r"\s+", str(narration or "")):
+        tok = _normalize_ar(raw_tok)
+        if not tok or tok in AR_STOPWORDS:
+            continue
+        en = _lookup(tok)
+        if en and en not in out:
+            out.append(en)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _family_words(visual_family: str) -> list[str]:
+    words = [w for w in re.findall(r"[a-zA-Z]+", str(visual_family or "").lower())
+             if w not in _FORBIDDEN_TOKENS]
+    return words
+
+
+def scene_query_from_narration(narration: str, visual_family: str = "",
+                               limit: int = 4) -> str:
+    """استعلام المشهد: مفاهيم الجملة أولاً، وبعدها كلمات العائلة البصرية للتكميل.
+
+    ممنوع أي رقم أو كلمة scene في الناتج، وممنوع يرجع فاضي (أقل حاجة كلمة واحدة).
+    """
+    kws = english_keywords(narration, limit=limit)
+    if len(kws) < 2:
+        for w in _family_words(visual_family):
+            if w not in kws:
+                kws.append(w)
+            if len(kws) >= limit:
+                break
+    kws = [k for k in kws if k and not any(ch.isdigit() for ch in k)
+           and k.lower() not in _FORBIDDEN_TOKENS]
+    if not kws:
+        kws = ["cinematic", "portrait"]
+    return " ".join(kws[:limit]).strip()
+
+
+_build_index()

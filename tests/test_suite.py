@@ -2654,7 +2654,9 @@ def test_31_v4_10_offline_prep_diverse_fixtures_low_mem_ffmpeg_and_zero_key_runs
                 r3 = float(sc3["video_dur_s"]) / max(0.25, float(sc3["source_clip_dur_s"]))
                 r4 = float(sc4["video_dur_s"]) / max(0.25, float(sc4["source_clip_dur_s"]))
                 assert 1.02 < r3 <= 1.35 and sc3["short_clip_mode"] == "smooth_slowmo", f"Scene 3 expected smooth_slowmo, got mode={sc3['short_clip_mode']} ratio={r3:.3f}"
-                assert r4 > 1.35 and sc4["short_clip_mode"] == "pingpong", f"Scene 4 expected pingpong, got mode={sc4['short_clip_mode']} ratio={r4:.3f}"
+                # V4.78 (بند ١٥٨): الـpingpong اتشال — المشهد القصير بيتلفّ أمامي بس.
+                assert r4 > 1.35 and sc4["short_clip_mode"] == "forward_loop", \
+                    f"Scene 4 expected forward_loop, got mode={sc4['short_clip_mode']} ratio={r4:.3f}"
             assert net_calls == [] and tg_calls == [] and drive_calls == []
             assert list(pq.glob("*")) == []
             assert {p.name: p.read_bytes() for p in sorted(pmem.glob("*.json"))} == snap_before
@@ -3330,7 +3332,9 @@ def test_39_v4_12_two_step_av_mux_no_double_text_and_short_clip_handling():
         assert m_sl == "smooth_slowmo" and "setpts=" in fc_sl and "-stream_loop" not in in_sl
 
         in_pp, fc_pp, m_pp = video_studio._build_short_clip_filter_and_inputs(clips[0], 7.0, 168, source_dur_s=2.2)
-        assert m_pp == "pingpong" and "reverse" in fc_pp and "concat=n=2:v=1:a=0" in fc_pp and "-stream_loop" not in in_pp
+        # V4.78 (بند ١٥٨): ممنوع pingpong — اللفّ أمامي بس (مفيش reverse ولا concat معكوس).
+        assert m_pp == "forward_loop", m_pp
+        assert "reverse" not in fc_pp and "concat=n=2:v=1:a=0" not in fc_pp, fc_pp
 
         ovl_p = tmp / "ovl.png"
         ovl_p.write_bytes(b"PNG")
@@ -3678,7 +3682,7 @@ def test_43_v4_13_scene_report_trimmed_audio_separation_and_short_clip_render():
             in_sm, fc_sm, m_sm = video_studio._build_short_clip_filter_and_inputs(sc_20, 62 / float(config.FPS), 62, source_dur_s=d20)
             in_pp, fc_pp, m_pp = video_studio._build_short_clip_filter_and_inputs(sc_15, 74 / float(config.FPS), 74, source_dur_s=d15)
             assert m_sm == "smooth_slowmo" and "setpts=" in fc_sm and "-stream_loop" not in in_sm
-            assert m_pp == "pingpong" and "reverse" in fc_pp and "-stream_loop" not in in_pp
+            assert m_pp == "forward_loop" and "reverse" not in fc_pp and "-stream_loop" not in in_pp
 
     # 3) Verify scene_report separates actual trimmed_audio_dur_s from subtitle timing estimation!
     vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
@@ -4148,7 +4152,7 @@ def test_47_v4_14_workflow_font_sha256_vars_in_all_3_jobs_and_test31_post_xfade_
     r3 = sc3_dur / sc3_src
     r4 = sc4_dur / sc4_src
     assert 1.05 <= r3 <= 1.35 and m3 == "smooth_slowmo", f"Scene 3 ratio={r3:.3f} mode={m3}"
-    assert r4 > 1.35 and m4 == "pingpong", f"Scene 4 ratio={r4:.3f} mode={m4}"
+    assert r4 > 1.35 and m4 == "forward_loop", f"Scene 4 ratio={r4:.3f} mode={m4}"
     print(f"[PASS] 47. V4.14 workflow SHA256 vars in all 3 jobs + exact post-xfade ratios (scene3={r3:.2f}->smooth_slowmo, scene4={r4:.2f}->pingpong)")
 
 
@@ -25975,7 +25979,11 @@ def test_288_v479_the_reel_request_is_compact_and_the_code_fills_the_scene_field
     for sc in content["scenes"]:
         assert sc.get("stock_query"), sc
         assert sc.get("mood") == "deep" and sc.get("sfx") == "none", sc
-        assert "calm library evening" in sc["stock_query"], sc
+        # V4.78 (بند ١٥٧): الاستعلام من معنى الجملة مش قالب العائلة + رقم المشهد.
+    # الجملة فيها «التمهل/الغضب» ⇒ الاستعلام لازم يوصفها، وممنوع رقم أو كلمة scene.
+    assert sc["stock_query"] in ("moment anger", "anger moment", "moment patience anger",
+                                 "moment anger patience"), sc
+    assert "scene" not in sc["stock_query"].lower() and not any(ch.isdigit() for ch in sc["stock_query"]), sc
 
 
 def test_289_v479_short_payloads_are_upgraded_to_the_full_scene_structure():
@@ -25988,14 +25996,26 @@ def test_289_v479_short_payloads_are_upgraded_to_the_full_scene_structure():
     with contextlib.redirect_stdout(_buf):
         up = _b._normalize_wide_payload({"title": "عنوان", "scenes": ["جملة أولى.", "جملة تانية."]})
     assert len(up["scenes"]) == 2 and up["scenes"][0]["stock_query"], up
-    assert up["scenes"][1]["stock_query"] != up["scenes"][0]["stock_query"], up
+    # جملتين بلا مفاهيم معروفة بيرجعوا لنفس العائلة — الاختلاف بيتطلب من جمل ليها معنى (تحت).
+    for _sc in up["scenes"]:
+        assert "scene" not in _sc["stock_query"].lower() and _sc["stock_query"].strip(), up
     with contextlib.redirect_stdout(_buf):
         up2 = _b._normalize_wide_payload({"visual_family": "rain city night",
                                           "scenes": [{"narration": "جملة.", "narration_tts": ""},
                                                      {"narration": "تانية.", "narration_tts": "ثَانِيَةٌ."}]})
     assert up2["scenes"][0]["narration_tts"] == "جملة.", up2
     assert up2["scenes"][1]["narration_tts"] == "ثَانِيَةٌ.", up2
-    assert all("rain city night" in sc["stock_query"] for sc in up2["scenes"]), up2
+    # جملتين بلا مفاهيم معروفة ⇒ بيرجع للعائلة البصرية، بس من غير رقم/كلمة scene (بند ١٥٧).
+    for _sc in up2["scenes"]:
+        assert "scene" not in _sc["stock_query"].lower(), up2
+        assert not any(ch.isdigit() for ch in _sc["stock_query"]), up2
+        assert _sc["stock_query"].strip(), up2
+    # وجملتين معناهم مختلف ⇒ استعلامين مختلفين
+    with contextlib.redirect_stdout(_buf):
+        up3 = _b._normalize_wide_payload({"visual_family": "rain city night",
+                                          "scenes": ["البحر في الليل والقمر", "المحكمة والحق والظلم"]})
+    assert up3["scenes"][0]["stock_query"] != up3["scenes"][1]["stock_query"], up3
+    assert "sea" in up3["scenes"][0]["stock_query"] and "court" in up3["scenes"][1]["stock_query"], up3
     assert "GROQ_WIDE_SCHEMA_UPGRADED: scenes=2" in _buf.getvalue(), _buf.getvalue()
 
 
@@ -28152,6 +28172,103 @@ def test_355_v479_whoever_pressed_the_button_is_logged_in_the_audit():
     assert "\"action\": \"trigger_actor\"" in src, "main مش بيسجّل الـactor في الـaudit"
 
 
+def test_356_v479_scene_queries_come_from_the_sentence_meaning_not_a_template():
+    """V4.78 (بند ١٥٧): كل الاستعلامات كانت «{visual_family} scene N» — نص عام + رقم،
+    فالريل عن الوقت والفشل طلع بحر وقمر ومركب. الاستعلام بقى من معاني كلمات الجملة."""
+    import json as _json
+    import re as _re
+    from core import brain as _b
+    from core.stock_keywords import scene_query_from_narration
+
+    assert scene_query_from_narration("وقف الرجل عند باب المحكمة يسأل عن حقه") .split()[0] in ("man", "door", "court")
+    assert "sun" in scene_query_from_narration("الشمس تتعامد على أبو سمبل")
+    q = scene_query_from_narration("البكتيريا في جسمك أكثر من خلاياك")
+    assert "bacteria" in q and "cells" in q, q
+
+    # ممنوع رقم أو كلمة scene في أي استعلام، وممنوع استعلامين متطابقين لجملتين مختلفتين
+    for txt in ("وقف الرجل عند باب المحكمة", "الشمس تتعامد على أبو سمبل مرتين كل عام",
+                "البكتيريا في جسمك أكثر من خلاياك", "من يزرع الصبر يحصد الأمان"):
+        got = scene_query_from_narration(txt, "cinematic calm arabic interior")
+        assert not _re.search(r"\d", got), got
+        assert "scene" not in got.lower(), got
+        assert len(got.split()) >= 1, got
+
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    for it in items[:120]:
+        content = _b.build_content_from_library_item(it, fmt="reel")
+        for sc in content["scenes"]:
+            qs = str(sc.get("stock_query") or "")
+            assert qs.strip(), (it["id"], qs)
+            assert not _re.search(r"\d", qs), (it["id"], qs)
+            assert "scene" not in qs.lower(), (it["id"], qs)
+    # والقالب القديم اتشال من الكود
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert 'scene {_i + 1}' not in src, "قالب «scene N» لسه في الكود"
+
+
+def test_357_a_short_clip_is_never_pingponged():
+    """V4.78 (بند ١٥٨): مشهد ٤ كليبه ٥.٦٨ث والصوت ١٠.٥ث فاتعمل pingpong — والمشهد بيبان متكرر.
+    اللفّ بقى أمامي بس (forward_loop) من غير reverse، والميديا بتفضّل كليب أطول من الصوت."""
+    from core import video_studio as _vs
+
+    inputs, chain, mode = _vs._build_short_clip_filter_and_inputs(
+        Path("/tmp/none.mp4"), 10.5, 315, source_dur_s=5.68)
+    assert mode == "forward_loop", mode
+    assert "reverse" not in chain, chain
+    assert "loop=" in chain, chain
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert '"pingpong"' not in src, "لسه بيرجّع مود pingpong"
+    assert "SHORT_CLIP_FORWARD_LOOP" in src, "مفيش سطر بيقول إن الكليب قصير"
+    media_src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert "MEDIA_SCENE_LONG_ENOUGH" in media_src, "الميديا مش بتفضّل كليب أطول من الصوت"
+
+
+def test_358_every_scene_reports_query_source_clip_id_clip_dur_and_audio_dur():
+    """V4.78 (بند ١٦٠): التقرير لازم يقول لكل مشهد: query + source + clip_id +
+    source_clip_dur_s + audio_dur_s — عشان نعرف المشهد جاب إيه وليه."""
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    for field in ('"query":', '"source":', '"clip_id":', '"source_clip_dur_s":', '"audio_dur_s":'):
+        assert field in src, f"التقرير ناقص {field}"
+    # الحقول الخمسة في نفس بلوك scene_report
+    i = src.index('"scene_report": [')
+    block = src[i:i + 3000]
+    for field in ('"query":', '"source":', '"clip_id":', '"source_clip_dur_s":', '"audio_dur_s":'):
+        assert field in block, f"{field} مش جوه scene_report"
+
+
+def test_359_v479_subtitle_contrast_adapts_to_a_bright_background():
+    """V4.78 (بند ١٦١): أول مشهد سحاب فاتح والحروف البيضا مش واضحة. الحد الخارجي والظل بقوا
+    تكيفيين حسب متوسط سطوع الشريط تحت النص — والخلفية الغامقة تفضل خفيفة (بلا مستطيل)."""
+    from core import design_studio as _ds
+
+    dark = _ds.subtitle_style_for_luma(0.30)
+    bright = _ds.subtitle_style_for_luma(0.62)
+    very_bright = _ds.subtitle_style_for_luma(0.85)
+    unknown = _ds.subtitle_style_for_luma(None)
+    assert dark["stroke_width"] < bright["stroke_width"] < very_bright["stroke_width"], (dark, bright, very_bright)
+    assert dark["shadow_alpha"] < bright["shadow_alpha"] < very_bright["shadow_alpha"], (dark, bright, very_bright)
+    assert dark["strong"] is False and bright["strong"] is True and very_bright["strong"] is True
+    assert unknown["stroke_width"] == dark["stroke_width"], unknown
+
+    # الرسم الفعلي بيستخدم الحد التكيفي (بكسلات أكتر حوالين الحروف على خلفية فاتحة)
+    import tempfile
+    from PIL import Image as _Img
+    td = Path(tempfile.mkdtemp())
+
+    def _ink(path):
+        with _Img.open(path) as im:
+            return sum(1 for p in im.convert("RGBA").getdata() if p[3] > 40)
+
+    a = _ds.render_reel_subtitle_overlay(["كلام", "واضح"], 0, "حكمة", td / "a.png", bg_luma=0.20)
+    b = _ds.render_reel_subtitle_overlay(["كلام", "واضح"], 0, "حكمة", td / "b.png", bg_luma=0.90)
+    assert _ink(b) > _ink(a), (_ink(a), _ink(b))
+
+    # ومصدر السطوع من كليب المشهد نفسه
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "probe_band_luma" in src and "bg_luma=_bg_luma" in src
+    assert "SUBTITLE_CONTRAST_ADAPTIVE" in (ROOT / "core" / "design_studio.py").read_text(encoding="utf-8")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -28515,6 +28632,10 @@ if __name__ == "__main__":
         test_353_v479_the_library_message_never_promises_a_publish_before_it_happens,
         test_354_v479_the_title_is_never_written_twice_in_a_row_in_the_first_line,
         test_355_v479_whoever_pressed_the_button_is_logged_in_the_audit,
+        test_356_v479_scene_queries_come_from_the_sentence_meaning_not_a_template,
+        test_357_a_short_clip_is_never_pingponged,
+        test_358_every_scene_reports_query_source_clip_id_clip_dur_and_audio_dur,
+        test_359_v479_subtitle_contrast_adapts_to_a_bright_background,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

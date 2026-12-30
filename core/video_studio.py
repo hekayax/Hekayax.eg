@@ -154,18 +154,19 @@ def _build_short_clip_filter_and_inputs(
             "smooth_slowmo",
         )
 
-    cycle_dur = max(0.4, (2.0 * src_dur) - (1.0 / float(FPS)))
-    cycles_needed = max(1, int(math.ceil(scene_dur / cycle_dur)))
-    pp_chain = (
+    # V4.78 (بند ١٥٨): ممنوع الـpingpong (ذهاب وعودة) — بيبان كأن المشهد بيتكرر.
+    # البديل: لفّ أمامي بس، والمسار الحقيقي إن الميديا تختار كليب أطول من الصوت (بند ١٥٩).
+    cycles_needed = max(1, int(math.ceil(scene_dur / max(0.25, src_dur))))
+    print(f"SHORT_CLIP_FORWARD_LOOP: src={src_dur:.2f}s scene={scene_dur:.2f}s "
+          f"loops={cycles_needed} (بلا pingpong)", flush=True)
+    fwd_chain = (
         f"[0:v]fps={FPS},scale={REEL_W}:{REEL_H}:force_original_aspect_ratio=increase:flags=lanczos,"
-        f"crop={REEL_W}:{REEL_H},eq=contrast=1.04:saturation=0.90:brightness=-0.02,split[ppf][ppb];"
-        f"[ppb]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[ppr];"
-        f"[ppf][ppr]concat=n=2:v=1:a=0"
+        f"crop={REEL_W}:{REEL_H},eq=contrast=1.04:saturation=0.90:brightness=-0.02"
     )
     if cycles_needed > 1:
-        pp_chain += f",loop=loop={cycles_needed - 1}:size=32767:start=0"
-    pp_chain += ",setpts=PTS-STARTPTS,format=rgba[v0]"
-    return ["-threads", "1", "-i", str(source_path)], pp_chain, "pingpong"
+        fwd_chain += f",loop=loop={cycles_needed - 1}:size=32767:start=0"
+    fwd_chain += ",setpts=PTS-STARTPTS,format=rgba[v0]"
+    return ["-threads", "1", "-i", str(source_path)], fwd_chain, "forward_loop"
 
 
 def _render_scene_clip(
@@ -917,11 +918,23 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             st_clamped = max(sub_start_s, min(st, sub_end_s - 0.02))
             en_clamped = max(st_clamped + 0.02, min(en, sub_end_s))
             is_interactive_tail = bool(is_last and (en_clamped >= max(0.0, v_dur - 3.0) or s_i >= max(0, len(k_steps) - 2)))
+            # V4.78 (بند ١٦١): سطوع الشريط تحت النص من كليب المشهد نفسه — الحد والظل بيتكيفوا عليه.
+            if s_i == 0:
+                try:
+                    from core.media_studio import probe_band_luma as _probe_luma
+                    _sm = scene_media[idx] if idx < len(scene_media) else {}
+                    _luma_path = _sm.get("path") or _sm.get("local_path") or ""
+                    _bg_luma = (_probe_luma(Path(str(_luma_path)), bool(_sm.get("media_kind") == "video"))
+                                if _luma_path else None)
+                except Exception as _luma_exc:  # noqa: BLE001
+                    print(f"SUBTITLE_LUMA_SKIPPED: {type(_luma_exc).__name__}", flush=True)
+                    _bg_luma = None
             ovl_p = render_reel_subtitle_overlay(
                 g_words, active_idx, badge_ar, work_dir / f"ovl_{idx}_{s_i}.png",
                 episode_label=ep_label,
                 highlight_all_gold=(is_last and s_i == len(k_steps) - 1),
                 interactive_ending=is_interactive_tail,
+                bg_luma=_bg_luma,
             )
             if s_i == 0:
                 ok_sz, sz_msg = inspect_subtitle_overlay_safe_zone(ovl_p)
@@ -1118,6 +1131,8 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 "media_kind": scene_media[i]["media_kind"],
                 "audio_start_s": round(scene_spans_s[i][0], 3),
                 "audio_end_s": round(scene_spans_s[i][1], 3),
+                # V4.78 (بند ١٦٠): مدة صوت المشهد صريحة في التقرير جانب مدة الكليب الأصلي.
+                "audio_dur_s": round(scene_spans_s[i][1] - scene_spans_s[i][0], 3),
                 "trimmed_audio_dur_s": round(trimmed_durs_s[i] if i < len(trimmed_durs_s) else (scene_spans_s[i][1] - scene_spans_s[i][0]), 3),
                 "trim_rel_silence_db": round(trimmed_rel_db_s[i], 2) if i < len(trimmed_rel_db_s) else AUDIO_SILENCE_REL_DB,
                 "video_frames": scene_plan[i]["video_frames"],

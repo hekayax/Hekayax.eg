@@ -98,6 +98,7 @@ from core.memory import (
     should_include_fyp_hashtag,
 )
 from core.safety import SFX_CATALOG, clean_monetization_safe_arabic, log_safety_events, validate_scene_sfx
+from core.stock_keywords import scene_query_from_narration
 # V4.52: حراس النص المولّد (حروف غريبة) والاقتباس الحرفي/عنوان المصدر (شبكة حقيقية، fail-closed).
 from core.quote_guard import (
     content_has_literal_quote,
@@ -793,8 +794,9 @@ def _normalize_wide_payload(raw):
             _lines = [sc.strip() for sc in scenes if str(sc).strip()]
             if not _lines:
                 return raw
+            # V4.78 (بند ١٥٧): الاستعلام من معنى الجملة — ممنوع قالب فيه رقم المشهد.
             _scenes_out = [{"narration": ln, "narration_tts": ln,
-                            "stock_query": f"{_fam} scene {_i + 1}",
+                            "stock_query": scene_query_from_narration(ln, _fam),
                             "mood": "deep", "sfx": "none"} for _i, ln in enumerate(_lines)]
         elif all(isinstance(sc, dict) for sc in scenes):
             # V4.78 (بند ٨٣): الطلب بقى صغير (narration + narration_tts بس) — الباقي بيتكمّل هنا.
@@ -805,7 +807,9 @@ def _normalize_wide_payload(raw):
                 if not str(_sc.get("narration_tts") or "").strip():
                     _sc["narration_tts"] = _nar
                     _filled += 1
-                _sc.setdefault("stock_query", f"{_fam} scene {_i + 1}")
+                if (not str(_sc.get("stock_query") or "").strip()
+                        or re.search(r"\bscene\b|\d", str(_sc.get("stock_query") or ""), re.IGNORECASE)):
+                    _sc["stock_query"] = scene_query_from_narration(_nar, _fam)
                 _sc.setdefault("mood", "deep")
                 _sc.setdefault("sfx", "none")
                 _scenes_out.append(_sc)
@@ -5677,7 +5681,8 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         if not nar:
             continue
         scenes.append({"narration": _strip(nar), "narration_tts": nar,
-                       "stock_query": "cinematic dark portrait", "mood": "deep", "sfx": "none"})
+                       "stock_query": scene_query_from_narration(nar, "cinematic dark portrait"),
+                       "mood": "deep", "sfx": "none"})
     if len(scenes) < 3:
         raise RuntimeError(
             f"عنصر المكتبة {item.get('id')} فيه {len(scenes)} مشهد صالح — أقل من ٣، مش صالح للرندر.")

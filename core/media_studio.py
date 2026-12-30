@@ -220,6 +220,44 @@ _ILLUSTRATION_MARKERS = (
 )
 
 
+def probe_band_luma(media_path: Path, is_video: bool = True, band=(1150, 1400)) -> float | None:
+    """V4.78 (بند ١٦١): متوسط سطوع الشريط اللي بيقع تحته نص الترجمة (0..1).
+
+    بيستخدم أول إطار في الفيديو (أو الصورة نفسها) — رقم واحد لكل مشهد يكفي لتكييف الحد والظل.
+    """
+    try:
+        from PIL import Image as _Img
+        if is_video:
+            tmp = Path(str(media_path)) + ".luma.png"
+            cmd = ["ffmpeg", "-y", "-v", "error", "-ss", "1", "-i", str(media_path),
+                   "-frames:v", "1", str(tmp)]
+            subprocess.run(cmd, capture_output=True, timeout=30, check=False)
+            if not Path(tmp).exists():
+                cmd[3:5] = ["-ss", "0"]
+                subprocess.run(cmd, capture_output=True, timeout=30, check=False)
+            if not Path(tmp).exists():
+                return None
+            with _Img.open(tmp) as im:
+                src = im.convert("L")
+            try:
+                Path(tmp).unlink(missing_ok=True)
+            except Exception:  # noqa: BLE001
+                pass
+        else:
+            with _Img.open(media_path) as im:
+                src = im.convert("L")
+        w, h = src.size
+        top = max(0, min(h - 1, int(band[0] * h / 1920)))
+        bot = max(top + 1, min(h, int(band[1] * h / 1920)))
+        crop = src.crop((0, top, w, bot))
+        small = crop.resize((32, 8))
+        px = list(small.getdata())
+        return round(sum(px) / (255.0 * len(px)), 3) if px else None
+    except Exception as exc:  # noqa: BLE001
+        log_warning("media_studio", "probe_band_luma_failed", exc)
+        return None
+
+
 def is_illustration_like(cand: dict) -> bool:
     txt = f"{cand.get('tags') or ''} {cand.get('url') or ''} {cand.get('alt') or ''}".lower()
     return any(m in txt for m in _ILLUSTRATION_MARKERS)
@@ -834,8 +872,17 @@ def acquire_reel_media_assets(
         # V4.78 (بند ٤٠): مرشحين اترفضوا لظلامهم — لو مفيش بديل نقبل أقلهم ظلاماً بتحذير بدل قتل الحزمة.
         dark_rejected: list[dict] = []
 
+        # V4.78 (بند ١٥٩): الكليب لازم يغطي كلام المشهد — تقدير المدة من طول النص،
+        # والمرشحين الأطول من المدة بيتقدموا عشان مانحتاجش لفّ أو تكرار.
+        _need_s = max(3.0, len(str(sc.get("narration") or "")) / 16.5)
+
         def _enqueue(items: list[dict]):
-            for it in items:
+            _long = [it for it in items if float(it.get("duration") or 0.0) >= _need_s]
+            _short = [it for it in items if float(it.get("duration") or 0.0) < _need_s]
+            if _long:
+                print(f"MEDIA_SCENE_LONG_ENOUGH: scene={idx + 1} need={_need_s:.2f}s "
+                      f"candidates={len(_long)}", flush=True)
+            for it in (_long + _short):
                 c = it.get("clip_id")
                 if not c or c in seen_cids or c in used_in_reel:
                     continue
