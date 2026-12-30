@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 46,
+  "reserved_episode_number": 47,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -225,17 +225,17 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "81db0088",
-          "title": "الميكروبات في جسمك أكثر من خلاياه",
+          "pkg_id": "ae5d1bc7",
+          "title": "الزجاج في النوافذ القديمة ليس سائلاً",
           "status": "reserved",
-          "reserved_at": 1798649646,
+          "reserved_at": 1798656912,
           "published_at": 0
         },
         "3": {
-          "pkg_id": "cdb93d4a",
-          "title": "كيف رد العالم على غضب الخليفة بحكمة أذهلت الجميع؟",
+          "pkg_id": "ae5d1bc7",
+          "title": "البرق أشد حرارة من سطح الشمس",
           "status": "reserved",
-          "reserved_at": 1798203561,
+          "reserved_at": 1798656931,
           "published_at": 0
         },
         "4": {

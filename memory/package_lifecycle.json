@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798652838,
+ "updated_at": 1798657269,
  "entries": [
   {
    "pkg_id": "c50c1155",
@@ -2703,14 +2703,14 @@
    "pkg_id": "4efb4932",
    "started_at": 1798566505,
    "started_at_cairo": "2026-12-29 19:48",
-   "status": "preview_sent",
+   "status": "published",
    "fmt": "carousel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_19_carousel",
    "finished_at": 1798566525,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "تصحيح تلقائي: الحزمة موجودة في سجل النشر",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-29 19:48"
   },
@@ -2943,38 +2943,6 @@
    "finished_at_cairo": "2026-12-26 14:52"
   },
   {
-   "pkg_id": "ae5ba7da",
-   "started_at": 1798553449,
-   "started_at_cairo": "2026-12-29 16:10",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798553456,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798553456,
-   "finished_at_cairo": "2026-12-29 16:10",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "4925a1f6",
-   "started_at": 1798553456,
-   "started_at_cairo": "2026-12-29 16:10",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798553498,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798553498,
-   "finished_at_cairo": "2026-12-29 16:11",
-   "alert_sent": true
-  },
-  {
    "pkg_id": "46f902a7",
    "started_at": 1798642679,
    "started_at_cairo": "2026-12-30 16:57",
@@ -3078,6 +3046,41 @@
     "library_fallback_used"
    ],
    "finished_at_cairo": "2026-12-30 19:47",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "ae5d1bc7",
+   "started_at": 1798656855,
+   "started_at_cairo": "2026-12-30 20:54",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "البرق أشد حرارة من سطح الشمس",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798657251,
+   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• الخطاف مش بيكمل في أول 3 ثانية (المدة المقاسة 3.05ث) — مرفوض.",
+   "alerted_at": 1798657252,
+   "finished_at_cairo": "2026-12-30 21:00",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "f9b2b36e",
+   "started_at": 1798657252,
+   "started_at_cairo": "2026-12-30 21:00",
+   "status": "failed",
+   "fmt": "card",
+   "topic": "",
+   "title": "لبصمة اللسان شكل خاص بكل إنسان",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798657269,
+   "reason": "RuntimeError: حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «مجلة طب الفم والوجه والفكين (JOMFP) — دراسة 2017: لا يوجد لسانان متطابقان في بصمة اللسان» مش موجود في قواعد البيانات المرجعية (source_not_found) — المصدر والاقتباس مرفوضين مع بعض.\n• 🔎 الاقتباس: مرفوض — المصدر مش موجود | المصدر: مجلة طب الفم والوجه والفكين (JOMFP) — دراسة 2017: لا يوجد لسانان متطابقان في بصمة اللسان | مطابقة حرفي",
+   "alerted_at": 1798657269,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-30 21:01",
    "alert_sent": true
   }
  ]
