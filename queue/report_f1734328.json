@@ -1,0 +1,13 @@
+{
+  "pkg_id": "f1734328",
+  "app_version": "4.78",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_card",
+  "format": "card",
+  "title": "الفيل يتواصل بترددات لا نسمعها",
+  "source_reference": "مركز كورنيل لعلم الأصوات الحيوية (Cornell Lab): أصوات الفيل الأساسية تحت حدّ سمع الإنسان",
+  "error_type": "KeyError",
+  "error": "'quote'",
+  "generated_at": 1798649652
+}
