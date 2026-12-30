@@ -1886,5 +1886,27 @@
     "reason": "",
     "created_at": 1798624614,
     "updated_at": 1798624614
+  },
+  {
+    "pkg_id": "13ac4d3b",
+    "title": "أثر الصمت في الحكمة",
+    "core_concept": "المعنى الجوهري للحكمة",
+    "full_hash": "6c1e37f3459aa51c62346d4d",
+    "title_hash": "095ca1ea757b9e648af50294",
+    "concept_hash": "68ea8b9bc051f6b49760c971",
+    "toks": [
+      "اثر",
+      "الجوهري",
+      "الحكمه",
+      "الصمت",
+      "المعني",
+      "للحكمه"
+    ],
+    "pillar": "wisdom",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798635517,
+    "updated_at": 1798635517
   }
 ]

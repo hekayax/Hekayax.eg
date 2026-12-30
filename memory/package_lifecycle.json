@@ -1,22 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798631257,
+ "updated_at": 1798635517,
  "entries": [
-  {
-   "pkg_id": "9791836c",
-   "started_at": 1798285552,
-   "started_at_cairo": "2026-12-26 13:45",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_13_text",
-   "finished_at": 1798285611,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 13:46"
-  },
   {
    "pkg_id": "34d7f6d1",
    "started_at": 1798289472,
@@ -2502,14 +2487,14 @@
    "pkg_id": "1f85d940",
    "started_at": 1798545079,
    "started_at_cairo": "2026-12-29 13:51",
-   "status": "failed",
+   "status": "archived",
    "fmt": "card",
    "topic": "",
    "title": "لماذا تجنب البحارة طريق التوابل القديم؟",
    "mode": "scheduled",
    "slot": "slot_13_text",
    "finished_at": 1798545116,
-   "reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• العنوان مكرر جوّه الوصف («كيف غير طريق رأس الرجاء الصالح خريطة التجارة العالمية تاريخي») — ممنوع يتكتب مرتين في نفس الكابشن.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798545117,
    "finished_at_cairo": "2026-12-29 13:51",
    "alert_sent": true
@@ -2518,14 +2503,14 @@
    "pkg_id": "4f9fc832",
    "started_at": 1798545117,
    "started_at_cairo": "2026-12-29 13:51",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_13_text",
    "finished_at": 1798545131,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة (V4.62).\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 6.82ث) — HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are u\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798545131,
    "finished_at_cairo": "2026-12-29 13:52",
    "alert_sent": true
@@ -2549,14 +2534,14 @@
    "pkg_id": "df390d6a",
    "started_at": 1798545198,
    "started_at_cairo": "2026-12-29 13:53",
-   "status": "preview_sent",
+   "status": "published",
    "fmt": "text_post",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_13_text",
    "finished_at": 1798545229,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "تصحيح تلقائي: الحزمة موجودة في سجل النشر",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-29 13:53"
   },
@@ -3060,6 +3045,21 @@
    "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (6/6) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-30 13:47"
+  },
+  {
+   "pkg_id": "13ac4d3b",
+   "started_at": 1798635491,
+   "started_at_cairo": "2026-12-30 14:58",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_14_card",
+   "finished_at": 1798635517,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-30 14:58"
   }
  ]
 }
