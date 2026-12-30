@@ -22312,14 +22312,16 @@ def test_193_v474_broken_json_retried_once_then_provider_fails_and_is_deferred()
             # المزوّد نفسه بيرجّع format_error (JSON مكسور) — الإعادة بتتعمل في الطبقة العليا
             res, kind = brain._call_groq("اكتب سكريبت", temperature=0.0, deadline_mono=time.monotonic() + 20)
             assert res is None and kind == "format_error", (res, kind)
-            assert len(calls) == 1, f"المزوّد مبيعملش إعادة داخلية: {len(calls)}"
+            # V4.78 (بند ٧٨): الرفض على السكيما بيدخل سلم هبوط محدود (strict ⇒ wide ⇒ json_object)
+            # = 3 نداءات بالضبط، ومفيش إعادة غير محدودة.
+            assert len(calls) == 3, f"سلم السكيما لازم يكون 3 محاولات بالظبط: {len(calls)}"
             # الإعادة الواحدة بتعليمة «JSON بس» — وبتتحسب نفس النداء
             calls.clear()
             res2, kind2, retried = brain._provider_call_with_json_retry(
                 brain._call_groq, "اكتب سكريبت", temperature=0.0, deadline_mono=time.monotonic() + 20)
             assert res2 is None and kind2 == "format_error" and retried is True, (res2, kind2, retried)
-            assert len(calls) == 2, f"المطلوب محاولة + إعادة واحدة بس: {len(calls)}"
-            assert "JSON صالح فقط" in calls[1], "الإعادة لازم تكون بتعليمة «JSON بس»"
+            assert len(calls) == 6, f"المطلوب نداء كامل + إعادة واحدة بس (3+3): {len(calls)}"
+            assert "JSON صالح فقط" in calls[3], "الإعادة لازم تكون بتعليمة «JSON بس»"
 
             # الإعادة بتتحسب نفس النداء: نداء منطقي واحد عبر الطبقة العليا
             calls.clear()
@@ -22520,9 +22522,10 @@ def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
     # V4.78 (بند ٢١): السقوف بقت متساوية (90ث) لأن الحد الفعلي هو **نصيب المزوّد**: الأول 90ث
     # واللي بعده 60ث. الشرط القديم (سقف 12ث لـgemini) كان بيقطع كل مزوّد قبل ما يخلّص.
     assert caps["gemini"] == float(_cfg.LLM_GEMINI_CALL_TIMEOUT_SEC) == 90.0, caps
+    # V4.78 (بند ٧٧): النصيب بقى 90ث لكل مزوّد — 60ث كانت بتقطع gemini قبل ما يخلّص.
     assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) == 90.0, _cfg.LLM_PROVIDER_SLICE_FIRST_SEC
-    assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) == 60.0, _cfg.LLM_PROVIDER_SLICE_LATER_SEC
-    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) > float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC)
+    assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) == 90.0, _cfg.LLM_PROVIDER_SLICE_LATER_SEC
+    assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) >= float(_cfg.LLM_PROVIDER_SLICE_MIN_SEC)
     assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) < float(_cfg.LLM_TOTAL_BUDGET_SEC) / 3.0
     # الترتيب قابل للتغيير من نص env — أسماء معروفة بس، والباقي بيكمل السلسلة
     assert _cfg.parse_provider_chain("openrouter,groq") == ["openrouter", "groq", "gemini", "cloudflare"]
@@ -22538,7 +22541,7 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
 
     assert config.LLM_TOTAL_BUDGET_SEC == 300.0 and config.LLM_GENERATION_BUDGET_SEC == 240.0
     assert config.LLM_PER_CALL_TIMEOUT_SEC == 90.0 and config.LLM_BUDGET_SHORT_REEL_SEC == 45.0
-    assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 90.0 and config.LLM_PROVIDER_SLICE_LATER_SEC == 60.0
+    assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 90.0 and config.LLM_PROVIDER_SLICE_LATER_SEC == 90.0
     try:
         with patch.dict(_os.environ, {
             "LLM_PROVIDER_CHAIN": "openrouter,groq",
@@ -24847,7 +24850,7 @@ def test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_
 
     src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
     # V4.78 (بند ٧٤): الـstrict بيتطبّق من فلاج _strict_on (وإلا بيطبع سبب التعطيل صريح)
-    assert 'GROQ_STRICT_RESPONSE_FORMAT if _strict_on' in src
+    assert '_groq_response_format(_strict_on)' in src
     assert 'GROQ_STRICT_SCHEMA: model=' in src and 'GROQ_STRICT_SCHEMA_DISABLED: reason=' in src
     assert '"response_format": {"type": "json_object"}' not in src.split("def _call_gemini")[0], \
         "لسه فيه نداء groq بـjson_object"
@@ -25560,6 +25563,106 @@ def test_280_v478_the_budget_line_prints_the_slices_that_are_actually_used():
     assert f"groq({first}s)" in line and f"gemini({later}s)" in line, line
     assert "gemini(90s)" not in line or later == 90, line
 
+def test_281_v478_gemini_max_tokens_gets_a_second_attempt_with_a_higher_cap():
+    """V4.78 (بند ٧٧): finishReason=MAX_TOKENS ⇒ سقف أعلى فعلاً في المحاولة التانية (8192→16384)،
+    والـthinking مقفول، وسطر LLM_TIMING بالأرقام الحقيقية."""
+    import io
+    from core import brain as _b
+
+    payloads: list = []
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def __init__(self, truncated):
+            self._t = truncated
+
+        def json(self):
+            if self._t:
+                return {"candidates": [{"content": {"parts": [{"text": "{"}]}, "finishReason": "MAX_TOKENS"}],
+                        "usageMetadata": {"promptTokenCount": 900, "candidatesTokenCount": 8192}}
+            return {"candidates": [{"content": {"parts": [{"text": '{"ok": true}'}]}, "finishReason": "STOP"}],
+                    "usageMetadata": {"promptTokenCount": 900, "candidatesTokenCount": 120}}
+
+    def _post(url, **kw):
+        payloads.append(kw.get("payload") or {})
+        return _Resp(truncated=len(payloads) == 1)
+
+    buf = io.StringIO()
+    with patch.object(_b, "GEMINI_API_KEY", "g-key"), \
+         patch.object(_b, "PREFERRED_GEMINI_MODEL", "gemini-2.5-flash"), \
+         patch.object(_b, "resolve_gemini_models", return_value=["gemini-2.5-flash"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_gemini("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    assert kind == "none" and res == {"ok": True}, (kind, res)
+    assert len(payloads) == 2, payloads
+    first_cap = payloads[0]["generationConfig"]["maxOutputTokens"]
+    second_cap = payloads[1]["generationConfig"]["maxOutputTokens"]
+    assert first_cap >= 8192, first_cap
+    assert second_cap > first_cap, (first_cap, second_cap)
+    assert payloads[0]["generationConfig"].get("thinkingConfig", {}).get("thinkingBudget") == 0, payloads[0]
+    assert "LLM_OUTPUT_TRUNCATED: provider=gemini" in log, log[-300:]
+    assert "LLM_OUTPUT_CAP_RAISED: provider=gemini" in log, log[-300:]
+    assert "LLM_TIMING: provider=gemini model=gemini-2.5-flash" in log, log[-300:]
+
+
+def test_282_v478_a_groq_400_prints_the_full_body_and_falls_back_from_strict():
+    """V4.78 (بند ٧٨): 400 من groq ⇒ LLM_ERROR_BODY بالجسم، وبعدها GROQ_SCHEMA_FALLBACK
+    (wide ثم json_object) بدل ما النداء يموت على السكيما."""
+    import io
+    from core import brain as _b
+
+    seen: list = []
+
+    class _Resp:
+        def __init__(self, code, body):
+            self.status_code = code
+            self.text = body
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"json": "{\\"ok\\": true}"}'},
+                                 "finish_reason": "stop"}]}
+
+    def _post(url, **kw):
+        seen.append((kw.get("payload") or {}).get("response_format", {}).get("type"))
+        if len(seen) == 1:
+            return _Resp(400, '{"error":{"message":"Failed to validate JSON schema","failed_generation":"{...}"}}')
+        if len(seen) == 2:
+            return _Resp(400, '{"error":{"message":"still bad","failed_generation":null}}')
+        return _Resp(200, "")
+
+    buf = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_x"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    assert res == {"ok": True}, (res, kind)
+    assert "LLM_ERROR_BODY: provider=groq status=400 body=" in log, log[-400:]
+    assert "Failed to validate JSON schema" in log, log[-400:]
+    assert "GROQ_SCHEMA_FALLBACK: mode=wide" in log, log[-400:]
+    assert "GROQ_SCHEMA_FALLBACK: mode=json_object" in log, log[-400:]
+    assert seen[0] == "json_schema", seen
+    assert seen[-1] == "json_object", seen
+
+
+def test_283_v478_the_slice_timeout_line_is_the_same_event_as_the_abort_log():
+    """V4.78 (بند ٧٩): نفس حدث قطع النصيب بيطبع LLM_SLICE_TIMEOUT بالأرقام الحقيقية."""
+    import io
+    from core import brain as _b
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), patch.object(_b, "append_audit_log", side_effect=lambda d: None):
+        res, kind, retried = _b._call_with_slice_watchdog(
+            lambda: (time.sleep(0.6), ({"ok": True}, "none", False))[1], 0.2, "gemini")
+    log = buf.getvalue()
+    assert res is None and kind == "timeout", (res, kind)
+    assert "LLM_SLICE_TIMEOUT: provider=gemini slice=0.2s" in log, log[-300:]
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -25849,6 +25952,9 @@ if __name__ == "__main__":
         test_278_v478_a_groq_length_finish_is_a_token_cap_not_broken_json,
         test_279_v478_groq_strict_schema_is_logged_on_every_call_in_every_path,
         test_280_v478_the_budget_line_prints_the_slices_that_are_actually_used,
+        test_281_v478_gemini_max_tokens_gets_a_second_attempt_with_a_higher_cap,
+        test_282_v478_a_groq_400_prints_the_full_body_and_falls_back_from_strict,
+        test_283_v478_the_slice_timeout_line_is_the_same_event_as_the_abort_log,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

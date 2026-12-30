@@ -414,7 +414,8 @@ LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 90.0, 5.0, 
 # V4.78 (بند ٢١): نصيب المزوّد لازم يشيل توليد حقيقي. النداء الحقيقي بالموديلات المجانية 60–150ث،
 # فالسقف القديم (12–20ث) كان بيقطع كل مزوّد قبل ما يخلّص: الأول 90ث، وكل اللي بعده 60ث.
 LLM_PROVIDER_SLICE_FIRST_SEC = env_float("LLM_PROVIDER_SLICE_FIRST_SEC", 90.0, 10.0, 600.0)
-LLM_PROVIDER_SLICE_LATER_SEC = env_float("LLM_PROVIDER_SLICE_LATER_SEC", 60.0, 10.0, 600.0)
+# V4.78 (بند ٧٧): 90ث لكل مزوّد — 60ث كانت بتقطع gemini قبل ما يخلّص (رد حقيقي 60–150ث).
+LLM_PROVIDER_SLICE_LATER_SEC = env_float("LLM_PROVIDER_SLICE_LATER_SEC", 90.0, 10.0, 600.0)
 # على نصيب ضيّق (مزوّد بطيء/متأخر في السلسلة) بنطلب مخرجات أصغر عشان الرد يخلص في الوقت —
 # ٤٠٩٦ توكن كافية جداً لسكريبت ٧–١٢ مشهد (السكريبت كامل ≈ ١٢٠٠–١٥٠٠ توكن).
 LLM_MAX_OUTPUT_TOKENS_SMALL = env_int("LLM_MAX_OUTPUT_TOKENS_SMALL", 4096, 512, 16384)

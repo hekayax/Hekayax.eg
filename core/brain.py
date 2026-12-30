@@ -560,12 +560,19 @@ def _max_out_tokens() -> int:
     return base
 
 
+GEMINI_MIN_OUTPUT_TOKENS = int(os.environ.get("GEMINI_MIN_OUTPUT_TOKENS", "8192") or "8192")
+
+
 def _out_tokens_for(provider: str, prompt_chars: int) -> int:
     """V4.78 (بند ٣١): max_tokens محسوب على ميزانية التوكِنز/دقيقة للمزوّد، مش 8192 دايماً.
 
     Groq المجاني 6000 TPM: برومبت 9000 حرف ≈ 2800 توكن + 8192 مخرَج = فوق السقف → 413 دايماً.
     """
     base = int(_max_out_tokens())
+    # V4.78 (بند ٧٧): gemini مش بيتقيّد بـTPM زي groq، وسقفه 4096 كان بيقطع السكريبت — 8192 حد أدنى.
+    if provider == "gemini":
+        base = max(base, int(GEMINI_MIN_OUTPUT_TOKENS))
+        return base
     try:
         tpm = int((_cfgmod.LLM_PROVIDER_TPM_TOKENS or {}).get(provider, 0) or 0)
     except Exception:  # noqa: BLE001
@@ -631,11 +638,40 @@ def _groq_strict_enabled() -> tuple[bool, str]:
         return False, f"{type(exc).__name__}: {str(exc)[:80]}"
 
 
+_GROQ_SCHEMA_MODE: dict = {"mode": "strict"}
+
+
+def _groq_response_format(strict_on: bool) -> dict:
+    """V4.78 (بند ٧٨): strict ⇒ سكيما صارمة، wide ⇒ سكيما أوسع (json كـobject)، وإلا json_object."""
+    mode = str(_GROQ_SCHEMA_MODE.get("mode") or "strict")
+    if not strict_on:
+        return {"type": "json_object"}
+    if mode == "wide":
+        return {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "hekaya_payload_wide",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["json"],
+                    "properties": {"json": {"type": "object", "additionalProperties": True}},
+                },
+            },
+        }
+    if mode == "json_object":
+        return {"type": "json_object"}
+    return GROQ_STRICT_RESPONSE_FORMAT
+
+
 def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GROQ_API_KEY:
         print("GROQ_STRICT_SCHEMA_DISABLED: reason=GROQ_API_KEY غير مضبوط", flush=True)
         return None, "skipped"
     _strict_on, _strict_why = _groq_strict_enabled()
+    _strict_fallback_used = False
+    _GROQ_SCHEMA_MODE["mode"] = "strict"
     if not _strict_on:
         print(f"GROQ_STRICT_SCHEMA_DISABLED: reason={_strict_why}", flush=True)
     last_kind = "provider_error"
@@ -650,15 +686,15 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
     for model in resolve_groq_models():
         # V4.78 (بند ٧٤): السطر بيتطبع مع **كل** نداء groq قبل الطلب نفسه — مش بعد نجاح التحليل.
         print(f"GROQ_STRICT_SCHEMA: model={model} strict={'true' if _strict_on else 'false'}", flush=True)
-        for attempt in range(2):
+        # V4.78 (بند ٧٨): 3 محاولات = strict ⇒ سكيما أوسع ⇒ json_object (سلم الهبوط).
+        for attempt in range(3):
             try:
                 to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
                 r = _post_with_retry(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
                     payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}], "temperature": temperature,
-                             "response_format": (GROQ_STRICT_RESPONSE_FORMAT if _strict_on
-                                                 else {"type": "json_object"}), "max_tokens": _out_g},
+                             "response_format": _groq_response_format(_strict_on), "max_tokens": _out_g},
                     timeout=to_s,
                 )
                 if is_request_too_large(getattr(r, "status_code", 0), getattr(r, "text", "")):
@@ -717,9 +753,30 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                 # V4.74 (بند ٢): groq بيرجّع 400 «Failed to validate JSON» لما الموديل مايلتزمش بـJSON.
                 # ده JSON مكسور (format_error) مش عطل مزوّد — بيتعالج بإعادة «JSON بس» في الطبقة العليا.
                 if r.status_code == 400 and "validate json" in str(r.text or "").lower():
+                    # V4.78 (بند ٧٨): جسم الرد كامل (من غير تنقية) عشان نعرف السكيما هي السبب ولا الـgeneration.
+                    print(f"LLM_ERROR_BODY: provider=groq status=400 body={str(r.text or '')[:800]}", flush=True)
+                    # V4.78 (بند ٧٨): لو الرفض على السكيما الصارمة، بننزل سكيما أوسع وبعدها json_object
+                    # قبل ما نعتبره JSON مكسور — نفس الحدث، مسار علاجي بدل فشل فوري.
+                    if _strict_on and str(_GROQ_SCHEMA_MODE.get("mode") or "strict") == "strict":
+                        _GROQ_SCHEMA_MODE["mode"] = "wide"
+                        print("GROQ_SCHEMA_FALLBACK: mode=wide reason=HTTP 400 «Failed to validate JSON»",
+                              flush=True)
+                        continue
+                    if _strict_on and str(_GROQ_SCHEMA_MODE.get("mode") or "") == "wide":
+                        _GROQ_SCHEMA_MODE["mode"] = "json_object"
+                        print("GROQ_SCHEMA_FALLBACK: mode=json_object reason=HTTP 400 على السكيما الواسعة",
+                              flush=True)
+                        continue
                     _LAST_PROVIDER_DETAIL["groq"] = "HTTP 400 JSON غير صالح"
                     last_kind = "format_error"
                     break
+
+                if r.status_code == 400 and _strict_on and str(_GROQ_SCHEMA_MODE.get("mode") or "") == "wide":
+                    # V4.78 (بند ٧٨): الرفض على السكيما الواسعة كمان ⇒ آخر خطوة: json_object.
+                    print(f"LLM_ERROR_BODY: provider=groq status=400 body={str(r.text or '')[:800]}", flush=True)
+                    _GROQ_SCHEMA_MODE["mode"] = "json_object"
+                    print("GROQ_SCHEMA_FALLBACK: mode=json_object reason=HTTP 400 على السكيما الواسعة", flush=True)
+                    continue
                 _LAST_PROVIDER_DETAIL["groq"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
                 if r.status_code == 429:
                     last_kind = "provider_error"
@@ -757,8 +814,16 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
             cfg = {"temperature": temperature}
             if use_json_mode:
                 cfg["responseMimeType"] = "application/json"
+            # V4.78 (بند ٧٧): موديلات thinking بتاكل التوكنات في التفكير فترد مقطوعة (MAX_TOKENS)
+            # وببطء. بنقفل الـthinking صريح، والسقف بيرتفع من `_out_tokens_for` (8192 كحد أدنى هنا).
+            try:
+                if "2.5" in str(model_name) or "thinking" in str(model_name).lower():
+                    cfg["thinkingConfig"] = {"thinkingBudget": 0}
+            except Exception:  # noqa: BLE001
+                pass
             try:
                 to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
+                _t0_g = time.monotonic()
                 r = _post_with_retry(
                     url,
                     headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
@@ -769,11 +834,25 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                 )
                 if r.status_code == 200:
                     _gpayload = r.json()
+                    # V4.78 (بند ٧٨): أرقام حقيقية لكل نداء — عشان نقيس الموديل قبل أي تبديل.
+                    _um = ((_gpayload.get("usageMetadata") or {}) if isinstance(_gpayload, dict) else {})
+                    print(f"LLM_TIMING: provider=gemini model={model_name} "
+                          f"prompt_tokens={_um.get('promptTokenCount', '?')} "
+                          f"output_tokens={_um.get('candidatesTokenCount', '?')} "
+                          f"elapsed={round(time.monotonic() - _t0_g, 2)}s "
+                          f"max_tokens={_out_tokens_for('gemini', len(prompt))}", flush=True)
                     if _finish_reason_truncated(_gpayload):
                         print(f"LLM_OUTPUT_TRUNCATED: provider=gemini "
                               f"max_tokens={_out_tokens_for('gemini', len(prompt))} finish=length "
                               f"model={model_name}", flush=True)
                         _TRUNCATED_OUT_TOKENS["gemini"] = _out_tokens_for("gemini", len(prompt))
+                        # V4.78 (بند ٧٧): المحاولة التانية فعلاً بسقف أعلى (×2 لحد 16384).
+                        global _MAX_OUTPUT_TOKENS_OVERRIDE
+                        _new_g = int(min(16384, int(_out_tokens_for("gemini", len(prompt))) * 2))
+                        if _new_g > int(_out_tokens_for("gemini", len(prompt))):
+                            _MAX_OUTPUT_TOKENS_OVERRIDE = _new_g
+                            print(f"LLM_OUTPUT_CAP_RAISED: provider=gemini "
+                                  f"{_out_tokens_for('gemini', len(prompt))}→{_new_g}", flush=True)
                         log_warning("brain", f"Gemini output truncated ({model_name})",
                                     f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={_out_tokens_for('gemini', len(prompt))}")
                         last_kind = "truncated"
@@ -1299,6 +1378,9 @@ def _call_with_slice_watchdog(fn, budget_s: float, label: str):
     th.join(max(0.5, float(budget_s)))
     if th.is_alive():
         try:
+            # V4.78 (بند ٧٩): سطر واحد موحّد لنفس الحدث (كان llm_slice_aborted بس في اللوج).
+            print(f"LLM_SLICE_TIMEOUT: provider={label} slice={round(float(budget_s), 1)}s "
+                  f"elapsed={round(float(budget_s), 1)}s", flush=True)
             log_warning("brain", f"llm_slice_aborted({label})",
                         f"النداء عدّى سقفه {round(float(budget_s), 2)}ث — اتقطع والسلسلة كمّلت")
             append_audit_log({"action": "llm_provider_slice_aborted", "provider": label,
