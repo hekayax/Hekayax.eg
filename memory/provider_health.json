@@ -7,16 +7,16 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798643428.427145,
-    "reason": "timeout: ",
-    "at": 1798629028,
+    "until": 1798645626.1536057,
+    "reason": "timeout: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
+    "at": 1798631226,
     "kind": "degraded",
     "date": "2026-12-30"
   },
   "openrouter": {
-    "until": 1798643436.4389524,
+    "until": 1798645589.8324194,
     "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
-    "at": 1798629036,
+    "at": 1798631189,
     "kind": "degraded",
     "date": "2026-12-30"
   }
