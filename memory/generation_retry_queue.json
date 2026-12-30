@@ -1,13 +1,13 @@
 {
   "013d8d36": {
     "pkg_id": "013d8d36",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798646154,
     "format": "card",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 7.43ث) — HTTP 429 {\"error\":{\"message\":\"Ra",
-    "next_at": 1798650552,
-    "updated_at": 1798649652,
-    "last_reason": "KeyError: 'quote'"
+    "next_at": 1798654638,
+    "updated_at": 1798652838,
+    "last_reason": "RuntimeError: حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «PLOS ONE — Zitterbart وآخرون: حركة كتلة بطاريق الإمبراطور تمنع الانحشار» مش موجود في قواعد البيانات المرجعية (source_not_found) — "
   }
 }

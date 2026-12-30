@@ -1,13 +1,13 @@
 {
-  "pkg_id": "f1734328",
+  "pkg_id": "d255a685",
   "app_version": "4.78",
   "mode": "production",
   "status": "failed",
-  "stage": "build_card",
+  "stage": "generation_guards",
   "format": "card",
-  "title": "الفيل يتواصل بترددات لا نسمعها",
-  "source_reference": "مركز كورنيل لعلم الأصوات الحيوية (Cornell Lab): أصوات الفيل الأساسية تحت حدّ سمع الإنسان",
-  "error_type": "KeyError",
-  "error": "'quote'",
-  "generated_at": 1798649652
+  "title": "كيف تتحمل البطاريق برد القطب؟",
+  "source_reference": "PLOS ONE — Zitterbart وآخرون: حركة كتلة بطاريق الإمبراطور تمنع الانحشار",
+  "error_type": "RuntimeError",
+  "error": "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «PLOS ONE — Zitterbart وآخرون: حركة كتلة بطاريق الإمبراطور تمنع الانحشار» مش موجود في قواعد البيانات المرجعية (source_not_found) — المصدر والاقتباس مرفوضين مع بعض.\n• 🔎 الاقتباس: مرفوض — المصدر مش موجود | المصدر: PLOS ONE — Zitterbart وآخرون: حركة كتلة بطاريق الإمبراطور تمنع الانحشار | مطابقة حرفية: لا",
+  "generated_at": 1798652837
 }
