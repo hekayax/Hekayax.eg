@@ -4369,8 +4369,23 @@ def build_structured_caption(
         # V4.43 (بند 8): عبارة البحث أول سطر في الكابشن — إلا لو هي نفس العنوان
         parts.append(_seo)
     _idea = str(idea or "").strip()
-    if _title_plain and _norm(_idea).startswith(_norm(_title_plain)):
-        _idea = _idea[len(_title_plain):].lstrip(" —:،.-–").strip()
+    # V4.78 (بند ١٣٣): العنوان بيتشال من «الفكرة» **في أي مكان** مش في الأول بس.
+    # بنبني نمط من حروف العنوان بيسمح بتشكيل/تطويل/مسافات مختلفة، فالتكرار في وسط الجملة بيتشال.
+    if _title_plain:
+        _pat_parts = []
+        for _ch in _title_plain:
+            if _ch.isspace():
+                _pat_parts.append(r"\s+")
+            elif re.match(r"[\u064B-\u065F\u0670\u0640]", _ch):
+                continue
+            else:
+                _pat_parts.append(re.escape(_ch) + r"[\u064B-\u065F\u0670\u0640]*")
+        try:
+            _idea = re.sub("".join(_pat_parts), " ", _idea)
+        except re.error:  # noqa: BLE001
+            pass
+        _idea = re.sub(r"\s{2,}", " ", _idea)
+        _idea = re.sub(r"^[\s—:،.\-–]+", "", _idea).strip()
     parts += [
         header_line.strip(),
         f"• الفكرة: {_idea}",

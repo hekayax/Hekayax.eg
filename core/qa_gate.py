@@ -68,20 +68,35 @@ def _norm_ar_title(txt: str) -> str:
     return " ".join(t.split()).strip()
 
 
+# V4.78 (بند ١٣٣): بادئات السطور (شارة/نقطة/عنوان حقل) بتتشال قبل المقارنة عشان
+# «🎬 العنوان» و«العنوان» يتحسبوا نفس السطر.
+_LINE_PREFIX_RE = re.compile(r"^(?:[^\w\u0600-\u06FF]+\s*)?(?:الفكرة|التطبيق العملي|الدليل والمصدر)\s*:\s*")
+
+
+def _line_key(txt: str) -> str:
+    return _norm_ar_title(_LINE_PREFIX_RE.sub("", str(txt or "")))
+
+
 def caption_title_repeat(caption: str) -> str:
-    """V4.64 (بند ٥ج): العنوان المكرر جوّه نفس الوصف (مرة تحت ✨ ومرة تحت 💬)."""
+    """V4.64 (بند ٥ج): العنوان المكرر **كـسطر كامل** جوّه نفس الوصف.
+
+    V4.78 (بند ١٣٣): المقارنة بقت على السطور الكاملة مش substring — العنوان اللي بييجي
+    طبيعي جوّه جملة مش تكرار، لكن العنوان مكتوب كسطر لوحده مرتين هو التكرار الحقيقي.
+    """
     lines = [ln.strip() for ln in str(caption or "").splitlines() if ln.strip()]
     if len(lines) < 2:
         return ""
     title = ""
     for ln in lines:
-        norm = _norm_ar_title(ln)
+        norm = _line_key(ln)
         if len(norm.split()) >= 2:
             title = norm
             break
     if not title:
         return ""
-    repeats = sum(1 for ln in lines if title and title in _norm_ar_title(ln))
+    # V4.78 (بند ١٣٣): السطر بيتحسب تكرار لو **بيبدأ** بالعنوان (زي «العنوان — إيه رأيك؟»)،
+    # لكن العنوان اللي بييجي في وسط جملة مش تكرار.
+    repeats = sum(1 for ln in lines if title and _line_key(ln).startswith(title))
     return title if repeats > 1 else ""
 
 

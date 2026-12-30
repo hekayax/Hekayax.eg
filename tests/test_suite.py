@@ -27424,6 +27424,29 @@ def test_328_v479_script_budget_is_floored_at_the_library_length_and_voices_skip
     assert "EDGE_TTS_ATTEMPTS" in _src and "backoff" in _src.lower(), "مفيش إعادة محاولات للصوت"
 
 
+def test_332_v479_the_title_is_stripped_from_anywhere_in_the_idea_and_only_full_lines_count_as_repeats():
+    """V4.78 (بند ١٣٣): العنوان بيتشال من «الفكرة» في أي موضع مش في الأول بس، والبوابة بتعدّ
+    السطور الكاملة اللي بتساوي العنوان — العنوان جوّه جملة مش تكرار."""
+    from core import brain as _b
+    from core import qa_gate as _qa
+
+    title = "لماذا تكون المدن أحر من الريف؟"
+    idea = f"السبب بسيط: {title} لأن الإسمنت يخزّن الحرارة، وده يفسّر {title} في الصيف."
+    cap = _b.build_structured_caption(f"🎬 {title}", idea, "", "قلّل الأسفلت.", "وأنت؟",
+                                     "#HekayaX", "facts")
+    assert cap.count(title) == 1, cap
+    assert _qa.caption_title_repeat(cap) == "", cap
+    ok, issues = _qa.validate_caption_quality(cap, ["#HekayaX"], pillar="facts")
+    assert not any("العنوان مكرر" in i for i in issues), issues
+
+    # سطرين كاملين بنفس العنوان = تكرار حقيقي
+    dup = f"🎬 {title}\n• الفكرة: شيء مختلف تماماً عن الحرارة.\n{title}\n#HekayaX"
+    assert _qa.caption_title_repeat(dup) != "", dup
+    # والعنوان جوّه جملة (مش سطر لوحده) مش تكرار
+    inline = f"🎬 {title}\n• الفكرة: السبب في {title} هو الإسمنت والزجاج.\n#HekayaX"
+    assert _qa.caption_title_repeat(inline) == "", inline
+
+
 def test_329_v479_the_caption_writes_the_title_once_and_city_names_are_not_personal():
     """V4.78 (بند ١٢٩-١٣٠): العنوان بيتكتب مرة واحدة في الكابشن (كان بيتكرر في سطر البحث
     وفي أول «الفكرة» فالبوابة ترفض)، وذكر مدينة مش أثر شخصي إلا لو هي منطقة صاحب الصفحة."""
@@ -27846,6 +27869,7 @@ if __name__ == "__main__":
         test_329_v479_the_caption_writes_the_title_once_and_city_names_are_not_personal,
         test_330_v479_the_workflow_uploads_local_test_artifacts,
         test_331_v479_a_hook_that_is_the_title_is_replaced_and_never_written_twice,
+        test_332_v479_the_title_is_stripped_from_anywhere_in_the_idea_and_only_full_lines_count_as_repeats,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
