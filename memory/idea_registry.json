@@ -1861,5 +1861,30 @@
     "reason": "",
     "created_at": 1798574124,
     "updated_at": 1798579464
+  },
+  {
+    "pkg_id": "dd012652",
+    "title": "المدرسة اليونانية في بابل: جسر الحضارات",
+    "core_concept": "المدرسة اليونانية في بابل وأثرها على الحضارة الشرقية",
+    "full_hash": "82c70cbfc1449c0f73ab4be7",
+    "title_hash": "978a6cc5ba72987baf0e6ae6",
+    "concept_hash": "d9964aadb38e4c5afa7ad1ab",
+    "toks": [
+      "الحضارات",
+      "الحضاره",
+      "الشرقيه",
+      "المدرسه",
+      "اليونانيه",
+      "بابل",
+      "جسر",
+      "علي",
+      "واثرها"
+    ],
+    "pillar": "history",
+    "format": "carousel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798624614,
+    "updated_at": 1798624614
   }
 ]
