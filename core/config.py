@@ -597,7 +597,9 @@ def provider_credentials_present(entry: dict) -> bool:
 # V4.54 (بند 3): helium الأول (Gemini 4، صدر 18 ديسمبر 2026، مجاني على الفئة المجانية)،
 # وبعده 3.8-flash، وبعده flash-lite كاحتياطي أخير. الترتيب هو ترتيب التجربة عند الفشل/الخطأ.
 # GEMINI_MODEL لسه override: لو اتحط باسم موديل بيتجرب الأول (الافتراضي "auto" = احترم الترتيب ده).
-GEMINI_TEXT_MODELS = ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+# V4.78 (بند ٩٠): gemini-helium وgemini-3.8-flash كانوا أسماء مش موجودة في قائمة الحساب —
+# الرد كان 404 بعد مهلة ٩٠ث. القائمة بقت أسماء حقيقية موجودة فعلاً.
+GEMINI_TEXT_MODELS = ["gemini-2.5-flash", "gemini-flash-latest"]
 # V4.44 (بند 1): بدائل OpenRouter المجانية. الأسماء القديمة (meta-llama/llama-3.3-70b-instruct:free
 # و google/gemma-3-27b-it:free) اتلغت ومش موجودة في قايمة الموديلات المجانية.
 # الأسماء دي متحقق منها مباشرة من openrouter.ai/api/v1/models?max_price=0 وكلها بتدعم response_format.

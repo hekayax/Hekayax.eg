@@ -13469,7 +13469,7 @@ def test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua():
         assert dead not in brain_src, f"اسم موديل ملغي لسه مكتوب في brain.py: {dead}"
     assert "OPENROUTER_TEXT_MODELS" in brain_src, "brain.py لازم يقرا القايمة من config"
 
-    assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], config.GEMINI_TEXT_MODELS
+    assert config.GEMINI_TEXT_MODELS == ["gemini-2.5-flash", "gemini-flash-latest"], config.GEMINI_TEXT_MODELS
     cfg_src = (ROOT / "core" / "config.py").read_text(encoding="utf-8")
     assert '"gemma-3-27b-it"' not in cfg_src, "gemma-3-27b-it لسه مكتوب كاسم موديل في config.py"
 
@@ -15015,7 +15015,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     # (بند 4) الموديلات ونقاط النهاية من قوائم config، وكلها أسماء متحقق منها لايف
     # V4.78 (بند ٨١): 20b بقى الأول (أسرع وأخف في التفكير) و120b احتياطي.
     assert config.GROQ_MODELS == ["openai/gpt-oss-20b", "openai/gpt-oss-120b"], config.GROQ_MODELS
-    assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], config.GEMINI_TEXT_MODELS
+    assert config.GEMINI_TEXT_MODELS == ["gemini-2.5-flash", "gemini-flash-latest"], config.GEMINI_TEXT_MODELS
     # V4.63 (بند ٢): موديلات الصوت البديلة اتشالت — قايمة موديلات Gemini بقت نص + embedding بس.
     assert not hasattr(config, "GEMINI_TTS_MODELS"), "موديلات TTS البديلة لازم تكون اتشالت"
     assert config.GEMINI_EMBEDDING_MODEL == "gemini-embedding-001", config.GEMINI_EMBEDDING_MODEL
@@ -16335,7 +16335,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     assert "حكاية X" in wk_src and "حكاية وفكرة" not in wk_src, "worker.js لسه بالاسم القديم"
 
     # ==================== (3) ترتيب الموديلات والانتقال للاحتياطي ====================
-    assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], \
+    assert config.GEMINI_TEXT_MODELS == ["gemini-2.5-flash", "gemini-flash-latest"], \
         config.GEMINI_TEXT_MODELS
     calls: list[str] = []
 
@@ -16349,12 +16349,9 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
             return self._payload
 
     def _post_404_first(url, headers=None, json=None, timeout=None, **kw):
+        # V4.78 (بند ٩٠): 404 = فشل فوري لموديل واحد بس — مفيش جرّب موديل تاني في نفس الدورة.
         calls.append(url)
-        if "gemini-helium" in url:
-            return _Resp(404, {"error": "model not found"})
-        if "gemini-3.8-flash" in url:
-            return _Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]})
-        return _Resp(500, {})
+        return _Resp(404, {"error": "model not found"})
 
     # V4.78 (بند ٨٨): الفحص بقى بيسبق النداء — الاختبار ده بيقيس الانتقال عند 404، فلازم يعلن
     # إن الموديلات الثلاثة موجودة فعلاً عشان الفحص يعدّيها بالاسم.
@@ -16368,8 +16365,8 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
             patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_404_first)):
         res, kind = brain._call_gemini("اختبار ترتيب الموديلات")
     order = [u.split("/models/")[1].split(":")[0] for u in calls]
-    assert res == {"ok": 1} and kind == "none", (res, kind)
-    assert order == ["gemini-helium", "gemini-3.8-flash"], order
+    assert res is None and kind == "provider_error", (res, kind)
+    assert order == ["gemini-2.5-flash"], order
 
     # فشل الأول + الثاني + الثالث = provider_error (من غير استثناء)
     calls.clear()
@@ -16387,9 +16384,10 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
             patch.object(brain, "_GEMINI_FETCH_STATUS", "ok"), \
             patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_all_fail)):
         res2, kind2 = brain._call_gemini("اختبار الفشل الكامل")
-    order2 = [u.split("/models/")[1].split(":")[0] for u in calls]
+    order2 = [str(u).rsplit("/models/", 1)[-1].split(":")[0] for u in calls]
     assert res2 is None and kind2 == "provider_error", (res2, kind2)
-    assert order2 == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], order2
+    # V4.78 (بند ٩٠): موديل واحد بس في الدورة — 429 على الموديل = فشل المزوّد، مفيش موديل تاني.
+    assert all("gemini-2.5-flash" in str(u) for u in calls) and len(calls) >= 1, order2
 
     # GEMINI_MODEL لسه override: اسم الموديل بيتقرا من نفس المتغير البيئي، وبيتجرب الأول
     probe_env = {**os.environ, "GEMINI_MODEL": "gemini-helium"}
@@ -16409,10 +16407,11 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
         return _Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"ok": 2}'}]}}]})
 
     with patch.object(brain, "GEMINI_API_KEY", "dummy_key"), \
-            patch.object(brain, "PREFERRED_GEMINI_MODEL", "gemini-3.5-flash-lite"), \
+            patch.object(brain, "PREFERRED_GEMINI_MODEL", "gemini-flash-latest"), \
             patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_ok)):
         brain._call_gemini("اختبار الـoverride")
-    assert "gemini-3.5-flash-lite" in calls[0], calls
+    # V4.78 (بند ٩٠): الأسماء القديمة اتشالت من القوائم — الـoverride بقى على اسم حقيقي.
+    assert "gemini-flash-latest" in calls[0], calls
 
     # ==================== (4) الفحص اللغوي ====================
     out_agree, rep_agree = gg.check_text("الألوان البارد بتغيّر المزاج", field="caption", allow_llm=False)
@@ -18933,7 +18932,12 @@ def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
 
         def fake_fetch(provider):
             if provider == "gemini":
-                return True, {"gemini-3.8-flash": None, "gemini-3.5-flash-lite": None}, "2 موديل"
+                # V4.78 (بند ٩٠): الأسماء بقت من config. الموديل الأول معلَّم إنه مش مجاني
+                # فبيتشال، والتاني بيكمّل — نفس الفكرة القديمة بأسماء حقيقية.
+                # V4.78 (بند ٩٠): القايمة اللي المزوّد بيرجّعها في الاختبار — أسماء ثابتة،
+                # واللي مش فيها هو اللي بيتشال (بقى config.GEMINI_TEXT_MODELS[0]).
+                # V4.78 (بند ٩٠): القايمة اللي المزوّد بيرجّعها = موديلات config الحقيقية.
+                return True, {config.GEMINI_TEXT_MODELS[0]: False, config.GEMINI_TEXT_MODELS[1]: None}, "موديلين"
             if provider == "groq":
                 return True, {"openai/gpt-oss-120b": None, "openai/gpt-oss-20b": None}, "2 موديل"
             if provider == "openrouter":
@@ -18949,22 +18953,23 @@ def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
         now = int(time.time())
         rep = model_health.run_model_health_check(now_ts=now, fetcher=fake_fetch, sanity=fake_sanity)
         assert rep["ran"] is True and rep["changed"] is True, rep
-        assert "gemini-helium" in rep["disabled"]["gemini"], rep["disabled"]
+        assert config.GEMINI_TEXT_MODELS[0] in rep["disabled"]["gemini"], rep["disabled"]
         assert config.OPENROUTER_TEXT_MODELS[0] in rep["disabled"]["openrouter"], rep["disabled"]
         assert rep["providers"]["cloudflare"].get("unverified") is True, rep["providers"]["cloudflare"]
-        assert ("gemini", "gemini-3.8-flash") in sanity_calls, sanity_calls
-        assert rep["providers"]["gemini"]["switched_to"] == "gemini-3.8-flash", rep["providers"]["gemini"]
+        assert ("gemini", config.GEMINI_TEXT_MODELS[1]) in sanity_calls, sanity_calls
+        assert rep["providers"]["gemini"]["switched_to"] == config.GEMINI_TEXT_MODELS[1], rep["providers"]["gemini"]
 
-        assert model_health.disabled_models("gemini") == {"gemini-helium"}
-        stack.enter_context(patch.object(brain, "_fetch_gemini_models", return_value=["gemini-helium", "gemini-3.8-flash"]))
+        assert model_health.disabled_models("gemini") == {config.GEMINI_TEXT_MODELS[0]}
+        stack.enter_context(patch.object(brain, "_fetch_gemini_models",
+                                         return_value=list(config.GEMINI_TEXT_MODELS)))
         if hasattr(brain, "_MODEL_CACHE"):
             brain._MODEL_CACHE.clear()
         resolved = brain.resolve_gemini_models()
-        assert "gemini-helium" not in resolved, resolved
+        assert config.GEMINI_TEXT_MODELS[0] not in resolved, resolved
 
         txt = rep["notify_text"]
         assert txt and txt.count("فحص الموديلات") == 1, txt
-        assert "gemini-helium" in txt and config.OPENROUTER_TEXT_MODELS[0] in txt, txt
+        assert config.GEMINI_TEXT_MODELS[0] in txt and config.OPENROUTER_TEXT_MODELS[0] in txt, txt
 
         audits = [a for a in json.loads((tmp / "audit.json").read_text(encoding="utf-8"))
                   if a.get("action") == "model_health_check"]
@@ -18982,7 +18987,7 @@ def test_160_v463_bi_daily_model_check_free_only_arabic_sanity_one_message():
         (tmp / "model_health.json").unlink()
         blocked = model_health.run_model_health_check(now_ts=now, fetcher=fake_fetch, sanity=bad_sanity)
         assert blocked["providers"]["gemini"].get("switch_blocked") is True, blocked["providers"]["gemini"]
-        assert blocked["providers"]["gemini"]["disabled"] == ["gemini-helium"], blocked["providers"]["gemini"]
+        assert blocked["providers"]["gemini"]["disabled"] == [config.GEMINI_TEXT_MODELS[0]], blocked["providers"]["gemini"]
     print("[PASS] 160. V4.63(10) bi-daily model check: paid/removed disabled, brain skips them, Arabic sanity before switch, one message, 2-day gating")
 
 
@@ -23741,7 +23746,9 @@ def test_224_v478_online_dry_run_guards_refuse_telegram_publish_and_drive():
         with patch.object(_tg.HTTP_POST, "post", side_effect=_no_network), \
              patch.object(_tg.HTTP_GET, "get", side_effect=_no_network):
             res = app_main.notify("رسالة ممنوعة")
-            assert res.get("ok") is False and res.get("refused") is True, res
+            # V4.78 (بند ٩١): التنبيه المرفوض بيرجع ok=True عشان الرن ما يوقعش بـexit 1،
+            # و`refused` هو اللي بيثبت إن الأثر الجانبي اتمنع فعلاً.
+            assert res.get("refused") is True and res.get("ok") is True, res
             assert _tg.tg_call("sendMessage", {"text": "x"}).get("refused") is True
             try:
                 app_main.execute_publish_package({"pkg_id": "p1"}, ["ig", "fb"])
@@ -26108,6 +26115,270 @@ def test_295_v479_no_available_gemini_model_fails_fast_without_waiting():
     assert elapsed < 2.0, f"لازم يفشل فوراً مش يستنى: {elapsed:.2f}s"
 
 
+
+def test_296_v479_the_library_reads_by_index_and_writes_atomically():
+    """V4.78 (بند ٨٩): المكتبة بتتقرا بالفهرس مش بتحميل كل العناصر، والكتابة ذرية مع نسخة .bak،
+    والحجم بيستحمل ١٠٠٠ عنصر (فحص الحجم على ١٢٠٠ عنصر)."""
+    import io
+    from core import config as _cfg
+    from core import library as _lib
+
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        for st in _lib.LIBRARY_STAGES:
+            assert _lib.stage_path(st).exists() and _lib.index_path(st).exists(), st
+        batch = [{"pillar": "wisdom", "title": f"عنوان فريد رقم {i} في التمهّل",
+                  "angle": f"زاوية مختلفة تماماً {i} عن الوقت", "scenes": [{"narration": "ن."}]}
+                 for i in range(1200)]
+        res = _lib.add_items("scripts", batch, batch_id="b-1")
+        assert res["added"] == 1200, res
+        idx = _lib.load_index("scripts")
+        assert len(idx) == 1200, len(idx)
+        # الفهرس خفيف: مفيش مشاهد ولا نص كامل فيه
+        assert all("scenes" not in it for it in idx), idx[0]
+        assert _lib.stage_path("scripts").with_suffix(".json.bak").exists(), "لازم نسخة .bak"
+        # العنصر الكامل بيتجاب منفصل
+        one = _lib.get_item("scripts", idx[5]["id"])
+        assert one and one["scenes"], one
+        # مفيش ملفات مؤقتة سايبة
+        assert not list(_lib._root().glob("*.tmp")), list(_lib._root().glob("*.tmp"))
+        # منع التكرار جوه المكتبة نفسها
+        dup = _lib.add_items("scripts", [{"title": "عنوان فريد رقم 5 في التمهّل", "angle": "زاوية مختلفة تماماً 5 عن الوقت"}],
+                             batch_id="b-2")
+        assert dup["added"] == 0 and dup["skipped"] == 1, dup
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            got = _lib.stage_fallback("audio")   # مرحلة فاضية تماماً
+        assert got["mode"] == "exhausted", got
+        assert "LIBRARY_STAGE_EXHAUSTED: stage=audio count=0" in buf.getvalue(), buf.getvalue()
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            _lib.stage_fallback("audio")
+        assert buf2.getvalue().count("LIBRARY_STAGE_EXHAUSTED") == 0, "الإعلان مرة واحدة بس"
+
+
+def test_297_v479_an_approved_library_item_feeds_the_package_when_every_provider_is_down():
+    """V4.78 (بند ٨٩): كل المزوّدين واقعين + عنصر معتمد ⇒ السكريبت بيتولّد من المكتبة،
+    العنصر بيتعلّم used، وبيطلع LIBRARY_STAGE_FALLBACK + LIBRARY_SCRIPT_USED."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+    from core import library as _lib
+    from core.errors import ProviderOutageError
+
+    td = Path(tempfile.mkdtemp())
+    scenes = [{"narration": f"مشهد رقم {i} يتكلم عن التمهّل في لحظة الغضب. وأثره الواضح في القرار بعدها.",
+               "narration_tts": f"مَشْهَدُ رَقْمِ {i} يَتَكَلَّمُ عَنِ التَّمَهُّلِ فِي لَحْظَةِ الْغَضَبِ. وَأَثَرُهُ الْوَاضِحُ فِي الْقَرَارِ بَعْدَهَا."}
+              for i in range(1, 8)]
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        _lib.add_items("scripts", [{
+            "id": "sc-1", "pillar": "wisdom", "status": "approved",
+            "title": "قوة التمهّل في مواجهة الغضب", "hook": "جملة واحدة قلبت الموقف",
+            "hook_candidates": ["جملة واحدة قلبت الموقف", "سؤال واحد غيّر كل شيء", "سر صغير انكشف"],
+            "core_concept": "التمهل يحفظ القرار", "source_reference": "صياغة أصلية",
+            "visual_family": "calm library evening", "cover_hook": "قوة التمهّل",
+            "cover_subtitle": "تفصيلة صغيرة تصنع الفارق", "caption_idea": "التمهل قرار.",
+            "caption_evidence": "صياغة أصلية.", "caption_application": "خذ نفساً قبل الرد.",
+            "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+            "search_phrase": "قوة التمهّل عند الغضب", "hashtags": ["#HekayaX"],
+            "scenes": scenes}], batch_id="b-1")
+        # النداء الأول بس هو اللي بيقع (المزوّدين واقعين)؛ أي نداء تالي بيرجّع نفس الحمولة عشان
+        # ما نخلطش بين «سقوط المزوّدين» و«إعادة التوليد».
+        _calls = {"n": 0}
+        _payload = {"scenes": [dict(x) for x in scenes], "title": "قوة التمهّل في مواجهة الغضب"}
+
+        def _llm_down(prompt, key="", **kw):
+            _calls["n"] += 1
+            if _calls["n"] == 1:
+                raise ProviderOutageError("كل المزوّدين فشلوا")
+            return {"scenes": [dict(x) for x in scenes], "title": "قوة التمهّل في مواجهة الغضب"}
+
+        buf = io.StringIO()
+        with patch.object(_b, "generate_json_from_llm", side_effect=_llm_down), \
+             patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+             patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+             contextlib.redirect_stdout(buf):
+            content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "lib_test", "", "", None)
+        log = buf.getvalue()
+        assert "LIBRARY_STAGE_FALLBACK: stage=scripts item=sc-1" in log, log[-400:]
+        assert "LIBRARY_SCRIPT_USED: item=sc-1" in log, log[-400:]
+        assert len(content["scenes"]) >= 7, content.get("scenes")
+        # العنصر مايتكررش: بقى used
+        assert _lib.get_item("scripts", "sc-1")["status"] == "used", _lib.get_item("scripts", "sc-1")
+        assert _lib.take_approved("scripts") is None
+
+
+def test_298_v479_a_pending_library_item_is_never_published_and_requests_approval():
+    """V4.78 (بند ٨٩): مفيش معتمد ومفيش مستخدم ⇒ LIBRARY_APPROVAL_REQUESTED وعنصر pending
+    مايتنشرش أبداً (الحزمة بتوقف بخطأ واضح بدل نشر محتوى غير معتمد)."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+    from core import library as _lib
+    from core.errors import ProviderOutageError
+
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        _lib.add_items("scripts", [{"id": "sc-pend", "pillar": "wisdom", "status": "pending",
+                                    "title": "لسه مستني اعتماد", "hook": "خطاف",
+                                    "scenes": [{"narration": "ن.", "narration_tts": "نَ."}]}], batch_id="b-p")
+        buf = io.StringIO()
+        with patch.object(_b, "generate_json_from_llm", side_effect=ProviderOutageError("وقع")), \
+             patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+             contextlib.redirect_stdout(buf):
+            _raised = None
+            try:
+                _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "lib_p", "", "", None)
+            except Exception as exc:  # noqa: BLE001
+                _raised = exc
+        log = buf.getvalue()
+        assert "LIBRARY_APPROVAL_REQUESTED: stage=scripts item=sc-pend" in log, log[-400:]
+        assert _raised is not None, "لازم يوقف: عنصر pending مايتنشرش"
+        assert _lib.get_item("scripts", "sc-pend")["status"] == "pending", "الحالة اتغيّرت من غير اعتماد"
+
+
+def test_299_v479_the_library_approves_whole_batches_and_counts_per_stage():
+    """V4.78 (بند ٨٩): الاعتماد بالدفعات (batch_id) + رفض فردي + عدّادات لكل مرحلة من الفهرس."""
+    from core import config as _cfg
+    from core import library as _lib
+
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        _lib.add_items("ideas", [{"title": f"فكرة {i} عن التمهّل", "angle": f"زاوية {i}",
+                                  "pillar": "wisdom"} for i in range(5)], batch_id="batch-A")
+        _lib.add_items("ideas", [{"title": f"فكرة أخرى {i} عن الصمت", "angle": f"ميل {i}",
+                                  "pillar": "wisdom"} for i in range(3)], batch_id="batch-B")
+        assert _lib.counts("ideas")["pending"] == 8, _lib.counts("ideas")
+        assert _lib.approve_batch("ideas", "batch-A") == 5
+        assert _lib.counts("ideas")["approved"] == 5 and _lib.counts("ideas")["pending"] == 3
+        ids_a = [it["id"] for it in _lib.load_index("ideas") if it.get("batch_id") == "batch-A"]
+        assert _lib.reject_item("ideas", ids_a[0]) is True
+        c = _lib.counts("ideas")
+        assert c["approved"] == 4 and c["rejected"] == 1, c
+        assert _lib.last_batch("ideas") == "batch-B", _lib.last_batch("ideas")
+        got = _lib.take_approved("ideas")
+        assert got and got["remaining"] == 3, got
+        assert _lib.counts("ideas")["used"] == 1, _lib.counts("ideas")
+
+
+
+def test_300_v479_gemini_404_fails_fast_with_one_model_per_cycle():
+    """V4.78 (بند ٩٠): 404 = فشل فوري لموديل واحد بس، بسطر PROVIDER_HTTP_404، وصفر انتظار —
+    ومفيش اسم وهمي في قوائم الموديلات."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    assert "gemini-helium" not in _cfg.GEMINI_TEXT_MODELS, _cfg.GEMINI_TEXT_MODELS
+    assert "gemini-3.8-flash" not in _cfg.GEMINI_TEXT_MODELS, _cfg.GEMINI_TEXT_MODELS
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    _b._GEMINI_AVAILABLE_PRINTED["done"] = False
+    urls: list = []
+
+    class _R:
+        status_code = 404
+        text = '{"error": "model not found"}'
+
+        def json(self):
+            return {}
+
+    def _post(url, **kw):
+        urls.append(url)
+        return _R()
+
+    buf = io.StringIO()
+    with patch.object(_b, "GEMINI_API_KEY", "k"), \
+         patch.object(_b, "PREFERRED_GEMINI_MODEL", "gemini-2.5-flash"), \
+         patch.object(_b, "resolve_gemini_models", return_value=["gemini-2.5-flash", "gemini-flash-latest"]), \
+         patch.object(_b, "_fetch_gemini_models", return_value=["gemini-2.5-flash", "gemini-flash-latest"]), \
+         patch.object(_b, "_GEMINI_FETCH_STATUS", "ok"), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        t0 = time.monotonic()
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_gemini("برومبت", 0.5, time.monotonic() + 90)
+        elapsed = time.monotonic() - t0
+    log = buf.getvalue()
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    assert res is None and kind == "provider_error", (res, kind)
+    assert "PROVIDER_HTTP_404: provider=gemini model=gemini-2.5-flash" in log, log[-400:]
+    assert len(urls) == 1, f"موديل واحد بس في الدورة: {urls}"
+    assert elapsed < 3.0, f"404 لازم يفشل فوراً: {elapsed:.2f}s"
+
+
+def test_301_v479_the_groq_minimal_schema_asks_for_scenes_only():
+    """V4.78 (بند ٩٢): السكيما الواسعة بقيت حقل واحد `scenes`، والكود بيطبع LLM_MINIMAL_SCHEMA."""
+    import io
+    from core import brain as _b
+
+    sch = _b.GROQ_WIDE_SCHEMA
+    assert list((sch.get("properties") or {}).keys()) == ["scenes"], sch
+    assert sch["required"] == ["scenes"], sch
+    assert sch["additionalProperties"] is False, sch
+    ok, why = _b.schema_objects_are_strict(sch)
+    assert ok, why
+    _b._GROQ_SCHEMA_MODE["mode"] = "wide"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            fmt = _b._groq_response_format(True)
+    finally:
+        _b._GROQ_SCHEMA_MODE["mode"] = "strict"
+    assert fmt["json_schema"]["schema"]["required"] == ["scenes"], fmt
+    assert "LLM_MINIMAL_SCHEMA: fields=scenes count=1" in buf.getvalue(), buf.getvalue()
+
+
+def test_302_v479_a_broken_groq_reply_is_salvaged_into_scenes():
+    """V4.78 (بند ٩٢): رد JSON مكسور ⇒ LLM_RAW_SALVAGE بيستخرج المشاهد بدل ما النداء يفشل."""
+    import io
+    from core import brain as _b
+
+    class _R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"scenes": ["جملة أولى طويلة", "جملة تانية طويلة"'},
+                                 "finish_reason": "stop"}]}
+
+    buf = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_x"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=lambda *a, **k: _R()):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    assert isinstance(res, dict) and res.get("scenes"), (res, kind, log[-300:])
+    _scenes = res["scenes"]
+    _texts = [x if isinstance(x, str) else x.get("narration") for x in _scenes]
+    assert _texts == ["جملة أولى طويلة", "جملة تانية طويلة"], res
+    assert "LLM_RAW_SALVAGE: scenes=2" in log, log[-400:]
+
+
+
+def test_303_v479_a_refused_notification_in_dry_run_does_not_fail_the_run():
+    """V4.78 (بند ٩١): في وضع الأونلاين الجاف التنبيه المرفوض بيتسجل ويتخطى — الرد ok=True
+    عشان الرن ما يوقعش بـexit 1 (ومايفجّرش alert_failure)."""
+    import io
+    import main as _main
+
+    buf = io.StringIO()
+    _main.ONLINE_DRYRUN_REFUSALS.clear()
+    with contextlib.redirect_stdout(buf):
+        stub = _main._online_dryrun_blocked("telegram.notify", ret={"ok": True, "refused": True, "dryrun": True})
+        out = stub("أي رسالة")
+    assert out.get("ok") is True and out.get("refused") is True, out
+    assert "ONLINE_DRYRUN_REFUSED: telegram.notify" in buf.getvalue(), buf.getvalue()
+    assert "telegram.notify" in _main.ONLINE_DRYRUN_REFUSALS, _main.ONLINE_DRYRUN_REFUSALS
+    # الحراسة بتبني تنبيه تليجرام برد ok=True (مش raise_it)
+    _src = (Path(_main.__file__).read_text(encoding="utf-8"))
+    _line = [ln for ln in _src.splitlines() if "telegram.notify" in ln and "_online_dryrun_blocked" in ln]
+    assert _line and "raise_it" not in _line[0], _line
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -26412,6 +26683,14 @@ if __name__ == "__main__":
         test_293_the_chain_is_never_cut_to_one_provider_and_prints_the_full_order,
         test_294_v479_a_missing_gemini_model_falls_back_to_an_available_one,
         test_295_v479_no_available_gemini_model_fails_fast_without_waiting,
+        test_296_v479_the_library_reads_by_index_and_writes_atomically,
+        test_297_v479_an_approved_library_item_feeds_the_package_when_every_provider_is_down,
+        test_298_v479_a_pending_library_item_is_never_published_and_requests_approval,
+        test_299_v479_the_library_approves_whole_batches_and_counts_per_stage,
+        test_300_v479_gemini_404_fails_fast_with_one_model_per_cycle,
+        test_301_v479_the_groq_minimal_schema_asks_for_scenes_only,
+        test_302_v479_a_broken_groq_reply_is_salvaged_into_scenes,
+        test_303_v479_a_refused_notification_in_dry_run_does_not_fail_the_run,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

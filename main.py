@@ -2305,7 +2305,9 @@ def install_online_dryrun_guards() -> list[str]:
     import core.telegram_ui as _tg
 
     me = sys.modules[__name__]
-    tg_refuse = _online_dryrun_blocked("telegram.notify", ret={"ok": False, "refused": True})
+    # V4.78 (بند ٩١): في وضع الأونلاين الجاف التنبيه المرفوض بيتسجل ويتخطى — الرد "ok" عشان
+    # المستدعي ما يعتبرهوش فشل ويوقّع الرن بـexit 1 (اللي كان بيفجّر alert_failure كمان).
+    tg_refuse = _online_dryrun_blocked("telegram.notify", ret={"ok": True, "refused": True, "dryrun": True})
     pub_refuse = _online_dryrun_blocked("publish.execute_publish_package", raise_it=True)
     drive_refuse = _online_dryrun_blocked("drive.upload_master_auto", ret={})
     targets = [

@@ -28,7 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import main as app_main  # noqa: E402
-from core import brain, config, grammar_guard as gg, memory  # noqa: E402
+from core import brain
+from core import config as _cfg_mod, config, grammar_guard as gg, memory  # noqa: E402
 
 
 def _load(name: str):
@@ -100,13 +101,10 @@ def v454_model_order_cycles(cycles: int) -> dict:
     def _post(url, headers=None, json=None, timeout=None, **kw):
         calls.append(url)
         name = url.split("/models/")[1].split(":")[0]
-        if name == "gemini-helium":
-            return _Resp(404 if len(calls) % 2 else 429, {})
-        if name in ("gemini-3.8-flash", "gemini-3.5-flash-lite"):
-            # flash-lite بيرجع 200 كمان عشان سيناريو الـoverride (اللي بيبدأ بيه) ما يضيّعش وقت
-            # في مسار إعادة المحاولة على 500 — القياس هنا للترتيب مش لسلوك الشبكة.
+        # V4.78 (بند ٩٠): الأسماء الوهمية اتشالت — الموديلات بقت من config، وموديل واحد بس في الدورة.
+        if name in tuple(_cfg_mod.GEMINI_TEXT_MODELS):
             return _Resp(200, {"candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]})
-        return _Resp(500, {})
+        return _Resp(404, {})
 
     with patch.object(brain, "GEMINI_API_KEY", "dummy"), \
             patch.object(brain, "PREFERRED_GEMINI_MODEL", "auto"), \
@@ -116,7 +114,7 @@ def v454_model_order_cycles(cycles: int) -> dict:
             res, kind = brain._call_gemini("دورة")
             order = [u.split("/models/")[1].split(":")[0] for u in calls]
             assert res == {"ok": 1} and kind == "none", (cyc, res, kind)
-            assert order == ["gemini-helium", "gemini-3.8-flash"], (cyc, order)
+            assert order == [list(_cfg_mod.GEMINI_TEXT_MODELS)[0]], (cyc, order)
             out["fallback_to_38"] += 1
             # السلسلة الكاملة عند فشل الكل
             calls.clear()
@@ -124,13 +122,13 @@ def v454_model_order_cycles(cycles: int) -> dict:
                 res2, kind2 = brain._call_gemini("دورة")
             order2 = [u.split("/models/")[1].split(":")[0] for u in calls]
             assert res2 is None and kind2 == "provider_error", (cyc, res2, kind2)
-            assert order2 == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], (cyc, order2)
+            assert order2 == [list(_cfg_mod.GEMINI_TEXT_MODELS)[0]], (cyc, order2)
             out["full_chain"] += 1
             # الـoverride بيتجرب الأول
             calls.clear()
-            with patch.object(brain, "PREFERRED_GEMINI_MODEL", "gemini-3.5-flash-lite"):
+            with patch.object(brain, "PREFERRED_GEMINI_MODEL", list(_cfg_mod.GEMINI_TEXT_MODELS)[1]):
                 brain._call_gemini("دورة")
-            assert "gemini-3.5-flash-lite" in calls[0], (cyc, calls[:1])
+            assert list(_cfg_mod.GEMINI_TEXT_MODELS)[1] in calls[0], (cyc, calls[:1])
             out["override_first"] += 1
     return out
 

@@ -652,15 +652,53 @@ def _groq_strict_enabled() -> tuple[bool, str]:
 # V4.78 (بند ٨٠): groq بيرفض أي object من غير `additionalProperties:false` و`required` كامل —
 # فالسكيما الواسعة بقت object مسطّح: title + scenes كنصوص، والكود بيحوّلها للهيكل الكامل.
 # وده كمان بيقلّل حجم الطلب على الموديلات الصغيرة (بند ٤: نص عادي مش JSON كبير).
+# V4.78 (بند ٩٢): سكيما الحد الأدنى — حقل واحد بس `scenes` (مصفوفة نصوص). العنوان والخطاف
+# والهاشتاجات كلهم بيتولّدوا في الكود، فالموديل مالوش أي سبب يطلّع JSON مكسور.
 GROQ_WIDE_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["title", "scenes"],
-    "properties": {
-        "title": {"type": "string"},
-        "scenes": {"type": "array", "items": {"type": "string"}},
-    },
+    "required": ["scenes"],
+    "properties": {"scenes": {"type": "array", "items": {"type": "string"}}},
 }
+
+
+def salvage_scenes_from_raw(raw_text: str) -> list:
+    """V4.78 (بند ٩٢): استخراج مشاهد من رد مكسور بالـregex قبل ما نعتبره فشل."""
+    try:
+        text = str(raw_text or "")
+        if not text.strip():
+            return []
+        # (١) مصفوفة JSON سليمة جوه الرد
+        # رد مقطوع: مفيش قوس إغلاق — بناخد اللي بعد "[ ونستخرج النصوص منه.
+        m_open = re.search(r'"scenes"\s*:\s*\[(.*)$', text, re.S)
+        if m_open and not re.search(r'"scenes"\s*:\s*\[.*?\]', text, re.S):
+            _quoted = re.findall(r'"((?:[^"\\]|\\.){6,})"', m_open.group(1))
+            _out = [q.replace('\\"', '"').strip() for q in _quoted if q.strip()]
+            if _out:
+                return _out
+        m = re.search(r'"scenes"\s*:\s*\[(.*?)\]', text, re.S)
+        if m:
+            try:
+                arr = json.loads("[" + m.group(1) + "]")
+                out = [str(x).strip() for x in arr if str(x).strip()]
+                if out:
+                    return out
+            except Exception:  # noqa: BLE001
+                pass
+            # (٢) نصوص بين علامتي تنصيص جوه المصفوفة
+            parts = re.findall(r'"((?:[^"\\]|\\.){6,})"', m.group(1))
+            out = [p.replace('\\"', '"').strip() for p in parts if p.strip()]
+            if out:
+                return out
+        # (٣) أسطر مرقّمة "1. نص" أو "- نص"
+        lines = []
+        for ln in text.splitlines():
+            mm = re.match(r"^\s*(?:[-*•]|\d+[.)-])\s*(.{6,})$", ln)
+            if mm:
+                lines.append(mm.group(1).strip().strip('",'))
+        return lines[:12]
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def schema_objects_are_strict(schema) -> tuple[bool, str]:
@@ -760,6 +798,7 @@ def _groq_response_format(strict_on: bool) -> dict:
     if not strict_on:
         return {"type": "json_object"}
     if mode == "wide":
+        print(f"LLM_MINIMAL_SCHEMA: fields=scenes count={len((GROQ_WIDE_SCHEMA.get('properties') or {}))}", flush=True)
         return {
             "type": "json_schema",
             "json_schema": {"name": "hekaya_payload_wide", "strict": True, "schema": GROQ_WIDE_SCHEMA},
@@ -862,6 +901,17 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                             _parsed_g = extract_json(_parsed_g["json"])
                         return _normalize_wide_payload(_parsed_g), "none"
                     except Exception as parse_exc:
+                        # V4.78 (بند ٩٢): قبل ما نعتبره فشل — نحاول نستخرج المشاهد من الرد الخام.
+                        _raw_txt = ""
+                        try:
+                            _raw_txt = str(((_payload.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+                        except Exception:  # noqa: BLE001
+                            _raw_txt = ""
+                        _salv = salvage_scenes_from_raw(_raw_txt)
+                        if _salv:
+                            print(f"LLM_RAW_SALVAGE: scenes={len(_salv)} provider=groq model={model}", flush=True)
+                            log_warning("brain", f"Groq JSON salvaged ({model})", f"scenes={len(_salv)}")
+                            return {"scenes": _salv}, "none"
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
                         last_kind = "format_error"
                         continue
@@ -1066,9 +1116,15 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     use_json_mode = False
                     continue
                 _LAST_PROVIDER_DETAIL["gemini"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
-                if r.status_code in (400, 403, 404, 429):
+                if r.status_code == 404:
+                    # V4.78 (بند ٩٠): 404 = الموديل مش موجود. صفر انتظار وصفر retry وصفر استهلاك
+                    # للنصيب — بنطبع السطر ونروح للمزوّد اللي بعده فوراً.
+                    print(f"PROVIDER_HTTP_404: provider=gemini model={model_name} "
+                          f"elapsed={round(time.monotonic() - _t0_g, 2)}s", flush=True)
+                    return None, "provider_error"
+                if r.status_code in (400, 403, 429):
                     last_kind = "provider_error"
-                    break
+                    return None, last_kind
                 if r.status_code in (500, 502, 503):
                     last_kind = "provider_error"
                     time.sleep(min(2 * (attempt + 1), 3))
@@ -1087,6 +1143,9 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                 log_warning("brain", f"Gemini ({model_name})", exc)
                 last_kind = "provider_error"
                 break
+        # V4.78 (بند ٩٠): موديل واحد بس في الدورة — أي فشل بيعدّي للمزوّد اللي بعده
+        # بدل ما نجرّب موديل تاني ونحرق نصيب المزوّدين التانيين.
+        break
     return None, last_kind
 
 
@@ -4966,7 +5025,30 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
   ]
 }}
 """
-    raw = generate_json_from_llm(prompt, "scenes")
+    # V4.78 (بند ٨٩): سقوط مرحلة النصوص لوحدها — لو كل المزوّدين وقعوا، المكتبة بتشيل النصوص
+    # والحزمة بتكمّل للصوت والرندر عادي. مفيش عنصر معتمد ⇒ معاينة pending (مايتنشرش) أو نفاد.
+    try:
+        raw = generate_json_from_llm(prompt, "scenes")
+    except (ProviderOutageError, RuntimeError, LLMBudgetExhausted, LLMCallCapExceeded) as _llm_exc:
+        try:
+            from core import library as _lib
+            _pick = _lib.stage_fallback("scripts")
+        except Exception:  # noqa: BLE001
+            _pick = {"mode": "exhausted", "item": None}
+        if _pick.get("mode") == "approved" and isinstance(_pick.get("item"), dict):
+            print(f"LIBRARY_SCRIPT_USED: item={_pick['item'].get('id')} "
+                  f"remaining={_pick.get('remaining')}", flush=True)
+            append_audit_log({"action": "library_script_used", "item": _pick["item"].get("id"),
+                              "stage": "scripts", "reason": f"{type(_llm_exc).__name__}"})
+            raw = {k: v for k, v in _pick["item"].items()
+                   if k not in ("id", "status", "batch_id", "used_at")}
+        elif _pick.get("mode") == "pending":
+            raise QualityGateError(
+                "توليد النصوص وقع ومفيش سكريبت معتمد في المكتبة — اتبعتت معاينة عنصر pending "
+                "لل اعتماد ومفيش نشر."
+            ) from _llm_exc
+        else:
+            raise
     # V4.78 (بند ٨٣): الطلب بقى صغير (نص المشهد + التشكيل) — الهيكل الكامل بيتكمّل هنا لأي مزوّد.
     raw = _normalize_wide_payload(raw)
     scenes_in = raw.get("scenes") or []
