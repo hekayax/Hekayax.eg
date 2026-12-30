@@ -581,5 +581,37 @@
     "last_score": 0.0,
     "ig_published_at": 1798616205,
     "fb_published_at": 1798616205
+  },
+  {
+    "pkg_id": "13ac4d3b",
+    "published_at": 1798646256,
+    "published_hour_utc": 15,
+    "scheduled_slot": "slot_14_card",
+    "format": "card",
+    "voice_name": "",
+    "duration_variant": "",
+    "pillar": "wisdom",
+    "hook_style": "paradox",
+    "evo_tag": "value_70",
+    "theme": "navy",
+    "title": "أثر الصمت في الحكمة",
+    "core_concept": "المعنى الجوهري للحكمة",
+    "source_reference": "صياغة أصلية — حكاية X",
+    "has_fyp": true,
+    "body_excerpt": "الصمت هو لغة الحكيم، لا يتحدث إلا عندما يكون كلامه مفيدًا الصمت يمنحك فرصة لتقييم الأفكار قبل أن تتكلم",
+    "hashtags": [
+      "#fyp",
+      "#HekayaX",
+      "#ميزان_الحكمة",
+      "#وعي",
+      "#إنتاجية"
+    ],
+    "ig_media_id": "18113837240186439",
+    "fb_post_id": "1466864889850287_122115734943570946",
+    "master_gdrive_id": "",
+    "multiplied": false,
+    "last_score": 0.0,
+    "ig_published_at": 1798646252,
+    "fb_published_at": 1798646256
   }
 ]

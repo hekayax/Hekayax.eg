@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 45,
+  "reserved_episode_number": 46,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -48,7 +48,7 @@
     "66c32e4d": 44,
     "46f902a7": 45
   },
-  "total_published_ever": 13,
+  "total_published_ever": 14,
   "last_archive_at_count": 0,
   "last_closing_question": "لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟",
   "last_reel_title": "أمثال عالمية عن الوقت وكيف نطبقها في حياتنا اليومية",
@@ -218,17 +218,17 @@
       "created_at": 1798203459,
       "parts": {
         "1": {
-          "pkg_id": "0f87ea48",
-          "title": "كيف صنعت ظاهرة جغرافية قراراً مصيرياً غيّر خريطة أمة كاملة؟",
+          "pkg_id": "81db0088",
+          "title": "سنام الجمل دهن لا ماء",
           "status": "reserved",
-          "reserved_at": 1798203459,
+          "reserved_at": 1798649643,
           "published_at": 0
         },
         "2": {
-          "pkg_id": "6b2064d1",
-          "title": "أين تذهب ساعات عمرك الضائعة حقا؟",
+          "pkg_id": "81db0088",
+          "title": "الميكروبات في جسمك أكثر من خلاياه",
           "status": "reserved",
-          "reserved_at": 1798203502,
+          "reserved_at": 1798649646,
           "published_at": 0
         },
         "3": {

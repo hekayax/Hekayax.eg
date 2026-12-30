@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798646154,
+ "updated_at": 1798649652,
  "entries": [
-  {
-   "pkg_id": "c4cf5cc7",
-   "started_at": 1798292913,
-   "started_at_cairo": "2026-12-26 15:48",
-   "status": "retry",
-   "fmt": "story_photo",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_15_carousel",
-   "finished_at": 1798292964,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 15:49"
-  },
-  {
-   "pkg_id": "2bfa8311",
-   "started_at": 1798292964,
-   "started_at_cairo": "2026-12-26 15:49",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_15_carousel",
-   "finished_at": 1798293017,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 15:50"
-  },
   {
    "pkg_id": "d5e05f15",
    "started_at": 1798293017,
@@ -3066,6 +3036,41 @@
    "alerted_reasons": [
     "retry_saved_all_down"
    ]
+  },
+  {
+   "pkg_id": "81db0088",
+   "started_at": 1798649519,
+   "started_at_cairo": "2026-12-30 18:51",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "الميكروبات في جسمك أكثر من خلاياه",
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1798649651,
+   "reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• الكابشن قصير جداً أو من سطرين فقط (2 أسطر، 471 حرفاً) — مرفوض.\n• عدد الهاشتاجات تجاوز الحد الأقصى (10 > 5).",
+   "alerted_at": 1798649651,
+   "finished_at_cairo": "2026-12-30 18:54",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "f1734328",
+   "started_at": 1798649651,
+   "started_at_cairo": "2026-12-30 18:54",
+   "status": "failed",
+   "fmt": "card",
+   "topic": "",
+   "title": "الفيل يتواصل بترددات لا نسمعها",
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1798649652,
+   "reason": "KeyError: 'quote'",
+   "alerted_at": 1798649652,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-30 18:54",
+   "alert_sent": true
   }
  ]
 }
