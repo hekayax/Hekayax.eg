@@ -1,38 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798657269,
+ "updated_at": 1798660496,
  "entries": [
-  {
-   "pkg_id": "c50c1155",
-   "started_at": 1798207015,
-   "started_at_cairo": "2026-12-25 15:56",
-   "status": "abandoned",
-   "fmt": "carousel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_15_carousel",
-   "finished_at": 1798207104,
-   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-25 15:58",
-   "abandoned_at": 1798293695
-  },
-  {
-   "pkg_id": "61ccda31",
-   "started_at": 1798295942,
-   "started_at_cairo": "2026-12-26 16:39",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798295994,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 16:39"
-  },
   {
    "pkg_id": "3bc24e9e",
    "started_at": 1798295995,
@@ -2718,14 +2687,14 @@
    "pkg_id": "95d82b3e",
    "started_at": 1798570545,
    "started_at_cairo": "2026-12-29 20:55",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 1798570592,
-   "reason": "كل مزوّدي الذكاء الاصطناعي فشلوا — ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• groq: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 15.01ث)\n• gemini: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 12.01ث)\n• openrouter: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 20.04ث) — HTTP 429 {\"error\":{\"message\":",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798570593,
    "finished_at_cairo": "2026-12-29 20:56",
    "alert_sent": true
@@ -3081,6 +3050,41 @@
     "library_fallback_used"
    ],
    "finished_at_cairo": "2026-12-30 21:01",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "95d82b3e",
+   "started_at": 1798570545,
+   "started_at_cairo": "2026-12-29 20:55",
+   "status": "archived",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798570592,
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
+   "alerted_at": 1798570593,
+   "finished_at_cairo": "2026-12-29 20:56",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "1b9bf5ff",
+   "started_at": 1798660435,
+   "started_at_cairo": "2026-12-30 21:53",
+   "status": "failed",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "السناجب تنسى أماكن بذورها فتنمو أشجار",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798660496,
+   "reason": "RuntimeError: حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «Frontiers in Ecology and Evolution — مراجعة 2020 عن السناجب ناشرة البذور» مش موجود في قواعد البيانات المرجعية (source_not_found) — المصدر والاقتباس مرفوضين مع بعض.\n• 🔎 الاقتباس: مرفوض — المصدر مش موجود | المصدر: Frontiers in Ecology and Evolution — مراجعة 2020 عن السناجب ناشرة البذور | مطابقة حرفية: لا",
+   "alerted_at": 1798660496,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-30 21:54",
    "alert_sent": true
   }
  ]
