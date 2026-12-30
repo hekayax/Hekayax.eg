@@ -659,7 +659,10 @@ REEL_COVER_MODE = env_str("REEL_COVER_MODE", "cover_url").lower()
 
 # V4.78 (بند ٢٣): الخطاف لازم يخلص جوه أول 3 ثواني (قاعدة عبدالله: «خطاف قوي جداً في أول 3 ثواني»).
 # المدة بتتحسب من نفس معدل النطق المستخدم في معايرة المدة (ARABIC_CHARS_PER_SEC).
-HOOK_MAX_SEC = env_float("HOOK_MAX_SEC", 3.0, 1.0, 10.0)
+HOOK_MAX_SEC = env_float("HOOK_MAX_SEC", 3.25, 1.0, 10.0)
+# V4.78 (بند ١٦٤): تسامح ±٠.٢٥ ث على نافذة الخطاف، ومعدّل الكلام بالكلمات مش بالمدة المقاسة.
+HOOK_TOLERANCE_SEC = env_float("HOOK_TOLERANCE_SEC", 0.25, 0.0, 1.0)
+HOOK_WORDS_PER_SEC = env_float("HOOK_WORDS_PER_SEC", 2.6, 1.5, 4.5)
 
 # V4.78 (بند ٢٥): المحور الآمن اللي بنرجعله لما مفيش دليل على محور معيّن (حكاية وعبرة = الأعم).
 SAFE_PILLAR_FALLBACK = "story_moral"

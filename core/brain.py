@@ -5455,34 +5455,49 @@ def fit_hook_to_window(text: str, max_sec: float | None = None) -> tuple[str, fl
     القصّ حتمي (مفيش نداء نموذج) وبيقطع عند فاصل جملة، ومش بيسيب نص ناقص بلا معنى.
     """
     limit = float(max_sec if max_sec is not None else _cfgmod.HOOK_MAX_SEC)
+    # V4.78 (بند ١٦٤): النافذة معدّلة بالكلمات (سرعة كلام ثابتة) مش بالمدة المقاسة،
+    # وفيه تسامح ±HOOK_TOLERANCE_SEC — خطاف ٣.٠٥ث على حد ٣.٢٥ بيتقبل بدل ما الحزمة تتلغى.
+    def _hook_sec(t: str) -> float:
+        txt = str(t or "")
+        words = txt.split()
+        if not words:
+            return 0.0
+        avg_len = sum(len(w) for w in words) / float(len(words))
+        char_sec = _speech_sec(txt)
+        if avg_len > 12:      # نص ملزوق بلا فواصل — معدّل الحروف أدق من عدّ الكلمات
+            return char_sec
+        word_sec = len(words) / float(getattr(_cfgmod, "HOOK_WORDS_PER_SEC", 2.6))
+        return min(char_sec, word_sec)
+
+    # HOOK_MAX_SEC نفسه بقى ٣.٢٥ = ٣.٠٠ + تسامح ٠.٢٥، فمفيش تسامح إضافي فوقه (السقف الصلب).
     raw = str(text or "").strip()
     if not raw:
         return raw, 0.0, "kept"
-    sec = _speech_sec(raw)
+    sec = _hook_sec(raw)
     if sec <= limit:
         return raw, sec, "kept"
     parts = [part for part in re.split(r"(?<=[،؛:.!؟…])\s+", raw) if part.strip()]
     acc = ""
     for part in parts:
         cand = f"{acc} {part}".strip() if acc else part
-        if _speech_sec(cand) <= limit:
+        if _hook_sec(cand) <= limit:
             acc = cand
         else:
             break
     acc = acc.strip().rstrip("،؛:, ")
-    if acc and _speech_sec(acc) <= limit and acc != raw:
-        return acc, _speech_sec(acc), "trimmed"
+    if acc and _hook_sec(acc) <= limit and acc != raw:
+        return acc, _hook_sec(acc), "trimmed"
     # V4.78: مفيش فاصل جملة ينفع -> قصّ عند آخر كلمة تدخل في النافذة (حتمي)
     words = raw.split()
     cut = ""
     for word in words:
         cand = f"{cut} {word}".strip() if cut else word
-        if _speech_sec(cand) > limit:
+        if _hook_sec(cand) > limit:
             break
         cut = cand
     if cut and len(cut) >= 8 and cut != raw:
         cut = cut.rstrip("،؛:, ") + "…"
-        return cut, _speech_sec(cut), "trimmed"
+        return cut, _hook_sec(cut), "trimmed"
     return raw, sec, "unfit"
 
 

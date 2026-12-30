@@ -228,7 +228,7 @@ def probe_band_luma(media_path: Path, is_video: bool = True, band=(1150, 1400)) 
     try:
         from PIL import Image as _Img
         if is_video:
-            tmp = Path(str(media_path)) + ".luma.png"
+            tmp = Path(str(media_path) + ".luma.png")
             cmd = ["ffmpeg", "-y", "-v", "error", "-ss", "1", "-i", str(media_path),
                    "-frames:v", "1", str(tmp)]
             subprocess.run(cmd, capture_output=True, timeout=30, check=False)

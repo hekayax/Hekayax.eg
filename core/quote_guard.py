@@ -314,8 +314,10 @@ def _openlibrary_search(query: str) -> list[dict]:
     return out
 
 
-def _crossref_search(query: str) -> list[dict]:
-    r = HTTP_GET.get("https://api.crossref.org/works", params={"query": query[:120], "rows": 3},
+def _crossref_search(query: str, *, rows: int = 3) -> list[dict]:
+    # V4.78 (بند ١٦٦): السؤال الببليوجرافي الرسمي (query.bibliographic) هو اللي بيطابق العناوين.
+    r = HTTP_GET.get("https://api.crossref.org/works",
+                     params={"query.bibliographic": query[:200], "rows": rows},
                      headers={"User-Agent": USER_AGENT}, timeout=QUOTE_VERIFICATION_TIMEOUT_SEC)
     if not r.ok:
         raise RuntimeError(f"HTTP {r.status_code} لـcrossref")
@@ -332,6 +334,33 @@ def _crossref_search(query: str) -> list[dict]:
             "url": f"https://doi.org/{it.get('DOI')}" if it.get("DOI") else "",
         })
     return out
+
+
+_LATIN_RUN_RE = re.compile(r"[A-Za-z][A-Za-z0-9 ,.;:'\-()/]{3,}")
+_ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
+
+
+def _latin_run(text: str) -> str:
+    """V4.78 (بند ١٦٦): أطول مقطع لاتيني في نص عربي (اسم المجلة/المؤلف) — عشان Crossref يلاقيه."""
+    runs = _LATIN_RUN_RE.findall(str(text or ""))
+    runs.sort(key=len, reverse=True)
+    return runs[0].strip(" ,.;:-") if runs else ""
+
+
+def _bibliographic_query(title_part: str, source_ref: str) -> str:
+    """لو العنوان عربي، بنجرّد الاسم اللاتيني منه ونستخدمه في البحث."""
+    title = str(title_part or "").strip()
+    if _ARABIC_RE.search(title):
+        latin = _latin_run(source_ref) or _latin_run(title)
+        return latin or title
+    return title or str(source_ref or "").strip()
+
+
+def _crossref_bibliographic(query: str, *, rows: int = 3) -> tuple[list[dict], str]:
+    try:
+        return _crossref_search(query, rows=rows), ""
+    except Exception as exc:  # noqa: BLE001
+        return [], f"{type(exc).__name__}: {exc}"
 
 
 def _split_source_reference(source_ref: str) -> tuple[str, str]:
@@ -408,10 +437,43 @@ def verify_source_title(source_ref: str, *, extra_text: str = "") -> dict:
             "provider": str(best.get("provider") or ""),
             "score": round(best_score, 3),
             "network_errors": network_errors,
+            "crossref_hits": sum(1 for c in candidates if c.get("provider") == "crossref"),
         }
-    status = "network_error" if network_errors >= queries else "source_not_found"
+    # V4.78 (بند ١٦٦): ممنوع رفض مصدر قبل سؤال Crossref بسؤال ببليوجرافي مباشر —
+    # وهو المرجع الأخير: لو رجّع صفر نتائج مطابقة بس بنرفض، وبنطبع السطر الصريح.
+    cr_query = _bibliographic_query(title_part, src)
+    cr_items, cr_err = _crossref_bibliographic(cr_query)
+    cr_best, cr_score = None, 0.0
+    # عنوان عربي: مفيش تطابق كلمات ممكن مع عنوان إنجليزي — المرجع هو المقطع اللاتيني،
+    # فأول نتيجة من Crossref بتتحسب مطابقة (ده اللي بيحصل مع أسماء المجلات والأبحاث).
+    _arabic_title = bool(_ARABIC_RE.search(title_part))
+    if _arabic_title and cr_items:
+        cr_best, cr_score = cr_items[0], 0.5
+    for it in cr_items:
+        cand_tokens = _title_tokens(it.get("title", ""))
+        if not cand_tokens:
+            continue
+        overlap = len(title_tokens & cand_tokens) / float(len(title_tokens))
+        if overlap >= 0.5 and overlap > cr_score:
+            cr_best, cr_score = it, overlap
+    if cr_best is not None:
+        return {
+            "source_exists": True,
+            "status": "source_found",
+            "matched_title": str(cr_best.get("title") or "")[:140],
+            "url": str(cr_best.get("url") or ""),
+            "provider": "crossref",
+            "score": round(cr_score, 3),
+            "network_errors": network_errors,
+            "crossref_hits": len(cr_items),
+        }
+    if cr_err:
+        network_errors += 1
+    if not cr_items:
+        print(f"SOURCE_NOT_FOUND_VERIFIED: query={cr_query[:120]} crossref_hits=0", flush=True)
+    status = "network_error" if (network_errors >= queries or cr_err) else "source_not_found"
     return {"source_exists": False, "status": status, "matched_title": "", "url": "", "provider": "",
-            "score": 0.0, "network_errors": network_errors}
+            "score": 0.0, "network_errors": network_errors, "crossref_hits": len(cr_items)}
 
 
 def _collect_documents(content: dict, quotes: list[dict]) -> tuple[list[dict], int, int]:

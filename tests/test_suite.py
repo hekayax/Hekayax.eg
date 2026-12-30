@@ -18800,6 +18800,9 @@ def _isolate_test_env() -> None:
     V4.72: تنضيف صريح لأي أثر لقفل التلف/الإيقاف/أقفال النشر قبل كل اختبار — بعض الاختبارات بتفجّر
     الحالات دي عمداً، والاعتماد على إن كل اختبار ينضّف وراه خلّى اختبارات لاحقة تفشل بالترتيب.
     """
+    # V4.78 (بند ١٦٣): اختبارات الحزمة مابتضربش شبكة Pollinations (صورة كل ٤٥ث) — الوحدة نفسها
+    # بتتختبر مباشرة، والمسار الكامل بيشتغل في التشغيل الحقيقي.
+    os.environ["HEKAYAX_NO_ILLUSTRATION"] = "1"
     # V4.78 (بند ٨٨): كاش فحص موديلات gemini عالمي — لازم يتصفّر بين الاختبارات وإلا اختبار
     # بيحقن قائمة بيسمّم اللي بعده.
     try:
@@ -23958,18 +23961,20 @@ def test_227_v478_hook_lands_inside_the_first_three_seconds():
     """V4.78 (بند ٢٣): الخطاف بيتقصّ حتمياً لحد جملة جوه أول ٣ ثواني؛ لو مش قابل للقص بيتعاد
     توليده مرة؛ ولو فشل الاتنين الحزمة بتفشل برسالة واضحة. والبوابة بترفض أي خطاف أطول من النافذة."""
     from core import config as _cfg
-    assert float(_cfg.HOOK_MAX_SEC) == 3.0, _cfg.HOOK_MAX_SEC
+    # V4.78 (بند ١٦٤، طلب صاحب المشروع ٩:٣٤م): النافذة بقت ٣.٢٥ = ٣.٠٠ + تسامح ±٠.٢٥
+    # لأن خطاف ٣.٠٥ث كان بيوقف حزمة كاملة. الاختبار لسه بيقيس نفس الحاجة (الخطاف جوه النافذة).
+    assert float(_cfg.HOOK_MAX_SEC) == 3.25, _cfg.HOOK_MAX_SEC
 
     long_hook = ("في ليلة باردة، قرر الرجل أن يترك بيته، ومضى في طريق لا يعرف نهايته، "
                  "وظل يمشي حتى الفجر، ثم عاد وقد تغيّر كل شيء في داخله")
     short, sec, action = brain.fit_hook_to_window(long_hook)
     assert action == "trimmed", (action, short)
-    assert sec <= 3.0, sec
+    assert sec <= 3.25, sec
     assert len(short) < len(long_hook) and short in long_hook, short
 
     # خطاف قصير يعدي زي ما هو
     kept_text, kept_sec, kept_action = brain.fit_hook_to_window("خانَه أقربُ الناس")
-    assert kept_action == "kept" and kept_sec <= 3.0, (kept_action, kept_sec)
+    assert kept_action == "kept" and kept_sec <= 3.25, (kept_action, kept_sec)
 
     # خطاف مش قابل للقص (مفيش فواصل) -> إعادة توليد مرة -> لو برضه طويل، رفض واضح
     # كلمة واحدة طويلة بلا أي مسافة (مفيش حد جملة ولا حد كلمة ينفع)
@@ -23977,7 +23982,7 @@ def test_227_v478_hook_lands_inside_the_first_three_seconds():
     with patch.object(brain, "_regenerate_short_hook", return_value="خانَه أقربُ الناس") as regen:
         fixed, fixed_sec, fixed_action = brain.enforce_hook_window(unbreakable, context="عنوان")
     assert regen.called and fixed_action == "regenerated", (fixed_action, fixed)
-    assert fixed_sec <= 3.0, fixed_sec
+    assert fixed_sec <= 3.25, fixed_sec
 
     with patch.object(brain, "_regenerate_short_hook", return_value=unbreakable):
         try:
@@ -28269,6 +28274,497 @@ def test_359_v479_subtitle_contrast_adapts_to_a_bright_background():
     assert "SUBTITLE_CONTRAST_ADAPTIVE" in (ROOT / "core" / "design_studio.py").read_text(encoding="utf-8")
 
 
+def test_360_v479_the_style_sheet_is_the_only_source_of_design_numbers():
+    """V4.78 (بند ١٦٢): كل أرقام الستايل في `assets/style-sheet.md` — والكود بيقراها، ولو الملف
+    ناقص بيرجع للافتراضيات بسطر واضح."""
+    import io
+    import tempfile
+    from core import style_sheet as _ss
+    from core import text_design as _td
+
+    sheet = (ROOT / "assets" / "style-sheet.md").read_text(encoding="utf-8")
+    assert "```json" in sheet, "مفيش بلوك JSON في الستايل شيت"
+    parsed = _ss.parse_style_markdown(sheet)
+    assert isinstance(parsed, dict) and parsed.get("text", {}).get("font_size"), parsed
+    assert parsed["keyword"]["color"].upper() == "#D4A359"
+    assert parsed["overlay"]["gradient_color"].upper() == "#0F141E"
+    assert parsed["motion"]["mode"] in parsed["motion"]["modes_allowed"]
+    assert _ss.parse_style_markdown("مفيش بلوك هنا") is None
+
+    st = _ss.load_style(quiet=True)
+    assert st["text"]["width_ratio"] == parsed["text"]["width_ratio"]
+    assert _ss.get("text.font_size", style=st) == parsed["text"]["font_size"]
+
+    # ملف ناقص: القيم الافتراضية بتكمّل
+    td = Path(tempfile.mkdtemp())
+    partial = td / "style-sheet.md"
+    partial.write_text("```json\n{\"text\": {\"font_size\": 72}}\n```", encoding="utf-8")
+    st2 = _ss.load_style(partial, quiet=True)
+    assert st2["text"]["font_size"] == 72 and st2["text"]["width_ratio"] == 0.66, st2["text"]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        _ss.load_style(td / "missing.md")
+    assert "STYLE_SHEET_DEFAULTS_USED" in buf.getvalue(), buf.getvalue()
+
+    # الرسم بيتبع الستايل: مقاس أكبر = حبر أكتر
+    def _ink(p):
+        from PIL import Image as _Img
+        with _Img.open(p) as im:
+            return sum(1 for px in im.convert("RGBA").getdata() if px[3] > 60)
+
+    a = _td.render_designed_overlay("جملة للاختبار", td / "a.png", style=st, bg_luma=0.2)
+    st_big = _ss._deep_merge(st, {"text": {"font_size": 84}})
+    b = _td.render_designed_overlay("جملة للاختبار", td / "b.png", style=st_big, bg_luma=0.2)
+    assert _ink(b) > _ink(a), (_ink(a), _ink(b))
+
+
+def test_361_v479_the_keyword_and_numbers_are_the_design_elements():
+    """V4.78 (بند ١٦٢): كلمة مفتاحية واحدة دهبية ١.١٥× بخط تحتها، والرقم ١.٨× دهبي،
+    والوضعين word_by_word وblock شغالين من الستايل شيت."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import style_sheet as _ss
+    from core import text_design as _td
+
+    sentence = "٤٥ يوماً كانت كافية لتغيير القرار بالكامل"
+    kw = _td.pick_keyword(sentence)
+    assert kw and kw in sentence, kw
+    assert _td.pick_keyword("في من على") == ""
+    assert _td.is_number_token("٤٥") and _td.is_number_token("45%") and not _td.is_number_token("يوماً")
+    assert _td.number_spans(["٤٥", "يوماً", "45"]) == [0, 2]
+
+    td = Path(tempfile.mkdtemp())
+    st = _ss.load_style(quiet=True)
+
+    def _gold_px(p):
+        with _Img.open(p) as im:
+            return sum(1 for px in im.convert("RGBA").getdata()
+                       if px[3] > 60 and abs(px[0] - 0xD4) < 40 and abs(px[1] - 0xA3) < 40 and abs(px[2] - 0x59) < 45)
+
+    full = _td.render_designed_overlay(sentence, td / "full.png", style=st, bg_luma=0.3)
+    one = _td.render_designed_overlay(sentence, td / "one.png", style=st, bg_luma=0.3, spoken_count=1)
+    block = _td.render_designed_overlay(sentence, td / "block.png", style=st, bg_luma=0.3,
+                                        spoken_count=None, motion_mode="block")
+    assert _gold_px(full) > 0, "مفيش دهبي في الفريم (الكلمة المفتاحية/الرقم)"
+    # وضع الكلمة بكلمة: كلمة واحدة بس ظاهرة ⇒ حبر أقل من الجملة الكاملة
+    def _ink(p):
+        with _Img.open(p) as im:
+            return sum(1 for px in im.convert("RGBA").getdata() if px[3] > 60)
+    assert _ink(one) < _ink(full), (_ink(one), _ink(full))
+    assert _ink(block) == _ink(full), (_ink(block), _ink(full))
+
+    # الوضع من الستايل شيت، والوضع الغلط بيترفض
+    assert _ss.set_motion_mode("block", style=st) == "block"
+    assert st["motion"]["mode"] == "block"
+    assert _ss.set_motion_mode("zoom", style=st) == "block"
+
+    # كوربس المكتبة: الكلمة المفتاحية بتتختار من الجملة نفسها في كل عنصر (١١٩٦)
+    import json as _json
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    checked = 0
+    for it in items:
+        for scene in (it.get("scenes") or [])[:2]:
+            # نص المكتبة مشكّل، والعرض على الشاشة بلا تشكيل — المقارنة على النص المعروض.
+            plain = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", str(scene))
+            kw2 = _td.pick_keyword(plain)
+            assert kw2 and kw2 in plain, (it["id"], kw2, plain[:60])
+            checked += 1
+    assert checked >= 2000, checked
+
+
+def test_362_v479_style_preview_renders_three_frames_for_review():
+    """V4.78 (بند ١٦٢): `--mode style_preview` بيطلع ٣ فريمات PNG (غامق/فاتح/فيه رقم)
+    عشان المراجعة بالعين قبل أي ريل كامل."""
+    import importlib.util as _ilu
+    import tempfile
+    from PIL import Image as _Img
+
+    spec = _ilu.spec_from_file_location("style_preview_mod", ROOT / "scripts" / "style_preview.py")
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    td = Path(tempfile.mkdtemp())
+    frames = mod.render_previews(td)
+    assert len(frames) == 3, frames
+    names = sorted(f.name for f in frames)
+    assert names == ["style_preview_dark.png", "style_preview_light.png", "style_preview_number.png"], names
+    for f in frames:
+        assert f.exists() and f.stat().st_size > 5000, f
+        with _Img.open(f) as im:
+            assert im.size == (config.REEL_W, config.REEL_H), (f, im.size)
+            assert im.convert("L").getextrema()[1] > 120, f
+    # الـmode موجود في الـCLI
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"style_preview"' in src and "render_previews(" in src
+
+
+def test_363_v479_the_background_overlay_darkens_and_gradients_to_navy():
+    """V4.78 (بند ١٦٢): الفيديو خلفية — تعتيم ٦٠–٧٠٪ وتدرج navy من تحت لفوق."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import style_sheet as _ss
+    from core import text_design as _td
+
+    td = Path(tempfile.mkdtemp())
+    p = _td.render_background_overlay(td / "bg.png")
+    st = _ss.load_style(quiet=True)
+    with _Img.open(p) as im:
+        im = im.convert("RGBA")
+        top = im.getpixel((config.REEL_W // 2, 60))
+        bottom = im.getpixel((config.REEL_W // 2, config.REEL_H - 30))
+    darken = float(st["overlay"]["darken_alpha"])
+    assert 0.60 <= darken <= 0.70, darken
+    assert abs(top[3] / 255.0 - darken) < 0.06, top
+    assert bottom[3] / 255.0 > top[3] / 255.0 + 0.15, (top, bottom)
+    navy = _ss.hex_to_rgb(st["overlay"]["gradient_color"])
+    assert abs(bottom[0] - navy[0]) < 8 and abs(bottom[1] - navy[1]) < 8 and abs(bottom[2] - navy[2]) < 8, bottom
+    # ومسار الرندر بيستخدمه
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "render_background_overlay" in src and "render_designed_overlay" in src
+
+
+def test_364_v479_illustrations_are_built_from_the_sentence_meaning_and_cached():
+    """V4.78 (بند ١٦٣): رسمة لكل مشهد من معنى جملته — Pollinations بلا مفتاح، برومبت من مفاهيم
+    الجملة، كاش بالـhash، وبديل واضح لو التوليد فشل (الحزمة مابتقفش)."""
+    import tempfile
+    from core import illustrations as _il
+
+    prompt = _il.illustration_prompt("الانتظار ليس عيباً إذا كان له موعد واضح")
+    assert prompt.startswith("simple flat illustration"), prompt
+    assert "waiting" in prompt or "appointment" in prompt, prompt
+    assert "#0F141E" in prompt and "#F5F0E6" in prompt and "#D4A359" in prompt, prompt
+    assert "no text" in prompt and "vertical 9:16" in prompt, prompt
+    # البرومبت مش قالب عام: جملتين مختلفتين ⇒ برومبتين مختلفين
+    assert _il.illustration_prompt("الشمس تتعامد على أبو سمبل") != prompt
+
+    td = Path(tempfile.mkdtemp())
+    # V4.78 (بند ١٦٨): المكتبة بقت المسار الأساسي، فالاختبار ده بيختبر مسار Pollinations
+    # الاحتياطي صراحةً (library_first=False) — نفس التوكيد على البرومبت/الكاش/البديل.
+    _poll = dict(_il.DEFAULT_CFG, enabled=True, library_first=False, allow_pollinations=True)
+    with patch.object(_il, "_cache_dir", lambda: td), \
+         patch.object(_il, "cfg", lambda: dict(_poll)):
+        _il.reset_for_tests()
+        # نداء فاشل (شبكة مقطوعة) ⇒ بديل واضح ومفيش استثناء
+        with patch.object(_il.urllib.request, "urlopen", side_effect=OSError("boom")):
+            bad = _il.fetch_illustration("الوقت يمضي", scene_index=2)
+        assert bad["ok"] is False and bad["reason"].startswith("OSError"), bad
+        # كاش: صورة موجودة بنفس الـhash ⇒ مفيش نداء أصلاً
+        hp = td / f"{_il.prompt_hash(bad['prompt'])}.png"
+        hp.write_bytes(b"x" * 5000)
+        _il.reset_for_tests()
+        with patch.object(_il.urllib.request, "urlopen", side_effect=AssertionError("ممنوع نداء")):
+            good = _il.fetch_illustration("الوقت يمضي", scene_index=2)
+        assert good["ok"] is True and good["source"] == "cache", good
+        assert Path(good["path"]).exists()
+    # المسار بيرجّع نفس الشكل في التقرير
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    for field in ('"illustration_prompt":', '"illustration_url":', '"illustration_source":'):
+        assert field in src, field
+    assert "ILLUSTRATION_FALLBACK" in src
+
+
+def test_365_v479_style_preview_puts_an_illustration_over_the_solid_background():
+    """V4.78 (بند ١٦٣): المعاينة بتطلع ٣ صور، والخلفية السادة أساس والرسمة فوقها مش بدلها."""
+    import importlib.util as _ilu
+    import tempfile
+    from PIL import Image as _Img
+    from core import illustrations as _il
+
+    td = Path(tempfile.mkdtemp())
+    fake = td / "fake_art.png"
+    _Img.new("RGB", (400, 700), (240, 230, 210)).save(fake)
+    comp = _il.composite_over_background(fake, (15, 20, 30), td / "comp.png")
+    with _Img.open(comp) as im:
+        assert im.size == (config.REEL_W, config.REEL_H), im.size
+        corner = im.getpixel((4, 4))
+        centre = im.getpixel((config.REEL_W // 2, config.REEL_H // 2))
+    assert corner == (15, 20, 30), corner          # الخلفية السادة حوالين الرسمة
+    assert centre != (15, 20, 30), centre          # والرسمة فوقها
+
+    spec = _ilu.spec_from_file_location("style_preview_mod", ROOT / "scripts" / "style_preview.py")
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    frames = mod.render_previews(td, illustrations=False)
+    assert len(frames) == 3
+    for f in frames:
+        with _Img.open(f) as im:
+            assert im.size == (config.REEL_W, config.REEL_H)
+
+
+def test_366_v479_band_luma_probe_reads_a_real_image_and_video_and_illustrations_switch_off():
+    """V4.78 (بند ١٦١/١٦٣): قياس سطوع شريط الترجمة لازم يشتغل على ملف حقيقي (كان بيفشل بصمت:
+    Path + str) — ولازم يكون فيه مفتاح يوقف توليد الرسمات في الاختبارات."""
+    import tempfile
+    from PIL import Image as _Img
+    from core.media_studio import probe_band_luma
+    from core import illustrations as _il
+
+    td = Path(tempfile.mkdtemp())
+    img = td / "light.png"
+    _Img.new("RGB", (1080, 1920), (245, 240, 230)).save(img)
+    luma_img = probe_band_luma(img, is_video=False)
+    assert isinstance(luma_img, float) and luma_img > 0.8, luma_img
+
+    vid = td / "dark.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
+                    "color=c=0x0F141E:s=360x640:d=2", "-pix_fmt", "yuv420p", str(vid)],
+                   capture_output=True, timeout=60, check=False)
+    assert vid.exists() and vid.stat().st_size > 1000
+    luma_vid = probe_band_luma(vid, is_video=True)
+    assert isinstance(luma_vid, float), luma_vid          # الفشل الصامت قبل الإصلاح كان None
+    assert luma_vid < 0.35, luma_vid
+    assert not Path(str(vid) + ".luma.png").exists()      # مفيش ملفات مؤقتة سايبة
+
+    prev = os.environ.get("HEKAYAX_NO_ILLUSTRATION")
+    os.environ["HEKAYAX_NO_ILLUSTRATION"] = "1"
+    try:
+        assert _il.illustration_enabled() is False
+    finally:
+        if prev is None:
+            os.environ.pop("HEKAYAX_NO_ILLUSTRATION", None)
+        else:
+            os.environ["HEKAYAX_NO_ILLUSTRATION"] = prev
+
+
+def test_367_v479_real_sources_are_accepted_through_crossref_before_any_rejection():
+    """V4.78 (بند ١٦٦): فاحص المصادر كان بيرفض مصادر حقيقية (source_not_found). دلوقتي بيسأل
+    Crossref بسؤال ببليوجرافي (مجاني بلا مفتاح) وممنوع يرفض قبل ما Crossref يرجع صفر نتائج."""
+    import io
+    from contextlib import redirect_stdout
+    from core import quote_guard as qg
+
+    class _FakeResp:
+        def __init__(self, items):
+            self.ok = True
+            self._items = items
+        def json(self):
+            return {"message": {"items": self._items}}
+
+    class _FakeHttp:
+        def __init__(self, items):
+            self.items = items
+            self.calls = []
+        def get(self, url, params=None, headers=None, timeout=None):
+            self.calls.append((url, dict(params or {})))
+            return _FakeResp(self.items)
+
+    penguin = {"title": ["Coordinated Movements Prevent Jamming in an Emperor Penguin Huddle"],
+               "author": [{"given": "Daniel P.", "family": "Zitterbart"}],
+               "DOI": "10.1371/journal.pone.0020260"}
+    with patch.object(qg, "_wikipedia_doc", lambda *a, **k: None), \
+         patch.object(qg, "_wikipedia_search", lambda *a, **k: []), \
+         patch.object(qg, "_openlibrary_search", lambda *a, **k: []), \
+         patch.object(qg, "HTTP_GET", _FakeHttp([penguin])):
+        rec = qg.verify_source_title(
+            "Coordinated Movements Prevent Jamming in an Emperor Penguin Huddle - Zitterbart DP")
+    assert rec["source_exists"] is True, rec
+    assert rec["provider"] == "crossref" and "10.1371" in rec["url"], rec
+    assert rec["crossref_hits"] >= 1
+
+    # نفس الشيء لما العنوان عربي والمقطع اللاتيني في المرجع هو اللي بيتبحث بيه
+    fake = _FakeHttp([{"title": ["Cetacean sleep: an unusual form of mammalian sleep"],
+                       "author": [{"given": "Oleg I.", "family": "Lyamin"}],
+                       "DOI": "10.1016/j.neubiorev.2008.05.023"}])
+    with patch.object(qg, "_wikipedia_doc", lambda *a, **k: None), \
+         patch.object(qg, "_wikipedia_search", lambda *a, **k: []), \
+         patch.object(qg, "_openlibrary_search", lambda *a, **k: []), \
+         patch.object(qg, "HTTP_GET", fake):
+        rec2 = qg.verify_source_title("نوم الحيتان — Neurosci Biobehav Rev 2008")
+    assert rec2["source_exists"] is True, rec2
+    assert "query.bibliographic" in fake.calls[0][1], fake.calls[0][1]
+    assert "Neurosci" in fake.calls[0][1]["query.bibliographic"], fake.calls[0][1]
+
+    # الرفض بقى مشروع بس لما Crossref يرجع صفر نتائج مطابقة، وبيطبع السطر الصريح
+    empty = _FakeHttp([])
+    buf = io.StringIO()
+    with patch.object(qg, "_wikipedia_doc", lambda *a, **k: None), \
+         patch.object(qg, "_wikipedia_search", lambda *a, **k: []), \
+         patch.object(qg, "_openlibrary_search", lambda *a, **k: []), \
+         patch.object(qg, "HTTP_GET", empty), redirect_stdout(buf):
+        rec3 = qg.verify_source_title("عنوان مخترع تماماً لا وجود له")
+    assert rec3["source_exists"] is False
+    assert "SOURCE_NOT_FOUND_VERIFIED:" in buf.getvalue(), buf.getvalue()
+    assert "crossref_hits=0" in buf.getvalue(), buf.getvalue()
+
+
+def test_368_v479_hook_window_is_3_25s_with_tolerance_and_word_rate():
+    """V4.78 (بند ١٦٤): خطاف ٣.٠٥ث كان بيوقف حزمة كاملة على حد ٣.٠٠ — النافذة بقت ٣.٢٥
+    بتسامح ٠.٢٥ث ومعدّلة بالكلمات، والخطاف الطويل جداً لسه بيتقص/بيترفض."""
+    from core import config as _cfgmod
+    assert abs(float(_cfgmod.HOOK_MAX_SEC) - 3.25) < 1e-9, _cfgmod.HOOK_MAX_SEC
+    assert float(_cfgmod.HOOK_TOLERANCE_SEC) >= 0.25 - 1e-9
+    short = "الإنسان بيسأل عن الوقت لأنه بيسأل عن نفسه"     # ~٣.٠٥ث على المعدّل القديم
+    text, sec, action = brain.fit_hook_to_window(short, max_sec=3.25)
+    assert action == "kept" and text == short, (action, sec, text)
+    long_hook = ("الإنسان بيسأل عن الوقت لأنه بيسأل عن نفسه، ولأن الوقت هو الشيء الوحيد "
+                 "اللي مابيرجعش تاني، ولأن كل حاجة حوالينا بتتغير بسببه باستمرار")
+    text2, sec2, action2 = brain.fit_hook_to_window(long_hook, max_sec=3.25)
+    assert action2 in ("trimmed", "unfit"), action2
+    assert sec2 <= 3.25 + 1e-6 or action2 == "unfit", sec2
+
+
+def test_369_v479_master_is_saved_locally_and_publishing_continues_without_drive():
+    """V4.78 (بند ١٦٥): Drive/GitHub واقعين ⇒ الماستر يتحفظ في الأرتيفاكت، يتطبع
+    MASTER_LOCAL_ONLY، والنشر بيكمّل بدل ما الحزمة تتقفل."""
+    import io
+    import tempfile
+    from contextlib import redirect_stdout
+    from core import video_studio as vs
+
+    td = Path(tempfile.mkdtemp())
+    master = td / "master.mp4"
+    master.write_bytes(b"0" * (1024 * 1024))
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        out = vs.record_master_local_only("pkg123", master, td / "artifact")
+    line = buf.getvalue()
+    assert "MASTER_LOCAL_ONLY: pkg=pkg123" in line, line
+    assert "size=1.00MB" in line, line
+    assert out["master_local_only"] is True and out["master_local_mb"] == 1.0, out
+    assert Path(out["master_local_path"]).exists(), out
+    # ومفيش قفل للنشر: الفلاج اللي بيقفل النشر يفضل False
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "master_upload_failed = False" in src
+    assert '"master_local_only": bool(_local_master.get("master_local_only"))' in src
+
+
+def test_370_v479_drawn_illustration_library_covers_the_six_pillars_and_has_no_letters():
+    """V4.78 (بند ١٦٨): الرسمة بقت بالكود — مكتبة مفاهيم تغطي الأعمدة الستة، بتختار من معنى
+    الجملة، فورية بلا شبكة، وبلا أي حروف جواها."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import illustration_library as lib
+    from core import illustrations as _il
+
+    samples = {
+        "الوقت يمضي ولا ينتظر أحداً": "clock",
+        "المكان اللي بتتولد فيه بيحدد نصف الطريق": "map",
+        "مقارنة بين الاتنين هي اللي بتوضح الفرق": "compare2",
+        "الشمس تتعامد على أبو سمبل مرتين كل عام": "sun",
+        "الكتاب اللي مش مقروء هو مجرد ورق": "book",
+        "الإنسان بيخاف من المجهول قبل ما يجرّب": "human",
+        "سعر البنزين بقى أغلى من إمبارح": "money",
+        "ليه بنخاف من التغيير؟": "question",
+        "الطريق لهدفك بيبدأ بخطوة صغيرة": "road",
+        "فيه تلات أنواع من الناس": "count",
+        "الوقت اللي فات مش بيرجع": "time_passed",
+        "فيه خطر لو مشيت في الطريق ده": "warning",
+        "توازن القوى هو اللي بيحدد النتيجة": "scale",
+        "الليل ساكن والنجوم بعيدة": "moon",
+        "زرع بذرة صغيرة بيكبر شجرة": "plant",
+        "رقم ٧ بيتكرر في الحكاية": "number",
+    }
+    got = {txt: lib.concept_for(txt) for txt in samples}
+    assert got == samples, got
+    required = {"clock", "map", "scale", "sun", "book", "human", "money", "question", "road",
+                "number", "count", "time_passed", "compare2", "warning"}
+    assert required <= set(lib.CONCEPTS), set(lib.CONCEPTS) - required
+
+    td = Path(tempfile.mkdtemp())
+    for concept in sorted(required | {"spark"}):
+        out = lib.render_concept(concept, td / f"{concept}.png")
+        with _Img.open(out) as im:
+            assert im.size == (lib.SIZE, lib.SIZE), (concept, im.size)
+            alpha = im.convert("RGBA").split()[-1]
+            inked = sum(1 for v in alpha.getdata() if v > 0)
+        assert inked > 2000, (concept, inked)          # فيه رسم فعلاً
+        assert inked < lib.SIZE * lib.SIZE * 0.5, (concept, inked)   # خط بسيط مش تعبئة
+
+    # المسار الأساسي بقى المكتبة: فوري وبلا شبكة (أي نداء شبكة هيفشل الاختبار)
+    with patch.object(_il.urllib.request, "urlopen", side_effect=AssertionError("شبكة ممنوعة")), \
+         patch.object(_il, "_cache_dir", lambda: td):
+        _il.reset_for_tests()
+        info = _il.fetch_illustration("الوقت يمضي ولا ينتظر أحداً", scene_index=1)
+    assert info["ok"] is True and info["source"] == "library", info
+    assert info["concept"] == "clock" and Path(info["path"]).exists(), info
+
+
+def test_371_v479_generated_image_filter_rejects_letters_and_blur():
+    """V4.78 (بند ١٦٨): لو Pollinations اشتغل احتياطي، أي صورة فيها حروف أو blur زايد تترفض
+    ونرجع للخلفية السادة — مش تتحط في الريل."""
+    import tempfile
+    from PIL import Image as _Img, ImageFilter, ImageDraw as _ImgDraw
+    from core import illustrations as _il
+
+    td = Path(tempfile.mkdtemp())
+    from core import illustration_library as _lib
+    clean = td / "clean.png"
+    _lib.render_concept("clock", clean)          # خط واضح على خلفية سادة = مقبول
+    assert _il.reject_generated_image(clean) == "", _il.reject_generated_image(clean)
+
+    blurred = td / "blur.png"
+    _Img.new("RGB", (600, 600), (15, 20, 30)).filter(ImageFilter.GaussianBlur(24)).save(blurred)
+    assert _il.reject_generated_image(blurred).startswith("blurred"), _il.reject_generated_image(blurred)
+
+    texty = td / "text.png"
+    im = _Img.new("RGB", (600, 600), (15, 20, 30))
+    d = _ImgDraw.Draw(im)
+    for band in (120, 200, 280, 360, 440):
+        for k in range(9):
+            d.rectangle([40 + k * 60, band, 40 + k * 60 + 40, band + 3], fill=(245, 240, 230))
+    im.save(texty)
+    assert _il.reject_generated_image(texty).startswith("letters_like_bands"), _il.reject_generated_image(texty)
+
+
+def test_372_v479_first_scene_hook_is_on_screen_from_frame_zero():
+    """V4.78 (بند ١٦٩): أول ثانيتين بتقرر — الهوك والنص الأساسي من أول فريم، مش بعد مقدمة."""
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert 'sub_start_s = 0.0 if idx == 0 else' in src
+    assert 'spoken_count=(len(str(display_narrations[idx]).split()) if idx == 0 else len(g_words))' in src
+    assert "dark_bg=True" in src
+
+
+def test_373_v479_numbers_render_left_to_right_and_never_flip():
+    """V4.78 (بند ١٧١): الأرقام كانت بتتقلب (٤٥ ← ٥٤) وبترسم بشكل يشبه الحروف.
+    دلوقتي الافتراضي لاتيني LTR، والهندي خيار في الستايل شيت، والاتنين بترتيب صح."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import text_design as td
+    from core import style_sheet as _ss
+
+    assert td.display_digits("٤٥") == "45"
+    assert td.display_digits("٤٥", style="arabic_indic") == "٤٥"
+    assert str(_ss.get("numbers.digit_style")) == "latin"
+    assert "arabic_indic" in list(_ss.get("numbers.digit_styles_allowed"))
+
+    td_ = Path(tempfile.mkdtemp())
+    st = _ss.load_style(quiet=True)
+    a = td.render_designed_overlay("٤٥ يوم في ٣ مدن", td_ / "a.png", style=st, bg_luma=0.2)
+    b = td.render_designed_overlay("45 يوم في 3 مدن", td_ / "b.png", style=st, bg_luma=0.2)
+    assert Path(a).read_bytes() == Path(b).read_bytes(), "الهندي واللاتيني لازم يطلعوا نفس الرسم في الوضع الافتراضي"
+    # جملة فيها أكتر من رقم: الاتنين بيتحولوا صح
+    words = "٤٥ يوم في ٣ مدن".split()
+    assert [td.display_digits(w) for w in words if td.is_number_token(w)] == ["45", "3"]
+    # والهندي لما يتختار: الرقم بيتحفظ زي ما هو (مش بيتقلب)
+    assert td.display_digits("٤٥", style="arabic_indic") != td.display_digits("٥٤", style="arabic_indic")
+
+
+def test_374_v479_only_one_gold_keyword_per_sentence():
+    """V4.78 (بند ١٧٠): كان فيه كلمتين دهبي (الرقم + الكلمة المفتاحية). المفروض واحدة بس."""
+    from core import text_design as td
+    words = "فيه ٣ أنواع من الناس والقرار".split()
+    flags = td.gold_flags(words, "أنواع")
+    assert sum(1 for f in flags if f) == 1, flags
+    assert flags[words.index("أنواع")] is True
+    assert flags[words.index("٣")] is False
+    # لو الكلمة المفتاحية نفسها رقم، يبقى الرقم هو الدهبي الوحيد
+    w2 = "بعد ٤٥ يوماً".split()
+    f2 = td.gold_flags(w2, "٤٥")
+    assert sum(1 for f in f2 if f) == 1 and f2[w2.index("٤٥")] is True, f2
+
+
+def test_375_v479_light_background_gets_navy_text_and_a_thin_soft_stroke():
+    """V4.78 (بند ١٧٠): النص الأبيض بحد أسود تقيل على الأيفوري كان شكله ستيكر ومش مقروء."""
+    from core import text_design as td
+    navy = (15, 20, 30)
+    text_rgb, stroke, stroke_w, shadow_a = td.text_palette(0.9, (255, 255, 255, 255), 5, 120)
+    assert text_rgb == navy, text_rgb
+    assert stroke[3] < 245 and stroke[:3] != (0, 0, 0), stroke
+    assert stroke_w == 3 and shadow_a <= 60, (stroke_w, shadow_a)
+    # وعلى الكحلي: النص زي ما هو والحد أسود
+    text_dark, stroke_dark, w_dark, sh_dark = td.text_palette(0.2, (255, 255, 255, 255), 5, 120)
+    assert text_dark == (255, 255, 255, 255) and stroke_dark[:3] == (0, 0, 0) and w_dark == 5, (text_dark, stroke_dark, w_dark)
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -28636,6 +29132,22 @@ if __name__ == "__main__":
         test_357_a_short_clip_is_never_pingponged,
         test_358_every_scene_reports_query_source_clip_id_clip_dur_and_audio_dur,
         test_359_v479_subtitle_contrast_adapts_to_a_bright_background,
+        test_360_v479_the_style_sheet_is_the_only_source_of_design_numbers,
+        test_361_v479_the_keyword_and_numbers_are_the_design_elements,
+        test_362_v479_style_preview_renders_three_frames_for_review,
+        test_363_v479_the_background_overlay_darkens_and_gradients_to_navy,
+        test_364_v479_illustrations_are_built_from_the_sentence_meaning_and_cached,
+        test_365_v479_style_preview_puts_an_illustration_over_the_solid_background,
+        test_366_v479_band_luma_probe_reads_a_real_image_and_video_and_illustrations_switch_off,
+        test_367_v479_real_sources_are_accepted_through_crossref_before_any_rejection,
+        test_368_v479_hook_window_is_3_25s_with_tolerance_and_word_rate,
+        test_369_v479_master_is_saved_locally_and_publishing_continues_without_drive,
+        test_370_v479_drawn_illustration_library_covers_the_six_pillars_and_has_no_letters,
+        test_371_v479_generated_image_filter_rejects_letters_and_blur,
+        test_372_v479_first_scene_hook_is_on_screen_from_frame_zero,
+        test_373_v479_numbers_render_left_to_right_and_never_flip,
+        test_374_v479_only_one_gold_keyword_per_sentence,
+        test_375_v479_light_background_gets_navy_text_and_a_thin_soft_stroke,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

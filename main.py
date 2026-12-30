@@ -2471,7 +2471,7 @@ async def main():
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
             "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages", "deps_check",
             "resend_preview", "pending_previews",
-            "model_check", "approve_version", "provider_check",
+            "model_check", "approve_version", "provider_check", "style_preview",
         ],
         required=False,
         default="",
@@ -2491,6 +2491,8 @@ async def main():
     parser.add_argument("--force-providers", action="store_true")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--online", action="store_true")
+    parser.add_argument("--style-out-dir", default="")
+    parser.add_argument("--motion", default="", choices=["", "word_by_word", "block"])
     parser.add_argument("--platform", default="", choices=["", "ig", "fb", "tg"])
     parser.add_argument("--outcome", default="", choices=["", "published", "not_published"])
     parser.add_argument("--media-id", default="")
@@ -2885,6 +2887,18 @@ async def main():
                         f"✅ اتلغت مناسبة {_occ_date} يدوياً — مفيش نشر عليها النهاردة.",
                         chat_id=CHAT_ID, silent=False,
                     )
+
+        elif args.mode == "style_preview":
+            # V4.78 (بند ١٦٢): ٣ فريمات PNG من ستايل النص (غامق/فاتح/فيه رقم) للمراجعة بالعين.
+            import importlib.util as _ilu
+            _sp_path = Path(__file__).resolve().parent / "scripts" / "style_preview.py"
+            _spec = _ilu.spec_from_file_location("style_preview_mod", _sp_path)
+            _sp = _ilu.module_from_spec(_spec)
+            _spec.loader.exec_module(_sp)
+            _frames = _sp.render_previews(
+                Path(getattr(args, "style_out_dir", "") or "/downloads/style_preview"),
+                motion_mode=(getattr(args, "motion", "") or None))
+            print(f"STYLE_PREVIEW_DONE: frames={len(_frames)}")
 
         elif args.mode == "repair_buttons":
             # V4.63 (إصلاح ٥): إصلاح الأزرار المعلّقة من غير الاعتماد على .last_batch_pkg_ids.json.

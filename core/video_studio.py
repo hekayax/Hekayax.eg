@@ -525,6 +525,30 @@ def acquire_scene_media_with_quality_fallback(
     return work_scenes, media, stats
 
 
+def record_master_local_only(pkg_id: str, master_path: Path, work_dir: Path) -> dict:
+    """V4.78 (بند ١٦٥): Drive/GitHub مش متاحين؟ الماستر يتحفظ محلياً في الأرتيفاكت
+    وبيطبع `MASTER_LOCAL_ONLY: pkg=… size=…` والنشر بيكمّل — الحزمة مابتتقفلش."""
+    src = Path(str(master_path))
+    mb = round(src.stat().st_size / (1024 * 1024), 2) if src.exists() else 0.0
+    dst = Path(str(work_dir)) / f"master_{pkg_id}_local.mp4"
+    saved = False
+    try:
+        if src.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            saved = dst.exists()
+    except Exception as exc:  # noqa: BLE001
+        log_warning("video_studio", "master_local_copy_failed", exc)
+    print(f"MASTER_LOCAL_ONLY: pkg={pkg_id} size={mb:.2f}MB saved={saved} path={dst}", flush=True)
+    try:
+        append_audit_log({"action": "master_local_only", "pkg_id": pkg_id, "master_mb": mb,
+                          "saved": saved, "path": str(dst)})
+    except Exception:  # noqa: BLE001
+        pass
+    return {"master_local_only": True, "master_local_mb": mb, "master_local_path": str(dst) if saved else "",
+            "size_label": f"{mb:.2f}MB"}
+
+
 def alert_master_upload_failure(pkg_id: str, master_mb: float, error: str) -> dict:
     """V4.77 (بند ١٠): تنبيه واحد واضح للمالك لما رفع الماستر يفشل على كل الـbackends.
 
@@ -895,6 +919,7 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
     render_tasks = []
     scene_subtitle_meta: list[dict] = []
     scene_clip_meta: list[dict] = []
+    illustration_meta: list[dict] = []
     karaoke_estimated_any = False
     karaoke_max_dev_ms = 80
 
@@ -905,7 +930,9 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         v_dur = v_frames / float(FPS)
         slot_dur = sp_info["slot_frames"] / float(FPS)
         in_xfade_s = (scene_plan[idx - 1]["overlap_frames"] / float(FPS)) if idx > 0 else 0.0
-        sub_start_s = max(sp_info["voice_offset_in_clip_s"], in_xfade_s + (0.02 if idx > 0 else 0.0))
+        # V4.78 (بند ١٦٩): أول ثانيتين هي اللي بتقرر — المشهد الأول بيبدأ من الفريم صفر:
+        # الهوك كامل ظاهر من أول فريم (مش كلمة كلمة)، وباقي المشاهد زي ما هي.
+        sub_start_s = 0.0 if idx == 0 else max(sp_info["voice_offset_in_clip_s"], in_xfade_s + 0.02)
         sub_end_s = v_dur if is_last else max(sub_start_s + 0.25, slot_dur - 0.02)
 
         k_steps, is_est, dev_ms = build_karaoke_subtitle_steps(display_narrations[idx], remapped_timings[idx], sub_start_s, sub_end_s)
@@ -913,7 +940,20 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             karaoke_estimated_any = True
             karaoke_max_dev_ms = max(karaoke_max_dev_ms, dev_ms)
 
+        # V4.78 (بند ١٦٢): الفيديو خلفية — تعتيم + تدرج navy قبل أي نص (بلا أي مستطيل للنص).
+        _bg_png = work_dir / f"bg_{idx}.png"
+        try:
+            from core.text_design import render_background_overlay as _bg_render
+            from core.style_sheet import load_style as _load_style
+            _style = _load_style(quiet=(idx > 0))
+            _bg_render(_bg_png, style=_style)
+        except Exception as _bg_exc:  # noqa: BLE001
+            print(f"STYLE_BACKGROUND_SKIPPED: {type(_bg_exc).__name__}: {str(_bg_exc)[:120]}", flush=True)
+            _bg_png = None
+            _style = None
         ovl_segs = []
+        if _bg_png is not None:
+            ovl_segs.append((_bg_png, 0.0, v_dur))
         for s_i, (g_words, active_idx, st, en) in enumerate(k_steps):
             st_clamped = max(sub_start_s, min(st, sub_end_s - 0.02))
             en_clamped = max(st_clamped + 0.02, min(en, sub_end_s))
@@ -929,13 +969,25 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 except Exception as _luma_exc:  # noqa: BLE001
                     print(f"SUBTITLE_LUMA_SKIPPED: {type(_luma_exc).__name__}", flush=True)
                     _bg_luma = None
-            ovl_p = render_reel_subtitle_overlay(
-                g_words, active_idx, badge_ar, work_dir / f"ovl_{idx}_{s_i}.png",
-                episode_label=ep_label,
-                highlight_all_gold=(is_last and s_i == len(k_steps) - 1),
-                interactive_ending=is_interactive_tail,
-                bg_luma=_bg_luma,
-            )
+            # V4.78 (بند ١٦٢): النص هو التصميم — الجملة كاملة بستايل الستايل شيت،
+            # والكلمات بتظهر مع الصوت (word_by_word) أو الجملة كلها (block).
+            try:
+                from core.text_design import render_designed_overlay as _designed
+                ovl_p = _designed(
+                    display_narrations[idx], work_dir / f"ovl_{idx}_{s_i}.png",
+                    spoken_count=(len(str(display_narrations[idx]).split()) if idx == 0 else len(g_words)),
+                    style=_style, bg_luma=_bg_luma,
+                    label=ep_label or badge_ar,
+                )
+            except Exception as _des_exc:  # noqa: BLE001
+                print(f"STYLE_TEXT_FALLBACK: {type(_des_exc).__name__}: {str(_des_exc)[:120]}", flush=True)
+                ovl_p = render_reel_subtitle_overlay(
+                    g_words, active_idx, badge_ar, work_dir / f"ovl_{idx}_{s_i}.png",
+                    episode_label=ep_label,
+                    highlight_all_gold=(is_last and s_i == len(k_steps) - 1),
+                    interactive_ending=is_interactive_tail,
+                    bg_luma=_bg_luma,
+                )
             if s_i == 0:
                 ok_sz, sz_msg = inspect_subtitle_overlay_safe_zone(ovl_p)
                 if not ok_sz:
@@ -968,6 +1020,26 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             src_clip_dur = 0.0
             sc_clip_mode = "photo_kenburns"
         scene_clip_meta.append({"source_clip_dur_s": src_clip_dur, "short_clip_mode": sc_clip_mode})
+
+        # V4.78 (بند ١٦٣): رسمة لكل مشهد من معنى جملته — الخلفية السادة أساس والرسمة فوقها.
+        if len(illustration_meta) <= idx:
+            try:
+                from core import illustrations as _il
+                if _il.illustration_enabled():
+                    _ill = _il.fetch_illustration(display_narrations[idx], scene_index=idx + 1, dark_bg=True)
+                    illustration_meta.append({"prompt": _ill.get("prompt", ""), "url": _ill.get("url", ""),
+                                              "source": _ill.get("source") if _ill.get("ok") else "none",
+                                              "path": _ill.get("path") or ""})
+                    if _ill.get("ok") and _ill.get("path"):
+                        try:
+                            scene_media[idx]["illustration_path"] = _ill["path"]
+                        except Exception:  # noqa: BLE001
+                            pass
+                else:
+                    illustration_meta.append({"prompt": "", "url": "", "source": "disabled", "path": ""})
+            except Exception as _ill_exc:  # noqa: BLE001
+                print(f"ILLUSTRATION_FALLBACK: scene={idx + 1} reason={type(_ill_exc).__name__}", flush=True)
+                illustration_meta.append({"prompt": "", "url": "", "source": "error", "path": ""})
 
         render_preset = "veryfast" if local_test else "medium"
         render_tasks.append((scene_media[idx]["path"], scene_media[idx]["is_video"], ovl_segs, v_frames, work_dir / f"clip_{idx + 1:02d}.mp4", idx, render_preset, is_last))
@@ -1090,10 +1162,17 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 # V4.77 (بند ١٠): تنبيه **واحد** واضح للمالك وقت فشل رفع الماستر — مش RuntimeError
                 # في اللوج بس. السلوك الحالي للنشر مابيتغيّرش هنا (القرار (أ)/(ب) لصاحب المشروع).
                 alert_master_upload_failure(pkg_id, master_mb, master_upload_error)
+                # V4.78 (بند ١٦٥): ماستر محلي في الأرتيفاكت + النشر بيكمّل (مش قفل الحزمة).
+                try:
+                    _local_master = record_master_local_only(pkg_id, master_mp4, work_dir)
+                except Exception as _ml_exc:  # noqa: BLE001
+                    log_warning("video_studio", "master_local_only_failed", _ml_exc)
+                    _local_master = {}
     # V4.72: فشل رفع الماستر مابقاش يمنع النشر — بيتسجل في meta بس، والقرار بيتاخد في publisher.
     # V4.77 (بند ١٠): الفلاج لسه False بالقصد — تحويله True بيفعّل فرع «النشر بالمعاينة المضغوطة»
     # في publisher، وده قرار صاحب المشروع (أ)/(ب) ولسه مفتوح. التنبيه فوق بيغطي الشفافية دلوقتي.
     master_upload_failed = False
+    _local_master = locals().get("_local_master") or {}
     preview_mb = preview_mp4.stat().st_size / (1024 * 1024)
 
     standalone_cover_png = None
@@ -1118,6 +1197,10 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         "master_url": master_url,
         "master_upload_error": master_upload_error,
         "master_upload_failed": master_upload_failed,
+        # V4.78 (بند ١٦٥): الماستر محفوظ محلياً في الأرتيفاكت لما مفيش backend — النشر بيكمّل.
+        "master_local_only": bool(_local_master.get("master_local_only")),
+        "master_local_mb": float(_local_master.get("master_local_mb") or 0.0),
+        "master_local_path": str(_local_master.get("master_local_path") or ""),
         "master_quality_preserved": bool(master_storage) or (master_mb <= MAX_TELEGRAM_PREVIEW_MB),
         "qa_metrics": qa_metrics,
         "scene_report": [
@@ -1139,6 +1222,10 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 "video_dur_s": round(scene_plan[i]["video_frames"] / float(FPS), 3),
                 "xfade_overlap_frames": scene_plan[i]["overlap_frames"],
                 "source_clip_dur_s": scene_clip_meta[i]["source_clip_dur_s"] if i < len(scene_clip_meta) else 0.0,
+                # V4.78 (بند ١٦٣): رسمة المشهد من معنى جملته (Pollinations) + بديلها.
+                "illustration_prompt": (illustration_meta[i]["prompt"] if i < len(illustration_meta) else ""),
+                "illustration_url": (illustration_meta[i]["url"] if i < len(illustration_meta) else ""),
+                "illustration_source": (illustration_meta[i]["source"] if i < len(illustration_meta) else "none"),
                 "short_clip_mode": scene_clip_meta[i]["short_clip_mode"] if i < len(scene_clip_meta) else "direct",
                 "subtitle_window_start_s": scene_subtitle_meta[i]["subtitle_window_start_s"] if i < len(scene_subtitle_meta) else 0.0,
                 "subtitle_window_end_s": scene_subtitle_meta[i]["subtitle_window_end_s"] if i < len(scene_subtitle_meta) else 0.0,
