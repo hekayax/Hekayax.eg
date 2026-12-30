@@ -328,10 +328,10 @@
     ],
     "pillar": "wisdom",
     "format": "carousel",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797778441,
-    "updated_at": 1797778441
+    "updated_at": 1798616205
   },
   {
     "pkg_id": "2f9d8af2",
@@ -365,10 +365,10 @@
     ],
     "pillar": "history",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797778616,
-    "updated_at": 1797778616
+    "updated_at": 1798615531
   },
   {
     "pkg_id": "24434ec4",
@@ -1763,10 +1763,10 @@
     ],
     "pillar": "facts",
     "format": "text_post",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798545229,
-    "updated_at": 1798545229
+    "updated_at": 1798615819
   },
   {
     "pkg_id": "72a922b9",
@@ -1857,9 +1857,9 @@
     ],
     "pillar": "history",
     "format": "story_photo",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798574124,
-    "updated_at": 1798574124
+    "updated_at": 1798579464
   }
 ]

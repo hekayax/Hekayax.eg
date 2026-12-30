@@ -5,5 +5,23 @@
     "at": 1798570592,
     "kind": "permanent",
     "key_fp": "e745e665c1b60b93"
+  },
+  "groq": {
+    "until": 1798635671.4696414,
+    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_",
+    "at": 1798621271,
+    "kind": "degraded"
+  },
+  "gemini": {
+    "until": 1798635457.62791,
+    "reason": "timeout: ",
+    "at": 1798621057,
+    "kind": "degraded"
+  },
+  "openrouter": {
+    "until": 1798635594.5074334,
+    "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
+    "at": 1798621194,
+    "kind": "degraded"
   }
 }
