@@ -24229,7 +24229,8 @@ def test_241_v478_post_tts_trimming_uses_real_audio_durations():
 
     assert rep["before_s"] == 90.0, rep
     assert rep["in_range"] is True and rep["after_s"] <= _cfg.MAX_REEL_SEC, rep
-    assert len(keep) >= _cfg.MIN_REEL_SCENES, keep
+    # V4.78 (بند ٥٤): أرضية القصّ بقت ٥ مشاهد (كانت ٧) — ٧ كانت بتخلّي سقف ٦٠.٥ث مستحيل
+    assert len(keep) >= _cfg.REEL_SCENE_FLOOR_HARD, keep
     assert 0 in keep and 9 in keep, "الأول أو السؤال الأخير اتشال"
     assert rep["dropped_scenes"], rep
     assert rep["after_s"] <= 60.5
@@ -24511,7 +24512,7 @@ def test_250_v478_trim_drops_until_it_fits_and_rebuilds_the_clip_list():
     assert rep["before_s"] == 90.0, rep
     assert rep["in_range"] is True and rep["after_s"] <= _cfg.MAX_REEL_SEC, rep
     assert len(rep["dropped_scenes"]) >= 2, rep          # أكتر من حذف واحد لحد ما دخل
-    assert len(keep) >= _cfg.MIN_REEL_SCENES, keep
+    assert len(keep) >= _cfg.REEL_SCENE_FLOOR_HARD, keep
     assert 0 in keep and 9 in keep, keep
 
     # (ب) قايمة الكليبات بتتبني من جديد: 8 كليبات → 7 مشاهد محفوظة = 7 كليبات وإحصائيات متسقة
@@ -24540,15 +24541,16 @@ def test_251_v478_a_script_that_cannot_fit_fails_with_the_measured_duration():
     from core import video_studio as _vs
     from core import config as _cfg
 
-    # سيناريو التشغيل الحي: 8 مشاهد = 97.37ث، الحد 60.5ث، أرضية 7 مشاهد
-    scenes = [{"narration": f"مشهد {i}"} for i in range(8)]
-    paths = [Path(f"/tmp/live_{i}.mp3") for i in range(8)]
-    durs = [97.37 / 8] * 8
+    # سيناريو مستحيل فعلاً بأرضية ٥ مشاهد: ٥ مشاهد × ٢٠ث = ١٠٠ث خام، والسقف 60.5ث
+    # (حتى بعد التسريع ≤1.08 يفضل ~92.6ث) — لازم يفشل بالمدة المقاسة.
+    scenes = [{"narration": f"مشهد {i}"} for i in range(5)]
+    paths = [Path(f"/tmp/live_{i}.mp3") for i in range(5)]
+    durs = [20.0] * 5
     with patch.object(_vs, "get_media_duration", side_effect=lambda p: durs[int(str(p).split("_")[-1].split(".")[0])]):
         keep, rep = _vs.trim_scenes_after_tts(scenes, paths)
     assert rep["in_range"] is False, rep
     assert float(rep["speedup"]) <= 1.08, rep
-    assert len(keep) == _cfg.MIN_REEL_SCENES, keep
+    assert len(keep) == _cfg.REEL_SCENE_FLOOR_HARD, keep
 
     buf = io.StringIO()
     raised = None
@@ -24567,6 +24569,137 @@ def test_251_v478_a_script_that_cannot_fit_fails_with_the_measured_duration():
     i_guard = src.find("enforce_measured_duration_fit(_tts_rep)")
     i_render_tasks = src.find("render_tasks = ")
     assert i_guard != -1 and i_guard < i_render_tasks, (i_guard, i_render_tasks)
+
+
+def test_252_v478_a_script_over_the_char_budget_is_rejected_before_tts_and_regenerated_smaller():
+    """V4.78 (بند ٥١-٥٢): ميزانية الحروف بتتفرض على النص **قبل** أي TTS — النص الطويل بيترفض
+    وبيتعاد توليده بميزانية أصغر فعلاً (×0.85)، ومن غير محاولات بيقصّ حرفي."""
+    import io
+    from core import brain as _b
+    from core import duration_guard as _dg
+
+    long_scene = "ا" * 200
+    scenes = [{"narration": long_scene, "narration_tts": long_scene} for _ in range(7)]
+    budget0 = _dg.script_char_budget()
+    assert budget0 < 7 * 200, budget0
+
+    # (أ) فيه محاولة متبقية ⇒ ميزانية أصغر فعلاً ومفيش قصّ
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), patch.object(_b, "append_audit_log", side_effect=lambda d: None):
+        out, rep, nxt = _b.enforce_script_char_budget(scenes, budget0, min_scenes=5, regen_left=1)
+    log = buf.getvalue()
+    assert rep["over"] is True and nxt is not None, (rep, nxt)
+    assert nxt == int(budget0 * 0.85) and nxt < budget0, (budget0, nxt)
+    assert out is scenes, "لازم يرجع النص زي ما هو عشان يتولّد من جديد"
+    assert "SCRIPT_BUDGET:" in log and f"limit={budget0}" in log, log[-400:]
+    assert "SCRIPT_BUDGET_SHRINK" in log, log[-400:]
+
+    # (ب) مفيش محاولات ⇒ قصّ حرفي على حدود الجمل بدل حزمة ضايعة
+    buf2 = io.StringIO()
+    with contextlib.redirect_stdout(buf2), patch.object(_b, "append_audit_log", side_effect=lambda d: None):
+        out2, rep2, nxt2 = _b.enforce_script_char_budget(scenes, budget0, min_scenes=5, regen_left=0)
+    log2 = buf2.getvalue()
+    assert nxt2 is None, nxt2
+    assert rep2["chars"] <= budget0, rep2
+    assert "POST_TTS_HARD_TRUNCATE: scene=" in log2, log2[-400:]
+
+    # (ج) والمسار الحقيقي بينادي الحارس ده قبل أي TTS
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    i_call = src.find("enforce_script_char_budget(\n        cleaned_scenes")
+    i_tts = src.find("def _generate_reel_script(")
+    assert i_tts != -1 and i_call > i_tts, (i_tts, i_call)
+
+
+def test_253_v478_third_attempt_reaches_the_ceiling_by_literal_truncation():
+    import io
+
+    """V4.78 (بند ٥٣): بعد ما المحاولات تخلص والميزانية لسه مكسورة، قصّ **حرفي** على حدود الجمل
+    لأطول المشاهد — ريل يدخل السقف أهون من حزمة ضايعة."""
+    import io
+    from core import duration_guard as _dg
+
+    scene = "هذه جملة طويلة جداً عن قصة رجل كان يمشي في السوق كل صباح. " * 6
+    scenes = [{"narration": "افتتاحية قصيرة", "narration_tts": "افتتاحية قصيرة"},
+              {"narration": scene, "narration_tts": scene},
+              {"narration": scene, "narration_tts": scene},
+              {"narration": "لو كنت مكانه هتسامح؟", "narration_tts": "لو كنت مكانه هتسامح؟"}]
+    limit = 400
+    assert _dg.script_char_report(scenes, limit)["over"] is True
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        out, rep = _dg.hard_truncate_scenes(scenes, limit, min_scenes=2)
+    assert rep["events"], rep
+    assert rep["in_budget"] is True, rep
+    assert rep["after_chars"] <= limit, rep
+    # الأول وسؤال الإغلاق مابيتلمسوش
+    assert out[0]["narration"] == "افتتاحية قصيرة"
+    assert out[-1]["narration"] == "لو كنت مكانه هتسامح؟"
+    # القصّ على حد جملة (بعلامة ترقيم) مش في نص كلمة
+    _kept = out[1]["narration"]
+    assert scene.startswith(_kept), "القصّ مش بادئة من النص الأصلي"
+    _rest = scene[len(_kept):]
+    assert (not _rest) or _rest[0] in (" ", "\n") or _kept.rstrip().endswith(("؟", "!", ".", "…", "؛", ",")), \
+        f"قصّ في نص كلمة: {_kept[-40:]!r} | {_rest[:20]!r}"
+    # والسطر بيتطبع في المسار الحقيقي
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "POST_TTS_HARD_TRUNCATE: scene=" in src and "hard_truncate_scenes(" in src
+
+
+def test_254_v478_all_providers_down_requeues_the_package_instead_of_failing_it():
+    """V4.78 (بند ٥٦): كل المزوّدين واقعين (429/503) = الحزمة تترجع للطابور بمحاولة متأخرة،
+    مش package_failed ومش محتوى ضايع."""
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "LLM_ALL_DOWN_REQUEUED: attempt=" in src, "مفيش سطر إعادة الطابور"
+    i_except = src.find("except ProviderOutageError as outage_exc:")
+    assert i_except != -1, "مفيش معالجة ProviderOutageError في مسار التوليد"
+    block = src[i_except:i_except + 1800]
+    assert "enqueue_generation_retry(" in block, block[:600]
+    assert "finish_package_lifecycle(pkg_id, \"retry\"" in block, block[:600]
+    assert "LLM_ALL_DOWN_REQUEUED" in block
+
+    # والسلوك نفسه: الاستثناء ده بيطلع من brain لما كل المزوّدين يفشلوا
+    from core import brain as _b
+    from core.errors import ProviderOutageError
+    with patch.object(_b, "_provider_chain", return_value=(("groq", lambda *a, **k: (None, "provider_error"), 30.0),)), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy"), \
+         patch.object(_b, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+         patch.object(_b, "describe_llm_provider_failures", return_value="groq: 429"):
+        try:
+            _b.generate_json_from_llm("اكتب", "scenes")
+            raise AssertionError("كل المزوّدين واقعين ومارفعش ProviderOutageError")
+        except ProviderOutageError:
+            pass
+
+
+def test_255_v478_calibration_is_called_from_the_real_build_path():
+    import io
+
+    """V4.78 (بند ٥٧): إثبات **تنفيذ** المعايرة في مسار build_reel — مش تعريف دالة بس:
+    سطر TTS_CALIBRATION_ENTER قبل أي شغل وسطر EXIT بعده."""
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    i_enter = src.find('print(f"TTS_CALIBRATION_ENTER:')
+    i_call = src.find("calibrate_tts_rate(locals().get(\"spoken_texts\")")
+    i_exit = src.find('print("TTS_CALIBRATION_EXIT"')
+    i_trim = src.find("trim_scenes_after_tts(scenes, raw_voice_paths)")
+    assert -1 not in (i_enter, i_call, i_exit, i_trim), (i_enter, i_call, i_exit, i_trim)
+    assert i_enter < i_call < i_exit < i_trim, (i_enter, i_call, i_exit, i_trim)
+    # والقصّ بيستخدم أرضية ٥ مشاهد ويطبعها
+    assert "SCENE_FLOOR_APPLIED: floor=" in src
+    from core import config as _cfg
+    assert int(_cfg.REEL_SCENE_FLOOR_HARD) == 5, _cfg.REEL_SCENE_FLOOR_HARD
+
+    # المعايرة فعلاً بتطبع ENTER/EXIT لما الرندر يوصلها (اختبار وحدة على الدالة نفسها)
+    from core import video_studio as _vs
+    buf = io.StringIO()
+    with patch.object(_vs, "get_media_duration", return_value=6.0), \
+         patch.object(_vs.dg, "record_measured_rate", return_value=15.0), \
+         patch.object(_vs, "append_audit_log", side_effect=lambda d: None):
+        with contextlib.redirect_stdout(buf):
+            _vs.calibrate_tts_rate(["كلمة"], [Path("/tmp/v0.wav")], [])
+    assert "TTS_RATE_CALIBRATED" in buf.getvalue(), buf.getvalue()
 
 
 if __name__ == "__main__":
@@ -24829,6 +24962,10 @@ if __name__ == "__main__":
         test_249_v478_tts_rate_calibration_runs_from_a_real_call_path,
         test_250_v478_trim_drops_until_it_fits_and_rebuilds_the_clip_list,
         test_251_v478_a_script_that_cannot_fit_fails_with_the_measured_duration,
+        test_252_v478_a_script_over_the_char_budget_is_rejected_before_tts_and_regenerated_smaller,
+        test_253_v478_third_attempt_reaches_the_ceiling_by_literal_truncation,
+        test_254_v478_all_providers_down_requeues_the_package_instead_of_failing_it,
+        test_255_v478_calibration_is_called_from_the_real_build_path,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

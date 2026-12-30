@@ -171,6 +171,9 @@ KARAOKE_DEV_EDGE_MS = 80
 KARAOKE_DEV_EST_MS = 150
 
 MIN_REEL_SCENES = 7
+# V4.78 (بند ٥٤): أرضية القصّ بعد النطق ٥ مشاهد (الأول وسؤال الإغلاق محفوظين دايماً) —
+# ٥×١٣ث = ٦٥ث خام → ٦٠.٢ث بعد التسريع، يعني السقف قابل للوصول. التوليد لسه بيستهدف ٧+.
+REEL_SCENE_FLOOR_HARD = int(os.environ.get("REEL_SCENE_FLOOR_HARD", "5") or "5")
 MAX_REEL_SCENES = 12
 MIN_SCENE_SEC = 1.25
 XFADE_SEC = 0.167                  # ~5 فريمات @ 30fps متناغمة مع وقفة 120ms
@@ -402,6 +405,8 @@ LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 240.0, 20.0, 
 LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 LLM_BUDGET_SHORT_REEL_SEC = env_float("LLM_BUDGET_SHORT_REEL_SEC", 45.0, 5.0, 600.0)
 LLM_PROVIDER_SLICE_MIN_SEC = env_float("LLM_PROVIDER_SLICE_MIN_SEC", 8.0, 1.0, 120.0)
+# V4.78 (بند ٥٥): backoff على نفس المزوّد قبل تخطّيه (429/503 حدود خطة مجانية).
+LLM_PROVIDER_RETRY_BACKOFF_SEC = (2.0, 8.0)
 LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 90.0, 5.0, 600.0)
 # V4.78 (بند ٢١): نصيب المزوّد لازم يشيل توليد حقيقي. النداء الحقيقي بالموديلات المجانية 60–150ث،
 # فالسقف القديم (12–20ث) كان بيقطع كل مزوّد قبل ما يخلّص: الأول 90ث، وكل اللي بعده 60ث.

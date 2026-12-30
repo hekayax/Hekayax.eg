@@ -562,10 +562,14 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
     يرجّع (فهارس المشاهد المحفوظة، تقرير). بيشيل أقصر مشهد أوسط (الأول والسؤال الأخير محفوظين دايماً)
     لحد ما مجموع الصوت الحقيقي يدخل تحت السقف. صفر نداءات نموذج، ورندر واحد صح.
     """
-    from core.config import MAX_REEL_SEC, MIN_REEL_SEC, MIN_REEL_SCENES
+    from core.config import MAX_REEL_SEC, MIN_REEL_SEC, MIN_REEL_SCENES, REEL_SCENE_FLOOR_HARD
 
     limit = float(MAX_REEL_SEC if max_sec is None else max_sec)
-    floor_n = int(MIN_REEL_SCENES if min_scenes is None else min_scenes)
+    # V4.78 (بند ٥٤): الأرضية في القصّ ٥ مشاهد (الأول وسؤال الإغلاق محفوظين) — ٧ كانت بتخلّي
+    # السقف مستحيل: صوت خام 112ث بأرضية ٧ مشاهد عمره ما يدخل 60.5ث.
+    floor_n = int(REEL_SCENE_FLOOR_HARD if min_scenes is None else min_scenes)
+    print(f"SCENE_FLOOR_APPLIED: floor={floor_n} scenes={len(scenes)} (الحد الأدنى للتوليد {MIN_REEL_SCENES})",
+          flush=True)
     durs: list[float] = []
     for p in raw_voice_paths:
         try:
@@ -785,6 +789,11 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
     # V4.78 (بند ٣٧+٣٨): بعد النطق — قصّ على المدد الحقيقية + معايرة معدل الحروف من أول مشهد منطوق.
     # V4.78 (بند ٤٨): القصّ على الصوت المقاس — مش بلوك واحد بيبلع أي خطأ. أي فشل هنا بيتطبع بصوت
     # عالي وبيوقف المحاولة (الحزمة بتتعاد)، لأن رندر بصوت أطول من السقف = حزمة مرفوضة في الآخر.
+    # V4.78 (بند ٥٧): المعايرة بتتنفذ **قبل** القص وقبل أي حارس ممكن يرفع — وسطرين ENTER/EXIT
+    # بيثبتوا إن النداء نفسه حاصل في المسار الحقيقي (مش مجرد تعريف دالة).
+    print(f"TTS_CALIBRATION_ENTER: scenes={len(scenes)} voices={len(raw_voice_paths)}", flush=True)
+    calibrate_tts_rate(locals().get("spoken_texts") or [], raw_voice_paths, scenes)
+    print("TTS_CALIBRATION_EXIT", flush=True)
     _keep, _tts_rep = trim_scenes_after_tts(scenes, raw_voice_paths)
     _post_tts_speedup = float(_tts_rep.get("speedup") or 1.0)
     _pre_trim_scenes = len(scenes)
@@ -821,8 +830,6 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
               f"سرعة الصوت الفعلية {round(float(eff_voice_speed), 3)}", flush=True)
     # V4.78 (بند ٤٩): الحلقة على الصوت **المقاس** — قبل أي رندر.
     enforce_measured_duration_fit(_tts_rep)
-    # معايرة معدل الحروف من أول مشهد منطوق — بتتطبع دايماً (نجاح أو فشل).
-    calibrate_tts_rate(locals().get("spoken_texts") or [], raw_voice_paths, scenes)
 
     # V4.50 (بند 1): عتبة قص الصمت بتتظبط على مرجع الكلام المشترك لكل المشاهد قبل القص،
     # عشان الصمت المتبقي على أطراف أي مقطع مايتحسبش صمت زيادة في القياس النهائي على الريل المتصل.

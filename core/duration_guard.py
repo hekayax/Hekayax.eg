@@ -144,6 +144,112 @@ def chars_needed_for(scenes: list[dict], target_sec: float, speed: float = 1.0) 
 # البديل: إعادة توليد حقيقية للنص (brain.regenerate_reel_script_for_duration).
 
 
+# ==================== V4.78 (بند ٥١): ميزانية الحروف — التحكم في المدة بيبدأ من السكريبت ====================
+# القياس الحي: صوت خام 112.58ث → بعد حذف مشهد 87.13ث → ×1.08 = 80.7ث. عشان ندخل 60.5ث بالقصّ
+# محتاجين صوت خام ≤65.3ث، وده مستحيل بأرضية 7 مشاهد. فالميزانية بتتفرض على **النص** قبل الـTTS.
+SCRIPT_TARGET_SEC = float(env_str("SCRIPT_TARGET_SEC", "58.0") or "58.0")
+SCRIPT_BUDGET_SHRINK = 0.85          # كل محاولة إعادة توليد بتاخد 85% من اللي قبلها
+SCRIPT_BUDGET_MIN_SEC = 44.0         # ممنوع ننزل تحت الحد الأدنى للريل
+
+
+def script_char_budget(target_sec: float | None = None, *, rate: float | None = None) -> int:
+    """ميزانية الحروف الكلية للسكريبت = ثواني الهدف × معدل النطق **المقاس**."""
+    sec = float(SCRIPT_TARGET_SEC if target_sec is None else target_sec)
+    r = float(rate if rate is not None else effective_chars_per_sec())
+    return max(1, int(round(sec * r)))
+
+
+def scene_char_cap(total_limit: int, scenes: int) -> int:
+    """سقف الحروف لكل مشهد — بيتطبع في البرومبت نفسه."""
+    return max(1, int(total_limit) // max(1, int(scenes)))
+
+
+def script_char_report(scenes: list[dict], limit: int) -> dict:
+    """طول النص الفعلي مقابل الميزانية — **قبل** أي TTS."""
+    per = [len(scene_narration(sc)) for sc in (scenes or [])]
+    total = sum(per)
+    over = [(i + 1, n) for i, n in enumerate(per) if n > scene_char_cap(limit, len(per or [1]))]
+    return {
+        "chars": total, "limit": int(limit), "scenes": len(per),
+        "per_scene_cap": scene_char_cap(limit, len(per or [1])),
+        "over": total > int(limit), "over_scenes": over,
+        "per_scene_chars": per,
+    }
+
+
+def describe_script_budget(limit: int, scenes: int | None = None) -> str:
+    """سطر البرومبت اللي بيحدد السقف صريح: لكل مشهد وللمجموع."""
+    n = int(scenes or MIN_REEL_SCENES)
+    cap = scene_char_cap(limit, n)
+    return (
+        f"ميزانية الحروف إلزامية: **كل مشهد ≤ {cap} حرفاً**، و**إجمالي كل المشاهد ≤ {int(limit)} حرفاً** "
+        f"(غير مسافات). السكريبت الأطول من كده بيترفض قبل التسجيل ويضيع وقت — التزم بالأرقام دي حرفياً."
+    )
+
+
+def measured_needed_chars(measured_sec: float, target_sec: float | None = None,
+                          chars: int | None = None) -> int:
+    """من **رقم مقاس** (مدة صوت حقيقية أو طول نص حقيقي) لعدد الحروف المسموح."""
+    sec = float(SCRIPT_TARGET_SEC if target_sec is None else target_sec)
+    if measured_sec and float(measured_sec) > 0 and chars:
+        return max(1, int(round(float(chars) * sec / float(measured_sec))))
+    return script_char_budget(sec)
+
+
+def next_script_budget(current: int, *, measured_sec: float | None = None,
+                       chars: int | None = None) -> int:
+    """محاولة إعادة التوليد بتاخد ميزانية أصغر فعلاً: min(current×0.85, المحتاج المقاس)."""
+    shrunk = int(float(current) * SCRIPT_BUDGET_SHRINK)
+    if measured_sec and chars:
+        needed = measured_needed_chars(measured_sec, chars=chars)
+        return max(1, min(shrunk, needed))
+    return max(1, shrunk)
+
+
+HARD_TRUNCATE_ENDERS = ("؟", "!", ".", "…", "؛", ",")
+
+
+def hard_truncate_scenes(scenes: list[dict], limit: int, *, min_scenes: int | None = None) -> tuple[list[dict], dict]:
+    """آخر حل: قصّ **حرفي** على حدود الجمل لأطول المشاهد لحد ما مجموع الحروف يدخل الميزانية.
+
+    الأول وسؤال الإغلاق مابيتلمسوش، وعدد المشاهد ماينزلش عن الأرضية.
+    """
+    out = [dict(sc) for sc in (scenes or [])]
+    floor_n = int(min_scenes if min_scenes is not None else 2)
+    before = sum(len(scene_narration(sc)) for sc in out)
+    events: list[dict] = []
+    guard = 0
+    while sum(len(scene_narration(sc)) for sc in out) > int(limit) and guard < 40:
+        guard += 1
+        # أطول مشهد مسموح بقصّه (مش الأول ولا الأخير)
+        candidates = [i for i in range(1, max(1, len(out) - 1))]
+        if not candidates:
+            break
+        idx = max(candidates, key=lambda i: len(scene_narration(out[i])))
+        cur = scene_narration(out[idx])
+        excess = sum(len(scene_narration(sc)) for sc in out) - int(limit)
+        keep_chars = max(20, len(cur) - excess)
+        cut_at = -1
+        for ender in HARD_TRUNCATE_ENDERS:
+            pos = cur.rfind(ender, 0, keep_chars)
+            if pos > cut_at:
+                cut_at = pos
+        new_text = cur[:cut_at + 1].strip() if cut_at > 0 else ""
+        if not new_text:
+            # مفيش حد جملة: قطع على آخر مسافة قبل الحد
+            sp = cur.rfind(" ", 0, keep_chars)
+            new_text = (cur[:sp] if sp > 0 else cur[:keep_chars]).strip()
+        if not new_text or len(new_text) >= len(cur):
+            break
+        out[idx]["narration"] = new_text
+        if out[idx].get("narration_tts"):
+            out[idx]["narration_tts"] = new_text
+        events.append({"scene": idx + 1, "chars": len(cur), "after": len(new_text)})
+    after = sum(len(scene_narration(sc)) for sc in out)
+    return out, {"before_chars": before, "after_chars": after, "limit": int(limit),
+                 "events": events, "in_budget": after <= int(limit), "min_scenes": floor_n}
+
+
 def generation_target_spec(scene_count: int | None = None) -> dict:
     """
     V4.60 (بند 1): مواصفات التوليد المشتقة من نطاق المدة — عدد المشاهد وطول كل مشهد بالحروف

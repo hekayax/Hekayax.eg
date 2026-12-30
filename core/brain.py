@@ -31,6 +31,7 @@ from core.config import (
     LLM_PER_CALL_TIMEOUT_SEC,
     LLM_PROVIDER_SLICE_MAX_SEC,
     LLM_PROVIDER_SLICE_MIN_SEC,
+    LLM_PROVIDER_RETRY_BACKOFF_SEC,
     LLM_MAX_OUTPUT_TOKENS,
     LLM_TOTAL_BUDGET_SEC,
     LLM_BUDGET_SHORT_REEL_SEC,
@@ -1488,28 +1489,58 @@ def generate_json_from_llm(
         t_prov = time.monotonic()
         # V4.74 (بند ٢): JSON مكسور = إعادة واحدة بتعليمة «JSON بس» على نفس المزوّد، وبعدها مزوّد فاشل.
         # V4.78 (بند ١٥): سقف جدار ساعة حوالين النداء نفسه (requests timeout مش سقف كلي).
-        _slice_left = max(0.5, slice_deadline - time.monotonic())
         _tokens_used = _max_out_tokens()
+        # V4.78 (بند ٥٥): إعادة على نفس المزوّد بـbackoff (2ث, 8ث) قبل تخطّيه — 429/503 حدود
+        # خطة مجانية ومش سبب كافٍ لتخطّي مزوّد شغال. الإعادة مش بتاكل نصيب حد تاني.
+        _backoff_waits = list(LLM_PROVIDER_RETRY_BACKOFF_SEC)
+        res = kind = None
+        _json_retried = False
         try:
-            try:
+            for _try_idx in range(len(_backoff_waits) + 1):
+                if _try_idx:
+                    _wait_s = float(_backoff_waits[_try_idx - 1])
+                    _wall_pre = package_wall_left()
+                    _scope_pre = ((_LLM_SCOPE_DEADLINE - time.monotonic())
+                                  if _LLM_SCOPE_DEADLINE is not None else None)
+                    if ((_wall_pre is not None and _wall_pre < 240.0 + _wait_s)
+                            or (_scope_pre is not None and _scope_pre < _wait_s + LLM_PROVIDER_SLICE_MIN_SEC)):
+                        print(f"LLM_PROVIDER_BACKOFF_SKIPPED: {label} (مفيش وقت لمحاولة {_try_idx + 1})", flush=True)
+                        break
+                    print(f"LLM_PROVIDER_BACKOFF: {label} محاولة {_try_idx + 1} بعد {_wait_s:g}ث", flush=True)
+                    time.sleep(_wait_s)
+                    slice_deadline = min(eff_deadline, time.monotonic() + slice_budget)
+                _slice_left = max(0.5, slice_deadline - time.monotonic())
                 res, kind, _json_retried = _call_with_slice_watchdog(
                     lambda: _provider_call_with_json_retry(
                         provider, prompt, temperature=temperature, deadline_mono=slice_deadline),
                     _slice_left, label)
-            except LLMBudgetExhausted:
-                # V4.78 (بند ٤٢): مزوّد مالوش وقت **مش** نهاية الحزمة — بنعدّي للي بعده وبنمدد لو فيه وقت.
-                _wall_after = package_wall_left()
-                _scope_after = (_LLM_SCOPE_DEADLINE - time.monotonic()) if _LLM_SCOPE_DEADLINE is not None else None
-                print(f"LLM_PROVIDER_NO_TIME: {label} (wall_left="
-                      f"{round(_wall_after, 1) if _wall_after is not None else 'none'}s) — بنعدّي للتالي", flush=True)
-                spent_s[label] = round(time.monotonic() - t_prov, 2)
-                if not _budget_room_to_extend(_scope_after, _wall_after):
-                    raise
-                eff_deadline = time.monotonic() + max(
-                    LLM_PROVIDER_SLICE_MIN_SEC,
-                    min(60.0, _scope_after if _scope_after is not None else 60.0))
-                had_provider_error = True
-                continue
+                if kind in (None, "none", "ok"):
+                    break
+                print(f"LLM_PROVIDER_TRY_FAILED: {label} try={_try_idx + 1} kind={kind}", flush=True)
+                # V4.78 (بند ٥٥): الإعادة بـbackoff للحالات المؤقتة بس (429/503/مهلة الشبكة).
+                # خطأ دائم (401/400/JSON) مالوش فايدة من إعادته — بنعدّي للمزوّد اللي بعده فوراً.
+                _detail = str((_LAST_PROVIDER_DETAIL or {}).get(label) or "").lower()
+                _transient = any(_t in _detail for _t in ("429", "503", "502", "504", "rate limit",
+                                                          "timeout", "timed out", "temporarily",
+                                                          "unavailable", "connection"))
+                if not (kind == "provider_error" and _transient):
+                    print(f"LLM_PROVIDER_NO_RETRY: {label} (kind={kind} غير قابل للإعادة: "
+                          f"{_detail[:80] or 'unknown'})", flush=True)
+                    break
+        except LLMBudgetExhausted:
+            # V4.78 (بند ٤٢): مزوّد مالوش وقت **مش** نهاية الحزمة — بنعدّي للي بعده وبنمدد لو فيه وقت.
+            _wall_after = package_wall_left()
+            _scope_after = (_LLM_SCOPE_DEADLINE - time.monotonic()) if _LLM_SCOPE_DEADLINE is not None else None
+            print(f"LLM_PROVIDER_NO_TIME: {label} (wall_left="
+                  f"{round(_wall_after, 1) if _wall_after is not None else 'none'}s) — بنعدّي للتالي", flush=True)
+            spent_s[label] = round(time.monotonic() - t_prov, 2)
+            if not _budget_room_to_extend(_scope_after, _wall_after):
+                raise
+            eff_deadline = time.monotonic() + max(
+                LLM_PROVIDER_SLICE_MIN_SEC,
+                min(60.0, _scope_after if _scope_after is not None else 60.0))
+            had_provider_error = True
+            continue
         finally:
             # نصيب ضيّق بيخص النداء ده بس — مانسيبش السقف الصغير شغّال على النداءات اللي بعده
             _CURRENT_SLICE_SEC = 0.0
@@ -3629,11 +3660,18 @@ def regenerate_reel_script_for_duration(content: dict, duration_s: float, *, min
             f"الموضوع المطلوب (نفس الفكرة، إعادة كتابة كاملة): {content.get('title') or ''} — "
             f"{content.get('core_concept') or ''}"
         )
+    # V4.78 (بند ٥٣): الميزانية الجديدة بتتحسب من **الرقم المقاس** (مدة الصوت الحقيقي) مش من التقدير.
     try:
+        from core import duration_guard as _dg_rb
+        _cur_chars = len(_dg_rb.narration_text(content.get("scenes") or []))
+        _next_budget = _dg_rb.next_script_budget(
+            _dg_rb.script_char_budget(), measured_sec=float(rendered or 0.0), chars=_cur_chars)
+        print(f"SCRIPT_BUDGET_SHRINK: measured={round(float(rendered or 0.0), 2)}s chars={_cur_chars} "
+              f"→ limit={_next_budget} chars", flush=True)
         new_content = _generate_reel_script(
             str(content.get("pillar") or ""), str(content.get("badge_ar") or ""),
             str(content.get("hook_style") or ""), str(content.get("evo_tag") or ""),
-            topic_directive, "", None, _length_hint=fix,
+            topic_directive, "", None, _length_hint=fix, _char_budget=_next_budget,
         )
     except Exception as exc:  # noqa: BLE001
         log_warning("brain", "reel_regenerate_for_duration_failed", exc)
@@ -4302,7 +4340,53 @@ def finalize_content_pillar(content: dict, topic: str = "") -> dict:
     return content
 
 
-def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX) -> dict:
+def enforce_script_char_budget(scenes: list[dict], budget: int, *, min_scenes: int,
+                               regen_left: int, budget_allows: bool = True) -> tuple[list[dict], dict, int | None]:
+    """V4.78 (بند ٥١-٥٣): ميزانية الحروف على **النص** قبل أي TTS.
+
+    يرجّع (المشاهد، التقرير، ميزانية جديدة أو None). لو النص فوق الميزانية وفيه محاولة متبقية:
+    ميزانية أصغر فعلاً (×0.85) عشان إعادة التوليد تاخد رقم مختلف مش نفس الطول. لو مفيش محاولات:
+    قصّ حرفي على حدود الجمل — ريل داخل السقف أهون من حزمة ضايعة.
+    """
+    from core import duration_guard as _dg
+    rep = _dg.script_char_report(scenes, budget)
+    print(f"SCRIPT_BUDGET: chars={rep['chars']} limit={rep['limit']} scenes={rep['scenes']} "
+          f"per_scene_cap={rep['per_scene_cap']}", flush=True)
+    if not rep["over"]:
+        return scenes, rep, None
+    try:
+        append_audit_log({"action": "script_over_budget", **_short_rep(rep)})
+    except Exception:  # noqa: BLE001
+        pass
+    if regen_left > 0 and budget_allows:
+        nxt = _dg.next_script_budget(budget)
+        print(f"SCRIPT_BUDGET_SHRINK: {budget} → {nxt} chars (النص {rep['chars']} حرف فوق السقف) — "
+              "إعادة توليد بميزانية أصغر", flush=True)
+        try:
+            append_audit_log({"action": "script_budget_shrink", "from": budget, "to": nxt,
+                              "chars": rep["chars"]})
+        except Exception:  # noqa: BLE001
+            pass
+        return scenes, rep, nxt
+    out, trep = _dg.hard_truncate_scenes(scenes, budget, min_scenes=min_scenes)
+    for ev in trep["events"]:
+        print(f"POST_TTS_HARD_TRUNCATE: scene={ev['scene']} chars={ev['chars']} → {ev['after']}", flush=True)
+    if trep["events"]:
+        try:
+            append_audit_log({"action": "script_hard_truncated", **trep})
+        except Exception:  # noqa: BLE001
+            pass
+    rep2 = _dg.script_char_report(out, budget)
+    print(f"SCRIPT_BUDGET: chars={rep2['chars']} limit={rep2['limit']} scenes={rep2['scenes']} "
+          "(بعد القص الحرفي)", flush=True)
+    return out, rep2, None
+
+
+def _short_rep(rep: dict) -> dict:
+    return {k: rep.get(k) for k in ("chars", "limit", "scenes", "per_scene_cap", "over")}
+
+
+def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX, _char_budget: int | None = None) -> dict:
     sfx_list = ", ".join(SFX_CATALOG.keys())
     if ep_ctx:
         arc_short = (ep_ctx.get("arc_name") or "").strip()
@@ -4316,8 +4400,11 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     from core import schema as _schema
 
     _target_spec = _dg.generation_target_spec()
+    # V4.78 (بند ٥١): ميزانية حروف صريحة في البرومبت — المدة بتتحكم من النص مش من القص بعد التسجيل.
+    _script_budget = int(_char_budget) if _char_budget else int(_dg.script_char_budget())
     duration_instruction = (
         f"المطلوب: سكريبت ريلز عميق ومشوق {_dg.describe_target_for_prompt(_target_spec)}"
+        + f"\n{_dg.describe_script_budget(_script_budget, _target_spec['scenes'])}"
         + (f"\n{_length_hint}" if _length_hint else "")
         + "\n" + _dg.describe_short_reel_rule()
         + ":"
@@ -4515,6 +4602,22 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         raise RuntimeError(
             f"نصوص المشاهد فارغة أو ناقصة بعد التنظيف: حُذف {empty_nar_count} مشاهد بلا نص وتبقّى {len(cleaned_scenes)} فقط (الحد الأدنى {min_scenes})، والقسمة الحتمية ملقتش مشهد طويل ينقسم عند حد جملة."
         )
+
+    # V4.78 (بند ٥١-٥٣): ميزانية الحروف على النص الفعلي قبل أي TTS.
+    _budgeted, _srep, _next_budget = enforce_script_char_budget(
+        cleaned_scenes, _script_budget, min_scenes=min_scenes, regen_left=_regen_left,
+        budget_allows=llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC),
+    )
+    if _next_budget is not None:
+        return _generate_reel_script(
+            pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx,
+            _length_hint=(f"النص السابق طلع {_srep['chars']} حرف (السقف {_script_budget}) — "
+                          f"لازم النص الجديد ≤ {_next_budget} حرف إجمالاً و≤ "
+                          f"{__import__('core.duration_guard', fromlist=['x']).scene_char_cap(_next_budget, _srep['scenes'])} "
+                          "حرف لكل مشهد."),
+            _regen_left=_regen_left - 1, _char_budget=_next_budget,
+        )
+    cleaned_scenes = _budgeted
 
     # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
     # صريحة، والتطويل في video_studio يبقى احتياطي بس.

@@ -1138,6 +1138,29 @@ async def _run_generate_one_impl(
                             chat_id=CHAT_ID,
                         )
                 return ""
+            except ProviderOutageError as outage_exc:
+                # V4.78 (بند ٥٦): كل المزوّدين واقعين (429/503 على الخطة المجانية) = **مش** حزمة فاشلة.
+                # الحزمة بترجع للطابور بمحاولة متأخرة بدل ما المحتوى يضيع.
+                _down_reason = f"ProviderOutageError: {redact_secrets(str(outage_exc))[:240]}"
+                try:
+                    _q_entry = enqueue_generation_retry(pkg_id or f"retry_{int(time.time())}",
+                                                        fmt, topic or "", _down_reason)
+                    _attempts = int((_q_entry or {}).get("attempts") or 0)
+                    _delay_min = generation_retry_delay(max(1, _attempts))
+                    print(f"LLM_ALL_DOWN_REQUEUED: attempt={max(1, _attempts)} "
+                          f"next={_delay_min}min pkg={pkg_id}", flush=True)
+                except Exception as retry_exc:  # noqa: BLE001
+                    log_warning("main", "generation_retry_enqueue_failed", retry_exc)
+                    _delay_min = 0
+                if not isolated_local:
+                    finish_package_lifecycle(pkg_id, "retry", reason=_down_reason, fmt=fmt)
+                    if alert_once_lifecycle(pkg_id, "retry_saved_all_down"):
+                        notify(
+                            "⏳ كل مزوّدي الذكاء الاصطناعي واقعين دلوقتي (حدود الخطة المجانية) — "
+                            f"الحزمة رجعت للطابور وهتتعاد بعد {_delay_min} دقيقة، مفيش محتوى ضايع:",
+                            chat_id=CHAT_ID,
+                        )
+                return ""
             except GeneratorFaultError as gf_err:
                 # V4.49 (بند 7): ممنوع ضياع السلوت بصمت — بنسجل السلوت كمتخطّى بسبب واضح ونبلّغ،
                 # والمولّد نفسه بقى عنده خطوة بحث عن موضوع جديد قبل الوصول لهنا.
