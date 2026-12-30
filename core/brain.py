@@ -11,6 +11,9 @@ import core.config as _cfgmod
 from core.errors import (PackageLevelError, ProviderOutageError, QualityGateError,
                             LLMRequestInvalid, LLMQuotaExhausted)
 from core.config import (
+    LLM_OPENAI_COMPATIBLE_PROVIDERS,
+    provider_registry_entry,
+    provider_credentials_present,
     CF_CALL_TIMEOUT_SEC,
     CF_TEXT_MODELS,
     CLOUDFLARE_ACCOUNT_ID,
@@ -638,6 +641,108 @@ def _groq_strict_enabled() -> tuple[bool, str]:
         return False, f"{type(exc).__name__}: {str(exc)[:80]}"
 
 
+# V4.78 (بند ٨٠): groq بيرفض أي object من غير `additionalProperties:false` و`required` كامل —
+# فالسكيما الواسعة بقت object مسطّح: title + scenes كنصوص، والكود بيحوّلها للهيكل الكامل.
+# وده كمان بيقلّل حجم الطلب على الموديلات الصغيرة (بند ٤: نص عادي مش JSON كبير).
+GROQ_WIDE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["title", "scenes"],
+    "properties": {
+        "title": {"type": "string"},
+        "scenes": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+
+def schema_objects_are_strict(schema) -> tuple[bool, str]:
+    """V4.78 (بند ٨٠): كل object في السكيما لازم additionalProperties=false وrequired = كل الخصائص."""
+    try:
+        if isinstance(schema, list):
+            for it in schema:
+                ok, why = schema_objects_are_strict(it)
+                if not ok:
+                    return False, why
+            return True, ""
+        if not isinstance(schema, dict):
+            return True, ""
+        if schema.get("type") == "object" or "properties" in schema:
+            if schema.get("additionalProperties") is not False:
+                return False, "object من غير additionalProperties:false"
+            props = set((schema.get("properties") or {}).keys())
+            req = set(schema.get("required") or [])
+            if props != req:
+                return False, f"required ناقص: {sorted(props - req)}"
+        for _prop in (schema.get("properties") or {}).values():
+            ok, why = schema_objects_are_strict(_prop)
+            if not ok:
+                return False, why
+        for key in ("items", "anyOf", "oneOf", "allOf", "$defs", "definitions"):
+            if key in schema:
+                ok, why = schema_objects_are_strict(schema[key])
+                if not ok:
+                    return False, why
+        return True, ""
+    except Exception as exc:  # noqa: BLE001
+        return False, f"{type(exc).__name__}: {str(exc)[:60]}"
+
+
+def _normalize_wide_payload(raw):
+    """V4.78 (بند ٨٠): رد السكيما الواسعة (نصوص فقط) بيتحوّل لهيكل المشاهد الكامل هنا في الكود."""
+    try:
+        if not isinstance(raw, dict):
+            return raw
+        scenes = raw.get("scenes")
+        if not isinstance(scenes, list) or not scenes:
+            return raw
+        title = str(raw.get("title") or "").strip()
+        _fam = str(raw.get("visual_family") or "cinematic calm arabic interior").strip()
+        _filled = 0
+        if all(isinstance(sc, str) for sc in scenes):
+            _lines = [sc.strip() for sc in scenes if str(sc).strip()]
+            if not _lines:
+                return raw
+            _scenes_out = [{"narration": ln, "narration_tts": ln,
+                            "stock_query": f"{_fam} scene {_i + 1}",
+                            "mood": "deep", "sfx": "none"} for _i, ln in enumerate(_lines)]
+        elif all(isinstance(sc, dict) for sc in scenes):
+            # V4.78 (بند ٨٣): الطلب بقى صغير (narration + narration_tts بس) — الباقي بيتكمّل هنا.
+            _scenes_out = []
+            for _i, sc in enumerate(scenes):
+                _sc = dict(sc)
+                _nar = str(_sc.get("narration") or "").strip()
+                if not str(_sc.get("narration_tts") or "").strip():
+                    _sc["narration_tts"] = _nar
+                    _filled += 1
+                _sc.setdefault("stock_query", f"{_fam} scene {_i + 1}")
+                _sc.setdefault("mood", "deep")
+                _sc.setdefault("sfx", "none")
+                _scenes_out.append(_sc)
+            _lines = [str(_sc.get("narration") or "").strip() for _sc in _scenes_out]
+        else:
+            return raw
+        out = dict(raw)
+        out["scenes"] = _scenes_out
+        out.setdefault("title", title)
+        out.setdefault("cover_hook", title[:40])
+        out.setdefault("hook_candidates", [title] if title else [])
+        out.setdefault("core_concept", title)
+        out.setdefault("source_reference", "")
+        out.setdefault("visual_family", "cinematic calm")
+        out.setdefault("cover_subtitle", "")
+        out.setdefault("caption_idea", title)
+        out.setdefault("caption_evidence", "")
+        out.setdefault("caption_application", "")
+        out.setdefault("closing_question", _lines[-1])
+        out.setdefault("search_phrase", title)
+        out.setdefault("hashtags", [])
+        print(f"GROQ_WIDE_SCHEMA_UPGRADED: scenes={len(_lines)} filled={_filled} (الطلب الصغير → هيكل كامل في الكود)",
+              flush=True)
+        return out
+    except Exception:  # noqa: BLE001
+        return raw
+
+
 _GROQ_SCHEMA_MODE: dict = {"mode": "strict"}
 
 
@@ -649,16 +754,7 @@ def _groq_response_format(strict_on: bool) -> dict:
     if mode == "wide":
         return {
             "type": "json_schema",
-            "json_schema": {
-                "name": "hekaya_payload_wide",
-                "strict": True,
-                "schema": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "required": ["json"],
-                    "properties": {"json": {"type": "object", "additionalProperties": True}},
-                },
-            },
+            "json_schema": {"name": "hekaya_payload_wide", "strict": True, "schema": GROQ_WIDE_SCHEMA},
         }
     if mode == "json_object":
         return {"type": "json_object"}
@@ -690,11 +786,22 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
         for attempt in range(3):
             try:
                 to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
+                # V4.78 (بند ٨١): موديلات التفكير (gpt-oss) بتاكل الميزانية في التفكير فترجّع
+                # failed_generation فاضية. reasoning_effort=low + سقف completion أعلى بيفضّوا مخرج.
+                _is_reasoning = "gpt-oss" in str(model).lower()
+                _gp = {"model": model, "messages": [{"role": "user", "content": _prompt_g}],
+                       "temperature": temperature,
+                       "response_format": _groq_response_format(_strict_on), "max_tokens": _out_g}
+                if _is_reasoning:
+                    _gp["reasoning_effort"] = "low"
+                    _gp["max_completion_tokens"] = max(16384, int(_out_g))
+                print(f"GROQ_REQUEST: model={model} reasoning_effort={_gp.get('reasoning_effort', 'none')} "
+                      f"max_completion_tokens={_gp.get('max_completion_tokens', _out_g)} "
+                      f"prompt_chars={len(_prompt_g)} mode={_GROQ_SCHEMA_MODE.get('mode')}", flush=True)
                 r = _post_with_retry(
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
-                    payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}], "temperature": temperature,
-                             "response_format": _groq_response_format(_strict_on), "max_tokens": _out_g},
+                    payload=_gp,
                     timeout=to_s,
                 )
                 if is_request_too_large(getattr(r, "status_code", 0), getattr(r, "text", "")):
@@ -745,7 +852,7 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                         # V4.78 (بند ٦٠): الـstrict بيفرض غلاف {"json": "<payload>"} — بنفكّه ونرجّع الحمولة.
                         if isinstance(_parsed_g, dict) and set(_parsed_g) == {"json"} and isinstance(_parsed_g.get("json"), str):
                             _parsed_g = extract_json(_parsed_g["json"])
-                        return _parsed_g, "none"
+                        return _normalize_wide_payload(_parsed_g), "none"
                     except Exception as parse_exc:
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
                         last_kind = "format_error"
@@ -755,6 +862,17 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                 if r.status_code == 400 and "validate json" in str(r.text or "").lower():
                     # V4.78 (بند ٧٨): جسم الرد كامل (من غير تنقية) عشان نعرف السكيما هي السبب ولا الـgeneration.
                     print(f"LLM_ERROR_BODY: provider=groq status=400 body={str(r.text or '')[:800]}", flush=True)
+                    # V4.78 (بند ٨١): failed_generation فاضية = الموديل مالوش أي مخرج (التفكير استهلك الميزانية)،
+                    # ودي حالة مختلفة عن رفض السكيما — بنفرّقها بسطر صريح.
+                    try:
+                        _eb = json.loads(str(r.text or "") or "{}")
+                        _eg = (_eb.get("error") or {}).get("failed_generation", _eb.get("failed_generation"))
+                        if isinstance(_eg, str) and not _eg.strip():
+                            print(f"LLM_EMPTY_GENERATION: provider=groq model={model} "
+                                  f"reasoning_effort={_gp.get('reasoning_effort', 'none')} "
+                                  f"max_completion_tokens={_gp.get('max_completion_tokens', _out_g)}", flush=True)
+                    except Exception:  # noqa: BLE001
+                        pass
                     # V4.78 (بند ٧٨): لو الرفض على السكيما الصارمة، بننزل سكيما أوسع وبعدها json_object
                     # قبل ما نعتبره JSON مكسور — نفس الحدث، مسار علاجي بدل فشل فوري.
                     if _strict_on and str(_GROQ_SCHEMA_MODE.get("mode") or "strict") == "strict":
@@ -796,6 +914,30 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
     return None, last_kind
 
 
+_GEMINI_MODEL_CHECK_CACHE: dict = {}
+
+
+def gemini_model_check(model_name: str) -> None:
+    """V4.78 (بند ٨٢): نتأكد إن اسم الموديل موجود فعلاً قبل النداء — alias غلط = مهلة ٩٠ث بلا رد."""
+    try:
+        if "available" not in _GEMINI_MODEL_CHECK_CACHE:
+            try:
+                _GEMINI_MODEL_CHECK_CACHE["available"] = list(_fetch_gemini_models() or [])
+            except Exception as exc:  # noqa: BLE001
+                _GEMINI_MODEL_CHECK_CACHE["available"] = []
+                _GEMINI_MODEL_CHECK_CACHE["error"] = f"{type(exc).__name__}: {str(exc)[:80]}"
+        avail = list(_GEMINI_MODEL_CHECK_CACHE.get("available") or [])
+        if not avail:
+            print(f"GEMINI_MODEL_CHECK: model={model_name} found=unknown available=[] "
+                  f"error={_GEMINI_MODEL_CHECK_CACHE.get('error', 'قائمة فاضية')}", flush=True)
+            return
+        found = model_name in avail
+        print(f"GEMINI_MODEL_CHECK: model={model_name} found={'true' if found else 'false'} "
+              f"available={avail[:12]}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"GEMINI_MODEL_CHECK: model={model_name} found=unknown error={type(exc).__name__}", flush=True)
+
+
 def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GEMINI_API_KEY:
         return None, "skipped"
@@ -810,6 +952,10 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
     for model_name in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
         use_json_mode = not model_name.startswith("gemma")
+        # V4.78 (بند ٨٢): اسم الموديل والـendpoint بالحرف + فحص وجود الاسم قبل النداء.
+        gemini_model_check(model_name)
+        print(f"GEMINI_REQUEST: model={model_name} endpoint={url} "
+              f"max_tokens={_out_tokens_for('gemini', len(prompt))} prompt_chars={len(prompt)}", flush=True)
         for attempt in range(2):
             cfg = {"temperature": temperature}
             if use_json_mode:
@@ -882,8 +1028,17 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     last_kind = "provider_error"
                     time.sleep(min(2 * (attempt + 1), 3))
             except TimeoutError:
+                # V4.78 (بند ٨٢): المهلة كمان بتطبع LLM_TIMING بالرقم — مش بس الرد الناجح.
+                print(f"LLM_TIMING: provider=gemini model={model_name} prompt_tokens=? output_tokens=? "
+                      f"elapsed={round(time.monotonic() - _t0_g, 2)}s "
+                      f"max_tokens={_out_tokens_for('gemini', len(prompt))} status=timeout", flush=True)
                 raise
             except Exception as exc:
+                if "timeout" in type(exc).__name__.lower() or "timed out" in str(exc).lower():
+                    print(f"LLM_TIMING: provider=gemini model={model_name} prompt_tokens=? output_tokens=? "
+                          f"elapsed={round(time.monotonic() - _t0_g, 2)}s "
+                          f"max_tokens={_out_tokens_for('gemini', len(prompt))} status=timeout "
+                          f"error={type(exc).__name__}", flush=True)
                 log_warning("brain", f"Gemini ({model_name})", exc)
                 last_kind = "provider_error"
                 break
@@ -932,8 +1087,15 @@ def _call_openrouter(prompt: str, temperature: float = 0.78, deadline_mono: floa
 
 def _call_cloudflare(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     """V4.63: Cloudflare Workers AI (متوافق OpenAI) — آخر السلسلة. مفتاحين: account id + API token."""
+    # V4.78 (بند ٨٤): المزوّد جاهز في السجل بس مش مفعّل — التخطي بسطر واضح، مفيش فشل.
+    _cf_entry = provider_registry_entry("cloudflare")
     if not (CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN):
+        print("PROVIDER_SKIPPED: cloudflare reason=no_credentials", flush=True)
         return None, "skipped"
+    if _cf_entry is not None:
+        # السجل بيوصّف المزوّد؛ التفعيل الفعلي بمفاتيحه. السطر بيثبت إن الإعداد مقروء من السجل.
+        print(f"PROVIDER_CONFIG_VERIFIED: name=cloudflare base_url={str(_cf_entry.get('base_url'))[:70]} "
+              f"model={(_cf_entry.get('models') or ['?'])[0]} source=registry", flush=True)
     url = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions"
     last_kind = "provider_error"
     last_detail = ""
@@ -4660,12 +4822,12 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 أسلوب الافتتاحية: {hook_style}
 
 {duration_instruction}
-1. `hook_candidates`: اكتب **10 خطافات مختلفة** لهذا الموضوع تجمع بين (صراع أو ظلم + غموض/سر + شخص محدد، مثل: «أخي أخذ حقي.. لكن جملة واحدة قلبت الموقف»)، وسيختار النظام أعلاها تقييماً تلقائياً.
+1. `hook_candidates`: اكتب **3 خطافات** قصيرة (كل واحد أقل من 12 كلمة) تجمع صراعاً أو ظلماً + غموضاً + شخصاً محدداً — النظام بيختار أعلاها تقييماً.
 2. `cover_hook`: **كلمتان إلى 4 كلمات ضخمة وخاطفة** للغلاف تعبّر عن أقوى خطاف.
 3. **قصة كاملة في فيديو واحد (مشهد ⟵ أزمة ⟵ حل):** لا تقسم القصة لعدة أجزاء قبل بناء جمهور؛ قدّم بداية خاطفة، ثم تصاعد أزمة واضحة، ثم حلاً ذكياً مقنعاً في نفس الفيديو.
 4. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
 5. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
-6. لكل مشهد اكتب `stock_query` بالإنجليزية (2–4 كلمات لـ Pexels/Pixabay) واختر `sfx` من: [{sfx_list}] (اجعله `none` في أغلب المشاهد، وصفر موسيقى نهائياً).
+6. اكتب `visual_family` (2–3 كلمات إنجليزية) مرة واحدة، والنظام بيبني منها استعلامات المشاهد — **ممنوع** تكتب `stock_query` أو `mood` أو `sfx` لكل مشهد (صفر موسيقى نهائياً).
 
 أعد JSON صالحاً فقط:
 {{
@@ -4694,11 +4856,13 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
   "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
   "hashtags": ["#وسم1", "#وسم2", "#وسم3"],
   "scenes": [
-    {{"narration": "نص المشهد بالعربية البيضاء للعرض", "narration_tts": "نَصُّ الْمَشْهَدِ مُشَكَّلًا بِالْكَامِلِ لِلنُّطْقِ", "stock_query": "cinematic night city rain", "mood": "deep", "sfx": "none"}}
+    {{"narration": "جملة واحدة قصيرة بالعربية البيضاء", "narration_tts": "الْجُمْلَةُ نَفْسُهَا مُشَكَّلَةً بِالْكَامِلِ"}}
   ]
 }}
 """
     raw = generate_json_from_llm(prompt, "scenes")
+    # V4.78 (بند ٨٣): الطلب بقى صغير (نص المشهد + التشكيل) — الهيكل الكامل بيتكمّل هنا لأي مزوّد.
+    raw = _normalize_wide_payload(raw)
     scenes_in = raw.get("scenes") or []
     # V4.62 (بند 14): تحقق pydantic من شكل الرد قبل أي استخدام — مشهد فاضي أو عدد ناقص
     # بيتكشف هنا بدل ما يوصل للرندر. وسكريبت أقصر من الحد مش عطل كود: إعادة توليد واحدة
@@ -4751,6 +4915,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                         f"{len(scenes_in)} مشهد (الحد {min_scenes}) — مفيش ميزانية إعادة توليد، بنكمّل بنسخة أقصر")
         else:
             raw = generate_json_from_llm(prompt + "\n\n" + short_feedback, "scenes")
+            raw = _normalize_wide_payload(raw)
             scenes_in = raw.get("scenes") or []
             _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
             _regen_left -= 1

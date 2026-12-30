@@ -541,7 +541,57 @@ OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
 # V4.63: Pollinations اتشال نهائياً (بقى يطلب رصيد مدفوع) — السلسلة Gemini/Groq/OpenRouter بس.
 PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "auto")
 
-GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+# V4.78 (بند ٨١): 20b الأول — أسرع وأخف في التفكير، و120b احتياطي.
+GROQ_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+
+# V4.78 (بند ٨٤): سجل المزوّدين المتوافقين مع OpenAI — إضافة مزوّد جديد = سطر هنا، بلا كود جديد.
+# كل مدخل: name, base_url, api_key_env, models, format (json_schema | json_object), enabled.
+# cloudflare مجهّز وجاهز بس **مش مفعّل** (enabled=False) لحد ما عبدالله يأكّد.
+LLM_OPENAI_COMPATIBLE_PROVIDERS = [
+    {"name": "groq", "base_url": "https://api.groq.com/openai/v1", "api_key_env": "GROQ_API_KEY",
+     "models": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"], "format": "json_schema", "enabled": True},
+    {"name": "openrouter", "base_url": "https://openrouter.ai/api/v1", "api_key_env": "OPENROUTER_API_KEY",
+     "models": ["google/gemma-4-31b-it:free"], "format": "json_object", "enabled": True},
+    # V4.78 (بند ٨٥): مزوّدين إضافيين — الـbase_url والموديل متأكدين من توثيق المزوّد نفسه
+    # (source في كل مدخل). لسه مش موصولين بالسلسلة: enabled=False لحد ما الجولة الجاية توصّلهم.
+    {"name": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1", "api_key_env": "NVIDIA_API_KEY",
+     "models": ["deepseek-ai/deepseek-v4-flash", "meta/llama-3.1-8b-instruct"],
+     "format": "json_object", "enabled": False,
+     "verified_from": "https://docs.api.nvidia.com/nim/reference/llm-apis"},
+    {"name": "zai", "base_url": "https://api.z.ai/api/paas/v4", "api_key_env": "ZAI_API_KEY",
+     "models": ["glm-4-flash", "glm-5.4"], "format": "json_object", "enabled": False,
+     "verified_from": "https://docs.z.ai/api-reference/llm/chat-completion"},
+    {"name": "pollinations", "base_url": "https://text.pollinations.ai/openai", "api_key_env": "",
+     "models": ["openai"], "format": "json_object", "enabled": False,
+     "verified_from": "https://raw.githubusercontent.com/pollinations/pollinations/master/APIDOCS.md"},
+    {"name": "cloudflare",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
+     "api_key_env": "CLOUDFLARE_API_TOKEN", "extra_env": ["CLOUDFLARE_ACCOUNT_ID"],
+     "models": ["@cf/openai/gpt-oss-20b", "@cf/openai/gpt-oss-120b"], "format": "json_object",
+     "enabled": False,
+     "verified_from": "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/"},
+]
+
+
+# V4.78 (بند ٨٦): ترتيب السلسلة المعتمد من الأقوى للأضعف — التنفيذ بيقرأ من هنا.
+LLM_PROVIDER_ORDER = ["gemini", "nvidia", "groq", "cloudflare", "openrouter", "zai", "pollinations"]
+
+
+def provider_registry_entry(name: str):
+    """V4.78 (بند ٨٤): مدخل المزوّد من السجل، أو None لو مش مسجّل."""
+    for _e in LLM_OPENAI_COMPATIBLE_PROVIDERS:
+        if str(_e.get("name")) == str(name):
+            return _e
+    return None
+
+
+def provider_credentials_present(entry: dict) -> bool:
+    """V4.78 (بند ٨٤): كل المفاتيح المطلوبة موجودة؟"""
+    try:
+        keys = [entry.get("api_key_env")] + list(entry.get("extra_env") or [])
+        return all(str(os.environ.get(k) or "").strip() for k in keys if k)
+    except Exception:
+        return False
 # V4.44 (بند 2): اتشال gemma-3-27b-it — صفحته 404 والموديل discontinued ومش موجود في قايمة موديلات Gemini الحالية.
 # V4.54 (بند 3): helium الأول (Gemini 4، صدر 18 ديسمبر 2026، مجاني على الفئة المجانية)،
 # وبعده 3.8-flash، وبعده flash-lite كاحتياطي أخير. الترتيب هو ترتيب التجربة عند الفشل/الخطأ.

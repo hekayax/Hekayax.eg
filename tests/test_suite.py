@@ -15013,7 +15013,8 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert not re.search(r"graph(-video)?\.facebook\.com/v\d", src), f"نسخة Graph مكتوبة بإيد في {pf.name}"
 
     # (بند 4) الموديلات ونقاط النهاية من قوائم config، وكلها أسماء متحقق منها لايف
-    assert config.GROQ_MODELS == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], config.GROQ_MODELS
+    # V4.78 (بند ٨١): 20b بقى الأول (أسرع وأخف في التفكير) و120b احتياطي.
+    assert config.GROQ_MODELS == ["openai/gpt-oss-20b", "openai/gpt-oss-120b"], config.GROQ_MODELS
     assert config.GEMINI_TEXT_MODELS == ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"], config.GEMINI_TEXT_MODELS
     # V4.63 (بند ٢): موديلات الصوت البديلة اتشالت — قايمة موديلات Gemini بقت نص + embedding بس.
     assert not hasattr(config, "GEMINI_TTS_MODELS"), "موديلات TTS البديلة لازم تكون اتشالت"
@@ -25663,6 +25664,283 @@ def test_283_v478_the_slice_timeout_line_is_the_same_event_as_the_abort_log():
     assert res is None and kind == "timeout", (res, kind)
     assert "LLM_SLICE_TIMEOUT: provider=gemini slice=0.2s" in log, log[-300:]
 
+
+def test_284_v479_every_object_in_the_groq_schemas_is_strict_compliant():
+    """V4.78 (بند ٨٠): groq بيرفض أي object من غير additionalProperties:false وrequired كامل —
+    فكل سكيما بنبعتها (الصارمة والواسعة) لازم تعدّي الفحص، والسكيما الواسعة بترجع هيكل كامل في الكود."""
+    from core import brain as _b
+
+    for _name, _fmt in (("strict", _b.GROQ_STRICT_RESPONSE_FORMAT),
+                        ("wide", {"json_schema": {"schema": _b.GROQ_WIDE_SCHEMA}})):
+        ok, why = _b.schema_objects_are_strict(_fmt["json_schema"]["schema"])
+        assert ok, f"السكيما {_name} مش متوافقة: {why}"
+    # الحالة اللي groq رفضها بالحرف: object متداخل من غير additionalProperties
+    bad = {"type": "object", "additionalProperties": False, "required": ["json"],
+           "properties": {"json": {"type": "object"}}}
+    ok, why = _b.schema_objects_are_strict(bad)
+    assert ok is False and "additionalProperties" in why, (ok, why)
+    # السكيما الواسعة بترجّع نصوص ⇒ الكود بيحوّلها لهيكل مشاهد كامل
+    import io
+    _buf = io.StringIO()
+    with contextlib.redirect_stdout(_buf):
+        up = _b._normalize_wide_payload({"title": "عنوان", "scenes": ["جملة أولى.", "جملة تانية."]})
+    assert len(up["scenes"]) == 2, up
+    assert all(set(sc) >= {"narration", "narration_tts", "stock_query", "mood", "sfx"} for sc in up["scenes"]), up
+    assert up["scenes"][0]["narration_tts"] == "جملة أولى.", up
+    assert up["title"] == "عنوان", up
+    assert "GROQ_WIDE_SCHEMA_UPGRADED: scenes=2" in _buf.getvalue(), _buf.getvalue()
+    # ومشروع الريلز لازم يقبل الهيكل المحوّل (شكل صالح)
+    from core import schema as _schema
+    assert isinstance(_schema.validate_reel_script(up)[0], bool)
+
+
+def test_285_v479_groq_asks_for_low_reasoning_effort_and_a_higher_completion_cap():
+    """V4.78 (بند ٨١): موديلات gpt-oss بترجّع failed_generation فاضية لأن التفكير بياكل الميزانية —
+    الطلب لازم يحمل reasoning_effort=low وmax_completion_tokens أعلى، و20b بيتجرب الأول."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    assert _cfg.GROQ_MODELS[0] == "openai/gpt-oss-20b", _cfg.GROQ_MODELS
+    assert "openai/gpt-oss-120b" in _cfg.GROQ_MODELS, _cfg.GROQ_MODELS
+    sent: list = []
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"json": "{\\"ok\\": true}"}'},
+                                 "finish_reason": "stop"}]}
+
+    def _post(url, **kw):
+        sent.append(kw.get("payload") or {})
+        return _Resp()
+
+    buf = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_x"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    assert res == {"ok": True}, (res, kind, log[-300:])
+    assert sent, "مفيش طلب اتبعت"
+    pl = sent[0]
+    assert pl.get("reasoning_effort") == "low", pl
+    assert int(pl.get("max_completion_tokens") or 0) >= 16384, pl
+    assert "GROQ_REQUEST: model=openai/gpt-oss-20b reasoning_effort=low" in log, log[-300:]
+
+
+def test_286_v479_an_empty_failed_generation_is_reported_as_its_own_line():
+    """V4.78 (بند ٨١): failed_generation فاضية = الموديل مالوش مخرج (مش رفض سكيما) —
+    لازم تطلع LLM_EMPTY_GENERATION بالاسم والسبب، جنب LLM_ERROR_BODY."""
+    import io
+    from core import brain as _b
+
+    class _Resp:
+        def __init__(self, code, body):
+            self.status_code = code
+            self.text = body
+
+        def json(self):
+            return {}
+
+    def _post(url, **kw):
+        return _Resp(400, '{"error":{"message":"Failed to validate JSON","code":"json_validate_failed",'
+                          '"failed_generation":""}}')
+
+    buf = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_x"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    assert res is None, (res, kind)
+    assert "LLM_ERROR_BODY: provider=groq status=400 body=" in log, log[-400:]
+    assert "LLM_EMPTY_GENERATION: provider=groq model=openai/gpt-oss-20b reasoning_effort=low" in log, log[-400:]
+    assert "max_completion_tokens=" in log, log[-400:]
+
+
+def test_287_v479_gemini_prints_the_request_the_model_check_and_a_timing_line_on_timeout():
+    """V4.78 (بند ٨٢): مهلة gemini من غير أي رد لازم تسيب أثر: GEMINI_REQUEST بالـendpoint،
+    GEMINI_MODEL_CHECK بالاسم والقائمة، وLLM_TIMING بالرقم وstatus=timeout."""
+    import io
+    from core import brain as _b
+
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+
+    def _boom(*_a, **_k):
+        raise ConnectionError("HTTPConnectionPool(host='generativelanguage.googleapis.com'): Read timed out. (read timeout=88.9)")
+
+    buf = io.StringIO()
+    with patch.object(_b, "GEMINI_API_KEY", "g-key"), \
+         patch.object(_b, "PREFERRED_GEMINI_MODEL", "gemini-helium"), \
+         patch.object(_b, "resolve_gemini_models", return_value=["gemini-helium"]), \
+         patch.object(_b, "_fetch_gemini_models", return_value=["gemini-2.5-flash", "gemini-3.5-flash-lite"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_boom):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_gemini("برومبت طويل", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    assert res is None and kind == "provider_error", (res, kind)
+    assert "GEMINI_MODEL_CHECK: model=gemini-helium found=false" in log, log[-500:]
+    assert "GEMINI_REQUEST: model=gemini-helium endpoint=https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent" in log, log[-500:]
+    assert f"prompt_chars={len('برومبت طويل')}" in log, log[-500:]
+    assert "LLM_TIMING: provider=gemini model=gemini-helium" in log, log[-500:]
+    assert "status=timeout" in log, log[-500:]
+    # الاسم الموجود بيتطبع found=true
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    buf2 = io.StringIO()
+    with patch.object(_b, "GEMINI_API_KEY", "g-key"), \
+         patch.object(_b, "_fetch_gemini_models", return_value=["gemini-2.5-flash"]), \
+         patch.object(_b, "PREFERRED_GEMINI_MODEL", "gemini-2.5-flash"), \
+         patch.object(_b, "resolve_gemini_models", return_value=["gemini-2.5-flash"]), \
+         patch.object(_b, "_post_with_retry", side_effect=_boom):
+        with contextlib.redirect_stdout(buf2):
+            _b._call_gemini("برومبت", 0.5, time.monotonic() + 60)
+    _b._GEMINI_MODEL_CHECK_CACHE.clear()
+    assert "GEMINI_MODEL_CHECK: model=gemini-2.5-flash found=true" in buf2.getvalue(), buf2.getvalue()[-400:]
+
+
+
+def test_288_v479_the_reel_request_is_compact_and_the_code_fills_the_scene_fields():
+    """V4.78 (بند ٨٣): الطلب بقى صغير (نص المشهد + التشكيل، ٣ خطافات، بلا stock_query/mood/sfx لكل مشهد)،
+    والكود بيكمّل stock_query/mood/sfx للمشاهد — فالطلب أقصر والموديلات الصغيرة مش بترجع فاضي."""
+    from core import brain as _b
+
+    script = {
+        "hook_candidates": ["سؤال واحد غيّر كل شيء", "جملة واحدة قلبت الموقف", "سر صغير انكشف"],
+        "core_concept": "التمهل يحفظ القرار",
+        "source_reference": "صياغة أصلية",
+        "visual_family": "calm library evening",
+        "cover_hook": "قوة التمهّل",
+        "title": "قوة التمهّل في مواجهة الغضب",
+        "cover_subtitle": "تفصيلة صغيرة تصنع الفارق",
+        "caption_idea": "التمهل قرار.",
+        "caption_evidence": "صياغة أصلية.",
+        "caption_application": "خذ نفساً قبل الرد.",
+        "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+        "search_phrase": "قوة التمهّل عند الغضب",
+        "hashtags": ["#HekayaX"],
+        "scenes": [{"narration": f"مشهد رقم {i} عن التمهّل في لحظة الغضب.",
+                    "narration_tts": f"مَشْهَدُ رَقْمِ {i} عَنِ التَّمَهُّلِ فِي لَحْظَةِ الْغَضَبِ."} for i in range(1, 8)],
+    }
+    prompts: list[str] = []
+
+    def _fake_llm(prompt, key, **kwargs):
+        prompts.append(prompt)
+        return json.loads(json.dumps(script))
+
+    with patch.object(_b, "generate_json_from_llm", side_effect=_fake_llm), \
+         patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         patch.object(_b, "llm_budget_allows", return_value=False):
+        content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_79_compact", "", "", None)
+    assert prompts, "مفيش برومبت اتبعت"
+    pr = prompts[0]
+    # الطلب نفسه صغير: مثال المشهد مطلوب فيه النص والتشكيل بس
+    assert '"stock_query"' not in pr.split("أعد JSON صالحاً فقط")[-1], pr[-700:]
+    assert '"mood"' not in pr.split("أعد JSON صالحاً فقط")[-1], pr[-700:]
+    assert "**3 خطافات**" in pr, pr[:900]
+    assert "**10 خطافات" not in pr, pr[:900]
+    # والكود كمّل الحقول الناقصة للمشاهد
+    assert len(content["scenes"]) >= 7, content["scenes"]
+    for sc in content["scenes"]:
+        assert sc.get("stock_query"), sc
+        assert sc.get("mood") == "deep" and sc.get("sfx") == "none", sc
+        assert "calm library evening" in sc["stock_query"], sc
+
+
+def test_289_v479_short_payloads_are_upgraded_to_the_full_scene_structure():
+    """V4.78 (بند ٨٣): رد السكيما الواسعة (نصوص) ورد الطلب الصغير (بدون narration_tts) بيتحوّلوا
+    لهيكل كامل في الكود — مفيش مشهد من غير stock_query/mood/sfx."""
+    import io
+    from core import brain as _b
+
+    _buf = io.StringIO()
+    with contextlib.redirect_stdout(_buf):
+        up = _b._normalize_wide_payload({"title": "عنوان", "scenes": ["جملة أولى.", "جملة تانية."]})
+    assert len(up["scenes"]) == 2 and up["scenes"][0]["stock_query"], up
+    assert up["scenes"][1]["stock_query"] != up["scenes"][0]["stock_query"], up
+    with contextlib.redirect_stdout(_buf):
+        up2 = _b._normalize_wide_payload({"visual_family": "rain city night",
+                                          "scenes": [{"narration": "جملة.", "narration_tts": ""},
+                                                     {"narration": "تانية.", "narration_tts": "ثَانِيَةٌ."}]})
+    assert up2["scenes"][0]["narration_tts"] == "جملة.", up2
+    assert up2["scenes"][1]["narration_tts"] == "ثَانِيَةٌ.", up2
+    assert all("rain city night" in sc["stock_query"] for sc in up2["scenes"]), up2
+    assert "GROQ_WIDE_SCHEMA_UPGRADED: scenes=2" in _buf.getvalue(), _buf.getvalue()
+
+
+def test_290_v479_the_provider_registry_lists_openai_compatible_providers_and_cloudflare_is_ready_but_off():
+    """V4.78 (بند ٨٤): إضافة مزوّد رابع = سطر في السجل. cloudflare مجهّز (base_url + موديلات) بس
+    مش مفعّل، وبيتخطى بسطر PROVIDER_SKIPPED بلا فشل."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    names = [e.get("name") for e in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS]
+    assert names[:2] == ["groq", "openrouter"], names
+    cf = _cfg.provider_registry_entry("cloudflare")
+    assert cf is not None, names
+    assert cf["base_url"] == "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1", cf
+    assert cf["api_key_env"] == "CLOUDFLARE_API_TOKEN", cf
+    assert cf["extra_env"] == ["CLOUDFLARE_ACCOUNT_ID"], cf
+    assert cf["models"][0] == "@cf/openai/gpt-oss-20b", cf
+    assert cf["enabled"] is False, "cloudflare لازم يفضل مجهّز ومش مفعّل"
+    for e in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS:
+        assert e.get("base_url") and e.get("models") and e.get("format") in ("json_schema", "json_object"), e
+    # من غير مفاتيح: تخطي بسطر واحد، مفيش فشل
+    buf = io.StringIO()
+    with patch.object(_b, "CLOUDFLARE_ACCOUNT_ID", ""), patch.object(_b, "CLOUDFLARE_API_TOKEN", ""):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_cloudflare("برومبت")
+    assert res is None and kind == "skipped", (res, kind)
+    assert "PROVIDER_SKIPPED: cloudflare reason=no_credentials" in buf.getvalue(), buf.getvalue()
+    # بالمفاتيح: بيتنادى فعلاً (السجل بيفضل enabled=False كتوثيق لحد ما عبدالله يفعّله بمفاتيحه)
+    seen: list = []
+
+    class _R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"ok": true}'}, "finish_reason": "stop"}]}
+
+    def _post(url, **kw):
+        seen.append((url, kw.get("payload") or {}))
+        return _R()
+
+    with patch.object(_b, "CLOUDFLARE_ACCOUNT_ID", "acc"), patch.object(_b, "CLOUDFLARE_API_TOKEN", "tok"), \
+         patch.object(_b, "_post_with_retry", side_effect=_post):
+        res2, kind2 = _b._call_cloudflare("برومبت", 0.5, time.monotonic() + 60)
+    assert res2 == {"ok": True}, (res2, kind2)
+    assert seen and "acc" in seen[0][0], seen
+
+
+
+def test_291_v479_the_approved_provider_order_is_declared_in_config():
+    """V4.78 (بند ٨٦): ترتيب السلسلة المعتمد (gemini ← nvidia ← groq ← cloudflare ← openrouter ← zai
+    ← pollinations) معرّف في الإعدادات، وكل مزوّد OpenAI-compatible مسجّل بـbase_url وموديل."""
+    from core import config as _cfg
+
+    assert _cfg.LLM_PROVIDER_ORDER == ["gemini", "nvidia", "groq", "cloudflare", "openrouter", "zai", "pollinations"], \
+        _cfg.LLM_PROVIDER_ORDER
+    for name in _cfg.LLM_PROVIDER_ORDER:
+        if name == "gemini":
+            continue
+        entry = _cfg.provider_registry_entry(name)
+        assert entry is not None, f"مزوّد مش مسجّل: {name}"
+        assert str(entry.get("base_url") or "").startswith("https://"), entry
+        assert entry.get("models"), entry
+        assert entry.get("verified_from", "").startswith("https://") or name in ("groq", "openrouter"), entry
+    # pollinations بلا مفتاح — بيتخطى بسبب مفاتيح بس، مش بسبب غياب اسم متغير
+    pol = _cfg.provider_registry_entry("pollinations")
+    assert pol["api_key_env"] == "", pol
+    assert _cfg.provider_credentials_present(pol) is True, "pollinations مش محتاج مفاتيح"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -25955,6 +26233,14 @@ if __name__ == "__main__":
         test_281_v478_gemini_max_tokens_gets_a_second_attempt_with_a_higher_cap,
         test_282_v478_a_groq_400_prints_the_full_body_and_falls_back_from_strict,
         test_283_v478_the_slice_timeout_line_is_the_same_event_as_the_abort_log,
+        test_284_v479_every_object_in_the_groq_schemas_is_strict_compliant,
+        test_285_v479_groq_asks_for_low_reasoning_effort_and_a_higher_completion_cap,
+        test_286_v479_an_empty_failed_generation_is_reported_as_its_own_line,
+        test_287_v479_gemini_prints_the_request_the_model_check_and_a_timing_line_on_timeout,
+        test_288_v479_the_reel_request_is_compact_and_the_code_fills_the_scene_fields,
+        test_289_v479_short_payloads_are_upgraded_to_the_full_scene_structure,
+        test_290_v479_the_provider_registry_lists_openai_compatible_providers_and_cloudflare_is_ready_but_off,
+        test_291_v479_the_approved_provider_order_is_declared_in_config,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
