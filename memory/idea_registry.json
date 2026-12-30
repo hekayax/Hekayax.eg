@@ -365,10 +365,10 @@
     ],
     "pillar": "history",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1797778616,
-    "updated_at": 1797778616
+    "updated_at": 1798615531
   },
   {
     "pkg_id": "24434ec4",
