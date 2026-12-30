@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 47,
+  "reserved_episode_number": 48,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -46,7 +46,8 @@
     "d241a8ca": 42,
     "f5380f67": 43,
     "66c32e4d": 44,
-    "46f902a7": 45
+    "46f902a7": 45,
+    "d4378e26": 48
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -232,10 +233,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "ae5d1bc7",
-          "title": "البرق أشد حرارة من سطح الشمس",
+          "pkg_id": "d4378e26",
+          "title": "قطر عين النعامة أكبر من دماغها",
           "status": "reserved",
-          "reserved_at": 1798656931,
+          "reserved_at": 1798663685,
           "published_at": 0
         },
         "4": {

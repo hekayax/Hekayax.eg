@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798660496,
+ "updated_at": 1798664110,
  "entries": [
   {
    "pkg_id": "3bc24e9e",
@@ -2703,14 +2703,14 @@
    "pkg_id": "2db94201",
    "started_at": 1798574089,
    "started_at_cairo": "2026-12-29 21:54",
-   "status": "preview_sent",
+   "status": "published",
    "fmt": "story_photo",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_21_story",
    "finished_at": 1798574124,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "تصحيح تلقائي: الحزمة موجودة في سجل النشر",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-29 21:55"
   },
@@ -3053,22 +3053,6 @@
    "alert_sent": true
   },
   {
-   "pkg_id": "95d82b3e",
-   "started_at": 1798570545,
-   "started_at_cairo": "2026-12-29 20:55",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_20_reel",
-   "finished_at": 1798570592,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798570593,
-   "finished_at_cairo": "2026-12-29 20:56",
-   "alert_sent": true
-  },
-  {
    "pkg_id": "1b9bf5ff",
    "started_at": 1798660435,
    "started_at_cairo": "2026-12-30 21:53",
@@ -3086,6 +3070,21 @@
    ],
    "finished_at_cairo": "2026-12-30 21:54",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "d4378e26",
+   "started_at": 1798663631,
+   "started_at_cairo": "2026-12-30 22:47",
+   "status": "preview_sent",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_22_reel",
+   "finished_at": 1798664110,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-30 22:55"
   }
  ]
 }

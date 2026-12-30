@@ -503,6 +503,62 @@
       "media_kind": "video",
       "topic": "دروس من التاريخ",
       "ts": 1798643364
+    },
+    {
+      "clip_id": "pixabay:v:266987",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
+    },
+    {
+      "clip_id": "pixabay:v:327359",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
+    },
+    {
+      "clip_id": "pixabay:v:227567",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
+    },
+    {
+      "clip_id": "pixabay:v:146169",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
+    },
+    {
+      "clip_id": "pixabay:v:215407",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
+    },
+    {
+      "clip_id": "pixabay:v:216199",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
+    },
+    {
+      "clip_id": "pixabay:v:6574",
+      "reel_number": 48,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "حقائق ومعلومات موثّقة",
+      "ts": 1798664105
     }
   ],
   "recent_ids": [
@@ -568,7 +624,14 @@
     "pixabay:v:367164",
     "pixabay:v:303785",
     "pixabay:v:144543",
-    "pixabay:v:53488"
+    "pixabay:v:53488",
+    "pixabay:v:266987",
+    "pixabay:v:327359",
+    "pixabay:v:227567",
+    "pixabay:v:146169",
+    "pixabay:v:215407",
+    "pixabay:v:216199",
+    "pixabay:v:6574"
   ],
   "by_topic": {
     "الهيبة والوعي الاجتماعي": [
@@ -599,6 +662,15 @@
       "pixabay:v:303785",
       "pixabay:v:144543",
       "pixabay:v:53488"
+    ],
+    "حقائق ومعلومات موثّقة": [
+      "pixabay:v:266987",
+      "pixabay:v:327359",
+      "pixabay:v:227567",
+      "pixabay:v:146169",
+      "pixabay:v:215407",
+      "pixabay:v:216199",
+      "pixabay:v:6574"
     ]
   }
 }

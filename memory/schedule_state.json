@@ -46,7 +46,8 @@
     "2026-12-30": [
       "slot_11_carousel",
       "slot_14_card",
-      "slot_16_reel"
+      "slot_16_reel",
+      "slot_22_reel"
     ]
   },
   "last_paused_alert_date": "2026-12-29",
@@ -223,5 +224,5 @@
       "at": "2026-12-30 11:56"
     }
   ],
-  "last_slot_run_ts": 1798643368
+  "last_slot_run_ts": 1798664110
 }
