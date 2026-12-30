@@ -1,0 +1,564 @@
+{
+  "app_version": "4.78",
+  "status": "ok",
+  "mode": "production",
+  "format": "reel",
+  "pillar": "history",
+  "title": "",
+  "source_reference": "",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 9,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "هل تعلم أن ساعة واحدة تقدر بمليارات الدولارات في تاريخ…",
+      "تلك الساعة كانت تحكم حركة السفن، وكانت تسجل في دفاتر الملكة، حيث اكتشفوا أن كل دقيقة تمكن من نقل سلعة واحدة، ما زاد من قيمة التجارة بأضعاف",
+      "لكن سرا، اكتشف أحد القراصنة أن الساعة يمكن تعديلها، فتغير توقيت الرحلة بأقل من دقيقة، وبهذا خفضت تكلفة الشحن، مما أفسد التوازن بين الملوك والبحارة",
+      "المعركة بين الحكام والقرصنة أصبحت أكثر حدة، فالملوك أرسلوا فرسانا لاستعادة الساعة، لكن القراصنة استخدموا سحر الضوء لتخفيها، تاركين الحكام في حيرة",
+      "في لحظة حاسمة، جاء رجل يدعى ماركوس، ذكي ومهتم بالتقنية، وأدرك أن الساعة ليست مجرد أداة، بل رمزا للسلطة، فقام بتجميع قطعها في مخزن سري",
+      "بمساعدة أحد العلماء، حددوا أن الساعة تعمل بنظام طاقة الشمس، فقاموا بتعديلها لتعمل على مدار الساعة، ما منحهم القدرة على توقيت دقيق، وأعادوا التوازن",
+      "والآن، إذا كان لديك ساعة إضافية، ماذا ستفعل",
+      "هل ستقيس وقتك للتركيز على أهدافك، أم ستعطيها لمن يحتاجها، وتستشعر كيف يمكن أن تغير مسار حياتك",
+      "(الموسم 2 - الحلقة 45 - دروس من التاريخ)"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق)."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 29,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 29,
+      "corrections": [],
+      "issues": [],
+      "unverified": [],
+      "engines": {
+        "chars": {
+          "fields_checked": 29,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 25,
+          "words_checked": 432,
+          "unknown_words": 0,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [],
+          "llm": {
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [],
+          "review_required": false
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 24,
+          "chars_checked": 2886,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 17,
+      "issues": [],
+      "corrections": [],
+      "unverified": [],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 29,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 25,
+      "words_checked": 432,
+      "unknown_words": 0,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [],
+      "llm": {
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [],
+      "review_required": false
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 24,
+      "chars_checked": 2886,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 29 | تصحيحات: 0 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798642717,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
+  },
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
+  "text_integrity": {
+    "fields_checked": 29,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 25,
+    "words_checked": 432,
+    "unknown_words": 0,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [],
+    "llm": {
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [],
+    "review_required": false
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 432 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 24,
+    "chars_checked": 2886,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 24 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_16_reel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 15,
+      "remaining_day": 585,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone",
+    "max_sim": 0.8714,
+    "matched_id": "7a6df882",
+    "reason": "كلا الفكرتين تركزان على قيمة الوقت وتأثيره على التجارة والأنشطة البشرية، حتى وإن اختلفت الأمثلة والسرد",
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "video_qa": true
+  },
+  "duration_s": 51.93,
+  "measured_lufs": -15.98,
+  "pause_stats": {
+    "leading_silence_ms": 0.0,
+    "trailing_silence_ms": 0.0,
+    "max_internal_pause_ms": 120.0,
+    "pause_variance_ms": 31.9,
+    "peak_linear": 0.373,
+    "peak_dbfs": -8.57,
+    "pure_noise_or_silent": false,
+    "shared_speech_ref_db": -21.26,
+    "internal_pause_caps": [
+      {
+        "capped_pauses": 3,
+        "max_pause_before_ms": 128.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 20.0,
+        "scene": 2,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 3,
+        "max_pause_before_ms": 136.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 26.0,
+        "scene": 3,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 4,
+        "max_pause_before_ms": 138.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 34.0,
+        "scene": 4,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 7,
+        "max_pause_before_ms": 128.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 30.0,
+        "scene": 5,
+        "attempt": 1
+      }
+    ],
+    "boundary_adjustments": [
+      {
+        "boundary": 1,
+        "trail_silence_ms": 4.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 116.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 2,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 3,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 4,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      }
+    ],
+    "max_boundary_pause_ms": 120.0,
+    "boundary_pause_tolerance_ms": 6.0
+  },
+  "qa_metrics": {
+    "duration_s": 51.933,
+    "nb_frames": 1558,
+    "video_profile": "Main",
+    "pix_fmt": "yuv420p",
+    "start_drift_ms": 0.0,
+    "end_diff_ms": 13.33,
+    "measured_lufs": -16.01,
+    "max_keyframe_interval_s": 2.0,
+    "delivered_audio": {
+      "leading_silence_ms": 4.0,
+      "trailing_silence_ms": 4.0,
+      "max_internal_pause_ms": 120.0,
+      "pause_variance_ms": 31.9,
+      "peak_linear": 0.7935,
+      "peak_dbfs": -2.01,
+      "pure_noise_or_silent": false
+    },
+    "size_mb": 37.79,
+    "passed": true,
+    "issues": [],
+    "preview_qa": {
+      "duration_s": 51.933,
+      "nb_frames": 1558,
+      "video_profile": "Main",
+      "pix_fmt": "yuv420p",
+      "start_drift_ms": 0.0,
+      "end_diff_ms": 13.33,
+      "measured_lufs": -16.03,
+      "max_keyframe_interval_s": 2.0,
+      "delivered_audio": {
+        "leading_silence_ms": 4.0,
+        "trailing_silence_ms": 4.0,
+        "max_internal_pause_ms": 120.0,
+        "pause_variance_ms": 32.0,
+        "peak_linear": 0.7939,
+        "peak_dbfs": -2.0,
+        "pure_noise_or_silent": false
+      },
+      "size_mb": 14.66,
+      "passed": true,
+      "issues": []
+    }
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "clip_id": "pixabay:v:326081",
+      "source": "pixabay",
+      "query": "cinematic calm arabic interior scene 1",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 0.0,
+      "audio_end_s": 4.584,
+      "trimmed_audio_dur_s": 4.584,
+      "trim_rel_silence_db": 27.85,
+      "video_frames": 142,
+      "video_dur_s": 4.733,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 10.0,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.0,
+      "subtitle_window_end_s": 4.547,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 2,
+      "clip_id": "pixabay:v:367164",
+      "source": "pixabay",
+      "query": "cinematic calm arabic interior scene 2",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 4.7,
+      "audio_end_s": 15.942,
+      "trimmed_audio_dur_s": 11.288,
+      "trim_rel_silence_db": 27.99,
+      "video_frames": 346,
+      "video_dur_s": 11.533,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 19.517,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 11.347,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 3,
+      "clip_id": "pixabay:v:303785",
+      "source": "pixabay",
+      "query": "cinematic calm arabic interior scene 4",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 16.062,
+      "audio_end_s": 27.704,
+      "trimmed_audio_dur_s": 11.676,
+      "trim_rel_silence_db": 27.78,
+      "video_frames": 358,
+      "video_dur_s": 11.933,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 10.467,
+      "short_clip_mode": "smooth_slowmo",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 11.747,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 4,
+      "clip_id": "pixabay:v:144543",
+      "source": "pixabay",
+      "query": "cinematic calm arabic interior scene 6",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 27.824,
+      "audio_end_s": 39.7,
+      "trimmed_audio_dur_s": 11.922,
+      "trim_rel_silence_db": 27.72,
+      "video_frames": 364,
+      "video_dur_s": 12.133,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 18.0,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 11.947,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 5,
+      "clip_id": "pixabay:v:53488",
+      "source": "pixabay",
+      "query": "cinematic calm arabic interior scene 7",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 39.82,
+      "audio_end_s": 51.92,
+      "trimmed_audio_dur_s": 12.14,
+      "trim_rel_silence_db": 28.0,
+      "video_frames": 368,
+      "video_dur_s": 12.267,
+      "xfade_overlap_frames": 0,
+      "source_clip_dur_s": 18.56,
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 12.267,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    }
+  ],
+  "media_api_requests": 14,
+  "stock_clips_used": 5,
+  "voice_name": "ar-SA-HamedNeural",
+  "voice_speed": 1.023,
+  "voice_attempts": [
+    {
+      "voice": "ar-EG-ShakirNeural",
+      "status": "failed_mid_reel",
+      "failed_at_scene": 7,
+      "discarded_partial_scenes": 6,
+      "error": "تعذّر توليد الصوت بالراوي (ar-EG-ShakirNeural) عبر edge-tts (تم منع أي بديل مدفوع أو مزوّد آخر): TRANSIENT: The service closed the connection before sending any audio (close code 1"
+    },
+    {
+      "voice": "ar-SA-HamedNeural",
+      "status": "ok",
+      "scenes_completed": 7
+    }
+  ],
+  "voice_provider": "edge-tts:ar-SA-HamedNeural",
+  "tts_providers": [
+    "edge-tts:ar-SA-HamedNeural"
+  ],
+  "karaoke_estimated_warning": false,
+  "master_gdrive_id": "",
+  "master_storage": "",
+  "master_url": "",
+  "master_upload_failed": false,
+  "sources_sequence": [
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay"
+  ],
+  "clip_ids": [
+    "pixabay:v:326081",
+    "pixabay:v:367164",
+    "pixabay:v:303785",
+    "pixabay:v:144543",
+    "pixabay:v:53488"
+  ],
+  "generated_content_hash": "cf2a10b9f447ac609d1c58a1",
+  "reviewed_content_hash": "cf2a10b9f447ac609d1c58a1",
+  "content_version_hash": "cf2a10b9f447ac609d1c58a1",
+  "media_sha256": "3cb8e58f8a188bab90949315",
+  "pkg_id": "46f902a7",
+  "generated_at": 1798643368
+}
