@@ -4368,6 +4368,14 @@ def build_structured_caption(
     if _seo and _norm(_seo) != _norm(_title_plain) and _norm(_title_plain) not in _norm(_seo):
         # V4.43 (بند 8): عبارة البحث أول سطر في الكابشن — إلا لو هي نفس العنوان
         parts.append(_seo)
+    def _title_like(v: str) -> bool:
+        """V4.78 (بند ١٣٥): الحقل بيساوي العنوان أو بيبدأ بيه بعد التطبيع ⇒ ممنوع يتكتب."""
+        nv = _norm(v)
+        nt = _norm(_title_plain)
+        if not nv or not nt:
+            return False
+        return nv == nt or nv.startswith(nt)
+
     _idea = str(idea or "").strip()
     # V4.78 (بند ١٣٣): العنوان بيتشال من «الفكرة» **في أي مكان** مش في الأول بس.
     # بنبني نمط من حروف العنوان بيسمح بتشكيل/تطويل/مسافات مختلفة، فالتكرار في وسط الجملة بيتشال.
@@ -4398,11 +4406,17 @@ def build_structured_caption(
             from core.source_grounding import is_placeholder_source as _is_ph
         except Exception:  # noqa: BLE001
             _is_ph = lambda v: not str(v or "").strip()  # noqa: E731
-        if not _is_ph(evid_clean):
+        if not _is_ph(evid_clean) and not _title_like(evid_clean):
             parts.append(f"• الدليل والمصدر: {evid_clean}")
-    parts.append(f"• التطبيق العملي: {application.strip()}")
-    if closing_question.strip():
+    _app = str(application or "").strip()
+    if _app and not _title_like(_app):
+        parts.append(f"• التطبيق العملي: {_app}")
+    # V4.78 (بند ١٣٥): القاعدة العامة مرة واحدة على **كل** حقل بيدخل الكابشن — أي حقل بيساوي
+    # العنوان أو بيبدأ بيه مايتكتبش (سؤال النهاية اللي هو نفس العنوان كان بيوقع الحزمة).
+    if closing_question.strip() and not _title_like(closing_question):
         parts.append(f"💬 {closing_question.strip()}")
+    elif closing_question.strip():
+        print(f"CAPTION_FIELD_DROPPED: closing_question يساوي العنوان — اتشال من الكابشن", flush=True)
     parts.append(hashtags.strip())
     return _apply_psychology_disclaimer("\n\n".join(p for p in parts if p), pillar)
 

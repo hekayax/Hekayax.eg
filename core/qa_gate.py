@@ -100,6 +100,51 @@ def caption_title_repeat(caption: str) -> str:
     return title if repeats > 1 else ""
 
 
+def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
+    """V4.78 (بند ١٣٤): منظّف قبل البوابة — بيشيل أي سطر بيكرر العنوان (بيبدأ بيه) بعد أول مرة.
+
+    بيرجّع (الكابشن المنضّف، هل اتغيّر). البوابة نفسها مابتتساهلش — ده إصلاح أوتوماتيك للنص.
+    """
+    title = caption_title_repeat(caption)
+    if not title:
+        return caption, False
+    out: list[str] = []
+    kept = False
+    for ln in str(caption or "").splitlines():
+        if not ln.strip():
+            continue
+        key = _line_key(ln)
+        if key.startswith(title):
+            if kept:
+                continue
+            kept = True
+        out.append(ln.rstrip())
+    cleaned = "\n".join(out)
+    return cleaned, cleaned != str(caption or "").rstrip("\n")
+
+
+def enforce_caption_quality(caption: str, hashtags_list: list[str] | None = None,
+                            pillar: str = "", *, max_passes: int = 3) -> tuple[str, bool, list[str]]:
+    """V4.78 (بند ١٣٤): البوابة + منظّف تلقائي — لحد ٣ مرات.
+
+    بيرجّع (الكابشن النهائي، نجح؟، المشاكل). البوابة صارمة زي ما هي؛ اللي بيتغيّر إن التكرار
+    البسيط بيتشال أوتوماتيك بدل ما يقتل الرن.
+    """
+    current = str(caption or "")
+    issues: list[str] = []
+    for _ in range(max(1, int(max_passes))):
+        ok, issues = validate_caption_quality(current, hashtags_list=hashtags_list, pillar=pillar)
+        if ok:
+            return current, True, []
+        cleaned, changed = strip_duplicate_title_lines(current)
+        if not changed:
+            break
+        print("CAPTION_AUTOCLEAN: اتشال سطر مكرر للعنوان وأعيد الفحص", flush=True)
+        current = cleaned
+    ok, issues = validate_caption_quality(current, hashtags_list=hashtags_list, pillar=pillar)
+    return current, ok, issues
+
+
 def validate_caption_quality(caption: str, hashtags_list: list[str] | None = None,
                             pillar: str = "") -> tuple[bool, list[str]]:
     issues: list[str] = []

@@ -27529,6 +27529,43 @@ def test_331_v479_a_hook_that_is_the_title_is_replaced_and_never_written_twice()
     ok, issues = _qa.validate_caption_quality(cap, content.get("hashtags") or [], pillar="history")
     assert not any("العنوان مكرر" in i for i in issues), issues
 
+
+def test_333_v479_any_caption_field_equal_to_the_title_is_dropped_and_the_autocleaner_saves_the_run():
+    """V4.78 (بند ١٣٤-١٣٥): أي حقل بيدخل الكابشن وبيساوي/يبدأ بالعنوان مايتكتبش، والبوابة
+    ليها منظّف تلقائي (٣ مرات) بيشيل السطر المكرر بدل ما يقتل الرن، والفشل النهائي بيطبع الكابشن."""
+    import io
+    from core import brain as _b
+    from core import qa_gate as _qa
+
+    title = "لماذا تكون المدن أحر من الريف؟"
+    # سؤال النهاية = نفس العنوان ⇒ مايتكتبش
+    cap = _b.build_structured_caption(f"🎬 {title}", "الإسمنت يخزّن الحرارة.",
+                                     "", "قلّل الأسفلت حول بيتك.", title,
+                                     "#HekayaX", "facts")
+    assert _qa.caption_title_repeat(cap) == "", cap
+    assert cap.count(title) == 1, cap
+    ok_cap, issues_cap = _qa.validate_caption_quality(cap, ["#HekayaX"], pillar="facts")
+    assert ok_cap is True, issues_cap
+
+    # منظّف تلقائي: كابشن فيه العنوان مرتين ⇒ بيتشال السطر التاني والفحص ينجح
+    dup = (f"🎬 {title}\n• الفكرة: الإسمنت يخزّن الحرارة.\n• التطبيق العملي: قلّل الأسفلت.\n"
+           f"💬 {title}\n#HekayaX")
+    assert _qa.caption_title_repeat(dup) != "", dup
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cleaned, ok2, issues2 = _qa.enforce_caption_quality(dup, ["#HekayaX"], pillar="facts")
+    assert ok2 is True and issues2 == [], issues2
+    assert _qa.caption_title_repeat(cleaned) == "", cleaned
+    assert "CAPTION_AUTOCLEAN" in buf.getvalue(), buf.getvalue()
+
+    # فشل حقيقي (مش تكرار) لسه بيفشل بعد الـ٣ مرات
+    short = "🎬 عنوان\\n• الفكرة: قصير\\n#fyp"
+    _c3, ok3, issues3 = _qa.enforce_caption_quality(short, ["#fyp"], pillar="facts")
+    assert ok3 is False and issues3, (ok3, issues3)
+    # واللوج بيطبع الكابشن كامل عند الفشل
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "CAPTION_GATE_FAIL: {_cap_final}" in main_src, "الفشل مش بيطبع الكابشن"
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27870,6 +27907,7 @@ if __name__ == "__main__":
         test_330_v479_the_workflow_uploads_local_test_artifacts,
         test_331_v479_a_hook_that_is_the_title_is_replaced_and_never_written_twice,
         test_332_v479_the_title_is_stripped_from_anywhere_in_the_idea_and_only_full_lines_count_as_repeats,
+        test_333_v479_any_caption_field_equal_to_the_title_is_dropped_and_the_autocleaner_saves_the_run,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

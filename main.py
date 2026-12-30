@@ -1222,8 +1222,15 @@ async def _run_generate_one_impl(
             stage = "caption_qa"
             # V4.78 (بند ٢٦): حارس الخصوصية — قبل أي رندر أو نشر، مش بعدهم.
             anonymity_guard.assert_anonymous(content, pillar=str(content.get("pillar") or ""))
-            ok_cap, cap_issues = validate_caption_quality(content.get("caption", ""), hashtags_list=content.get("hashtags_list"))
+            # V4.78 (بند ١٣٤): بوابة + منظّف تلقائي (لحد ٣ مرات) — التكرار البسيط بيتشال
+            # أوتوماتيك بدل ما يقتل الرن، والبوابة تفضل صارمة، والفشل النهائي بيطبع الكابشن كامل.
+            from core.qa_gate import enforce_caption_quality as _enforce_cap
+            _cap_final, ok_cap, cap_issues = _enforce_cap(
+                content.get("caption", ""), hashtags_list=content.get("hashtags_list"),
+                pillar=str(content.get("pillar") or ""))
+            content["caption"] = _cap_final
             if not ok_cap:
+                print(f"CAPTION_GATE_FAIL: {_cap_final}", flush=True)
                 raise RuntimeError("فشل بوابة جودة الكابشن قبل التسليم:\n• " + "\n• ".join(cap_issues))
 
             delivery = {"control_message_id": None, "file_ids": [], "audio_file_id": "", "cover_file_id": "", "preview_caption": ""}
