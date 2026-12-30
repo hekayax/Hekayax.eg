@@ -1,13 +1,13 @@
 {
   "retry_1798570593_1": {
     "pkg_id": "retry_1798570593_1",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798570593,
     "format": "daily_auto",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• groq: المزوّد عدّى سقف وقته المخصص (slice) — النداء اتقطع والسلسلة كمّلت (timeout، 15.01ث)\n• gemini: المزوّد عدّى سق",
-    "next_at": 1798575024,
-    "updated_at": 1798574124,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798623071,
+    "updated_at": 1798621271,
+    "last_reason": "LLMRequestInvalid: الطلب نفسه غير صالح عند المزوّد (400 على السكيما/البرومبت): groq: HTTP 400 {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generatio — مش"
   }
 }
