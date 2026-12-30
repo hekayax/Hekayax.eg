@@ -1,13 +1,485 @@
 {
-  "pkg_id": "ff212fd6",
   "app_version": "4.78",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "generate_content",
-  "format": "card",
-  "title": "",
-  "source_reference": "",
-  "error_type": "LLMRequestInvalid",
-  "error": "الطلب نفسه غير صالح عند المزوّد (400 على السكيما/البرومبت): groq: HTTP 400 {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generatio — مش هيتعاد تلقائياً، محتاج تصحيح البرومبت/السكيما.",
-  "generated_at": 1798621271
+  "format": "carousel",
+  "pillar": "history",
+  "title": "المدرسة اليونانية في بابل: جسر الحضارات",
+  "source_reference": "كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية",
+  "source_verification": {
+    "verified": false,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "source_not_found",
+    "label_ar": "غير متحقق منها",
+    "provider": "",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 11,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "المدرسة اليونانية في بابل: جسر الحضارات. المدرسة اليونانية في بابل وأثرها على الحضارة الشرقية",
+      "بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+      "تطورت دراسات الفلك والرياضيات في المدرسة، وأُنشئت أول مكتبة عامة في الشرق، ما أسهم في نشر الكتب والمخطوطات على نطاق واسع",
+      "المدرسة تشهد نقاشات فلسفية بين أفلاطون وأرسطو مع الملوك البابلية، ما أثر في تطور الأخلاق والسياسة في المنطقة",
+      "أثر المدرسة ما زال واضحًا في الجامعات الحديثة، حيث تُدرس منهجيات البحث العلمي على أساس النقاش المفتوح والاختبار التجريبي",
+      "تجربة المدرسة اليونانية في بابل تُظهر أن التبادل الثقافي هو مفتاح التقدم العلمي والتفكير النقدي",
+      "مدرسة بابل اليونانية تأثير الحضارة الشرقية",
+      "المدرسة اليونانية في بابل: جسر الحضارات",
+      "كيف نشأت فكرة المدرسة اليونانية في بابل وأثرت على الفكر الشرقى",
+      "تطبيق اليوم: استخدم أسلوب النقاش اليوناني لتبادل الأفكار مع زملائك",
+      "ما هو الدور الذي تلعبه الثقافات المتعددة في تعزيز الابتكار في عصرنا الحديث"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [
+      {
+        "claim": "المدرسة اليونانية في بابل: جسر الحضارات. المدرسة اليونانية في بابل وأثرها على الحضارة الشرقية",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "تطورت دراسات الفلك والرياضيات في المدرسة، وأُنشئت أول مكتبة عامة في الشرق، ما أسهم في نشر الكتب والمخطوطات على نطاق واسع",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "المدرسة تشهد نقاشات فلسفية بين أفلاطون وأرسطو مع الملوك البابلية، ما أثر في تطور الأخلاق والسياسة في المنطقة",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "أثر المدرسة ما زال واضحًا في الجامعات الحديثة، حيث تُدرس منهجيات البحث العلمي على أساس النقاش المفتوح والاختبار التجريبي",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "تجربة المدرسة اليونانية في بابل تُظهر أن التبادل الثقافي هو مفتاح التقدم العلمي والتفكير النقدي",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "مدرسة بابل اليونانية تأثير الحضارة الشرقية",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "المدرسة اليونانية في بابل: جسر الحضارات",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "كيف نشأت فكرة المدرسة اليونانية في بابل وأثرت على الفكر الشرقى",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "تطبيق اليوم: استخدم أسلوب النقاش اليوناني لتبادل الأفكار مع زملائك",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "ما هو الدور الذي تلعبه الثقافات المتعددة في تعزيز الابتكار في عصرنا الحديث",
+        "status": "source_not_found",
+        "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+        "evidence_excerpt": ""
+      }
+    ],
+    "confidence": 0.0,
+    "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 23,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "بلوتارخ"
+    ],
+    "llm": {
+      "status": "unavailable",
+      "reason": "الطلب نفسه غير صالح عند المزوّد (400 على السكيما/البرومبت): groq: HTTP 400 {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generatio — مش",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 23,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "بلوتارخ"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 23,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 23,
+          "words_checked": 239,
+          "unknown_words": 1,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "بلوتارخ"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "source_reference",
+              "word": "بلوتارخ",
+              "start": 5,
+              "context": "كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 22,
+          "chars_checked": 1502,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 22,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "بلوتارخ"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "unavailable",
+        "reason": "الطلب نفسه غير صالح عند المزوّد (400 على السكيما/البرومبت): groq: HTTP 400 {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generatio — مش",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 23,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 23,
+      "words_checked": 239,
+      "unknown_words": 1,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "بلوتارخ"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "source_reference",
+          "word": "بلوتارخ",
+          "start": 5,
+          "context": "كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 22,
+      "chars_checked": 1502,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: unavailable",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "تأسيس المدرسة بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+        "field": "body_excerpt",
+        "kind": "تاريخ",
+        "reasons": [
+          "تاريخ"
+        ]
+      },
+      {
+        "text": "بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+        "field": "slides.body",
+        "kind": "تاريخ",
+        "reasons": [
+          "تاريخ"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [
+      {
+        "claim": "تأسيس المدرسة بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+        "kind": "تاريخ",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      },
+      {
+        "claim": "بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+        "kind": "تاريخ",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (2 ادعاء): «تأسيس المدرسة بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، »",
+    "at": 1798624609,
+    "accepted": false,
+    "review_required": true,
+    "accepted_reason": ""
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 2",
+  "text_integrity": {
+    "fields_checked": 23,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 23,
+    "words_checked": 239,
+    "unknown_words": 1,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "بلوتارخ"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "source_reference",
+        "word": "بلوتارخ",
+        "start": 5,
+        "context": "كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 239 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 1 («بلوتارخ») | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 22,
+    "chars_checked": 1502,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [
+    {
+      "claim": "المدرسة اليونانية في بابل: جسر الحضارات. المدرسة اليونانية في بابل وأثرها على الحضارة الشرقية",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "بداية المدرسة في بابل عام 323 قبل الميلاد، تحت رعاية الملك نيرون، جمعت العلماء اليونانيين مع البابلية لتبادل المعرفة والتقنيات",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "تطورت دراسات الفلك والرياضيات في المدرسة، وأُنشئت أول مكتبة عامة في الشرق، ما أسهم في نشر الكتب والمخطوطات على نطاق واسع",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "المدرسة تشهد نقاشات فلسفية بين أفلاطون وأرسطو مع الملوك البابلية، ما أثر في تطور الأخلاق والسياسة في المنطقة",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "أثر المدرسة ما زال واضحًا في الجامعات الحديثة، حيث تُدرس منهجيات البحث العلمي على أساس النقاش المفتوح والاختبار التجريبي",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "تجربة المدرسة اليونانية في بابل تُظهر أن التبادل الثقافي هو مفتاح التقدم العلمي والتفكير النقدي",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "مدرسة بابل اليونانية تأثير الحضارة الشرقية",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "المدرسة اليونانية في بابل: جسر الحضارات",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "كيف نشأت فكرة المدرسة اليونانية في بابل وأثرت على الفكر الشرقى",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "تطبيق اليوم: استخدم أسلوب النقاش اليوناني لتبادل الأفكار مع زملائك",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "ما هو الدور الذي تلعبه الثقافات المتعددة في تعزيز الابتكار في عصرنا الحديث",
+      "status": "source_not_found",
+      "reason": "لم يُثبت وجود المرجع المذكور (كتاب بلوتارخ، فصول عن بابل، تاريخ الحضارة اليونانية) في قواعد البيانات المرجعية — عُلّمت «غير متحقق منها» للمراجعة اليدوية.",
+      "evidence_excerpt": ""
+    }
+  ],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_11_carousel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": false,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 15,
+      "remaining_day": 585,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8337,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "carousel_images_qa": true
+  },
+  "slides_count": 6,
+  "generated_content_hash": "8478b56705b86df7eedff62e",
+  "reviewed_content_hash": "8478b56705b86df7eedff62e",
+  "content_version_hash": "8478b56705b86df7eedff62e",
+  "media_sha256": "e8b61d7f5fb13a6b187e940f",
+  "pkg_id": "dd012652",
+  "generated_at": 1798624614
 }
