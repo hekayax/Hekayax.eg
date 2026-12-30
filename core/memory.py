@@ -1927,8 +1927,28 @@ def archive_old_published_history(keep_recent: int = PUBLISHED_ACTIVE_CAP) -> di
         return {"archived": len(overflow), "active_count": len(active), "archive_count": len(merged_arch)}
 
 
-def record_published_item(entry: dict) -> bool:
+_PLATFORM_ID_KEYS = ("ig_media_id", "fb_post_id", "tg_message_id")
+
+
+def record_published_item(entry: dict, *, require_platform_id: bool = True) -> bool:
     pid = str(entry.get("pkg_id") or "").strip()
+    # V4.78 (بند ١٥١): ممنوع حزمة تتسجل «منشورة» من غير معرّف منصة واحد على الأقل.
+    # ٥ حزم النهاردة اتسجلوا published بصفر ig_media_id وصفر fb_post_id في ٢٥ ثانية.
+    # `require_platform_id=False` للاختبارات اللي بتفحص ترتيب/تكرار السجل مش النشر نفسه.
+    _ids = {k: str(entry.get(k) or "").strip() for k in _PLATFORM_ID_KEYS}
+    if require_platform_id and not any(_ids.values()):
+        print(f"PUBLISHED_RECORD_REFUSED: pkg={pid or '-'} — مفيش أي معرّف منصة "
+              f"(ig/fb/tg)، السجل ما اتكتبش", flush=True)
+        try:
+            append_audit_log({"action": "published_record_refused", "pkg_id": pid,
+                              "reason": "no_platform_id"})
+        except Exception:  # noqa: BLE001
+            pass
+        return False
+    entry = dict(entry)
+    entry["publish_confirmed"] = bool(entry.get("publish_confirmed", True))
+    entry["platforms_published"] = [p for p, k in (("ig", "ig_media_id"), ("fb", "fb_post_id"),
+                                                   ("tg", "tg_message_id")) if _ids[k]]
     emb = entry.get("idea_embedding")
     if pid and isinstance(emb, list) and emb:
         upsert_embedding_record(
@@ -2799,6 +2819,39 @@ def record_voice_rotation_prepared(voice_name: str) -> dict:
         st["updated_at"] = int(time.time())
         save_voice_rotation_state(st)
         return load_voice_rotation_state()
+
+
+def repair_unconfirmed_published() -> dict:
+    """V4.78 (بند ١٥١): تصحيح السجل — أي حزمة اتسجلت published بلا معرّف منصة بتتشال من
+    `published.json` وترجع للطابور `pending` عشان تتعاد في التشغيل الجاي (المحتوى مش ضايع)."""
+    items = load_published_history()
+    bad = [it for it in items
+           if isinstance(it, dict)
+           and not any(str(it.get(k) or "").strip() for k in _PLATFORM_ID_KEYS)]
+    if not bad:
+        return {"repaired": 0, "ids": []}
+    bad_ids = {str(it.get("pkg_id") or "") for it in bad}
+    kept = [it for it in items if str((it or {}).get("pkg_id") or "") not in bad_ids]
+    save_published_history(kept)
+    requeued: list[str] = []
+    for it in bad:
+        pid = str(it.get("pkg_id") or "").strip()
+        if not pid:
+            continue
+        try:
+            enqueue_generation_retry(pid, str(it.get("format") or ""),
+                                     str(it.get("title") or ""), "unconfirmed_publish")
+            requeued.append(pid)
+        except Exception as exc:  # noqa: BLE001
+            log_warning("memory", "unconfirmed_publish_requeue_failed", exc)
+    print(f"PUBLISHED_UNCONFIRMED_REPAIRED: n={len(bad_ids)} "
+          f"ids={','.join(sorted(bad_ids))} requeued={len(requeued)}", flush=True)
+    try:
+        append_audit_log({"action": "published_unconfirmed_repaired",
+                          "count": len(bad_ids), "ids": sorted(bad_ids)})
+    except Exception:  # noqa: BLE001
+        pass
+    return {"repaired": len(bad_ids), "ids": sorted(bad_ids), "requeued": requeued}
 
 
 def record_published_reel_voice(platform: str, voice_name: str, pkg_id: str, media_id: str, *, published_at: int | None = None) -> dict:

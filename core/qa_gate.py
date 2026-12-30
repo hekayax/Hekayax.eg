@@ -103,6 +103,31 @@ def _title_key_of_line(txt: str) -> str:
     return key[:cut].strip()
 
 
+def collapse_repeated_phrase(text: str) -> tuple[str, str]:
+    """V4.78 (بند ١٥٥): «X X» في أول السطر — العنوان/الخطاف مكتوب مرتين ورا بعض.
+
+    بيرجّع (النص بعد الطيّ، العبارة المكررة). الطيّ بيتم على أول السطر بس عشان مفيش لمس
+    لنص في النص.
+    """
+    words = str(text or "").split()
+    n = len(words)
+    for k in range(n // 2, 1, -1):
+        if words[:k] == words[k:2 * k]:
+            return " ".join(words[k:]), " ".join(words[:k])
+    return str(text or ""), ""
+
+
+def caption_title_doubled(caption: str) -> str:
+    """العنوان مكتوب مرتين ورا بعض في أول سطر (مش سطرين — ده caption_title_repeat)."""
+    lines = [ln.strip() for ln in str(caption or "").splitlines() if ln.strip()]
+    if not lines:
+        return ""
+    _stripped = _LINE_PREFIX_RE.sub("", lines[0])
+    _stripped = re.sub(r"^[^\w\u0600-\u06FF]+\s*", "", _stripped)
+    _rest, phrase = collapse_repeated_phrase(_stripped)
+    return phrase if phrase and len(phrase.split()) >= 2 else ""
+
+
 def caption_title_repeat(caption: str) -> str:
     """V4.64 (بند ٥ج): العنوان المكرر **كـسطر كامل** جوّه نفس الوصف.
 
@@ -124,6 +149,27 @@ def caption_title_repeat(caption: str) -> str:
     # لكن العنوان اللي بييجي في وسط جملة مش تكرار.
     repeats = sum(1 for ln in lines if title and _line_key(ln).startswith(title))
     return title if repeats > 1 else ""
+
+
+def collapse_doubled_title_lines(caption: str) -> tuple[str, bool]:
+    """V4.78 (بند ١٥٥): «X X» في أول أي سطر بيتطوى لمرة واحدة — مستقل عن تكرار السطور."""
+    out: list[str] = []
+    changed = False
+    for ln in str(caption or "").splitlines():
+        if not ln.strip():
+            continue
+        _prefix_m = re.match(r"^[^\w\u0600-\u06FF]+\s*", ln.strip())
+        _prefix = _prefix_m.group(0) if _prefix_m else ""
+        _body = ln.strip()[len(_prefix):]
+        _collapsed, _phrase = collapse_repeated_phrase(_body)
+        if _phrase and len(_phrase.split()) >= 2:
+            print(f"CAPTION_AUTOCLEAN_DOUBLED_TITLE: {_phrase[:60]!r} — اتطوى لمرة واحدة", flush=True)
+            out.append(f"{_prefix}{_collapsed}")
+            changed = True
+            continue
+        out.append(ln.rstrip())
+    cleaned = "\n".join(out)
+    return cleaned, changed or cleaned != str(caption or "").rstrip("\n")
 
 
 def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
@@ -164,7 +210,7 @@ def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
                       flush=True)
             continue
         if _is_header:
-            # سطر الهيدر (العنوان + موسم/حلقة/تصنيف) بيفضل زي ما هو، وهو أول ظهور للعنوان.
+            # سطر الهيدر (العنوان + تصنيف) بيفضل زي ما هو، وهو أول ظهور للعنوان.
             out.append(ln.rstrip())
             kept = True
             continue
@@ -252,7 +298,9 @@ def enforce_caption_quality(caption: str, hashtags_list: list[str] | None = None
         ok, issues = validate_caption_quality(current, hashtags_list=hashtags_list, pillar=pillar)
         if ok:
             return current, True, []
-        cleaned, changed = strip_duplicate_title_lines(current)
+        collapsed, changed_doubled = collapse_doubled_title_lines(current)
+        cleaned, changed = strip_duplicate_title_lines(collapsed)
+        changed = changed or changed_doubled
         rebuilt, _labels = rebuild_caption_fields(cleaned, fields)
         if rebuilt != cleaned:
             print(f"CAPTION_FIELDS_REBUILT: {len(_labels)} حقل من الحزمة", flush=True)
@@ -287,6 +335,10 @@ def validate_caption_quality(caption: str, hashtags_list: list[str] | None = Non
     low_cap = cap.lower()
     if any(m in low_cap for m in AI_DISCLOSURE_MARKERS):
         issues.append("تم رصد سطر إفصاح AI داخل الكابشن (ممنوع).")
+
+    _doubled = caption_title_doubled(cap)
+    if _doubled:
+        issues.append(f"العنوان مكتوب مرتين ورا بعض في أول سطر («{_doubled[:60]}») — ممنوع.")
 
     _dup_title = caption_title_repeat(cap)
     if _dup_title:

@@ -469,7 +469,12 @@ def test_04_concurrent_writes_preserve_all_published_audit_and_locks():
             errors = []
             def worker(idx: int):
                 try:
-                    memory.record_published_item({"pkg_id": f"conc_{idx}", "title": f"بوست {idx}", "published_at": int(time.time())})
+                    # V4.78 (بند ١٥١): السجل بقى يرفض أي «منشورة» بلا معرّف منصة، فالسجلات
+                    # هنا بتتكتب بمعرّف حقيقي زي الإنتاج. الغرض من الاختبار (التزامن والأقفال)
+                    # زي ما هو — نفس الـ١٢ سجل وبنفس الترتيب.
+                    memory.record_published_item({"pkg_id": f"conc_{idx}", "title": f"بوست {idx}",
+                                                  "published_at": int(time.time()),
+                                                  "ig_media_id": f"IG_{idx}"})
                     memory.append_audit_log({"action": "conc_test", "idx": idx})
                     ok, tok, _ = memory.acquire_publish_lock(f"conc_{idx}", "ig")
                     assert ok
@@ -7449,7 +7454,8 @@ def test_70_v4_25_out_of_box_resilience_inflight_corrupt_200_no_id_future_lock_c
             assert memory.get_last_published_reel_voice_for_platform("fb")["voice"] != "ar-EG-ShakirNeural"
 
             # === P3 #12 & #13: Safe published_at="" in record_published_item + complete_publish_lock clears prior_ts on real publish ===
-            memory.record_published_item({"pkg_id": "p3_empty_ts", "format": "card", "published_at": ""})
+            memory.record_published_item({"pkg_id": "p3_empty_ts", "format": "card", "published_at": ""},
+                                          require_platform_id=False)
             row_et = next(it for it in memory.load_published_history() if it["pkg_id"] == "p3_empty_ts")
             assert int(row_et["published_at"]) > 0
 
@@ -7988,7 +7994,7 @@ def test_72_v4_27_faststart_truncation_no_rescue_actions_clock_topology_anchor_p
                     "ok_pub, _ = memory.can_publish_within_daily_limit()\n"
                     "anchor_after = None\n"
                     f"if {bool(write_post_after_jump)!r}:\n"
-                    "    memory.record_published_item({'pkg_id': 'post_after_jump', 'format': 'card', 'published_at': JTS})\n"
+                    "    memory.record_published_item({'pkg_id': 'post_after_jump', 'format': 'card', 'published_at': JTS}, require_platform_id=False)\n"
                     "    anchor_after = memory._load_persisted_clock_anchor()\n"
                     "print(json.dumps({'cnt': cnt, 'ok_pub': ok_pub, 'anchor_after': anchor_after}))\n"
                 )
@@ -15094,8 +15100,11 @@ def test_128_v449_content_rules_15_items():
             memory.save_published_history([])
             now = int(time.time())
             for i in range(3):
+                # V4.78 (بند ١٥١): السجل بيرفض «منشورة» بلا معرّف منصة. الاختبار ده عن حصاد
+                # الشهر مش عن تأكيد النشر، فبنسجّل بمعرّف حقيقي زي الإنتاج (نفس الثلاث سجلات).
                 memory.record_published_item({"pkg_id": f"h{i}", "published_at": now - 86400 * i, "format": "reel",
-                                              "title": f"ريل {i}", "metrics": {"ig": {"views": 100 * (i + 1), "likes": 5, "comments": 1}, "fb": {"views": 10, "reactions": 2}}})
+                                              "title": f"ريل {i}", "ig_media_id": f"IGH{i}",
+                                              "metrics": {"ig": {"views": 100 * (i + 1), "likes": 5, "comments": 1}, "fb": {"views": 10, "reactions": 2}}})
             summ = memory.build_monthly_harvest_summary(now)
             assert summ["totals"]["posts"] == 3 and summ["totals"]["views"] > 0
             assert summ["top_video_title"] == "ريل 2" and "مشاهدة" in summ["text"], summ
@@ -15122,12 +15131,15 @@ def test_128_v449_content_rules_15_items():
             _v443_patch_memory(tmp, stack)
             memory.save_published_history([])
             base = int(time.time()) - 100000
-            memory.record_published_item({"pkg_id": "src_reel", "published_at": base, "format": "reel", "title": "الأصل"})
+            memory.record_published_item({"pkg_id": "src_reel", "published_at": base, "format": "reel", "title": "الأصل"},
+                                                 require_platform_id=False)
             for i in range(39):
-                memory.record_published_item({"pkg_id": f"r{i}", "published_at": base + 100 + i, "format": "reel", "title": f"r{i}"})
+                memory.record_published_item({"pkg_id": f"r{i}", "published_at": base + 100 + i, "format": "reel", "title": f"r{i}"},
+                                                 require_platform_id=False)
             ok_gap, reason_gap, n_gap = memory.multiplier_source_gap("src_reel")
             assert ok_gap is False and n_gap == 39, (ok_gap, reason_gap, n_gap)
-            memory.record_published_item({"pkg_id": "r39", "published_at": base + 500, "format": "reel", "title": "r39"})
+            memory.record_published_item({"pkg_id": "r39", "published_at": base + 500, "format": "reel", "title": "r39"},
+                                             require_platform_id=False)
             ok_gap2, _r, n_gap2 = memory.multiplier_source_gap("src_reel")
             assert ok_gap2 is True and n_gap2 == 40, n_gap2
             reph_ok, _ = brain._validate_multiplier_rephrase({"title": "الأصل", "core_concept": "نفس الفكرة"}, {"title": "الأصل", "core_concept": "نفس الفكرة"})
@@ -27988,6 +28000,158 @@ def test_348_v479_provider_check_prints_the_exception_and_tries_a_second_model()
     assert len(models) >= 2, models
 
 
+def test_349_v479_a_package_is_never_recorded_published_without_a_platform_id():
+    """V4.78 (بند ١٥١): ٥ حزم النهاردة اتسجلوا published بصفر ig_media_id وصفر fb_post_id.
+    السجل بيرفض أي حزمة بلا معرّف منصة، وبيكتب publish_confirmed وplatforms_published."""
+    import tempfile
+    from core import memory as _m
+
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_m, "PUBLISHED_FILE", td / "published.json"), \
+         patch.object(_m, "SERIES_STATE_FILE", td / "series.json"):
+        assert _m.record_published_item({"pkg_id": "no-ids", "format": "card"}) is False
+        assert _m.load_published_history() == [], _m.load_published_history()
+        ok = _m.record_published_item({"pkg_id": "with-ig", "format": "reel", "ig_media_id": "1799"})
+        assert ok is True
+        rec = _m.load_published_history()[0]
+        assert rec["publish_confirmed"] is True, rec
+        assert rec["platforms_published"] == ["ig"], rec
+        ok2 = _m.record_published_item({"pkg_id": "both", "format": "reel",
+                                        "ig_media_id": "1", "fb_post_id": "2"})
+        assert ok2 is True
+        rec2 = [r for r in _m.load_published_history() if r["pkg_id"] == "both"][0]
+        assert rec2["platforms_published"] == ["ig", "fb"], rec2
+
+
+def test_350_v479_unconfirmed_published_packages_are_repaired_to_pending_and_retried():
+    """V4.78 (بند ١٥١): الحزم الخمسة اللي اتسجلت published بلا معرّف لازم تتصحح — تتشال من
+    السجل وترجع pending في طابور الإعادة، ومفيش محتوى يضيع."""
+    import tempfile
+    from core import memory as _m
+
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_m, "PUBLISHED_FILE", td / "published.json"), \
+         patch.object(_m, "SERIES_STATE_FILE", td / "series.json"), \
+         patch.object(_m, "_generation_retry_file", lambda: td / "retry.json"):
+        _m.save_published_history([
+            {"pkg_id": "4efb4932", "format": "carousel", "published_at": 1},
+            {"pkg_id": "5efd298a", "format": "card", "published_at": 1},
+            {"pkg_id": "good1", "format": "reel", "ig_media_id": "179", "published_at": 2},
+        ])
+        rep = _m.repair_unconfirmed_published()
+        assert rep["repaired"] == 2, rep
+        assert set(rep["ids"]) == {"4efb4932", "5efd298a"}, rep
+        left = [r["pkg_id"] for r in _m.load_published_history()]
+        assert left == ["good1"], left
+        q = _m.load_generation_retry_queue()
+        assert "4efb4932" in q and "5efd298a" in q, q
+        # ومرة تانية مفيش حاجة تتصحح
+        assert _m.repair_unconfirmed_published()["repaired"] == 0
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "repair_unconfirmed_published()" in src, "التصحيح مش بيتشغل في التشغيل"
+
+
+def test_351_v479_the_compensation_run_cannot_publish_more_than_two_packages():
+    """V4.78 (بند ١٥٣): ٥ حزم اتسجلوا في ٢٥ ثانية من التشغيل التعويضي. ممنوع أكتر من ٢ في
+    التشغيل، وممنوع حزمتين في نفس الدقيقة."""
+    import asyncio
+    import main as _main
+
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "_COMP_MAX_PER_RUN = 2" in src, "مفيش سقف ٢ في التشغيل"
+    assert "_COMP_MIN_GAP_SEC = 60.0" in src, "مفيش فاصل دقيقة"
+    assert "RETRY_COMPENSATION_CAPPED" in src and "RETRY_COMPENSATION_SPACED" in src
+
+    processed: list[str] = []
+
+    def _due():
+        return [{"pkg_id": f"p{i}", "next_at": 0, "attempts": 0, "format": "card"}
+                for i in range(5)]
+
+    async def _fake_one(**kwargs):
+        processed.append("x")
+        return f"new{len(processed)}"
+
+    with patch.object(_main, "due_generation_retries", side_effect=_due), \
+         patch.object(_main, "run_generate_one", side_effect=_fake_one), \
+         patch.object(_main, "drop_generation_retry", side_effect=lambda *a, **k: None):
+        got = asyncio.run(_main._drain_generation_retries(content_format="card"))
+    assert len(processed) <= 2, f"التشغيل التعويضي عمل {len(processed)} حزم"
+    assert len(got) <= 2
+
+
+def test_352_v479_a_card_package_from_the_library_never_raises_keyerror_quote():
+    """V4.78 (بند ١٥٢): `KeyError: 'quote'` وقّع حزمة كارت كاملة بعد ما قبلت من المكتبة.
+    حزمة المكتبة بقت فيها quote/reflection، ومسار الكارت بيقرا بـget مع بدائل."""
+    import json as _json
+    from core import brain as _b
+
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    card = _b.build_content_from_library_item(items[3], fmt="card")
+    assert card.get("quote"), card.keys()
+    assert card.get("reflection"), card.keys()
+    assert card["quote"] != card["title"], "الاقتباس ممنوع يبقى العنوان نفسه"
+    # main بيقرا بـget مع بدائل — مفيش [] على quote
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'quote=content["quote"]' not in src, "لسه بيقرا content['quote'] مباشرة"
+    assert "content.get(\"quote\")" in src
+
+
+def test_353_v479_the_library_message_never_promises_a_publish_before_it_happens():
+    """V4.78 (بند ١٥٤): رسالة «كمّل رندر ونشر عادي» اتبعتت والحزمة فشلت في نفس الثانية.
+    الرسالة بقت «جاري رندره» ونتيجة النشر بتيجي بعدين."""
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "كمّل رندر ونشر عادي" not in src, "الرسالة لسه بتوعد بالنشر قبل حصوله"
+    assert "جاري رندره" in src, "الرسالة مش بتقول إنه بيتعرض للرندر"
+
+
+def test_354_v479_the_title_is_never_written_twice_in_a_row_in_the_first_line():
+    """V4.78 (بند ١٥٥): أول سطر طلع «العنوان العنوان (حقائق...)» — العنوان + الخطاف اللي بقى
+    هو العنوان. المنظّف بيطوي التكرار المتتالي، والبوابة بترفضه لو رجع."""
+    import io
+    from core import brain as _b
+    from core import qa_gate as _qa
+
+    title = "الميكروبات في جسمك أكثر من خلاياها"
+    cap = (f"🎬 {title} {title} (حقائق ومعلومات موثّقة)\n\n"
+           "• الفكرة: نص واضح هنا للفكرة.\n\n• التطبيق العملي: خطوة عملية النهارده.\n\n"
+           "#fyp #HekayaX #حقائق")
+    assert _qa.caption_title_doubled(cap) == title, _qa.caption_title_doubled(cap)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cleaned, ok_cap, issues_cap = _qa.enforce_caption_quality(
+            cap, ["#fyp", "#HekayaX", "#حقائق"], pillar="facts")
+    assert ok_cap is True, issues_cap
+    assert cleaned.count(title) == 1, cleaned
+    assert "CAPTION_AUTOCLEAN_DOUBLED_TITLE" in buf.getvalue(), buf.getvalue()
+    assert _qa.caption_title_doubled(cleaned) == "", cleaned
+
+    # الكابشن المبني من عنصر مكتبة ما فيهوش تكرار متتالي
+    import json as _json
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    for it in items[:50]:
+        content = _b.build_content_from_library_item(it, fmt="reel")
+        assert _qa.caption_title_doubled(content["caption"]) == "", it["id"]
+
+
+def test_355_v479_whoever_pressed_the_button_is_logged_in_the_audit():
+    """V4.78 (بند ١٥٦): worker.js كان بيرفض أي update مش من ALLOWED_CHAT_ID من غير ما يسجّل
+    مين ضغط. بقى يسجّل from.id وfrom.username مع كل callback في اللوج والـaudit."""
+    worker = (ROOT / "worker.js").read_text(encoding="utf-8")
+    assert "CALLBACK_ACTOR: from_id=" in worker, "مفيش سطر بسجّل مين ضغط"
+    assert "from_username=" in worker and "from_name=" in worker, worker[:200]
+    assert "actorFromCallback" in worker and "withActor" in worker, "الـactor مش بيتبعت مع الـdispatch"
+    # بيتسجل حتى لو الضغطة اترفضت
+    _i_log = worker.index("CALLBACK_ACTOR: from_id=")
+    _i_auth = worker.index("if (!isAuthorized(chat, env))", _i_log)
+    assert _i_log < _i_auth, "السجل بعد فلتر التصريح — الضغطات المرفوضة مش هتتسجل"
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "ACTOR_ID:" in wf and "ACTOR_USERNAME:" in wf, "الوركفلو مش بيوصّل الـactor"
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "TRIGGER_ACTOR: id=" in src, "main مش بيطبع الـactor"
+    assert "\"action\": \"trigger_actor\"" in src, "main مش بيسجّل الـactor في الـaudit"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -28344,6 +28508,13 @@ if __name__ == "__main__":
         test_346_v479_subtitles_are_drawn_directly_on_the_video_without_a_box,
         test_347_v479_the_closing_question_is_never_padded_to_stretch_the_reel,
         test_348_v479_provider_check_prints_the_exception_and_tries_a_second_model,
+        test_349_v479_a_package_is_never_recorded_published_without_a_platform_id,
+        test_350_v479_unconfirmed_published_packages_are_repaired_to_pending_and_retried,
+        test_351_v479_the_compensation_run_cannot_publish_more_than_two_packages,
+        test_352_v479_a_card_package_from_the_library_never_raises_keyerror_quote,
+        test_353_v479_the_library_message_never_promises_a_publish_before_it_happens,
+        test_354_v479_the_title_is_never_written_twice_in_a_row_in_the_first_line,
+        test_355_v479_whoever_pressed_the_button_is_logged_in_the_audit,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

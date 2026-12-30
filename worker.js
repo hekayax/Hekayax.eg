@@ -923,6 +923,29 @@ function isAuthorized(chat, env) {
   return allowedList.includes(String(chat.id));
 }
 
+// V4.78 (بند ١٥٦): مين ضغط الزرار — from.id وfrom.username مع كل callback في اللوج والـaudit.
+let CURRENT_ACTOR = { id: "", username: "", name: "" };
+
+function actorFromCallback(cb) {
+  const from = (cb && cb.from) || {};
+  return {
+    id: from.id != null ? String(from.id) : "",
+    username: String(from.username || ""),
+    name: String([from.first_name, from.last_name].filter(Boolean).join(" ")),
+  };
+}
+
+function withActor(payload) {
+  const base = payload && typeof payload === "object" ? payload : {};
+  if (!CURRENT_ACTOR.id) return base;
+  return {
+    ...base,
+    actor_id: CURRENT_ACTOR.id,
+    actor_username: CURRENT_ACTOR.username,
+    actor_name: CURRENT_ACTOR.name,
+  };
+}
+
 const DEADMAN_HOUR_KEYS = new Set();
 
 async function deadmanHourlySlot(env) {
@@ -1057,7 +1080,7 @@ async function dispatchGithub(env, eventType, clientPayload) {
         "User-Agent": `HekayaX-Editorial-Worker-V${WORKER_VERSION}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ event_type: eventType, client_payload: clientPayload }),
+      body: JSON.stringify({ event_type: eventType, client_payload: withActor(clientPayload) }),
     },
     10000
   );
@@ -1392,6 +1415,13 @@ async function handleCallback(cb, env) {
   const chat = (cb.message && cb.message.chat) || {};
   const chatId = chat.id;
   const messageId = cb.message ? cb.message.message_id : 0;
+  CURRENT_ACTOR = actorFromCallback(cb);
+  // السطر ده بيطبع دايماً — حتى لو الضغطة اترفضت — عشان نعرف مين حاول.
+  console.log(
+    `CALLBACK_ACTOR: from_id=${CURRENT_ACTOR.id || "-"} from_username=${CURRENT_ACTOR.username || "-"} ` +
+    `from_name=${CURRENT_ACTOR.name || "-"} data=${String((cb && cb.data) || "").slice(0, 80)} ` +
+    `chat_id=${chatId} authorized=${isAuthorized(chat, env)}`
+  );
   if (!isAuthorized(chat, env)) {
     await tgApi(env, "answerCallbackQuery", { callback_query_id: cb.id });
     return;

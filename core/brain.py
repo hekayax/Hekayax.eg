@@ -5560,14 +5560,24 @@ def resolve_content_pillar(content: dict, topic: str = "") -> tuple[str, str]:
 
 
 def _replace_hashtag_block(caption: str, tags: str) -> str:
-    """يبدّل بلوك الهاشتاجات (آخر بلوك في الكابشن) من غير ما يلمس باقي النص."""
+    """يبدّل بلوك الهاشتاجات ببلوك واحد بس — أي بلوكات هاشتاجات تانية بتتشال.
+
+    V4.78 (بند ١٥٠): تغيير المحور كان بيضيف بلوك هاشتاجات تاني (١٠ بدل ٥) لأن الدالة كانت
+    بتستبدل آخر بلوك وتسيب اللي قبله. ممنوع أكتر من بلوك واحد في الكابشن مهما اتغير المحور.
+    """
     blocks = str(caption or "").split("\n\n")
-    for idx in range(len(blocks) - 1, -1, -1):
-        stripped = blocks[idx].strip()
+    kept: list[str] = []
+    removed_blocks = 0
+    for block in blocks:
+        stripped = block.strip()
         if stripped.startswith("#") and all(tok.startswith("#") for tok in stripped.split()):
-            blocks[idx] = tags
-            return "\n\n".join(blocks)
-    return f"{str(caption or '').rstrip()}\n\n{tags}" if str(caption or "").strip() else tags
+            removed_blocks += 1
+            continue
+        kept.append(block)
+    body = "\n\n".join(b for b in kept if b.strip()).rstrip()
+    if removed_blocks > 1:
+        print(f"HASHTAG_BLOCKS_COLLAPSED: {removed_blocks} بلوك ⟵ ١", flush=True)
+    return f"{body}\n\n{tags}" if body else tags
 
 
 def finalize_content_pillar(content: dict, topic: str = "") -> dict:
@@ -5726,6 +5736,11 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         "caption_evidence": fields["evidence"],
         "caption_application": fields["application"],
         "hashtags_list": hashtags.split(),
+        # V4.78 (بند ١٥٢): حقول الكارت/الستوري موجودة دايماً في حزمة المكتبة.
+        "quote": fields["idea"],
+        "reflection": fields["application"],
+        "body_excerpt": _first_sentence_of(
+            (item.get("body") or [""])[0] if isinstance(item.get("body"), list) else item.get("body")),
         "scenes": scenes,
         "safety_flags": [],
         "tts_diacritics": {"library": True},

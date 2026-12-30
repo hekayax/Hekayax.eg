@@ -300,6 +300,10 @@ jobs:
           AUTO_PUB: ${{ github.event.client_payload.auto_publish || github.event.inputs.auto_publish || vars.AUTO_PUBLISH || 'false' }}
           DRY_RUN_IN: ${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'false' }}
           CHAT_ID_IN: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          # V4.78 (بند ١٥٦): مين ضغط الزرار — بتيجي من worker.js مع كل dispatch.
+          REPAIR_UNCONFIRMED_PUBLISHED: "1"
+          ACTOR_ID: ${{ github.event.client_payload.actor_id || '' }}
+          ACTOR_USERNAME: ${{ github.event.client_payload.actor_username || '' }}
           TG_TOK_IN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           ROUTE_JSON=$(python3 scripts/ci_helpers.py resolve_route)

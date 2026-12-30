@@ -162,6 +162,7 @@ from core.config import GENERATION_RETRY_MAX_ATTEMPTS, PLATFORM_DEDUP_WINDOW_HOU
 from core.memory import (
     due_generation_retries,
     drop_generation_retry,
+    repair_unconfirmed_published,
     enqueue_generation_retry,
     restore_rejected_ideas,
     trim_generation_retry_queue,
@@ -297,8 +298,23 @@ async def _drain_generation_retries(**kwargs) -> list[str]:
     السبب: مهلة تشغيل GitHub Actions 25 دقيقة (workflow:168)، والانتظار 300+900+1800 ثانية
     كان بيقتل الـjob قبل أي رسالة فشل نهائي.
     """
+    # V4.78 (بند ١٥٣): التشغيل التعويضي ممنوع ينشر دفعة واحدة — ٥ حزم اتسجلوا في ٢٥ ثانية.
+    # سقف ٢ في التشغيل، وفاصل دقيقة على الأقل بين حزمة وأخرى (الباقي يفضل للدورة الجاية).
+    _COMP_MAX_PER_RUN = 2
+    _COMP_MIN_GAP_SEC = 60.0
     recovered: list[str] = []
+    _done_this_run = 0
+    _last_done_at = 0.0
     for _guard in range(int(GENERATION_RETRY_MAX_ATTEMPTS) + 2):
+        if _done_this_run >= _COMP_MAX_PER_RUN:
+            print(f"RETRY_COMPENSATION_CAPPED: processed={_done_this_run} "
+                  f"cap={_COMP_MAX_PER_RUN} — الباقي للدورة الجاية", flush=True)
+            break
+        if _done_this_run and (time.monotonic() - _last_done_at) < _COMP_MIN_GAP_SEC:
+            print(f"RETRY_COMPENSATION_SPACED: elapsed="
+                  f"{round(time.monotonic() - _last_done_at, 1)}s < {_COMP_MIN_GAP_SEC:g}s "
+                  f"— الباقي للدورة الجاية", flush=True)
+            break
         due = due_generation_retries()
         if not due:
             break
@@ -334,6 +350,8 @@ async def _drain_generation_retries(**kwargs) -> list[str]:
         except Exception as retry_exc:  # noqa: BLE001
             record_generation_retry_attempt(pid, f"{type(retry_exc).__name__}: {redact_secrets(str(retry_exc))[:200]}")
             continue
+        _done_this_run += 1
+        _last_done_at = time.monotonic()
         if new_pid:
             drop_generation_retry(pid, "نجحت إعادة المحاولة")
             recovered.append(new_pid)
@@ -1188,9 +1206,12 @@ async def _run_generate_one_impl(
                       f"scenes={len(content.get('scenes') or [])} pkg={pkg_id}", flush=True)
                 if not isolated_local:
                     alert_once_lifecycle(pkg_id, "library_fallback_used")
+                    # V4.78 (بند ١٥٤): ممنوع وعد بنشر قبل ما النشر يحصل فعلاً — الرسالة كانت
+                    # بتقول «كمّل رندر ونشر» والحزمة تفشل في نفس الثانية بـKeyError.
                     notify(
                         "📚 اشتغلت من المكتبة لأن مزوّدي الذكاء الاصطناعي وقعوا — "
-                        f"العنصر {content.get('library_item_id')} كمّل رندر ونشر عادي، مفيش توقف.",
+                        f"العنصر {content.get('library_item_id')} جاري رندره، وهبعتلك نتيجة النشر "
+                        "لما تخلص.",
                         chat_id=CHAT_ID,
                     )
             except GeneratorFaultError as gf_err:
@@ -1466,8 +1487,12 @@ async def _run_generate_one_impl(
                 story_size = (STORY_W, STORY_H) if effective_fmt == "story_photo" else (CARD_W, CARD_H)
                 img_path = render_wisdom_card(
                     badge_ar=content["badge_ar"],
-                    quote=content["quote"],
-                    reflection=content.get("reflection", ""),
+                    # V4.78 (بند ١٥٢): مفيش KeyError على 'quote' — حزمة الكارت من المكتبة
+                    # مفيهاش الحقل ده، وكانت بتوقّع الرن كله.
+                    quote=(content.get("quote") or content.get("caption_idea")
+                           or content.get("core_concept") or content.get("title") or ""),
+                    reflection=(content.get("reflection") or content.get("body_excerpt")
+                                or content.get("caption_application") or ""),
                     theme=theme,
                     output_path=work_dir / f"{effective_fmt}_{pkg_id}.png",
                     source_attribution=content.get("source_attribution", ""),
@@ -2546,6 +2571,33 @@ async def main():
                 print(f"IDEA_REJECTIONS_CLEARED: count={_ideas['cleared']}")
         except Exception as _ideas_exc:  # noqa: BLE001
             print(f"IDEA_REJECTIONS_CLEAR_SKIPPED: {type(_ideas_exc).__name__}: {str(_ideas_exc)[:160]}")
+        # V4.78 (بند ١٥٦): مين ضغط الزرار في تليجرام — في اللوج وفي الـaudit.
+        _actor_id = os.environ.get("ACTOR_ID", "").strip()
+        if _actor_id:
+            _actor_user = os.environ.get("ACTOR_USERNAME", "").strip()
+            print(f"TRIGGER_ACTOR: id={_actor_id} username={_actor_user or '-'} mode={args.mode}",
+                  flush=True)
+            try:
+                append_audit_log({"action": "trigger_actor", "actor_id": _actor_id,
+                                  "actor_username": _actor_user, "mode": args.mode})
+            except Exception as _actor_exc:  # noqa: BLE001
+                log_warning("main", "trigger_actor_audit_failed", _actor_exc)
+        # V4.78 (بند ١٥١): تصحيح سجل النشر — أي «منشورة» بلا معرّف منصة ترجع pending وتتعاد.
+        # بيشتغل في وضع التوليد بس (بداية التشغيل) — مش في أوضاع الفحص/النشر اللي بتقرا السجل.
+        try:
+            # بيتشغّل في الإنتاج بس (الوركفلو بيحط REPAIR_UNCONFIRMED_PUBLISHED=1) وفي وضع التوليد —
+            # عشان أوضاع الفحص/النشر والاختبارات ماتلمسش السجل.
+            _repair_on = os.environ.get("REPAIR_UNCONFIRMED_PUBLISHED", "").strip().lower()
+            if args.mode != "generate" or _repair_on not in ("1", "true", "yes", "on"):
+                raise StopIteration
+            _rep = repair_unconfirmed_published()
+            if _rep.get("repaired"):
+                print(f"PUBLISHED_UNCONFIRMED_REPAIRED: n={_rep['repaired']} "
+                      f"ids={','.join(_rep['ids'])}")
+        except StopIteration:
+            pass
+        except Exception as _rep_exc:  # noqa: BLE001
+            print(f"PUBLISHED_REPAIR_SKIPPED: {type(_rep_exc).__name__}: {str(_rep_exc)[:160]}")
 
     # V4.71 (بند ١): ترميج — أي حزمة اختبار محلي اتسرّبت للطابور الحقيقي بتتمسح قبل أي وضع تشغيل.
     if not bool(getattr(args, "offline", False)) and args.mode != "local_test":

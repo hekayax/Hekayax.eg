@@ -381,18 +381,25 @@ def find_latin_words_in_content(content: dict) -> list[str]:
 
 
 def strip_latin_words(text: str) -> tuple[str, list[str]]:
-    """يشيل الكلمات اللاتينية من نص واحد (بعد فشل إعادة التوليد)."""
+    """يشيل الكلمات اللاتينية من نص واحد (بعد فشل إعادة التوليد).
+
+    V4.78 (بند ١٤٩): سطر بسطر — كان بيبني الناتج بـ`" ".join(text.split())` فبيدمّج
+    الكابشن كله في سطر واحد، وبوابة الكابشن ترفضه («سطرين فقط»). الأسطر الجديدة محفوظة.
+    """
     removed: list[str] = []
-    kept: list[str] = []
-    for tok in str(text or "").split():
-        if _token_is_allowed_latin(tok):
-            kept.append(tok)
-        else:
-            removed.append(tok)
-    out = " ".join(kept)
+    out_lines: list[str] = []
+    for line in str(text or "").splitlines():
+        kept: list[str] = []
+        for tok in line.split():
+            if _token_is_allowed_latin(tok):
+                kept.append(tok)
+            else:
+                removed.append(tok)
+        out_lines.append(" ".join(kept))
+    out = "\n".join(out_lines)
     if removed:
-        out = re.sub(r"[ \t]{2,}", " ", out).strip()
-    return out, removed
+        out = re.sub(r"[ \t]{2,}", " ", out)
+    return out.strip("\n"), removed
 
 
 def strip_latin_words_from_content(content: dict) -> list[str]:
