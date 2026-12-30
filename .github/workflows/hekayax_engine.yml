@@ -160,8 +160,20 @@ jobs:
 
       - name: Install FFmpeg & Arabic Shaping (Local Test)
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y --no-install-recommends ffmpeg libfribidi0 libharfbuzz0b libraqm0
+          set -e
+          need=()
+          command -v ffmpeg >/dev/null 2>&1 || need+=(ffmpeg)
+          ldconfig -p | grep -q libfribidi   || need+=(libfribidi0)
+          ldconfig -p | grep -q libharfbuzz  || need+=(libharfbuzz0b)
+          ldconfig -p | grep -q libraqm      || need+=(libraqm0)
+          if [ ${#need[@]} -eq 0 ]; then
+            echo "DEPS_PRESENT_SKIPPED"
+          else
+            echo "DEPS_MISSING: ${need[*]}"
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
+          fi
+          ffmpeg -version | head -1
 
       - name: Prepare & Verify Official Production Fonts (SIL OFL 1.1)
         env:
