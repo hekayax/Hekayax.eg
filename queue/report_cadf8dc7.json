@@ -1,0 +1,13 @@
+{
+  "pkg_id": "cadf8dc7",
+  "app_version": "4.78",
+  "mode": "production",
+  "status": "failed",
+  "stage": "generation_guards",
+  "format": "carousel",
+  "title": "الدلفين ينام بنصف دماغه فقط",
+  "source_reference": "مراجعة Cetacean sleep في Neurosci Biobehav Rev: موجات النوم في نصف الدماغ بالتناوب",
+  "error_type": "RuntimeError",
+  "error": "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «مراجعة Cetacean sleep في Neurosci Biobehav Rev: موجات النوم في نصف الدماغ بالتناوب» مش موجود في قواعد البيانات المرجعية (source_not_found) — المصدر والاقتباس مرفوضين مع بعض.\n• 🔎 الاقتباس: مرفوض — المصدر مش موجود | المصدر: مراجعة Cetacean sleep في Neurosci Biobehav Rev: موجات النوم في نصف الدماغ بالتناوب | مطابقة حرفية: لا",
+  "generated_at": 1798652820
+}

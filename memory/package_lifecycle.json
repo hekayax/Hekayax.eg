@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798649652,
+ "updated_at": 1798652838,
  "entries": [
-  {
-   "pkg_id": "d5e05f15",
-   "started_at": 1798293017,
-   "started_at_cairo": "2026-12-26 15:50",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_15_carousel",
-   "finished_at": 1798293069,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 15:51"
-  },
-  {
-   "pkg_id": "f3f7f13e",
-   "started_at": 1798293069,
-   "started_at_cairo": "2026-12-26 15:51",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_15_carousel",
-   "finished_at": 1798293126,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 15:52"
-  },
   {
    "pkg_id": "c50c1155",
    "started_at": 1798207015,
@@ -3070,6 +3040,44 @@
     "library_fallback_used"
    ],
    "finished_at_cairo": "2026-12-30 18:54",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "cadf8dc7",
+   "started_at": 1798652799,
+   "started_at_cairo": "2026-12-30 19:46",
+   "status": "failed",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "الدلفين ينام بنصف دماغه فقط",
+   "mode": "scheduled",
+   "slot": "slot_19_carousel",
+   "finished_at": 1798652820,
+   "reason": "RuntimeError: حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «مراجعة Cetacean sleep في Neurosci Biobehav Rev: موجات النوم في نصف الدماغ بالتناوب» مش موجود في قواعد البيانات المرجعية (source_not_found) — المصدر والاقتباس مرفوضين مع بعض.\n• 🔎 الاقتباس: مرفوض — المصدر مش موجود | المصدر: مراجعة Cetacean sleep في Neurosci Biobehav Rev: موجات النوم في نصف الدماغ بالتناوب | مطابقة حرفية: لا",
+   "alerted_at": 1798652820,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-30 19:47",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "d255a685",
+   "started_at": 1798652820,
+   "started_at_cairo": "2026-12-30 19:47",
+   "status": "failed",
+   "fmt": "card",
+   "topic": "",
+   "title": "كيف تتحمل البطاريق برد القطب؟",
+   "mode": "scheduled",
+   "slot": "slot_19_carousel",
+   "finished_at": 1798652837,
+   "reason": "RuntimeError: حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n• السبب: عنوان المصدر «PLOS ONE — Zitterbart وآخرون: حركة كتلة بطاريق الإمبراطور تمنع الانحشار» مش موجود في قواعد البيانات المرجعية (source_not_found) — المصدر والاقتباس مرفوضين مع بعض.\n• 🔎 الاقتباس: مرفوض — المصدر مش موجود | المصدر: PLOS ONE — Zitterbart وآخرون: حركة كتلة بطاريق الإمبراطور تمنع الانحشار | مطابقة حرفية: لا",
+   "alerted_at": 1798652838,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-30 19:47",
    "alert_sent": true
   }
  ]
