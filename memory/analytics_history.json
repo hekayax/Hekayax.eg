@@ -251,7 +251,28 @@
         "shares": 0,
         "saved": 0
       }
+    },
+    {
+      "ts": 1798664823,
+      "date_cairo": "2026-12-30 23:07",
+      "followers": 2,
+      "posts_measured": 19,
+      "api_calls": 55,
+      "rate_limited": false,
+      "permission_missing": true,
+      "network_errors": 0,
+      "totals": {
+        "views": 13,
+        "reach": 8,
+        "likes": 0,
+        "comments": 0,
+        "shares": 0,
+        "saved": 0
+      }
     }
   ],
-  "viral_alerted_ids": []
+  "viral_alerted_ids": [
+    "7a6df882",
+    "ac39f545"
+  ]
 }
