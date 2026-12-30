@@ -27566,6 +27566,33 @@ def test_333_v479_any_caption_field_equal_to_the_title_is_dropped_and_the_autocl
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "CAPTION_GATE_FAIL: {_cap_final}" in main_src, "الفشل مش بيطبع الكابشن"
 
+
+def test_334_v479_the_autocleaner_never_deletes_a_field_line_and_reports_what_it_removed():
+    """V4.78 (بند ١٣٦): المنظّف ممنوع يلمس سطر عليه بادئة حقل — بيشيل العنوان من محتواه بس.
+    اللي بيتشال سطر عادي مكرر، وبيتطبع نصه في CAPTION_AUTOCLEAN_REMOVED."""
+    import io
+    from core import qa_gate as _qa
+
+    title = "لماذا تدير البومة رأسها بدل عينيها؟"
+    cap = (f"🎬 {title}\n"
+           f"• الفكرة: {title} لأن عينيها ثابتتان في الجمجمة.\n"
+           "• التطبيق العملي: لاحظ اتجاه نظر أي طائر قريب.\n"
+           f"💬 {title}\n"
+           "#fyp #HekayaX")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cleaned, ok, issues = _qa.enforce_caption_quality(cap, ["#fyp", "#HekayaX"], pillar="facts")
+    log = buf.getvalue()
+    assert ok is True, issues
+    # سطور الحقول لسه موجودة (البنية ما اتكسرتش)
+    assert "• الفكرة:" in cleaned and "• التطبيق العملي:" in cleaned, cleaned
+    assert "البنية المطلوبة" not in " ".join(issues), issues
+    # العنوان مرة واحدة بس بعد التنظيف
+    assert cleaned.count(title) == 1, cleaned
+    # السطر العادي المكرر اتشال واتطبع نصه
+    assert "CAPTION_AUTOCLEAN_REMOVED:" in log and title[:20] in log, log
+    assert _qa.caption_title_repeat(cleaned) == "", cleaned
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27908,6 +27935,7 @@ if __name__ == "__main__":
         test_331_v479_a_hook_that_is_the_title_is_replaced_and_never_written_twice,
         test_332_v479_the_title_is_stripped_from_anywhere_in_the_idea_and_only_full_lines_count_as_repeats,
         test_333_v479_any_caption_field_equal_to_the_title_is_dropped_and_the_autocleaner_saves_the_run,
+        test_334_v479_the_autocleaner_never_deletes_a_field_line_and_reports_what_it_removed,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

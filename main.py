@@ -1225,8 +1225,25 @@ async def _run_generate_one_impl(
             # V4.78 (بند ١٣٤): بوابة + منظّف تلقائي (لحد ٣ مرات) — التكرار البسيط بيتشال
             # أوتوماتيك بدل ما يقتل الرن، والبوابة تفضل صارمة، والفشل النهائي بيطبع الكابشن كامل.
             from core.qa_gate import enforce_caption_quality as _enforce_cap
+            # V4.78 (بند ١٣٦): إعادة بناء أي حقل ناقص من حقول الحزمة قبل الفحص.
+            _cap_in = str(content.get("caption") or "")
+            _rebuild = []
+            if "• الفكرة:" not in _cap_in:
+                _idea_reb = str(content.get("caption_idea") or content.get("core_concept") or "").strip()
+                if _idea_reb:
+                    _rebuild.append(f"• الفكرة: {_idea_reb}")
+            if "• التطبيق العملي:" not in _cap_in:
+                _app_reb = str(content.get("caption_application") or "").strip()
+                if _app_reb:
+                    _rebuild.append(f"• التطبيق العملي: {_app_reb}")
+            if _rebuild:
+                print(f"CAPTION_FIELDS_REBUILT: {len(_rebuild)} حقل من الحزمة", flush=True)
+                _lines = [ln for ln in _cap_in.splitlines() if ln.strip()]
+                _tags_idx = next((i for i, ln in enumerate(_lines) if ln.strip().startswith("#")), len(_lines))
+                _lines[_tags_idx:_tags_idx] = _rebuild
+                _cap_in = "\n".join(_lines)
             _cap_final, ok_cap, cap_issues = _enforce_cap(
-                content.get("caption", ""), hashtags_list=content.get("hashtags_list"),
+                _cap_in, hashtags_list=content.get("hashtags_list"),
                 pillar=str(content.get("pillar") or ""))
             content["caption"] = _cap_final
             if not ok_cap:

@@ -113,9 +113,27 @@ def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
     for ln in str(caption or "").splitlines():
         if not ln.strip():
             continue
+        _m = _LINE_PREFIX_RE.match(ln.strip())
+        if _m:
+            # V4.78 (بند ١٣٦): سطر عليه بادئة حقل (الفكرة/التطبيق/الدليل) **عمره ما يتشال** —
+            # كان المنظّف بيشيله فالبوابة ترفض «البنية ناقصة». بنشيل العنوان من محتواه بس.
+            _label = _m.group(0)
+            _content = ln.strip()[_m.end():].strip()
+            _pat = "".join(
+                (r"\s+" if _ch.isspace() else ("" if re.match(r"[\u064B-\u065F\u0670\u0640]", _ch)
+                                               else re.escape(_ch) + r"[\u064B-\u065F\u0670\u0640]*"))
+                for _ch in title)
+            try:
+                _content = re.sub(_pat, " ", _content, flags=re.IGNORECASE)
+            except re.error:  # noqa: BLE001
+                pass
+            _content = re.sub(r"\s{2,}", " ", _content).strip(" —:،.-–")
+            out.append(f"{_label}{_content}" if _content else ln.strip())
+            continue
         key = _line_key(ln)
         if key.startswith(title):
             if kept:
+                print(f"CAPTION_AUTOCLEAN_REMOVED: {ln.strip()[:80]}", flush=True)
                 continue
             kept = True
         out.append(ln.rstrip())
