@@ -12216,7 +12216,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.78", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.79", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12726,6 +12726,15 @@ def test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day():
         saved = _v442_memory_env(Path(td))
         try:
             now = int(time.time())
+            # V4.79: لو الاختبار بيشتغل في أول دقايق بعد نص الليل، «now - 600» بيقع في اليوم
+            # اللي فات فيبقى مش «النهاردة». بنثبت حقن الحزم على بداية اليوم المحلي + دقايق،
+            # فالفحص لسه بيقيس نفس الحاجة (حزم النهاردة بس، مش القديمة).
+            from zoneinfo import ZoneInfo as _ZI
+            from datetime import datetime as _dt, timedelta as _td
+            _midnight = int(_dt.fromtimestamp(now, _ZI("Africa/Cairo")).replace(
+                hour=0, minute=0, second=0, microsecond=0).timestamp())
+            _today_1 = _midnight + 300
+            _today_2 = _midnight + 420
             stats_empty = publisher.collect_daily_publish_stats(now)
             assert stats_empty["published"] == 0 and stats_empty["nothing_happened"] is True
             assert "مفيش أي نشر خالص النهاردة" in stats_empty["message"], f"لازم تقول صريح إن مفيش نشر: {stats_empty['message']}"
@@ -12739,8 +12748,8 @@ def test_95_v442_b_daily_summary_single_message_counts_and_explicit_empty_day():
             assert out_empty["silent"] is False, "ملخص يوم فيه صفر نشر لازم يرن (إشارة إن حاجة واقفة)"
             assert out_empty["delivered"] is True
 
-            memory.record_published_item({"pkg_id": "v442_ds_1", "published_at": now - 600, "format": "reel", "title": "t1", "ig_media_id": "IG1", "fb_post_id": "FB1"})
-            memory.record_published_item({"pkg_id": "v442_ds_2", "published_at": now - 300, "format": "card", "title": "t2", "ig_media_id": "IG2"})
+            memory.record_published_item({"pkg_id": "v442_ds_1", "published_at": _today_1, "format": "reel", "title": "t1", "ig_media_id": "IG1", "fb_post_id": "FB1"})
+            memory.record_published_item({"pkg_id": "v442_ds_2", "published_at": _today_2, "format": "card", "title": "t2", "ig_media_id": "IG2"})
             memory.record_published_item({"pkg_id": "v442_ds_old", "published_at": now - 3 * 86400, "format": "card", "title": "t3", "fb_post_id": "FB3"})
             sent2: list = []
             with patch.object(publisher, "notify", side_effect=lambda m, **kw: sent2.append((m, kw)) or {"ok": True}):
@@ -12892,7 +12901,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.78", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.79", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13461,7 +13470,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.78", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.79", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13852,7 +13861,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15047,7 +15056,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15664,7 +15673,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17354,7 +17363,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17654,7 +17663,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.78", config.APP_VERSION
+        assert config.APP_VERSION == "4.79", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17812,7 +17821,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17912,7 +17921,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18045,7 +18054,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19833,7 +19842,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.78", config.APP_VERSION
+    assert config.APP_VERSION == "4.79", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -28765,6 +28774,159 @@ def test_375_v479_light_background_gets_navy_text_and_a_thin_soft_stroke():
     assert text_dark == (255, 255, 255, 255) and stroke_dark[:3] == (0, 0, 0) and w_dark == 5, (text_dark, stroke_dark, w_dark)
 
 
+def test_376_v479_library_expansion_nature_building_travel_science_wisdom_talk():
+    """V4.78 (بند ١٧٢): توسيع المكتبة بستة مفاهيم (طبيعة، بناء، سفر، عِلم/تجربة، حكمة/مصباح،
+    اتصال/كلام) بنفس الأسلوب: خط بسيط، بلا حروف، واختيار من معنى الجملة."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import illustration_library as lib
+
+    samples = {
+        "الجبل بيعلّمك الصبر": "nature",
+        "بناء الأساس أهم من الطابق الأخير": "building",
+        "السفر بيفتح العين": "travel",
+        "التجربة في المعمل أثبتت الفرضية": "science",
+        "الحكمة بتيجي من التجربة": "wisdom",
+        "الكلام من غير سؤال مالهوش معنى": "communication",
+    }
+    got = {txt: lib.concept_for(txt) for txt in samples}
+    assert got == samples, got
+    for concept in samples.values():
+        assert concept in lib.CONCEPTS, concept
+    assert len(lib.CONCEPTS) >= 23, len(lib.CONCEPTS)
+
+    td = Path(tempfile.mkdtemp())
+    for concept in sorted(set(samples.values())):
+        for dark in (False, True):
+            out = lib.render_concept(concept, td / f"{concept}_{dark}.png", dark_bg=dark)
+            with _Img.open(out) as im:
+                assert im.size == (lib.SIZE, lib.SIZE), (concept, im.size)
+                inked = sum(1 for v in im.convert("RGBA").split()[-1].getdata() if v > 0)
+            assert inked > 2000, (concept, inked)
+
+
+def test_377_v479_media_ids_survive_a_failed_state_push_and_repair_from_graph():
+    """V4.78 (بند ١٧٣): ٦ حزم اتنشروا ٩:٢٥ الصبح وpush الحالة فشل بعد النشر فضاع الـmedia id
+    والـfb_post_id. المطلوب: الدفتر المحلي قبل أي push، وطابور needs_id_repair، ومطابقة من
+    الـGraph API بدل تسجيل صفر مشاهدات."""
+    import tempfile
+    from core import publish_ids as pids
+    from core import memory as mem
+
+    td = Path(tempfile.mkdtemp())
+    orig_pub = mem.PUBLISHED_FILE
+    orig_pending = pids.PENDING_IDS_FILE
+    orig_queue = pids.NEEDS_ID_REPAIR_FILE
+    try:
+        mem.PUBLISHED_FILE = td / "published.json"
+        pids.PENDING_IDS_FILE = td / "pending_publish_ids.json"
+        pids.NEEDS_ID_REPAIR_FILE = td / "needs_id_repair.json"
+        mem.save_published_history([])
+
+        # (١) المعرّف بيتكتب في الدفتر قبل أي تعديل حالة (قفل النشر بيكتبه)
+        mem.acquire_publish_lock("pkgJ1", "ig", owner_id="t")
+        mem.complete_publish_lock("pkgJ1", "ig", True, media_id="IGID_777", owner_id="t")
+        journal = pids.journal_entry("pkgJ1")
+        assert journal.get("platforms", {}).get("ig", {}).get("id") == "IGID_777", journal
+        assert pids.PENDING_IDS_FILE.exists()
+
+        # (٢) سجل منشور ناقص المعرّف بيتصلّح من الدفتر بلا شبكة
+        mem.record_published_item({"pkg_id": "pkgJ1", "title": "عنوان", "format": "reel",
+                                   "fb_post_id": "FB_1", "published_at": int(time.time())})
+        hist = mem.load_published_history()
+        assert hist[0].get("ig_media_id") == "IGID_777", hist[0]
+
+        # (٣) سجل backfill بلا معرّف -> طابور needs_id_repair (مش قفل على ids_missing)
+        mem.save_published_history([{"pkg_id": "pkgBF", "title": "بوست قديم", "format": "reel",
+                                     "published_at": int(time.time()) - 3600,
+                                     "backfilled": True, "ids_missing": True}])
+        res = mem.repair_unconfirmed_published()
+        assert "pkgBF" in res.get("ids", [])
+        queue = pids.needs_id_repair_queue()
+        assert "pkgBF" in queue, queue
+        assert queue["pkgBF"]["reason"] == "backfilled_without_id"
+
+        # (٤) الإصلاح من الـGraph API بالكابشن
+        class _R:
+            ok = True
+            def json(self):
+                return {"data": [{"id": "IGID_FOUND", "caption": "بوست قديم",
+                                  "timestamp": "2026-12-30T09:25:00+0000"}]}
+        class _Http:
+            def get(self, url, params=None, timeout=None, **kw):
+                return _R()
+        mem.save_published_history([{"pkg_id": "pkgBF", "title": "بوست قديم", "format": "reel",
+                                     "published_at": int(time.time()) - 3600,
+                                     "backfilled": True, "ids_missing": True}])
+        from core import config as _cfgmod
+        with patch.object(_cfgmod, "IG_USER_ID", "17841400000000000"), \
+             patch.object(_cfgmod, "IG_ACCESS_TOKEN", "tok"), \
+             patch.object(_cfgmod, "FB_PAGE_ID", "123456"), \
+             patch.object(_cfgmod, "FB_PAGE_TOKEN", "tok", create=True):
+            out = pids.repair_missing_ids(http_get=_Http())
+        assert out["fixed"], out
+        hist2 = mem.load_published_history()
+        assert hist2[0].get("ig_media_id") == "IGID_FOUND", hist2[0]
+        assert "pkgBF" not in pids.needs_id_repair_queue()
+    finally:
+        mem.PUBLISHED_FILE = orig_pub
+        pids.PENDING_IDS_FILE = orig_pending
+        pids.NEEDS_ID_REPAIR_FILE = orig_queue
+
+
+def test_378_v479_sync_analytics_matches_posts_instead_of_recording_zeros():
+    """V4.78 (بند ١٧٣): البوستات اللي معرّفها ناقص كانت بتتسجل صفر مشاهدات وهي مش صفر.
+    دلوقتي sync_analytics بيحاول يطابق البوست من الـAPI، ولو مالقاش بيسجّلها «غير مقيسة»."""
+    import tempfile
+    from core import evolver as ev
+    from core import memory as mem
+    from core import publish_ids as pids
+
+    td = Path(tempfile.mkdtemp())
+    orig_pub, orig_hist = mem.PUBLISHED_FILE, getattr(ev, "ANALYTICS_HISTORY_FILE", None)
+    try:
+        mem.PUBLISHED_FILE = td / "published.json"
+        mem.save_published_history([
+            {"pkg_id": "pkgA", "title": "عنوان مطابق", "format": "reel",
+             "published_at": int(time.time()) - 600, "metrics_missing": True},
+        ])
+        matched = {"called": 0}
+        def _fake_match(platform, caption="", published_at=0, **kw):
+            matched["called"] += 1
+            return {"id": "IGID_MATCH", "matched_by": "caption", "score": 0.9}
+        with patch.object(pids, "match_post", _fake_match), \
+             patch.object(ev, "_fetch_ig_metrics", lambda *a, **k: {}), \
+             patch.object(ev, "_fetch_fb_metrics", lambda *a, **k: {}), \
+             patch.object(ev, "_fetch_ig_account_followers", lambda *a, **k: 0), \
+             patch.object(ev, "append_analytics_snapshot", lambda *a, **k: None), \
+             patch.object(ev, "load_analytics_history", lambda: {"viral_alerted_ids": []}), \
+             patch.object(ev, "detect_viral_posts", lambda *a, **k: ([], None)), \
+             patch.object(ev, "save_published_history", mem.save_published_history):
+            ev.sync_post_and_account_analytics(chat_id="", check_viral=False)
+        assert matched["called"] >= 1
+        hist = mem.load_published_history()
+        assert hist[0].get("ig_media_id") == "IGID_MATCH", hist[0]
+        assert hist[0].get("id_repair", {}).get("ig", {}).get("matched_by") == "caption"
+
+        # ومفيش مطابقة -> «غير مقيسة» مش صفر
+        mem.save_published_history([{"pkg_id": "pkgB", "title": "مفيش مطابقة", "format": "reel",
+                                     "published_at": int(time.time()) - 600}])
+        snaps = []
+        with patch.object(pids, "match_post", lambda *a, **k: {}), \
+             patch.object(ev, "_fetch_ig_metrics", lambda *a, **k: {}), \
+             patch.object(ev, "_fetch_fb_metrics", lambda *a, **k: {}), \
+             patch.object(ev, "_fetch_ig_account_followers", lambda *a, **k: 0), \
+             patch.object(ev, "append_analytics_snapshot", lambda snap: snaps.append(snap)), \
+             patch.object(ev, "load_analytics_history", lambda: {"viral_alerted_ids": []}), \
+             patch.object(ev, "detect_viral_posts", lambda *a, **k: ([], None)), \
+             patch.object(ev, "save_published_history", mem.save_published_history):
+            ev.sync_post_and_account_analytics(chat_id="", check_viral=False)
+        assert snaps and snaps[-1].get("posts_unmatched") == 1, snaps[-1] if snaps else None
+        assert "pkgB" in snaps[-1].get("unmatched_pkg_ids", [])
+    finally:
+        mem.PUBLISHED_FILE = orig_pub
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -29148,6 +29310,9 @@ if __name__ == "__main__":
         test_373_v479_numbers_render_left_to_right_and_never_flip,
         test_374_v479_only_one_gold_keyword_per_sentence,
         test_375_v479_light_background_gets_navy_text_and_a_thin_soft_stroke,
+        test_376_v479_library_expansion_nature_building_travel_science_wisdom_talk,
+        test_377_v479_media_ids_survive_a_failed_state_push_and_repair_from_graph,
+        test_378_v479_sync_analytics_matches_posts_instead_of_recording_zeros,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

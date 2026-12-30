@@ -2596,6 +2596,16 @@ async def main():
             if _rep.get("repaired"):
                 print(f"PUBLISHED_UNCONFIRMED_REPAIRED: n={_rep['repaired']} "
                       f"ids={','.join(_rep['ids'])}")
+            # V4.78 (بند ١٧٣): بعد التصحيح بنحاول نجيب المعرّفات الناقصة من الدفتر المحلي
+            # أو من آخر بوستات الصفحة/الحساب — عشان التحليلات ماتفضلش صفر للأبد.
+            try:
+                from core.publish_ids import repair_missing_ids as _repair_ids
+                _id_rep = _repair_ids()
+                if _id_rep.get("fixed") or _id_rep.get("recovered_from_journal"):
+                    print(f"NEEDS_ID_REPAIR_RUN: fixed={len(_id_rep.get('fixed') or [])} "
+                          f"journal={_id_rep.get('recovered_from_journal', 0)} open={_id_rep.get('open', 0)}")
+            except Exception as _idr_exc:  # noqa: BLE001
+                print(f"NEEDS_ID_REPAIR_SKIPPED: {type(_idr_exc).__name__}: {str(_idr_exc)[:160]}")
         except StopIteration:
             pass
         except Exception as _rep_exc:  # noqa: BLE001

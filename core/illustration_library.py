@@ -29,6 +29,12 @@ CONCEPT_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
     ("sun", ("شمس", "ضوء", "نهار", "فجر", "غروب", "صيف", "حرارة", "أبو سمبل", "تعامد", "ظل")),
     ("clock", ("وقت", "ساعة", "دقيقة", "ثانية", "لحظة", "عمر", "توقيت", "ينتظر", "انتظار",
                "يوم", "يوما", "أيام", "شهر", "شهور", "عام", "أعوام", "سنة")),
+    ("wisdom", ("حكمة", "مصباح", "عبرة", "درس", "مثل", "تجربة حياتية", "نصيحة")),
+    ("science", ("تجربة", "مختبر", "معمل", "كيمياء", "فيزياء", "قياس دقيق", "فرضية")),
+    ("communication", ("كلام", "حوار", "اتصال", "رسالة", "صوت", "تواصل", "حديث", "سمع", "قال")),
+    ("travel", ("سفر", "مطار", "طيارة", "حقيبة", "مسافر", "غربة", "هجرة", "تذكرة")),
+    ("building", ("بناء", "مبنى", "برج", "أساس", "هرم", "معبد", "عمارة", "أعمدة")),
+    ("nature", ("جبل", "بحر", "نهر", "صحراء", "غابة", "مطر", "رياح", "طبيعة", "موج")),
     ("question", ("سؤال", "ليه", "إزاي", "هل", "ماذا", "لماذا", "حيرة", "اختيار", "قرار")),
     ("map", ("مكان", "خريطة", "مدينة", "بلد", "رحلة", "حدود", "موقع", "وصل")),
     ("scale", ("ميزان", "توازن", "قوة", "أثقل", "أخف", "وزن", "نسبة")),
@@ -38,7 +44,7 @@ CONCEPT_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
     ("road", ("مسار", "هدف", "بداية", "نهاية", "خطوة", "مستقبل", "تغيير", "يمشي", "طريق")),
     ("number", ("رقم", "أرقام")),
     ("moon", ("ليل", "نوم", "حلم", "قمر", "ظلام", "سكون", "نجوم")),
-    ("plant", ("بذرة", "زرع", "نمو", "شجرة", "ثمرة", "أرض", "طبيعة", "سناجب", "نشر")),
+    ("plant", ("بذرة", "زرع", "نمو", "شجرة", "ثمرة", "سناجب", "نشر")),
 ]
 DEFAULT_CONCEPT = "spark"
 
@@ -59,8 +65,8 @@ def concept_for(sentence: str, *, keywords: list[str] | None = None) -> str:
         for w in words:
             if not w:
                 continue
-            if len(w) <= 3:          # كلمة قصيرة: لازم تكون كلمة كاملة (مرت ≠ مرتين)
-                if f" {w} " in joined:
+            if len(w) <= 3:          # كلمة قصيرة: كلمة كاملة (مرت ≠ مرتين) أو مع «ال»
+                if f" {w} " in joined or f" ال{w} " in joined:
                     return concept
             elif w in text:
                 return concept
@@ -259,6 +265,67 @@ def _draw_warning(d) -> None:
     d.line([_s(450), _s(520), _s(450), _s(620)], fill=PRIMARY, width=_s(LINE))
 
 
+def _draw_science(d) -> None:
+    """عِلم/تجربة: دورق مخروطي + فقاعات."""
+    d.line([_s(390), _s(250), _s(390), _s(430)], fill=PRIMARY, width=_s(LINE))
+    d.line([_s(510), _s(250), _s(510), _s(430)], fill=PRIMARY, width=_s(LINE))
+    d.line([_s(360), _s(250), _s(540), _s(250)], fill=PRIMARY, width=_s(LINE))
+    d.polygon([(_s(390), _s(430)), (_s(510), _s(430)), (_s(650), _s(720)), (_s(250), _s(720))],
+              outline=PRIMARY, width=_s(LINE))
+    d.line([_s(300), _s(660), _s(600), _s(660)], fill=GOLD, width=_s(LINE))
+    for (x, y, r) in ((450, 600, 16), (500, 540, 10), (400, 520, 8)):
+        d.ellipse([_s(x - r), _s(y - r), _s(x + r), _s(y + r)], outline=GOLD, width=_s(6))
+
+
+def _draw_communication(d) -> None:
+    """اتصال/كلام: بالونتين كلام + تلات نقط جوه."""
+    d.rounded_rectangle([_s(150), _s(220), _s(620), _s(470)], radius=_s(70), outline=PRIMARY, width=_s(LINE))
+    d.polygon([(_s(250), _s(465)), (_s(340), _s(465)), (_s(280), _s(560))], fill=PRIMARY)
+    for k in range(3):
+        cx = 280 + k * 100
+        d.ellipse([_s(cx - 20), _s(325), _s(cx + 20), _s(365)], fill=GOLD)
+    d.rounded_rectangle([_s(470), _s(520), _s(760), _s(700)], radius=_s(60), outline=GOLD, width=_s(LINE))
+    d.polygon([(_s(640), _s(695)), (_s(720), _s(695)), (_s(700), _s(780))], fill=GOLD)
+
+
+def _draw_wisdom(d) -> None:
+    """حكمة/مصباح: مصباح بفتيلة وأشعة."""
+    d.arc([_s(250), _s(430), _s(650), _s(720)], start=0, end=180, fill=PRIMARY, width=_s(LINE))
+    d.line([_s(250), _s(575), _s(650), _s(575)], fill=PRIMARY, width=_s(LINE))
+    d.line([_s(450), _s(430), _s(450), _s(380)], fill=PRIMARY, width=_s(LINE))
+    d.ellipse([_s(430), _s(340), _s(470), _s(380)], fill=GOLD)
+    for k, (dx, dy) in enumerate(((-70, -60), (0, -90), (70, -60))):
+        d.line([_s(450 + dx * 0.7), _s(340 + dy * 0.5), _s(450 + dx), _s(340 + dy)], fill=GOLD, width=_s(8))
+    d.line([_s(340), _s(720), _s(560), _s(720)], fill=PRIMARY, width=_s(LINE))
+
+
+def _draw_travel(d) -> None:
+    """سفر: حقيبة بمقبض وعجلات."""
+    d.rounded_rectangle([_s(260), _s(330), _s(640), _s(700)], radius=_s(28), outline=PRIMARY, width=_s(LINE))
+    d.arc([_s(380), _s(250), _s(520), _s(400)], start=180, end=360, fill=GOLD, width=_s(LINE))
+    d.line([_s(450), _s(400), _s(450), _s(700)], fill=PRIMARY, width=_s(6))
+    d.line([_s(260), _s(470), _s(640), _s(470)], fill=GOLD, width=_s(6))
+    for x in (330, 570):
+        d.ellipse([_s(x - 28), _s(690), _s(x + 28), _s(746)], outline=PRIMARY, width=_s(8))
+
+
+def _draw_building(d) -> None:
+    """بناء: تلات مباني بأطوال مختلفة ونوافذ."""
+    for k, (x, top) in enumerate(((170, 430), (430, 300), (690, 500))):
+        d.rectangle([_s(x), _s(top), _s(x + 160), _s(720)], outline=PRIMARY, width=_s(LINE))
+        for r in range(2):
+            d.rectangle([_s(x + 35), _s(top + 50 + r * 90), _s(x + 80), _s(top + 100 + r * 90)],
+                        fill=GOLD if k == 1 else None, outline=None if k == 1 else PRIMARY, width=_s(4))
+    d.line([_s(120), _s(724), _s(900), _s(724)], fill=PRIMARY, width=_s(LINE))
+
+
+def _draw_nature(d) -> None:
+    """طبيعة: جبلين وخط أرض."""
+    d.polygon([(_s(200), _s(700)), (_s(430), _s(320)), (_s(660), _s(700))], outline=PRIMARY, width=_s(LINE))
+    d.polygon([(_s(520), _s(700)), (_s(690), _s(440)), (_s(860), _s(700))], outline=GOLD, width=_s(LINE))
+    d.line([_s(120), _s(704), _s(900), _s(704)], fill=PRIMARY, width=_s(LINE))
+
+
 def _draw_spark(d) -> None:
     for i, r in enumerate((110, 190, 270)):
         d.arc([_s(450 - r), _s(450 - r), _s(450 + r), _s(450 + r)],
@@ -271,7 +338,9 @@ _DRAWERS = {
     "book": _draw_book, "human": _draw_human, "money": _draw_money, "question": _draw_question,
     "road": _draw_road, "number": _draw_number, "moon": _draw_moon, "plant": _draw_plant,
     "count": _draw_count, "time_passed": _draw_time_passed, "compare2": _draw_compare2,
-    "warning": _draw_warning,
+    "warning": _draw_warning, "science": _draw_science, "communication": _draw_communication,
+    "wisdom": _draw_wisdom, "travel": _draw_travel, "building": _draw_building,
+    "nature": _draw_nature,
     "spark": _draw_spark,
 }
 

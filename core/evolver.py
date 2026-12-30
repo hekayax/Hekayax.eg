@@ -324,12 +324,39 @@ def sync_post_and_account_analytics(chat_id: str = "", check_viral: bool = True,
     stats_ctx = {"api_calls": 0, "rate_limited": False, "permission_missing": False, "network_errors": 0}
     totals = {"views": 0, "reach": 0, "likes": 0, "comments": 0, "shares": 0, "saved": 0}
 
+    unmatched = []
+    recovered_ids = []
     for it in recent:
         if stats_ctx["rate_limited"]:
             break
         fmt = it.get("format", "reel")
+        # V4.78 (بند ١٧٣): لو المعرّف ناقص، بنحاول نلاقيه من آخر بوستات الحساب/الصفحة
+        # (بالكابشن أو الوقت) بدل ما نسجّل صفر مشاهدات وهو مش صفر.
+        try:
+            from core import publish_ids as _pids
+            for _plat, _key, _ts_key in (("ig", "ig_media_id", "ig_published_at"),
+                                         ("fb", "fb_post_id", "fb_published_at")):
+                if str(it.get(_key) or "").strip():
+                    continue
+                _hit = _pids.match_post(
+                    _plat, caption=str(it.get("title") or it.get("caption") or ""),
+                    published_at=int(it.get(_ts_key) or it.get("published_at") or 0))
+                if _hit.get("id"):
+                    it[_key] = _hit["id"]
+                    it.setdefault("id_repair", {})[_plat] = {
+                        "matched_by": _hit.get("matched_by"), "score": _hit.get("score")}
+                    recovered_ids.append(f"{it.get('pkg_id')}:{_plat}")
+                    print(f"ANALYTICS_ID_RECOVERED: pkg={it.get('pkg_id')} platform={_plat} "
+                          f"id={_hit['id']} by={_hit.get('matched_by')}", flush=True)
+        except Exception as _rid_exc:  # noqa: BLE001
+            log_warning("evolver", "analytics_id_recovery", _rid_exc)
         ig_m = _fetch_ig_metrics(it.get("ig_media_id", ""), media_format=fmt, stats_ctx=stats_ctx)
         fb_m = _fetch_fb_metrics(it.get("fb_post_id", ""), stats_ctx=stats_ctx)
+        if not ig_m and not fb_m and not (str(it.get("ig_media_id") or "").strip()
+                                          or str(it.get("fb_post_id") or "").strip()):
+            # مفيش معرّف ولا أرقام — بنعلّمها كـ«غير مقيسة» بدل صفر مضلّل.
+            it["metrics_missing"] = True
+            unmatched.append(str(it.get("pkg_id") or ""))
         if (ig_m or fb_m) and not stats_ctx["rate_limited"]:
             prev_m = it.get("metrics") or {}
             merged_ig = ig_m if ig_m else (prev_m.get("ig") or {})
@@ -344,7 +371,8 @@ def sync_post_and_account_analytics(chat_id: str = "", check_viral: bool = True,
         totals["shares"] += int(ig_m.get("shares", 0)) + int(fb_m.get("shares", 0))
         totals["saved"] += int(ig_m.get("saved", 0))
 
-    if recent and int(stats_ctx.get("updated_posts") or 0) > 0 and not stats_ctx["rate_limited"] and not stats_ctx["permission_missing"]:
+    # V4.78 (بند ١٧٣): المعرّفات المسترجعة بتتحفظ حتى لو مفيش إحصائيات لسه.
+    if recent and (int(stats_ctx.get("updated_posts") or 0) > 0 or recovered_ids) and not stats_ctx["rate_limited"] and not stats_ctx["permission_missing"]:
         save_published_history(history)
 
     followers = _fetch_ig_account_followers(stats_ctx)
@@ -358,6 +386,10 @@ def sync_post_and_account_analytics(chat_id: str = "", check_viral: bool = True,
         "permission_missing": stats_ctx["permission_missing"],
         "network_errors": stats_ctx["network_errors"],
         "totals": totals,
+        # V4.78 (بند ١٧٣): بوستات مفيش لها معرّف ولا مطابقة — مش صفر مشاهدات.
+        "ids_recovered": len(recovered_ids),
+        "posts_unmatched": len(unmatched),
+        "unmatched_pkg_ids": unmatched[:50],
     }
     append_analytics_snapshot(snapshot)
 

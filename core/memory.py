@@ -1935,6 +1935,17 @@ def record_published_item(entry: dict, *, require_platform_id: bool = True) -> b
     # V4.78 (بند ١٥١): ممنوع حزمة تتسجل «منشورة» من غير معرّف منصة واحد على الأقل.
     # ٥ حزم النهاردة اتسجلوا published بصفر ig_media_id وصفر fb_post_id في ٢٥ ثانية.
     # `require_platform_id=False` للاختبارات اللي بتفحص ترتيب/تكرار السجل مش النشر نفسه.
+    # V4.78 (بند ١٧٣): لو الدفتر المحلي عنده معرّف اتسجل قبل أي push، بنستخدمه قبل الكتابة.
+    try:
+        from core.publish_ids import journal_entry as _journal_entry
+        _jrec = _journal_entry(pid) or {}
+        for _plat, _k in (("ig", "ig_media_id"), ("fb", "fb_post_id"), ("tg", "tg_message_id")):
+            _jid = str(((_jrec.get("platforms") or {}).get(_plat) or {}).get("id") or "").strip()
+            if _jid and not str(entry.get(_k) or "").strip():
+                entry[_k] = _jid
+                print(f"PUBLISH_ID_FROM_JOURNAL: pkg={pid} platform={_plat} id={_jid}", flush=True)
+    except Exception as _j_exc:  # noqa: BLE001
+        log_warning("memory", "journal_entry_read", _j_exc)
     _ids = {k: str(entry.get(k) or "").strip() for k in _PLATFORM_ID_KEYS}
     if require_platform_id and not any(_ids.values()):
         print(f"PUBLISHED_RECORD_REFUSED: pkg={pid or '-'} — مفيش أي معرّف منصة "
@@ -2027,6 +2038,14 @@ def record_published_item(entry: dict, *, require_platform_id: bool = True) -> b
             mark_series_part_published(str(clean_entry.get("pkg_id") or ""), title=str(clean_entry.get("title") or ""))
         except Exception as _sp_exc:
             log_warning("memory", "mark_series_part_published", _sp_exc)
+    # V4.78 (بند ١٧٣): المعرّف اتثبت في السجل الرسمي — نشيله من دفتر الطوارئ.
+    try:
+        from core.publish_ids import clear_publish_id as _clear_pid
+        for _plat, _key in (("ig", "ig_media_id"), ("fb", "fb_post_id"), ("tg", "tg_message_id")):
+            if str(clean_entry.get(_key) or "").strip():
+                _clear_pid(pid, _plat)
+    except Exception as _clr_exc:  # noqa: BLE001
+        log_warning("memory", "clear_publish_id", _clr_exc)
     return is_new
 
 
@@ -2831,6 +2850,17 @@ def repair_unconfirmed_published() -> dict:
     if not bad:
         return {"repaired": 0, "ids": []}
     bad_ids = {str(it.get("pkg_id") or "") for it in bad}
+    # V4.78 (بند ١٧٣): سجل backfill بلا معرّف مايتقفلش على ids_missing — يروح طابور
+    # needs_id_repair عشان الـsweep يحاول يجيب المعرّف من الـGraph API.
+    try:
+        from core.publish_ids import enqueue_needs_id_repair as _enqueue_repair
+        for _it in bad:
+            if bool(_it.get("backfilled") or _it.get("ids_missing")):
+                _enqueue_repair(str(_it.get("pkg_id") or ""), reason="backfilled_without_id",
+                                caption=str(_it.get("title") or ""),
+                                published_at=int(_it.get("published_at") or 0))
+    except Exception as _rep_exc:  # noqa: BLE001
+        log_warning("memory", "enqueue_needs_id_repair", _rep_exc)
     kept = [it for it in items if str((it or {}).get("pkg_id") or "") not in bad_ids]
     save_published_history(kept)
     requeued: list[str] = []
@@ -4365,6 +4395,14 @@ def complete_publish_lock(
         cur_unknown = bool(cur.get("prior_ts_unknown") or cur.get("ts_unknown"))
         final_lock_status = "cleared"
         if success:
+            # V4.78 (بند ١٧٣): المعرّف بيتكتب في الدفتر المحلي **قبل** أي تعديل حالة أو push،
+            # فلو الـpush فشل بعد النشر المعرّف مايضيعش (حصل مع ٦ حزم ٩:٢٥ الصبح).
+            try:
+                from core.publish_ids import note_publish_id as _note_pid
+                _note_pid(pkg_id, platform, str(media_id or ""),
+                          ts=(int(ts) if ts is not None else None))
+            except Exception as _pid_exc:  # noqa: BLE001
+                log_warning("memory", "note_publish_id", _pid_exc)
             eff_ts = int(ts) if ts is not None else int(time.time())
             done_rec = {"status": "done", "ts": eff_ts, "media_id": media_id, "owner_id": owner_id or cur_owner}
             # P3 #13: عند ts صريح (استرجاع prior_crash) نحفظ prior_ts=eff_ts؛ أما عند نشر حقيقي جديد (ts is None) فلا نحمل prior_ts قديم!
