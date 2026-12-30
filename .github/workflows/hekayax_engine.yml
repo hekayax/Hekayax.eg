@@ -198,6 +198,8 @@ jobs:
           # المفاتيح دي بتستخدم في الوضع الأونلاين بس؛ الوضع الأوفلاين مش بيلمس الشبكة أصلاً.
           ONLINE_IN: ${{ github.event.client_payload.online || github.event.inputs.online || 'false' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -370,6 +372,8 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || vars.TELEGRAM_CHANNEL_ID || '' }}
           AUTO_CROSSPOST_TG: ${{ vars.AUTO_CROSSPOST_TG || 'false' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -861,6 +865,8 @@ jobs:
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
@@ -896,6 +902,8 @@ jobs:
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
@@ -974,6 +982,8 @@ jobs:
           VOICE_RETRY_MAX_ATTEMPTS: ${{ vars.VOICE_RETRY_MAX_ATTEMPTS || '3' }}
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # V4.71 (بند ٢): --mode model_check بيعمل فحص الموديلات هنا، وكان بيقول «مش مضبوط»
           # لـOpenRouter وCloudflare لأن المفاتيح كانت بتوصل لجوب التوليد بس.
