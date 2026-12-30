@@ -216,8 +216,12 @@ def content_has_literal_quote(content: dict) -> bool:
 
 
 def is_original_writing_source(content: dict) -> bool:
-    """هل المصدر معلَّم كصياغة أصلية (المسار المسموح بعد رفض الاقتباس)؟"""
-    src = str(content.get("source_reference") or "")
+    """هل المصدر معلَّم كصياغة أصلية (المسار المسموح بعد رفض الاقتباس)؟
+    V4.78 (بند ١١٧): المصدر الفاضي = مفيش مصدر خارجي أصلاً، فهو مسار الكتابة الأصلية كمان —
+    من غير ما نطبع عبارة زي «صياغة أصلية» (المالك رفضها)."""
+    src = str(content.get("source_reference") or "").strip()
+    if not src:
+        return True
     return src.startswith(ORIGINAL_WRITING_MARKER)
 
 

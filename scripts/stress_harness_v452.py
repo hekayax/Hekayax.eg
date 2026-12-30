@@ -136,7 +136,8 @@ def v452_quote_cycles(cycles: int) -> dict:
     # إعادة التوليد بلا اقتباس عبر دالة الإنتاج نفسها
     for cyc in range(cycles):
         def regen(*a, **kw):
-            c = _quote_content("الفكرة بصياغتنا بلا اقتباس.", "صياغة أصلية — حكاية وفكرة", "")
+            # V4.78 (بند ١١٧): المصدر الفاضي هو علامة «مفيش مصدر» — العبارة القديمة مرفوضة.
+            c = _quote_content("الفكرة بصياغتنا بلا اقتباس.", "", "")
             c["quote"] = "لا تعطِ كلّك لمن لا يقدر على حمل الأمانة"
             return c
 
@@ -152,7 +153,7 @@ def v452_quote_cycles(cycles: int) -> dict:
         assert ver["status"] == "regenerated_without_quote" and ver["ok"] is True, (cyc, ver)
         assert "«" not in res["caption"] and "»" not in res["caption"], (cyc, res["caption"])
         assert res.get("source_attribution") == "" and res.get("source_url") == "", (cyc, res)
-        assert res["source_reference"].startswith("صياغة أصلية"), (cyc, res["source_reference"])
+        assert not str(res["source_reference"]).strip(), (cyc, res["source_reference"])
         out["regenerated_ok"] += 1
     return out
 

@@ -1119,11 +1119,32 @@ def _generic_provider_models(entry: dict) -> list:
                         _pick = _flash[0] if _flash else ids[0]
                         print(f"ZAI_MODELS: count={len(ids)} chosen={_pick}", flush=True)
                         chosen = [_pick] + [i for i in configured if i in ids and i != _pick]
+                    elif name == "nvidia":
+                        # V4.78 (بند ١١٦): القايمة العامة مش القايمة اللي حسابنا شايفها.
+                        # بنختار أول موديل instruct **من كتالوج الحساب** نفسه، ولو فاضي/403
+                        # بنطبع NVIDIA_CATALOG_EMPTY ونسيب nvidia تتخطى بهدوء.
+                        _instr = [i for i in ids if re.search(r"(instruct|-it$|chat)", i, re.I)]
+                        if _instr:
+                            chosen = _instr[:3]
+                            print(f"NVIDIA_CATALOG: count={len(ids)} chosen={_instr[0]}", flush=True)
+                        else:
+                            print(f"NVIDIA_CATALOG_EMPTY: status=200 count={len(ids)} "
+                                  "reason=no_instruct_model", flush=True)
+                            chosen = []
                     else:
                         chosen = [i for i in configured if i in ids] or configured
+            else:
+                # V4.78 (بند ١١٦): 403/401/5xx على الكتالوج = مفيش موديلات مؤكدة لحسابنا.
+                _st = getattr(r, "status_code", 0)
+                if name == "nvidia":
+                    print(f"NVIDIA_CATALOG_EMPTY: status={_st} reason=catalog_unavailable", flush=True)
+                    chosen = []
     except Exception as exc:  # noqa: BLE001
         if name == "zai":
             print(f"ZAI_MODELS: count=0 chosen={configured[0]} error={type(exc).__name__}", flush=True)
+        if name == "nvidia":
+            print(f"NVIDIA_CATALOG_EMPTY: status=exception error={type(exc).__name__}", flush=True)
+            chosen = []
     _GENERIC_PROVIDER_MODELS_CACHE[name] = chosen
     return chosen
 
@@ -1781,6 +1802,9 @@ _LLM_SCOPE_BUDGET_S = 0.0
 _LLM_CALLS_USED = 0
 # V4.78 (بند ٢٩): سجل مين استهلك نداءات الحزمة — بيتطبع مع السقف وبيتصفّر مع كل حزمة.
 _LLM_CALL_LOG: list[str] = []
+# V4.78 (بند ١١٥): قاطع دورة لكل مزوّد جوه الحزمة الواحدة.
+PROVIDER_CIRCUIT_OPEN_FAILS = 2
+_PROVIDER_FAILS_IN_PACKAGE: dict = {}
 # V4.78 (بند ١٠٧): نداءات مساعدة مش توليد — سقفها منفصل عن سقف الحزمة.
 LLM_HELPER_CALL_KEYS = frozenset({"words", "corrections", "issues", "text", "reason"})
 _LLM_HELPER_CALLS_USED = 0
@@ -2151,6 +2175,10 @@ def generate_json_from_llm(
                 f"راجع صلاحية مفاتيح Groq/Gemini ثم أعد التشغيل."
             )
 
+    # V4.78 (بند ١١٥): عدّاد فشل المزوّد بيتصفّر مع كل نداء **لو مفيش حزمة مفتوحة**.
+    # العدّاد مربوط بالحزمة الواحدة؛ من غير حزمة (نداء مستقل/اختبار) الحالة القديمة ماتتسرّبش.
+    if llm_call_limit() is None:
+        _PROVIDER_FAILS_IN_PACKAGE.clear()
     chain = _provider_chain(task)
     # V4.68 (بند ٢): المزوّد الواقع (فشل متكرر) أو المقفول نهائياً (401) ممنوع ياكل من الميزانية.
     # بيتأجل لآخر السلسلة بنصيب أدنى (5 ثواني) كملاذ أخير بس، ولو فيه مزوّد سليم واحد بيتخطّى خالص.
@@ -2221,6 +2249,12 @@ def generate_json_from_llm(
     spent_s: dict = {n: 0.0 for n, _f, _c in chain}
     for idx, (label, provider, cap_s) in enumerate(chain):
         if provider in already_called:
+            continue
+        # V4.78 (بند ١١٥): مزوّد فشل مرتين متتاليتين في نفس الحزمة بيتقفل عليها —
+        # كان بيفضل ياكل دورات وهو فاشل (PACKAGE_WALL_BUDGET_EXHAUSTED_IN_LLM left=232s).
+        if _PROVIDER_FAILS_IN_PACKAGE.get(label, 0) >= PROVIDER_CIRCUIT_OPEN_FAILS:
+            print(f"PROVIDER_CIRCUIT_OPEN: name={label} fails={_PROVIDER_FAILS_IN_PACKAGE[label]} — بيتخطى",
+                  flush=True)
             continue
         now_mono = time.monotonic()
         # V4.78 (بند ٤٤): الموعد بيتحسب من جديد عند كل خطوة في السلسلة من الميزانية المتبقية فعلاً
@@ -2379,6 +2413,8 @@ def generate_json_from_llm(
                 _MAX_OUTPUT_TOKENS_OVERRIDE = _new_cap
                 _TRUNCATED_OUT_TOKENS.pop(label, None)
         spent_s[label] = round(time.monotonic() - t_prov, 2)
+        if not (isinstance(res, dict) and res.get(required_key)):
+            _PROVIDER_FAILS_IN_PACKAGE[label] = _PROVIDER_FAILS_IN_PACKAGE.get(label, 0) + 1
         print(f"LLM_PROVIDER_ATTEMPT: {label} {spent_s[label]}s من نصيب {round(slice_budget, 2)}s "
               f"kind={kind} max_tokens={_tokens_used}", flush=True)
         # V4.78 (بند ٨٧): 429 حصة ⇒ المزوّد مستنفد لليوم، بيتخطى للي بعده بدل ما نعيد عليه.
@@ -2633,8 +2669,37 @@ VALID_SOURCE_ANCHORS = (
 )
 
 
-def validate_grounded_source(source_ref: str) -> tuple[bool, str]:
+# V4.78 (بند ١١٧): كلمات رفضها المالك بالحرف — ممنوع تظهر كمصدر.
+BANNED_SOURCE_PHRASES = ("صياغة أصلية", "بدون مصدر", "بلا مصدر", "بدون اقتباس", "بلا اقتباس",
+                         "من خيالي", "غير موثّق")
+# مؤشرات إن الفكرة فيها ادعاء محدد يستحق مصدر: أرقام/سنوات/نسب/دراسات.
+_SOURCE_NEEDED_MARKERS = ("دراسة", "أثبت", "أثبتت", "أظهرت", "يشير بحث", "بحسب", "وفق",
+                          "إحصاء", "احصاء", "نسبة", "بالمئة", "%", "٪", "بحث", "تقرير")
+
+
+def source_is_required(context_text: str) -> bool:
+    """V4.78 (بند ١١٧): المصدر مطلوب **بس** لو الفكرة فيها رقم أو تاريخ أو ادعاء علمي محدد.
+    حكمة/قصة/ملاحظة اجتماعية ⇒ مصدرها فاضي والفكرة تعدّي (قاعدة المالك: «لو في مصدر يتكتب، مفيش خلاص»)."""
+    txt = str(context_text or "")
+    if not txt.strip():
+        return False
+    if re.search(r"\d", txt):
+        return True
+    low = txt.lower()
+    return any(m in low for m in _SOURCE_NEEDED_MARKERS)
+
+
+def validate_grounded_source(source_ref: str, context_text: str = "") -> tuple[bool, str]:
     s = (source_ref or "").strip()
+    if not s:
+        # مصدر فاضي مسموح إلا لو الفكرة فيها ادعاء محدد
+        if source_is_required(context_text):
+            return False, ("الفكرة فيها رقم/تاريخ/ادعاء محدد — لازم مصدر يسمّيه "
+                           "(اسم الكتاب/الدراسة/الواقعة).")
+        return True, ""
+    low0 = s.lower()
+    if any(bad in s for bad in BANNED_SOURCE_PHRASES) or any(bad in low0 for bad in ("original writing",)):
+        return False, f"عبارة المصدر دي مرفوضة ({s}) — اكتب اسم المصدر الحقيقي أو سيبها فاضية."
     words = [w for w in re.split(r"[\s\-—:،]+", s) if len(w) >= 2]
     if len(s) < 10 or len(words) < 2:
         return False, "المصدر ناقص أو عام جداً — يجب ذكر اسم الكتاب أو الدراسة أو الواقعة ومصدرها المحدد."
@@ -3323,6 +3388,28 @@ def verify_source_reference(
             if a_item not in adv_list:
                 adv_list.append(a_item)
 
+    if not raw_claims and not src and not adv_list:
+        # V4.78 (بند ١١٧): مصدر فاضي + مفيش ادعاء واقعي = محتوى تحريري داخلي مقبول.
+        # (المصدر الفاضي بقى هو علامة «مفيش مصدر» بدل العبارة المرفوضة.)
+        return {
+            "verified": True,
+            "source_exists": False,
+            "claim_supported": True,
+            "status": "editorial_internal",
+            "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي ولا ادعاء واقعي",
+            "provider": "internal_editorial",
+            "matched_title": "",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "claims_checked": 0,
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [],
+            "contradicted_claims": [],
+            "stopped_claims": [],
+            "confidence": 1.0,
+            "reason": "مفيش مصدر ومفيش ادعاء واقعي — محتوى تحريري داخلي.",
+        }
     if not raw_claims and adv_list:
         return {
             "verified": True,
@@ -3345,6 +3432,28 @@ def verify_source_reference(
         }
 
     if not src:
+        # V4.78 (بند ١١٧): مصدر فاضي = مسار المحتوى التحريري الداخلي (كان معلَّم بعبارة «صياغة أصلية»
+        # اللي المالك رفضها). الادعاءات المحافظة بتتسجل في التقرير، والحزمة ماتفشلش عشانها.
+        return {
+            "verified": True,
+            "source_exists": False,
+            "claim_supported": False,
+            "status": "editorial_internal",
+            "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+            "provider": "internal_editorial",
+            "matched_title": "",
+            "evidence_url": "",
+            "evidence_excerpt": "",
+            "claims_checked": len(raw_claims),
+            "advice_skipped": adv_list,
+            "supported_claims": [],
+            "unsupported_claims": [c[:180] for c in raw_claims],
+            "contradicted_claims": [],
+            "stopped_claims": [],
+            "confidence": 0.6,
+            "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق).",
+        }
+    if False:
         stopped = [{"claim": c[:180], "status": "unsupported", "reason": "المصدر فارغ.", "evidence_excerpt": ""} for c in raw_claims]
         return {
             "verified": False,
@@ -3678,7 +3787,7 @@ def generate_local_offline_fixture(content_format: str, topic: str = "") -> dict
     cap = build_structured_caption(
         f"🧪 {t_label}",
         "الهدوء عند الغضب يحفظ قرارك وهيبتك في كل موقف.",
-        "صياغة أصلية — حكاية X (بلا اقتباس ولا نسبة لكتاب).",
+        "",  # V4.78 (بند ١١٧): فاضي = بلا مصدر وبلا سطر مصدر — العبارة القديمة مرفوضة
         "خذ نفساً عميقاً قبل أول رد انفعالي اليوم.",
         "ما الموقف الذي غيّر فيه هدوؤك النتيجة بالكامل؟",
         _fx_tags,
@@ -4245,13 +4354,13 @@ ACCURACY_RULES_AR = """
 
 ب) الستة المؤكدة:
 1. ممنوع تنسب كلاماً لأي شخص أو كتاب إلا لو النص منقول حرفياً من مصدر بترجعه في نفس اللحظة ومعاه رابطه. غير كده اكتب الفكرة بأسلوبك، بلا علامات تنصيص وبلا اسم.
-2. ممنوع تخترع عنوان كتاب أو مؤلف أو رقم صفحة أو رابط. لو مفيش مصدر حقيقي، اكتب «صياغة أصلية».
+2. ممنوع تخترع عنوان كتاب أو مؤلف أو رقم صفحة أو رابط. لو مفيش مصدر حقيقي، سيب `source_reference` **فاضي** (ممنوع تكتب «صياغة أصلية» أو «بدون مصدر»).
 3. كل كلمة لازم تكون عربية صحيحة. ممنوع كلمة مخترعة أو مشوّهة. لو مش متأكد من كلمة، استخدم مرادف متأكد منه.
 4. النحو: طابق الصفة والموصوف، واضبط الهمزات، وعرّف الصح.
 5. أي ادعاء علمي أو رقم أو تاريخ لازم مصدر. من غير مصدر اكتبه كملاحظة أو سؤال، مش كحقيقة.
 6. لو مش متأكد، اكتب «مش متأكد». ممنوع تخمين.
 
-تنفيذ البند (ب/5) مع بوابة المصدر: لو الادعاء العلمي أو الرقم أو التاريخ مالوش مصدر متحقق، اكتبه كملاحظة أو سؤال أو بصيغة تحفظ الاحتمال، وسجّل source_reference = «صياغة أصلية — حكاية X». كده الحزمة بتعدي كـ«محتوى تحريري داخلي» وما بتفشلش، والمحتوى بيفضل أمين.
+تنفيذ البند (ب/5) مع بوابة المصدر: لو الادعاء العلمي أو الرقم أو التاريخ مالوش مصدر متحقق، اكتبه كملاحظة أو سؤال أو بصيغة تحفظ الاحتمال، وسجّل source_reference = "" (فاضي). كده الحزمة بتعدي كـ«محتوى تحريري داخلي» وما بتفشلش، والمحتوى بيفضل أمين.
 
 قاعدة إضافية صريحة (مطلوبة بالاسم): ممنوع تدّعي مصدراً أو عنوان كتاب أو رقم صفحة مش متحقق. ولو مش متأكد: قول «مش متأكد» أو اكتب الفكرة بصياغتك بلا نسبة. وممنوع اختراع أي رابط.
 """
@@ -4318,10 +4427,11 @@ def _is_llm_outage_error(exc: Exception) -> bool:
 
 
 # ==================== V4.52 (بند 1): إعادة التوليد بلا اقتباس بعد رفض الاقتباس ====================
-ORIGINAL_WRITING_SOURCE = "صياغة أصلية — حكاية X"
+# V4.78 (بند ١١٧): فاضي = مفيش مصدر خارجي. «صياغة أصلية» مرفوضة بالحرف من المالك.
+ORIGINAL_WRITING_SOURCE = ""
 QUOTE_REGEN_FEEDBACK = (
     "ممنوع أي اقتباس حرفي أو نسبة لشخص أو كتاب: أعد كتابة الفكرة بأسلوبك الأصلي بلا أي علامات تنصيص "
-    "وبلا نسبة لأي قائل، واجعل source_reference = \"صياغة أصلية — حكاية X\" وsource_attribution فارغاً "
+    "وبلا نسبة لأي قائل، واجعل source_reference = \"\" (فاضي) وsource_attribution فارغاً "
     "وsource_url فارغاً. ممنوع تخترع بديل للاقتباس أو تنسب الكلام لحد."
 )
 
@@ -4350,11 +4460,13 @@ def _regenerate_without_quote(content_format, topic, strategy, avoid_titles, ep_
     res2["source_attribution"] = ""
     res2["source_url"] = ""
     if not is_original_writing_source(res2):
-        res2["source_reference"] = ORIGINAL_WRITING_SOURCE
+        res2["source_reference"] = ORIGINAL_WRITING_SOURCE  # فاضي = بلا مصدر
     ver2 = verify_content_quotes(res2)
     if ver2.get("status") != "no_quote":
         return None, ver2, f"النص البديل لسه فيه اقتباس/نسبة ({ver2.get('status')})"
-    ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+    ok_src2, src_msg2 = validate_grounded_source(
+        res2.get("source_reference", ""),
+        " ".join(str(res2.get(k) or "") for k in ("title", "core_concept", "body_excerpt")))
     if not ok_src2:
         return None, ver2, f"مصدر النص البديل غير مقبول: {src_msg2}"
     ver2["regenerated_from"] = {
@@ -4423,7 +4535,9 @@ def _regenerate_after_bad_words(content_format, topic, strategy, avoid_titles, e
     res2["quote_verification"] = ver2
     if not ver2.get("ok"):
         return None, f"النص الجديد فشل تحقق الاقتباس ({ver2.get('status')})"
-    ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+    ok_src2, src_msg2 = validate_grounded_source(
+        res2.get("source_reference", ""),
+        " ".join(str(res2.get(k) or "") for k in ("title", "core_concept", "body_excerpt")))
     if not ok_src2:
         return None, f"مصدر النص الجديد غير مقبول: {src_msg2}"
     append_audit_log({
@@ -4814,7 +4928,9 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
                 text_review_report = res.get("text_review") or text_review_report
                 quote_ver = res.get("quote_verification") or quote_ver
 
-        ok_src, src_msg = validate_grounded_source(res.get("source_reference", ""))
+        _src_ctx = " ".join(str(res.get(k) or "") for k in
+                            ("title", "core_concept", "body_excerpt", "angle"))
+        ok_src, src_msg = validate_grounded_source(res.get("source_reference", ""), _src_ctx)
         if not ok_src:
             rejection_reasons.append(f"محاولة {attempt}: {src_msg} — قدّم فكرة بأصل ومصدر حقيقي موثّق")
             avoid_titles.append(f"{res.get('title', '')} (مرفوض: بلا مصدر موثّق)")
@@ -4965,7 +5081,9 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
                     retry_feedback="موضوع جديد بعد استنفاد الأفكار — قدّم زاوية أصلية بمصدر موثّق",
                     multiplied_from=None, series_ctx=series_due,
                 )
-                ok_src2, src_msg2 = validate_grounded_source(res2.get("source_reference", ""))
+                ok_src2, src_msg2 = validate_grounded_source(
+        res2.get("source_reference", ""),
+        " ".join(str(res2.get(k) or "") for k in ("title", "core_concept", "body_excerpt")))
                 if ok_src2:
                     res2["body_excerpt"] = _extract_body_excerpt(res2)
                     res2["topic_research_step"] = True

@@ -15733,7 +15733,7 @@ def test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed():
         return content_with(f"• الدليل والمصدر: «{DISTORTED}» — الإمام علي", "نهج البلاغة - الحكمة 10")
 
     def regenerated_content() -> dict:
-        c = content_with("الفكرة بصياغتنا: لا تعطِ كلّك لمن لا يقدر.", "صياغة أصلية — حكاية وفكرة", "")
+        c = content_with("الفكرة بصياغتنا: لا تعطِ كلّك لمن لا يقدر.", "كتاب الحكايات الشعبية — أرشيف الحكايات", "")
         c["quote"] = "لا تعطِ كلّك لمن لا يقدر على حمل الأمانة"
         return c
 
@@ -15764,7 +15764,9 @@ def test_131_v452_literal_quote_verbatim_source_exists_and_fail_closed():
     assert out["quote_verification"]["regenerated_from"]["rejected_status"] == "quote_mismatch", out["quote_verification"]
     assert "«" not in out["caption"] and "»" not in out["caption"], out["caption"]
     assert out.get("source_attribution") == "" and out.get("source_url") == "", out
-    assert out["source_reference"].startswith("صياغة أصلية"), out["source_reference"]
+    # V4.78 (بند ١١٧): مسار «إعادة توليد بلا اقتباس» بقى يسيب المصدر **فاضي** —
+    # «صياغة أصلية» كلمة رفضها المالك. الادعاء: مفيش مصدر خارجي مزعوم بعد إعادة التوليد.
+    assert out["source_reference"].strip() == "", out["source_reference"]
     assert any(a.get("action") == "quote_verification_rejected" for a in audit), audit
     assert any(a.get("action") == "quote_regenerated_without_quote" for a in audit), audit
 
@@ -15999,7 +16001,7 @@ def test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and
         assert "زخرفيق" not in rep_l2["unverified"], rep_l2
 
         # (6) بوابة main قبل الرندر: بتصحح في مكانها وبتسجّل التقرير، وبترفض الكلمة غير القابلة للتصحيح
-        pkg = {"title": "عنوان", "caption": f"«حكاية وفكرة»\n\n{REAL}", "source_reference": "صياغة أصلية — حكاية وفكرة"}
+        pkg = {"title": "عنوان", "caption": f"«حكاية وفكرة»\n\n{REAL}", "source_reference": "كتاب الحكايات الشعبية — أرشيف الحكايات"}
         guards = app_main._enforce_generation_guards(pkg)
         assert pkg["caption"].endswith(REAL_FIXED), pkg["caption"]
         assert guards["word_integrity"]["corrections"] and pkg["word_integrity"]["ok"] is True, guards
@@ -16020,7 +16022,7 @@ def test_133_v452_word_level_arabic_integrity_real_defect_no_false_positives_and
             return {
                 "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
                 "evo_tag": "v4_52_word", "title": "الإحراج العلني", "core_concept": "ضبط النفس",
-                "source_reference": "صياغة أصلية — حكاية وفكرة",
+                "source_reference": "كتاب الحكايات الشعبية — أرشيف الحكايات",
                 "caption": f"«حكاية وفكرة»\n\n{REAL.replace('أحدهق', word)}",
                 "quote": "", "reflection": "تأمل", "hashtags_list": ["#fyp", "#HekayaX"],
                 "source_attribution": "",
@@ -16143,7 +16145,7 @@ def test_134_v453_deterministic_correction_absolute_priority_over_model_and_lear
         assert learned_now["corrections"]["احدهق"]["to"] == "أحد", learned_now
 
         # (4) بوابة main قبل الرندر بتطبّق نفس الأولوية على الحزمة كلها
-        pkg = {"title": "عنوان", "caption": f"«حكاية وفكرة»\n\n{REAL}", "source_reference": "صياغة أصلية — حكاية وفكرة"}
+        pkg = {"title": "عنوان", "caption": f"«حكاية وفكرة»\n\n{REAL}", "source_reference": "كتاب الحكايات الشعبية — أرشيف الحكايات"}
         guards = app_main._enforce_generation_guards(pkg)
         assert pkg["caption"].endswith(REAL_FIXED), pkg["caption"]
         assert guards["word_integrity"]["llm"]["status"] == "not_needed", guards["word_integrity"]["llm"]
@@ -16298,14 +16300,14 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     for required in (
         "ممنوع تنسب كلاماً لأي شخص أو كتاب",
         "ممنوع تخترع عنوان كتاب أو مؤلف أو رقم صفحة أو رابط",
-        "لو مفيش مصدر حقيقي، اكتب «صياغة أصلية»",
+        "لو مفيش مصدر حقيقي، سيب `source_reference` **فاضي**",
         "كل كلمة لازم تكون عربية صحيحة",
         "طابق الصفة والموصوف، واضبط الهمزات",
         "أي ادعاء علمي أو رقم أو تاريخ لازم مصدر",
         "لو مش متأكد، اكتب «مش متأكد». ممنوع تخمين",
         "ممنوع تدّعي مصدراً أو عنوان كتاب أو رقم صفحة مش متحقق",
         "ممنوع اختراع أي رابط",
-        "صياغة أصلية — حكاية X",
+        "",
     ):
         assert required in prompt, f"نص مطلوب ناقص من البرومبت: {required}"
     # الاسم الجديد جوه البرومبت، والقديم اتشال
@@ -16486,7 +16488,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     pkg = {
         "title": "عنوان", "caption": "الألوان البارد بتغيّر المزاج فعلاً",
         "slides": [{"heading": "الأفكار الجديد", "body": "أحب كالازرق في السما"}],
-        "source_reference": "صياغة أصلية — حكاية X",
+        "source_reference": "",
     }
     guards = app_main._enforce_generation_guards(pkg)
     assert "الألوان الباردة" in pkg["caption"], pkg["caption"]
@@ -16502,7 +16504,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
 
     # تعطيل الفحص بمفتاحه: صفر تصحيحات والحزمة بتعدي
     with patch.object(config, "GRAMMAR_GUARD_ENABLED", False):
-        off_pkg = {"caption": "الألوان البارد بتغيّر المزاج", "source_reference": "صياغة أصلية — حكاية X"}
+        off_pkg = {"caption": "الألوان البارد بتغيّر المزاج", "source_reference": ""}
         off_rep = gg.check_content(off_pkg, allow_llm=False)
     assert off_rep["enabled"] is False and off_rep["corrections"] == [], off_rep
     assert off_pkg["caption"] == "الألوان البارد بتغيّر المزاج", off_pkg
@@ -16527,7 +16529,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
             off_out, off_r = gg.check_text("الألوان البارد وكالازرق معاً", field="caption")
             assert off_out == "الألوان الباردة وكالأزرق معاً", off_out
             assert off_r["llm"]["status"] == "offline", off_r["llm"]
-            off_content = {"caption": "الألوان البارد وكالازرق معاً", "source_reference": "صياغة أصلية — حكاية X"}
+            off_content = {"caption": "الألوان البارد وكالازرق معاً", "source_reference": ""}
             rep_c = gg.check_content(off_content, allow_llm=True)
             assert rep_c["llm"]["status"] == "offline" and rep_c["ok"] is True, rep_c["llm"]
             assert net_calls == [], net_calls
@@ -16536,7 +16538,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
 
     # ==================== (5) توافق قواعد الدقة مع بوابة المصدر ====================
     # محتوى بلا مصدر خارجي مكتوب بصيغة محافظة = «محتوى تحريري داخلي» بيعدي، مش فشل للحزمة
-    internal = brain.verify_source_reference("صياغة أصلية — حكاية X", title="فكرة هادئة",
+    internal = brain.verify_source_reference("", title="فكرة هادئة",
                                              core_concept="ملاحظة وسؤال مش حقيقة")
     assert internal["verified"] is True and internal["status"] == "editorial_internal", internal
     # مصدر مخترع/عام = مرفوض (بوابة المصدر زي ما هي)
@@ -16545,7 +16547,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
         assert ok_bad is False, bad_src
     hedged_pkg = {
         "title": "وقفة هادئة", "caption": "قد يكون السبب أبسط مما نتخيل. وأنت إيه رأيك؟",
-        "source_reference": "صياغة أصلية — حكاية X",
+        "source_reference": "",
     }
     app_main._enforce_generation_guards(hedged_pkg)  # ما بيرفعش استثناء = الحزمة ما فشلتش
 
@@ -17132,7 +17134,7 @@ def test_142_v455_f_factual_claims_require_verified_source():
         "format": "card", "title": "ألوان تغيّر مزاجك", "core_concept": "الألوان الدافئة ترفع الحماس",
         "caption": "فكرة\n\n• الفكرة: الألوان الدافئة ترفع الحماس وتجعل الدقائق تمر ببطء.\n"
                    "• الدليل والمصدر: صياغة أصلية.\n• التطبيق العملي: لاحظ لون غرفتك.\n\n#fyp #HekayaX",
-        "source_reference": "صياغة أصلية — حكاية X", "source_url": "",
+        "source_reference": "", "source_url": "",
     }
     with patch.object(config.HTTP_GET, "get", side_effect=_wiki_get):
         rep = sg.ground_content(content)
@@ -17154,7 +17156,7 @@ def test_142_v455_f_factual_claims_require_verified_source():
     content2 = dict(content)
     content2["caption"] = content["caption"].replace(sg.SOURCE_LINE_PREFIX, "المصدر القديم:")
     content2["source_url"] = ""
-    content2["source_reference"] = "صياغة أصلية — حكاية X"
+    content2["source_reference"] = ""
     with patch.object(config.HTTP_GET, "get", side_effect=_unrelated_get):
         rep2 = sg.ground_content(content2)
     assert rep2["status"] == "unsupported" and rep2["unsupported"], rep2
@@ -17194,7 +17196,7 @@ def test_142_v455_f_factual_claims_require_verified_source():
             return {
                 "format": "card", "pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
                 "evo_tag": "value_70", "title": "ألوان ومزاج", "core_concept": "الألوان ترفع الحماس",
-                "source_reference": "صياغة أصلية — حكاية X",
+                "source_reference": "",
                 "caption": "فكرة\n\n• الفكرة: الألوان الدافئة ترفع الحماس وتجعل الدقائق تمر ببطء.\n"
                            "• الدليل والمصدر: صياغة أصلية.\n• التطبيق العملي: لاحظ لون غرفتك.\n\n#fyp",
                 "quote": "", "reflection": "تأمل قصير", "hashtags_list": ["#fyp"], "source_attribution": "",
@@ -20832,7 +20834,7 @@ def test_177_v470_date_cue_needs_a_year_editorial_source_phrases_pass_and_gates_
         "title": "حكاية الغراب والثعلب",
         "caption": "من تقليد حكايات إيسوب اليونانية القديمة، وهي معرفة عامة متواترة؛ الصياغة أصلية بقلم حكاية X.",
         "source_verification": {"status": "editorial_internal", "verified": True, "reason": "صيغة تحريرية داخلية"},
-        "source_reference": "صياغة أصلية — حكاية X",
+        "source_reference": "",
     }
     rep = _sg.ground_content(dict(content), allow_network=False)
     assert rep["status"] == "editorial_internal", rep
@@ -26448,7 +26450,7 @@ def test_304_v479_an_empty_source_note_prints_no_source_line_at_all():
     from core import source_grounding as _sg
 
     assert _sg.is_placeholder_source("") is True
-    assert _sg.is_placeholder_source("صياغة أصلية — حكاية X") is True
+    assert _sg.is_placeholder_source("") is True
     assert _sg.is_placeholder_source("بدون مصدر") is True
     assert _sg.is_placeholder_source("كتاب كليلة ودمنة — ابن المقفع") is False
     # كابشن بمصدر حقيقي: السطر بيتضاف
@@ -26456,7 +26458,7 @@ def test_304_v479_an_empty_source_note_prints_no_source_line_at_all():
     assert _sg.attach_source_to_caption(cap_real) is True, cap_real
     assert _sg.SOURCE_LINE_PREFIX in cap_real["caption"], cap_real
     # كابشن بمصدر فاضي أو علامة: مفيش سطر خالص
-    for _ref in ("", "صياغة أصلية — حكاية X", "بدون مصدر"):
+    for _ref in ("", "", "بدون مصدر"):
         cap = {"caption": "فكرة.\\n\\n#وسم", "source_reference": _ref}
         assert _sg.attach_source_to_caption(cap) is False, (_ref, cap)
         assert _sg.SOURCE_LINE_PREFIX not in cap["caption"], cap
@@ -27129,6 +27131,78 @@ def test_321_v479_nvidia_models_are_live_and_the_budget_never_prints_negative():
             assert val >= 0, f"total سالب: {line}"
     assert "-0s" not in log and "total=-" not in log, log[-400:]
 
+
+def test_322_v479_source_is_optional_without_a_specific_claim_and_banned_phrases_fail():
+    """V4.78 (بند ١١٧): قاعدة المالك — «لو في مصدر يتكتب، مفيش خلاص». المصدر اختياري، ومطلوب
+    بس لو الفكرة فيها رقم/تاريخ/ادعاء علمي. «صياغة أصلية» مرفوضة بالحرف."""
+    from core import brain as _b
+
+    # حكمة/قصة بلا رقم ⇒ مصدر فاضي وبتعدّي
+    assert _b.validate_grounded_source("", "التمهل قبل الغضب يحفظ القرار")[0] is True
+    assert _b.validate_grounded_source("", "قصة رجل صبر على ظلم أخيه سنين")[0] is True
+    # رقم/تاريخ/ادعاء ⇒ المصدر مطلوب
+    ok_num, msg_num = _b.validate_grounded_source("", "٧٠٪ من الناس يخطئون في أول رد")
+    assert ok_num is False and "مصدر" in msg_num, msg_num
+    ok_year, _ = _b.validate_grounded_source("", "الحادثة وقعت سنة ١٩٤٧ في القاهرة")
+    assert ok_year is False
+    ok_study, _ = _b.validate_grounded_source("", "دراسة حديثة أثبتت أن النوم يقلل الغضب")
+    assert ok_study is False
+    # عبارة مرفوضة حتى لو الفكرة حكمة
+    for bad in ("صياغة أصلية", "بدون مصدر", "بلا مصدر"):
+        ok_b, msg_b = _b.validate_grounded_source(bad, "حكمة عن الصبر")
+        assert ok_b is False, (bad, ok_b)
+        assert "مرفوضة" in msg_b or "غير" in msg_b, msg_b
+    # مصدر حقيقي بيتقبل زي الأول
+    assert _b.validate_grounded_source("كتاب الأخلاق — ابن مسكويه، ١٩٣٠", "حكمة عن الصبر")[0] is True
+
+
+def test_323_v479_hard_truncate_never_shreds_a_scene_to_a_fragment_and_opens_a_circuit():
+    """V4.78 (بند ١١٥+١١٨): مشهد ٢٦٦ حرف اتقص لـ١٥ حرف في التشغيل الحي — الأرضية ٦٠ حرف
+    والسقف لكل مشهد = الميزانية ÷ عدد المشاهد. ومزوّد فشل مرتين في نفس الحزمة بيتقفل."""
+    import io
+    from core import brain as _b
+    from core import duration_guard as _dg
+
+    scenes = [{"narration": "ا" * 120, "narration_tts": "ا" * 120} for _ in range(7)]
+    scenes[1]["narration"] = "كلمة " * 53
+    scenes[1]["narration_tts"] = scenes[1]["narration"]
+    out, rep = _dg.hard_truncate_scenes(scenes, 800, min_scenes=7)
+    assert rep["events"], "المفروض فيه قص"
+    for ev in rep["events"]:
+        assert ev["after"] >= _dg.HARD_TRUNCATE_MIN_KEEP, ev
+        assert ev["after"] > 15, f"قطع لنص كلمة: {ev}"
+    assert rep["in_budget"] is True, rep
+
+    # قاطع الدورة: نفس المزوّد الفاشل بيتقفل بعد محاولتين
+    tried: list[str] = []
+
+    def _fail(prompt, temperature=0.0, deadline_mono=None):
+        tried.append("fail")
+        return None, "provider_error"
+
+    def _ok(prompt, temperature=0.0, deadline_mono=None):
+        tried.append("ok")
+        return {"scenes": ["نص"] * 7}, "none"
+
+    buf = io.StringIO()
+    with patch.object(_b, "_provider_chain",
+                      return_value=(("bad", _fail, 90.0), ("good", _ok, 90.0))), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy"), \
+         patch.object(_b, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+         patch.object(_b, "_quota_tick", return_value=(1, 100)), \
+         contextlib.redirect_stdout(buf):
+        _b.begin_package_llm_scope()
+        for _ in range(3):
+            _b.generate_json_from_llm("اكتب", "scenes")
+    log = buf.getvalue()
+    assert "PROVIDER_CIRCUIT_OPEN: name=bad" in log, log[-600:]
+    # بعد أول دورتين الفاشلتين، المزوّد السيئ مايتنداش تاني — النداء التالت بيروح للناجح على طول
+    assert tried.count("fail") == 2, tried
+    assert tried.count("ok") == 3, tried
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27459,6 +27533,8 @@ if __name__ == "__main__":
         test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so,
         test_320_v479_an_exhausted_llm_scope_falls_back_to_the_package_wall_clock,
         test_321_v479_nvidia_models_are_live_and_the_budget_never_prints_negative,
+        test_322_v479_source_is_optional_without_a_specific_claim_and_banned_phrases_fail,
+        test_323_v479_hard_truncate_never_shreds_a_scene_to_a_fragment_and_opens_a_circuit,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

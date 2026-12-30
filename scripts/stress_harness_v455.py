@@ -257,13 +257,13 @@ def v455_claim_cycles(cycles: int) -> dict:
     ]
     for cyc in range(cycles):
         c = _pkg(f"• الفكرة: {claim}.\n• الدليل والمصدر: صياغة أصلية.\n• التطبيق العملي: لاحظ.\n\n#fyp")
-        c["source_reference"] = "صياغة أصلية — حكاية X"
+        c["source_reference"] = ""
         with patch.object(config.HTTP_GET, "get", side_effect=_get):
             rep = sg.ground_content(c)
         assert rep["status"] == "verified" and sg.SOURCE_LINE_PREFIX in c["caption"], (cyc, rep["status"])
         out["verified"] += 1
         c2 = _pkg(f"• الفكرة: {claim}.\n• التطبيق العملي: لاحظ.\n\n#fyp")
-        c2["source_reference"] = "صياغة أصلية — حكاية X"
+        c2["source_reference"] = ""
         with patch.object(config.HTTP_GET, "get", side_effect=_get_unrelated):
             rep2 = sg.ground_content(c2)
         assert rep2["status"] == "unsupported", (cyc, rep2["status"])

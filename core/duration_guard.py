@@ -219,6 +219,10 @@ def next_script_budget(current: int, *, measured_sec: float | None = None,
 HARD_TRUNCATE_ENDERS = ("؟", "!", ".", "…", "؛", ",")
 
 
+# V4.78 (بند ١١٨): أرضية القص — مشهد أقصر من كده بيبقى نص جملة.
+HARD_TRUNCATE_MIN_KEEP = 60
+
+
 def hard_truncate_scenes(scenes: list[dict], limit: int, *, min_scenes: int | None = None) -> tuple[list[dict], dict]:
     """آخر حل: قصّ **حرفي** على حدود الجمل لأطول المشاهد لحد ما مجموع الحروف يدخل الميزانية.
 
@@ -238,17 +242,26 @@ def hard_truncate_scenes(scenes: list[dict], limit: int, *, min_scenes: int | No
         idx = max(candidates, key=lambda i: len(scene_narration(out[i])))
         cur = scene_narration(out[idx])
         excess = sum(len(scene_narration(sc)) for sc in out) - int(limit)
-        keep_chars = max(20, len(cur) - excess)
+        # V4.78 (بند ١١٨): كان `max(20, …)` فمشهد ٢٦٦ حرف اتقص لـ١٥ حرف (نص جملة).
+        # السقف لكل مشهد = الميزانية ÷ عدد المشاهد، والأرضية ٦٠ حرف — مشهد مقصوص لنص كلمة
+        # أسوأ من مشهد أطول شوية.
+        _per_scene_cap = max(20, int(limit) // max(1, len(out)))
+        # الأرضية ٦٠ حرف، بس لو السقف نفسه أقل من كده (ميزانية صغيرة) بنمشي بالسقف
+        _floor = min(HARD_TRUNCATE_MIN_KEEP, _per_scene_cap)
+        keep_chars = max(_floor, min(len(cur) - excess, _per_scene_cap))
         cut_at = -1
         for ender in HARD_TRUNCATE_ENDERS:
             pos = cur.rfind(ender, 0, keep_chars)
             if pos > cut_at:
                 cut_at = pos
         new_text = cur[:cut_at + 1].strip() if cut_at > 0 else ""
-        if not new_text:
-            # مفيش حد جملة: قطع على آخر مسافة قبل الحد
+        # V4.78 (بند ١١٨): لو القص عند حد الجملة هيوصل أقصر كتير من المسموح، بنقطع عند آخر
+        # مسافة قبل السقف بدل ما نخسر نص المشهد — والأرضية بتمنع القطع لنص كلمة.
+        if not new_text or len(new_text) < max(30, int(keep_chars * 0.6)):
             sp = cur.rfind(" ", 0, keep_chars)
-            new_text = (cur[:sp] if sp > 0 else cur[:keep_chars]).strip()
+            _cand = (cur[:sp] if sp > 0 else cur[:keep_chars]).strip()
+            if len(_cand) > len(new_text):
+                new_text = _cand
         if not new_text or len(new_text) >= len(cur):
             break
         out[idx]["narration"] = new_text
