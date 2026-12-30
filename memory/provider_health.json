@@ -7,37 +7,44 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798645626.1536057,
-    "reason": "timeout: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
-    "at": 1798631226,
+    "until": 1798654085.7105148,
+    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
+    "at": 1798639685,
     "kind": "degraded",
     "date": "2026-12-30"
   },
   "zai": {
-    "until": 1798649899.1508417,
+    "until": 1798653986.1303537,
     "reason": "skipped: ",
-    "at": 1798635499,
+    "at": 1798639586,
     "kind": "degraded",
     "date": "2026-12-30"
   },
   "nvidia": {
-    "until": 1798649899.5375285,
+    "until": 1798653986.258071,
     "reason": "provider_error: ",
-    "at": 1798635499,
-    "kind": "degraded",
-    "date": "2026-12-30"
-  },
-  "openrouter": {
-    "until": 1798649907.5501509,
-    "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
-    "at": 1798635507,
+    "at": 1798639586,
     "kind": "degraded",
     "date": "2026-12-30"
   },
   "pollinations": {
-    "until": 1798649914.987785,
-    "reason": "skipped: ",
-    "at": 1798635514,
+    "until": 1798675200.1021774,
+    "reason": "http 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"you exceeded your current quota, please check your plan and bil",
+    "at": 1798639586,
+    "kind": "quota",
+    "date": "2026-12-30"
+  },
+  "groq": {
+    "until": 1798675200.1989684,
+    "reason": "http 429 {\"error\":{\"message\":\"rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
+    "at": 1798639306,
+    "kind": "quota",
+    "date": "2026-12-30"
+  },
+  "openrouter": {
+    "until": 1798654184.2718003,
+    "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
+    "at": 1798639784,
     "kind": "degraded",
     "date": "2026-12-30"
   }

@@ -169,7 +169,7 @@
     },
     "arc:دروس من التاريخ": {
       "name": "دروس من التاريخ",
-      "pillar": "facts",
+      "pillar": "history",
       "created_at": 1798109900,
       "parts": {
         "1": {
@@ -201,10 +201,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "16947844",
-          "title": "كيف أسقط الغرور عرشاً كان يبدو أبدياً؟",
+          "pkg_id": "8823a679",
+          "title": "مكتبة الإسكندرية لم تحترق في ليلة واحدة",
           "status": "reserved",
-          "reserved_at": 1798138318,
+          "reserved_at": 1798639784,
           "published_at": 0
         }
       },
