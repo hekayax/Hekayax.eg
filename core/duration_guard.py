@@ -35,15 +35,25 @@ def effective_chars_per_sec() -> float:
     return float(ARABIC_CHARS_PER_SEC)
 
 
+RATE_MIN_PLAUSIBLE = float(env_str("TTS_RATE_MIN", "3.0") or "3.0")
+RATE_MAX_PLAUSIBLE = float(env_str("TTS_RATE_MAX", "60.0") or "60.0")
+
+
 def record_measured_rate(chars: int, seconds: float) -> float:
     """يسجّل معدل حروف/ثانية مقاس من نطق فعلي، ويرجعه (0 لو القياس مش معقول)."""
     try:
         seconds = float(seconds)
         chars = int(chars)
         if seconds <= 0.5 or chars <= 0:
+            print(f"TTS_RATE_CALIBRATION_FAILED: chars={chars} seconds={seconds} "
+                  "(قياس فاضي أو أقصر من 0.5ث) — مش هيتسجل", flush=True)
             return 0.0
         rate = chars / seconds
-        if not (8.0 <= rate <= 40.0):
+        # V4.78 (بند ٥٨): النطاق القديم (8–40) كان بيرمي قياس حقيقي (50 حرف / 6.5ث = 7.7) ويرجّع 0
+        # بهدوء، فالسطر كان بيطبع chars_per_sec=none والميزانية كلها تتقري على قيمة غلط.
+        if not (RATE_MIN_PLAUSIBLE <= rate <= RATE_MAX_PLAUSIBLE):
+            print(f"TTS_RATE_CALIBRATION_FAILED: rate={round(rate, 2)} حرف/ث خارج النطاق المعقول "
+                  f"({RATE_MIN_PLAUSIBLE}–{RATE_MAX_PLAUSIBLE}) — القياس مش هيتسجل", flush=True)
             return 0.0
         from core import memory as _mem
         st = _mem.load_strategy() or {}

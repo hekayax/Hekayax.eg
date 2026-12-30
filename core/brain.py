@@ -7,7 +7,8 @@ import time
 from pathlib import Path
 
 import core.config as _cfgmod
-from core.errors import PackageLevelError, ProviderOutageError, QualityGateError
+from core.errors import (PackageLevelError, ProviderOutageError, QualityGateError,
+                            LLMRequestInvalid, LLMQuotaExhausted)
 from core.config import (
     CF_CALL_TIMEOUT_SEC,
     CF_TEXT_MODELS,
@@ -32,6 +33,8 @@ from core.config import (
     LLM_PROVIDER_SLICE_MAX_SEC,
     LLM_PROVIDER_SLICE_MIN_SEC,
     LLM_PROVIDER_RETRY_BACKOFF_SEC,
+    LLM_DAILY_CALL_CAP,
+    LLM_RETRY_AFTER_MAX_SEC,
     LLM_MAX_OUTPUT_TOKENS,
     LLM_TOTAL_BUDGET_SEC,
     LLM_BUDGET_SHORT_REEL_SEC,
@@ -483,6 +486,42 @@ def _budget_overrun_error(spent_s: dict, remaining_s: float, degraded: list,
     )
 
 
+_REQUEST_INVALID_DETAIL: dict = {}
+# V4.78 (بند ٥٩): نص 400 اللي معناه «طلبنا غلط» مش «JSON الموديل غلط».
+_REQUEST_INVALID_MARKERS = ("invalid_request", "schema", "unsupported", "messages", "prompt is too long",
+                            "must be", "required", "unknown parameter")
+
+
+def _note_request_invalid(provider: str, detail: str) -> bool:
+    d = str(detail or "").lower()
+    if "validate json" in d or "json" == d.strip():
+        return False
+    if "400" in d and any(m in d for m in _REQUEST_INVALID_MARKERS):
+        _REQUEST_INVALID_DETAIL[provider] = str(detail)[:200]
+        return True
+    return False
+
+
+def _quota_tick(label: str) -> tuple[int, int]:
+    """V4.78 (بند ٦١): عدّاد نداءات اليوم — 100 طلب/يوم على الخطة المجانية لكل المؤسسة."""
+    import datetime as _dt
+    today = _dt.date.today().isoformat()
+    try:
+        st = load_strategy() or {}
+        q = dict(st.get("llm_daily_calls") or {})
+        if str(q.get("date") or "") != today:
+            q = {"date": today, "count": 0}
+        q["count"] = int(q.get("count") or 0) + 1
+        st["llm_daily_calls"] = q
+        save_strategy(st)
+        used = int(q["count"])
+    except Exception:  # noqa: BLE001
+        used = 0
+    cap = int(LLM_DAILY_CALL_CAP)
+    print(f"LLM_QUOTA_BUDGET: used={used} cap={cap} provider={label}", flush=True)
+    return used, cap
+
+
 def _budget_room_to_extend(scope_left: float | None, wall_left: float | None) -> bool:
     """V4.78 (بند ٤٢): هل فيه ميزانية حقيقية تسمح بتمديد الموعد؟
     نطاق فيه وقت، أو ميزانية حزمة فوق الحد الأدنى. من غير الاثنين، موعد المتصل هو الميزانية الوحيدة
@@ -559,6 +598,23 @@ def _finish_reason_truncated(payload: dict) -> bool:
         return False
 
 
+# V4.78 (بند ٦٠): Structured Outputs الصارمة على groq — constrained decoding بيضمن JSON صالح
+# دايماً (مفيش JSON ناقص ولا 400 «Failed to validate JSON»). كل الحقول required وadditionalProperties=false.
+GROQ_STRICT_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "hekaya_payload",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["json"],
+            "properties": {"json": {"type": "string"}},
+        },
+    },
+}
+
+
 def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GROQ_API_KEY:
         return None, "skipped"
@@ -579,7 +635,7 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
                     payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}], "temperature": temperature,
-                             "response_format": {"type": "json_object"}, "max_tokens": _out_g},
+                             "response_format": GROQ_STRICT_RESPONSE_FORMAT, "max_tokens": _out_g},
                     timeout=to_s,
                 )
                 if is_request_too_large(getattr(r, "status_code", 0), getattr(r, "text", "")):
@@ -612,7 +668,12 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                         last_kind = "truncated"
                         continue
                     try:
-                        return extract_json(_payload["choices"][0]["message"]["content"]), "none"
+                        _parsed_g = extract_json(_payload["choices"][0]["message"]["content"])
+                        # V4.78 (بند ٦٠): الـstrict بيفرض غلاف {"json": "<payload>"} — بنفكّه ونرجّع الحمولة.
+                        if isinstance(_parsed_g, dict) and set(_parsed_g) == {"json"} and isinstance(_parsed_g.get("json"), str):
+                            _parsed_g = extract_json(_parsed_g["json"])
+                        print(f"GROQ_STRICT_SCHEMA: model={model} strict=true", flush=True)
+                        return _parsed_g, "none"
                     except Exception as parse_exc:
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
                         last_kind = "format_error"
@@ -1363,6 +1424,10 @@ def generate_json_from_llm(
     already_called: set = set()
     had_format_error = False
     had_provider_error = False
+    # V4.78 (بند ٥٩): 400 على طلبنا نفسه بيتميّز عن فشل المزوّد.
+    had_request_invalid = False
+    had_any_success = False
+    _REQUEST_INVALID_DETAIL.clear()
     # V4.70 (بند ج): كل نداء بيبدأ بسقف المخرجات الافتراضي؛ لو رد اتقطع بيترفع مرة واحدة ويعيد
     # نفس المزوّد بسقف أعلى بدل ما القطع يتحسب فشل ويحرق الميزانية.
     global _MAX_OUTPUT_TOKENS_OVERRIDE
@@ -1497,6 +1562,7 @@ def generate_json_from_llm(
         _json_retried = False
         try:
             for _try_idx in range(len(_backoff_waits) + 1):
+                _used_q, _cap_q = _quota_tick(label)
                 if _try_idx:
                     _wait_s = float(_backoff_waits[_try_idx - 1])
                     _wall_pre = package_wall_left()
@@ -1523,6 +1589,16 @@ def generate_json_from_llm(
                 _transient = any(_t in _detail for _t in ("429", "503", "502", "504", "rate limit",
                                                           "timeout", "timed out", "temporarily",
                                                           "unavailable", "connection"))
+                # V4.78 (بند ٦١): retry-after أكبر من ٣٠ث أو الحصة اليومية خلصت = مفيش إعادة.
+                import re as _re_q
+                _ra = _re_q.search(r"retry[- ]?after[^0-9]{0,4}(\d+)", _detail)
+                if _ra and float(_ra.group(1)) > float(LLM_RETRY_AFTER_MAX_SEC):
+                    print(f"LLM_QUOTA_RETRY_AFTER_SKIPPED: {label} retry-after={_ra.group(1)}s "
+                          f"(> {LLM_RETRY_AFTER_MAX_SEC:g}s)", flush=True)
+                    break
+                if _used_q >= _cap_q:
+                    print(f"LLM_QUOTA_EXHAUSTED: used={_used_q} cap={_cap_q} — مفيش إعادة على {label}", flush=True)
+                    break
                 if not (kind == "provider_error" and _transient):
                     print(f"LLM_PROVIDER_NO_RETRY: {label} (kind={kind} غير قابل للإعادة: "
                           f"{_detail[:80] or 'unknown'})", flush=True)
@@ -1559,6 +1635,7 @@ def generate_json_from_llm(
             except Exception:  # noqa: BLE001
                 pass
         if isinstance(res, dict) and res.get(required_key):
+            had_any_success = True
             if prev_fails > 0:
                 st["consecutive_llm_failures"] = 0
                 save_strategy(st)
@@ -1593,18 +1670,35 @@ def generate_json_from_llm(
             _note_bad_json(p_label)
         elif kind in ("provider_error", "timeout", "truncated"):
             had_provider_error = True
+            if _note_request_invalid(label, str((_LAST_PROVIDER_DETAIL or {}).get(label) or "")):
+                had_request_invalid = True
 
-    if had_format_error and had_provider_error:
+    # V4.78 (بند ٥٩): أي حالة «مفيش مزوّد نجح» — مهما كان نوع فشل كل واحد (format_error، JSON ناقص،
+    # timeout، 429، 503) — بتتحوّل ProviderOutageError عشان الحزمة ترجع للطابور بدل ما تفشل وتضيع.
+    # الاستثناء الوحيد: خطأ في طلبنا نفسه (400 سكيما/برومبت) = LLMRequestInvalid بعد محاولة واحدة.
+    if had_format_error or had_provider_error or had_request_invalid:
         if prev_fails > 0:
             st["consecutive_llm_failures"] = 0
             save_strategy(st)
-        raise RuntimeError("أحد مزوّدي الـ AI استجاب بـ JSON غير مكتمل بينما تعذّر الاتصال بباقي المزوّدين (تم تصفير القفل — جرّب إعادة التوليد).")
-
-    if had_format_error:
-        if prev_fails > 0:
-            st["consecutive_llm_failures"] = 0
-            save_strategy(st)
-        raise RuntimeError("الموديل استجاب لكن تنسيق JSON الناتج كان ناقصاً أو غير صالح (مفاتيح الـ AI سليمة — جرّب إعادة التوليد).")
+        if had_request_invalid and not had_any_success:
+            _bad = "؛ ".join(f"{k}: {v}" for k, v in list(_REQUEST_INVALID_DETAIL.items())[:3]) or "400"
+            print(f"LLM_REQUEST_INVALID: {_bad[:300]}", flush=True)
+            try:
+                append_audit_log({"action": "llm_request_invalid", "detail": _bad[:300]})
+            except Exception:  # noqa: BLE001
+                pass
+            raise LLMRequestInvalid(
+                f"الطلب نفسه غير صالح عند المزوّد (400 على السكيما/البرومبت): {_bad[:300]} — "
+                "مش هيتعاد تلقائياً، محتاج تصحيح البرومبت/السكيما."
+            )
+        _why = "JSON ناقص/غير صالح" if had_format_error and not had_provider_error else "فشل مزوّد"
+        print(f"LLM_NO_PROVIDER_SUCCEEDED: {_why} — الحزمة هترجع للطابور", flush=True)
+        report_mix = describe_llm_provider_failures()
+        print("LLM_PROVIDERS_EXHAUSTED:\n" + report_mix, flush=True)
+        raise ProviderOutageError(
+            "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (" + _why + ") — "
+            "مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n" + report_mix
+        )
 
     if had_provider_error:
         st["consecutive_llm_failures"] = min(MAX_CONSECUTIVE_LLM_FAILURES, prev_fails + 1)

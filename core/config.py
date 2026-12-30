@@ -407,6 +407,9 @@ LLM_BUDGET_SHORT_REEL_SEC = env_float("LLM_BUDGET_SHORT_REEL_SEC", 45.0, 5.0, 60
 LLM_PROVIDER_SLICE_MIN_SEC = env_float("LLM_PROVIDER_SLICE_MIN_SEC", 8.0, 1.0, 120.0)
 # V4.78 (بند ٥٥): backoff على نفس المزوّد قبل تخطّيه (429/503 حدود خطة مجانية).
 LLM_PROVIDER_RETRY_BACKOFF_SEC = (2.0, 8.0)
+# V4.78 (بند ٦١): خطة groq المجانية بعد 14 ديسمبر 2026 = 10 RPM و100 طلب يومياً للمؤسسة.
+LLM_DAILY_CALL_CAP = int(os.environ.get("LLM_DAILY_CALL_CAP", "100") or "100")
+LLM_RETRY_AFTER_MAX_SEC = 30.0
 LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 90.0, 5.0, 600.0)
 # V4.78 (بند ٢١): نصيب المزوّد لازم يشيل توليد حقيقي. النداء الحقيقي بالموديلات المجانية 60–150ث،
 # فالسقف القديم (12–20ث) كان بيقطع كل مزوّد قبل ما يخلّص: الأول 90ث، وكل اللي بعده 60ث.

@@ -568,8 +568,7 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
     # V4.78 (بند ٥٤): الأرضية في القصّ ٥ مشاهد (الأول وسؤال الإغلاق محفوظين) — ٧ كانت بتخلّي
     # السقف مستحيل: صوت خام 112ث بأرضية ٧ مشاهد عمره ما يدخل 60.5ث.
     floor_n = int(REEL_SCENE_FLOOR_HARD if min_scenes is None else min_scenes)
-    print(f"SCENE_FLOOR_APPLIED: floor={floor_n} scenes={len(scenes)} (الحد الأدنى للتوليد {MIN_REEL_SCENES})",
-          flush=True)
+
     durs: list[float] = []
     for p in raw_voice_paths:
         try:
@@ -595,6 +594,10 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
     if total > limit:
         speedup = min(1.08, max(1.0, total / limit))
         total = total / speedup
+    # V4.78 (بند ٦٢): السطر بيتطبع بس لما الأرضية **اتطبقت فعلاً** (نزلنا تحت الحد الأدنى للتوليد).
+    if len(keep) < int(MIN_REEL_SCENES):
+        print(f"SCENE_FLOOR_APPLIED: floor={floor_n} scenes={len(keep)} "
+              f"(الحد الأدنى للتوليد {MIN_REEL_SCENES})", flush=True)
     report = {
         "before_s": round(before, 2), "after_s": round(total, 2), "limit_s": limit,
         "min_sec": float(MIN_REEL_SEC), "dropped_scenes": [d + 1 for d in dropped],
@@ -654,8 +657,15 @@ def calibrate_tts_rate(spoken_texts: list, raw_voice_paths: list, scenes: list |
         _chars = len(_txt.replace(" ", ""))
         _first_dur = float(get_media_duration(Path(raw_voice_paths[0]))) if raw_voice_paths else 0.0
         _rate = dg.record_measured_rate(_chars, _first_dur)
+        _computed = round(_chars / _first_dur, 2) if _first_dur else 0.0
+        if not _rate:
+            # V4.78 (بند ٥٨): صفر/none ممنوع يعدّي كنجاح — لازم فشل صريح برقم.
+            print(f"TTS_RATE_CALIBRATION_FAILED: chars={_chars} seconds={round(_first_dur, 2)} "
+                  f"computed_rate={_computed} — مش هيتسجل، والميزانية هتتحسب على المعدل الافتراضي",
+                  flush=True)
+            return None
         print(f"TTS_RATE_CALIBRATED: chars={_chars} seconds={round(_first_dur, 2)} "
-              f"chars_per_sec={_rate if _rate else 'none'}", flush=True)
+              f"chars_per_sec={_rate} (القياس الخام {_computed})", flush=True)
         try:
             append_audit_log({"action": "tts_rate_calibrated", "chars": _chars,
                               "seconds": round(_first_dur, 2), "chars_per_sec": _rate})

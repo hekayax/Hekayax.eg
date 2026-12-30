@@ -30,3 +30,12 @@ class MediaSourceOutageError(PackageLevelError):
 
 class MediaSceneEmptyError(PackageLevelError):
     """V4.63 (بند ٤): مفيش ميديا مناسبة لمشهد معيّن والمصادر شغالة — فشل حزمة عادي (مش هولد)."""
+
+
+class LLMRequestInvalid(RuntimeError):
+    """V4.78 (بند ٥٩): الطلب نفسه غلط (400 على السكيما/البرومبت) — مش عطل مزوّد ومش حصة.
+    بيتكرر مرة واحدة بنفس الطلب، وبعدها بيفشل صريح بدل ما يدخل إعادة طابور أبدية."""
+
+
+class LLMQuotaExhausted(RuntimeError):
+    """V4.78 (بند ٦١): حصة المزوّد اليومية خلصت (10 RPM / 100 طلب يومياً على خطة groq المجانية)."""

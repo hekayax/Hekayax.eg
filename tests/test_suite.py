@@ -24702,6 +24702,151 @@ def test_255_v478_calibration_is_called_from_the_real_build_path():
     assert "TTS_RATE_CALIBRATED" in buf.getvalue(), buf.getvalue()
 
 
+def test_256_v478_tts_rate_is_a_real_number_or_an_explicit_failure():
+    """V4.78 (بند ٥٨): معدل الحروف لازم يطلع رقم حقيقي (50 حرف / 6.5ث = 7.7) — وأي قيمة
+    none/0/سالب تبقى فشل صريح، لأن SCRIPT_BUDGET كله مبني على الرقم ده."""
+    import io
+    from core import duration_guard as _dg
+    from core import video_studio as _vs
+
+    with tempfile.TemporaryDirectory() as td, patch.object(_dg, "load_strategy", create=True, return_value={}):
+        tmp = Path(td)
+        with patch("core.memory.load_strategy", return_value={}), patch("core.memory.save_strategy"):
+            rate = _dg.record_measured_rate(50, 6.5)
+    assert rate and 7.0 <= float(rate) <= 8.5, rate
+    assert float(_dg.effective_chars_per_sec()) > 0
+
+    # قياس غير معقول = فشل صريح مش صفر صامت
+    buf = io.StringIO()
+    with patch("core.memory.load_strategy", return_value={}), patch("core.memory.save_strategy"):
+        with contextlib.redirect_stdout(buf):
+            bad = _dg.record_measured_rate(10, 0.05)   # 200 حرف/ث
+    assert bad == 0.0
+    assert "TTS_RATE_CALIBRATION_FAILED" in buf.getvalue(), buf.getvalue()
+
+    # ومسار الرندر: رقم حقيقي أو فشل صريح (مفيش chars_per_sec=none كنجاح)
+    buf2 = io.StringIO()
+    with patch.object(_vs, "get_media_duration", return_value=6.5), \
+         patch("core.memory.load_strategy", return_value={}), patch("core.memory.save_strategy"), \
+         patch.object(_vs, "append_audit_log", side_effect=lambda d: None):
+        with contextlib.redirect_stdout(buf2):
+            got = _vs.calibrate_tts_rate(["ا" * 50], [Path("/tmp/v0.wav")], [])
+    log = buf2.getvalue()
+    assert got and float(got) > 0, (got, log[-300:])
+    assert "chars_per_sec=" in log and "chars_per_sec=none" not in log, log[-300:]
+    assert "TTS_RATE_CALIBRATED" in log
+
+    buf3 = io.StringIO()
+    with patch.object(_vs, "get_media_duration", return_value=0.05), \
+         patch("core.memory.load_strategy", return_value={}), patch("core.memory.save_strategy"), \
+         patch.object(_vs, "append_audit_log", side_effect=lambda d: None):
+        with contextlib.redirect_stdout(buf3):
+            got_bad = _vs.calibrate_tts_rate(["ا" * 50], [Path("/tmp/v0.wav")], [])
+    assert got_bad is None
+    assert "TTS_RATE_CALIBRATION_FAILED" in buf3.getvalue(), buf3.getvalue()
+
+
+def test_257_v478_all_providers_down_with_mixed_failures_requeues_the_package():
+    """V4.78 (بند ٥٩): groq JSON ناقص + gemini 429 + openrouter 429 = **مفيش مزوّد نجح** ⇒
+    ProviderOutageError (وده اللي بيرجع الحزمة للطابور)، مش RuntimeError ومش package_failed."""
+    from core import brain as _b
+    from core.errors import ProviderOutageError
+
+    kinds = {"groq": (None, "format_error"), "gemini": (None, "provider_error"),
+             "openrouter": (None, "provider_error")}
+    calls: list = []
+
+    def _mk(name):
+        def _fn(*_a, **_k):
+            calls.append(name)
+            _b._LAST_PROVIDER_DETAIL[name] = "HTTP 429 rate limit"
+            return kinds[name]
+        return _fn
+
+    chain = tuple((n, _mk(n), 60.0) for n in kinds)
+    with patch.object(_b, "_provider_chain", return_value=chain), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy"), patch.object(_b, "load_strategy", return_value={}), \
+         patch.object(_b, "describe_llm_provider_failures", return_value="groq: 429\ngemini: 429"), \
+         patch.object(_b, "_note_bad_json", side_effect=lambda *a, **k: None), \
+         patch.object(_b.time, "sleep", side_effect=lambda *_: None):
+        try:
+            _b.generate_json_from_llm("اكتب", "scenes")
+            raise AssertionError("مفيش مزوّد نجح ومارفعش ProviderOutageError")
+        except ProviderOutageError:
+            pass
+    assert calls, "مفيش نداء مزوّد حصل"
+
+
+def test_258_v478_a_bad_request_fails_explicitly_instead_of_looping():
+    """V4.78 (بند ٥٩): 400 على طلبنا نفسه (سكيما/برومبت) ⇒ LLMRequestInvalid صريح، مش إعادة
+    طابور أبدية ومش ProviderOutageError."""
+    from core import brain as _b
+    from core.errors import LLMRequestInvalid
+
+    def _fn(*_a, **_k):
+        _b._LAST_PROVIDER_DETAIL["gemini"] = "HTTP 400 invalid_request_error: schema unsupported"
+        return None, "provider_error"
+
+    chain = (("gemini", _fn, 60.0),)
+    with patch.object(_b, "_provider_chain", return_value=chain), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy"), patch.object(_b, "load_strategy", return_value={}), \
+         patch.object(_b, "describe_llm_provider_failures", return_value="gemini: 400"):
+        try:
+            _b.generate_json_from_llm("اكتب", "scenes")
+            raise AssertionError("400 على الطلب مرفعش LLMRequestInvalid")
+        except LLMRequestInvalid as exc:
+            assert "400" in str(exc), str(exc)
+
+
+def test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_quota():
+    """V4.78 (بند ٦٠-٦١): كل نداء groq بـjson_schema strict (كل الحقول required و
+    additionalProperties=false)، وعدّاد الحصة اليومية بيتطبع مع كل نداء."""
+    import io
+    from core import brain as _b
+
+    fmt = _b.GROQ_STRICT_RESPONSE_FORMAT
+    assert fmt["type"] == "json_schema", fmt
+    js = fmt["json_schema"]
+    assert js["strict"] is True
+    assert js["schema"]["additionalProperties"] is False
+    assert js["schema"]["required"] == list(js["schema"]["properties"].keys())
+
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert '"response_format": GROQ_STRICT_RESPONSE_FORMAT' in src
+    assert '"response_format": {"type": "json_object"}' not in src.split("def _call_gemini")[0], \
+        "لسه فيه نداء groq بـjson_object"
+    assert "LLM_QUOTA_BUDGET: used=" in src
+
+    # العدّاد بيزيد ويطبع مع كل نداء
+    sent: list = []
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"json": "{\\"ok\\": true}"}'}}]}
+
+    buf = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_test"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+         patch.object(_b, "_post_with_retry", side_effect=lambda url, **kw: (sent.append(kw.get("payload")), _Resp())[1]), \
+         patch.object(_b, "load_strategy", return_value={}), patch.object(_b, "save_strategy"):
+        with contextlib.redirect_stdout(buf):
+            used, cap = _b._quota_tick("groq")
+            res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    assert used >= 1 and cap == 100, (used, cap)
+    assert "LLM_QUOTA_BUDGET: used=" in buf.getvalue(), buf.getvalue()
+    assert sent and sent[0]["response_format"]["type"] == "json_schema", sent[0].get("response_format")
+    assert res == {"ok": True}, res
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -24966,6 +25111,10 @@ if __name__ == "__main__":
         test_253_v478_third_attempt_reaches_the_ceiling_by_literal_truncation,
         test_254_v478_all_providers_down_requeues_the_package_instead_of_failing_it,
         test_255_v478_calibration_is_called_from_the_real_build_path,
+        test_256_v478_tts_rate_is_a_real_number_or_an_explicit_failure,
+        test_257_v478_all_providers_down_with_mixed_failures_requeues_the_package,
+        test_258_v478_a_bad_request_fails_explicitly_instead_of_looping,
+        test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_quota,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
