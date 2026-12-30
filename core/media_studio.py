@@ -17,6 +17,7 @@ import numpy as np
 from core.config import (
     ALLOW_SOLID_BG,
     CLIP_COOLDOWN_REELS,
+    MEDIA_GENERIC_FALLBACK_QUERIES,
     HTTP_GET,
     MEDIA_BRIGHTNESS_PROBE_FPS,
     MEDIA_BRIGHTNESS_PROBE_H,
@@ -807,6 +808,8 @@ def acquire_reel_media_assets(
 
         candidate_queue: list[dict] = []
         seen_cids: set[str] = set()
+        # V4.78 (بند ٤٠): مرشحين اترفضوا لظلامهم — لو مفيش بديل نقبل أقلهم ظلاماً بتحذير بدل قتل الحزمة.
+        dark_rejected: list[dict] = []
 
         def _enqueue(items: list[dict]):
             for it in items:
@@ -846,6 +849,7 @@ def acquire_reel_media_assets(
                         {"clip_id": c_id, "source": cand.get("source"), "probe": probe},
                     )
                     c_out.unlink(missing_ok=True)
+                    dark_rejected.append({"cand": dict(cand), "probe": dict(probe)})
                     continue
                 # V4.62 (بند 16): نفس اللقطة بترجع تاني باسم/مصدر مختلف — البصمة البصرية هي اللي تكشفها.
                 fp = clip_visual_fingerprint(c_out, is_video=(cand["media_kind"] == "video"))
@@ -907,6 +911,40 @@ def acquire_reel_media_assets(
                 ranked_cp = apply_local_cache_filters(cached_photos, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
                 _enqueue(ranked_cp[:5])
                 chosen, out_path = _try_download_from_queue()
+
+        # V4.78 (بند ٤٠): سلّم بدائل الظلام — كويريات المحور العامة، وبعدها قبول أقل كليب ظلاماً بتحذير.
+        if chosen is None:
+            for gen_q in MEDIA_GENERIC_FALLBACK_QUERIES:
+                for src in src_order:
+                    pool = _safe_search(src, "video", gen_q, cache_only=(not can_spend_extra))
+                    ranked_g = apply_local_cache_filters(
+                        pool, query=gen_q, visual_family=visual_family, used_in_reel=used_in_reel,
+                        last_reel_map=last_reel_map, current_reel_number=current_reel_number,
+                        allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
+                    _enqueue(ranked_g[:4])
+                    chosen, out_path = _try_download_from_queue()
+                    if chosen is not None:
+                        break
+                if chosen is not None:
+                    print(f"MEDIA_GENERIC_QUERY_USED: scene={idx + 1} query={gen_q!r}", flush=True)
+                    break
+
+        if chosen is None and dark_rejected:
+            best = min(dark_rejected, key=lambda d: float((d.get("probe") or {}).get("min_brightness") or 0.0) * -1)
+            cand = best["cand"]
+            c_ext = ".mp4" if cand["media_kind"] == "video" else ".jpg"
+            c_out = work_dir / f"media_{idx:02d}_{cand['source']}{c_ext}"
+            if _download_media_file(cand["url"], c_out):
+                chosen, out_path = cand, c_out
+                print(f"MEDIA_DARK_ACCEPTED: scene={idx + 1} clip={cand['clip_id']} "
+                      f"min_brightness={(best.get('probe') or {}).get('min_brightness')} "
+                      f"(أقل كليب ظلاماً — مفيش بديل مقبول)", flush=True)
+                try:
+                    append_audit_log({"action": "media_dark_accepted", "scene": idx + 1,
+                                      "clip_id": cand["clip_id"], "source": cand.get("source"),
+                                      "probe": best.get("probe")})
+                except Exception:  # noqa: BLE001
+                    pass
 
         if chosen is None or out_path is None:
             # V4.63 (بند ٤): كل المصادر واقعة → هولد. مشهد فاضي والمصادر شغالة → فشل حزمة عادي.

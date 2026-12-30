@@ -1539,7 +1539,7 @@ def test_21_v4_7_isolated_local_test_zero_side_effects_vs_telegram_preview():
 
         tg_calls, drive_calls, meta_calls = [], [], []
 
-        async def fake_build_reel(content, work_dir, pkg_id, *, local_test=False, offline_fixture=False):
+        async def fake_build_reel(content, work_dir, pkg_id, *, local_test=False, offline_fixture=False, **kwargs):
             assert local_test is True
             m = work_dir / f"hekayax_master_{pkg_id}.mp4"
             p = work_dir / f"hekayax_preview_{pkg_id}.mp4"
@@ -1549,7 +1549,7 @@ def test_21_v4_7_isolated_local_test_zero_side_effects_vs_telegram_preview():
             a.write_bytes(b"AUDIO")
             return m, p, a, None, {"duration_s": 34.25, "measured_lufs": -16.0, "clip_ids": ["c1"], "master_gdrive_id": "", "master_upload_failed": False}
 
-        async def fake_build_reel_normal(content, work_dir, pkg_id, *, local_test=False, offline_fixture=False):
+        async def fake_build_reel_normal(content, work_dir, pkg_id, *, local_test=False, offline_fixture=False, **kwargs):
             assert local_test is False
             return await fake_build_reel(content, work_dir, pkg_id, local_test=True)
 
@@ -1855,7 +1855,7 @@ def test_25_v4_8_local_test_routing_isolation_failure_and_offline_network():
             net_calls.append(a)
             raise ConnectionError("OFFLINE_NETWORK_BLOCKED")
 
-        async def crash_inside_render(content, work_dir, pkg_id, *, local_test=False, offline_fixture=False):
+        async def crash_inside_render(content, work_dir, pkg_id, *, local_test=False, offline_fixture=False, **kwargs):
             assert local_test is True
             render_invoked.append(pkg_id)
             raise RuntimeError("simulated_render_crash")
@@ -24032,7 +24032,7 @@ def test_232_v478_a_long_script_is_trimmed_deterministically_before_any_regenera
 
     trimmed, rep = _dg.trim_scenes_to_target(scenes)
     assert rep["in_range"] is True, rep
-    assert rep["after_s"] <= 60.5, rep
+    assert rep["after_s"] <= 60.5
     assert len(trimmed) >= _dg.MIN_REEL_SCENES, len(trimmed)
     assert trimmed[0]["narration"] == scenes[0]["narration"], "المشهد الأول لازم يفضل"
     assert trimmed[-1]["narration"] == scenes[-1]["narration"], "السؤال الأخير لازم يفضل"
@@ -24187,6 +24187,113 @@ def test_240_v478_voice_outage_alert_says_temporarily_unavailable_not_content_fa
     from core import memory as _mem
     assert _mem.classify_voice_failure(RuntimeError("edge-tts close code 1006")) == "provider_outage"
     assert _mem.classify_voice_failure(RuntimeError("ملف الفونت ناقص")) == "local_error"
+
+
+def test_241_v478_post_tts_trimming_uses_real_audio_durations():
+    """V4.78 (بند ٣٧): القصّ بعد النطق على المدد الحقيقية — يشيل مشاهد وسطى (مش الأول ولا السؤال
+    الأخير) لحد ما مجموع الصوت يدخل تحت 60.5ث، بصفر نداءات نموذج."""
+    from core import video_studio as _vs
+    from core import config as _cfg
+
+    scenes = [{"narration": f"مشهد {i}"} for i in range(1, 11)]
+    paths = [Path(f"/tmp/voice_{i}.mp3") for i in range(10)]
+    durs = [9.0] * 10  # 90ث حقيقية
+
+    with patch.object(_vs, "get_media_duration", side_effect=lambda p: durs[int(str(p).split("_")[-1].split(".")[0])]):
+        keep, rep = _vs.trim_scenes_after_tts(scenes, paths)
+
+    assert rep["before_s"] == 90.0, rep
+    assert rep["in_range"] is True and rep["after_s"] <= _cfg.MAX_REEL_SEC, rep
+    assert len(keep) >= _cfg.MIN_REEL_SCENES, keep
+    assert 0 in keep and 9 in keep, "الأول أو السؤال الأخير اتشال"
+    assert rep["dropped_scenes"], rep
+    assert rep["after_s"] <= 60.5
+    # لو لسه فوق السقف عند الحد الأدنى من المشاهد: تسريع ≤8% بدل قتل الحزمة
+    assert 1.0 <= float(rep.get("speedup") or 1.0) <= 1.08, rep
+    assert "POST_TTS_SPEEDUP" in (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+
+    # القصّ بيحصل بعد الـTTS وقبل تجميع الصوت في المسار الحقيقي
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    i_tts = src.find("synthesize_reel_scenes_single_voice(")
+    i_trim = src.find("trim_scenes_after_tts(scenes, raw_voice_paths)")
+    i_asm = src.find("assemble_continuous_reel_audio(")
+    assert i_trim != -1 and i_tts < i_trim < i_asm, (i_tts, i_trim, i_asm)
+    assert "POST_TTS_TRIM" in src
+
+
+def test_242_v478_speech_rate_is_calibrated_from_the_first_narrated_scene():
+    """V4.78 (بند ٣٨): المعدل بيتقاس من أول مشهد منطوق ويُستخدم للتقدير وللبرومبت بعد كده."""
+    from contextlib import ExitStack
+    from core import duration_guard as _dg
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        base = _dg.effective_chars_per_sec()
+        assert 8.0 <= base <= 40.0, base
+        rate = _dg.record_measured_rate(500, 30.0)
+        assert 16.0 <= rate <= 17.5, rate
+        assert abs(_dg.effective_chars_per_sec() - rate) < 0.01, _dg.effective_chars_per_sec()
+        spec = _dg.generation_target_spec()
+        assert abs(float(spec["chars_per_sec"]) - rate) < 0.01, spec
+        # التقدير بيستخدم المعدل المقاس: نفس النص بقى أطول زمنياً من معدل 20
+        assert _dg.estimate_speech_sec("كلمة " * 100) > (len("كلمة " * 100) / 20.0), _dg.estimate_speech_sec("كلمة " * 100)
+        # قياس غير معقول مبيغيّرش المعدل
+        assert _dg.record_measured_rate(10, 0.1) == 0.0
+        assert abs(_dg.effective_chars_per_sec() - rate) < 0.01
+
+
+def test_243_v478_wall_budget_is_checked_before_every_render_and_provider_call():
+    """V4.78 (بند ٣٩): الحارس بيتنفّذ قبل كل محاولة رندر وقبل كل نداء مزوّد — مش مرة واحدة."""
+    from core import video_studio as _vs
+
+    # (أ) رندر: موعد منتهي => PackageLevelError فوراً قبل أي شغل
+    with tempfile.TemporaryDirectory() as td:
+        content = {"scenes": [{"narration": "نص", "narration_tts": "نَصّ"}]}
+        try:
+            asyncio.run(_vs.build_editorial_reel(content, Path(td), "pkg_test",
+                                                 deadline_mono=time.monotonic() - 300))
+            raise AssertionError("رندر بميزانية منتهية عدّى من غير رفض")
+        except app_main.PackageLevelError as exc:
+            assert "ميزانية الحزمة" in str(exc), str(exc)
+
+    # (ب) مزوّد: موعد منتهي => رفض قبل أي نداء (صفر calls)
+    calls: list = []
+
+    def _prov(*a, **k):
+        calls.append(1)
+        return {"ok": True}, "none"
+
+    brain.set_package_wall_deadline(time.monotonic() - 300)
+    try:
+        with patch.object(brain, "_provider_chain", return_value=(("groq", _prov, 90.0),)), \
+             patch.object(brain, "provider_permanently_failed", return_value=False), \
+             patch.object(brain, "provider_penalty_active", return_value=False):
+            brain.generate_json_from_llm("اكتب", "scenes")
+        raise AssertionError("نداء مزوّد بميزانية منتهية عدّى")
+    except brain.LLMBudgetExhausted as exc:
+        assert "ميزانية الحزمة" in str(exc), str(exc)
+    finally:
+        brain.set_package_wall_deadline(None)
+    assert calls == [], f"فيه نداء مزوّد حصل رغم انتهاء الميزانية: {calls}"
+
+
+def test_244_v478_a_scene_with_no_acceptable_clip_has_a_fallback_ladder():
+    """V4.78 (بند ٤٠): مشهد كل مرشحيه مرفوضين لظلامهم: كويري المشهد → كويريات عامة → قبول أقلهم
+    ظلاماً بتحذير مسجّل، بدل ٣ محاولات وقتل الحزمة."""
+    from core import config as _cfg
+    src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+
+    assert len(_cfg.MEDIA_GENERIC_FALLBACK_QUERIES) >= 3, _cfg.MEDIA_GENERIC_FALLBACK_QUERIES
+    assert "MEDIA_GENERIC_FALLBACK_QUERIES" in src, "سلّم الكويريات العامة مش موصول"
+    assert "MEDIA_GENERIC_QUERY_USED" in src
+    assert "dark_rejected" in src and "MEDIA_DARK_ACCEPTED" in src, "قبول أقل كليب ظلاماً مش موجود"
+    assert "media_dark_accepted" in src
+    # القبول المشروط بيحصل بعد فشل كل البدائل، وقبل رمي فشل المشهد
+    i_generic = src.find("MEDIA_GENERIC_FALLBACK_QUERIES:")
+    i_dark = src.find("MEDIA_DARK_ACCEPTED")
+    i_raise = src.find("تعذر العثور على أو تنزيل")
+    assert i_generic != -1 and i_dark != -1 and i_generic < i_dark < i_raise, (i_generic, i_dark, i_raise)
 
 
 if __name__ == "__main__":
@@ -24438,6 +24545,10 @@ if __name__ == "__main__":
         test_238_v478_package_budget_and_step_timeouts_can_never_drift,
         test_239_v478_wall_budget_saves_the_package_instead_of_killing_the_job,
         test_240_v478_voice_outage_alert_says_temporarily_unavailable_not_content_failure,
+        test_241_v478_post_tts_trimming_uses_real_audio_durations,
+        test_242_v478_speech_rate_is_calibrated_from_the_first_narrated_scene,
+        test_243_v478_wall_budget_is_checked_before_every_render_and_provider_call,
+        test_244_v478_a_scene_with_no_acceptable_clip_has_a_fallback_ladder,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

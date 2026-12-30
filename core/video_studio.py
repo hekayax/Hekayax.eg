@@ -380,7 +380,7 @@ class DurationOutOfRangeError(RuntimeError):
 # أي مدة خارج النطاق بتتعالج بإعادة توليد النص فعلياً (brain.regenerate_reel_script_for_duration).
 
 
-async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
+async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None, deadline_mono: float | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
     """
     يبني ريلز متكامل. أولوية سرعة الصوت: وسيط `voice_speed` الصريح -> `content["voice_speed"]` -> `1.0` في `offline_fixture` -> المتغير البيئي `VOICE_SPEED`.
 
@@ -398,6 +398,21 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     out = None
 
     for attempt_no in range(1, dg.MAX_DURATION_ATTEMPTS + 1):
+        # V4.78 (بند ٣٩): ميزانية الحزمة بتتفحص قبل **كل** محاولة رندر — مش مرة واحدة قبل الحلقة.
+        if deadline_mono is not None:
+            _left = float(deadline_mono) - time.monotonic()
+            if _left < 240.0:
+                print(f"PACKAGE_WALL_BUDGET_EXHAUSTED_IN_RENDER: attempt={attempt_no} left={round(_left, 1)}s", flush=True)
+                try:
+                    append_audit_log({"action": "package_wall_budget_exceeded", "stage": "render_attempt",
+                                      "attempt": attempt_no, "left_s": round(_left, 1)})
+                except Exception:  # noqa: BLE001
+                    pass
+                from core.errors import PackageLevelError as _PLE
+                raise _PLE(
+                    f"ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر {attempt_no} (المتبقي {round(_left, 1)}ث) — "
+                    "الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
+                )
         try:
             out = await _build_editorial_reel_once(
                 cur_content, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
@@ -539,6 +554,50 @@ def alert_master_upload_failure(pkg_id: str, master_mb: float, error: str) -> di
     return out
 
 
+def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
+                          max_sec: float | None = None, min_scenes: int | None = None) -> tuple[list[int], dict]:
+    """V4.78 (بند ٣٧): قصّ على **المدد الحقيقية** بعد النطق — مش على تقدير النص.
+
+    يرجّع (فهارس المشاهد المحفوظة، تقرير). بيشيل أقصر مشهد أوسط (الأول والسؤال الأخير محفوظين دايماً)
+    لحد ما مجموع الصوت الحقيقي يدخل تحت السقف. صفر نداءات نموذج، ورندر واحد صح.
+    """
+    from core.config import MAX_REEL_SEC, MIN_REEL_SEC, MIN_REEL_SCENES
+
+    limit = float(MAX_REEL_SEC if max_sec is None else max_sec)
+    floor_n = int(MIN_REEL_SCENES if min_scenes is None else min_scenes)
+    durs: list[float] = []
+    for p in raw_voice_paths:
+        try:
+            durs.append(float(get_media_duration(Path(p))))
+        except Exception:  # noqa: BLE001
+            durs.append(0.0)
+    keep = list(range(len(scenes)))
+    total = sum(durs[i] for i in keep)
+    before = total
+    dropped: list[int] = []
+    while total > limit and len(keep) > max(floor_n, 2):
+        mids = [i for i in keep[1:-1]]
+        if not mids:
+            break
+        victim = min(mids, key=lambda i: durs[i] or 999.0)
+        keep.remove(victim)
+        dropped.append(victim)
+        total -= durs[victim]
+    # لو لسه فوق السقف بعد ما وصلنا للحد الأدنى من المشاهد: تسريع بسيط للصوت (≤8%) بدل قتل الحزمة.
+    speedup = 1.0
+    if total > limit:
+        speedup = min(1.08, max(1.0, total / limit))
+        total = total / speedup
+    report = {
+        "before_s": round(before, 2), "after_s": round(total, 2), "limit_s": limit,
+        "min_sec": float(MIN_REEL_SEC), "dropped_scenes": [d + 1 for d in dropped],
+        "kept": len(keep), "in_range": total <= limit, "short": total < float(MIN_REEL_SEC),
+        "speedup": round(speedup, 3),
+        "scene_durs": [round(d, 2) for d in durs],
+    }
+    return keep, report
+
+
 async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
     """بناء الريل مرة واحدة (الدالة الداخلية). المتدخل الخارجي هو `build_editorial_reel` اللي بيعمل محاولة التعديل."""
     verify_all_editorial_fonts()
@@ -657,6 +716,44 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         eff_voice_speed = 1.0
     else:
         eff_voice_speed = get_voice_speed()
+    # V4.78 (بند ٣٧): لو الصوت الحقيقي أطول من السقف حتى بعد حذف المشاهد، بنسرّع شوية (≤8%) بدل إعادة توليد.
+    if float(locals().get("_post_tts_speedup", 1.0) or 1.0) > 1.0:
+        eff_voice_speed = float(eff_voice_speed) * float(_post_tts_speedup)
+        print(f"POST_TTS_SPEEDUP: ×{round(float(_post_tts_speedup), 3)} (الصوت أطول من السقف بعد القص)", flush=True)
+
+    # V4.78 (بند ٣٧+٣٨): بعد النطق — قصّ على المدد الحقيقية + معايرة معدل الحروف من أول مشهد منطوق.
+    try:
+        _keep, _tts_rep = trim_scenes_after_tts(scenes, raw_voice_paths)
+        _post_tts_speedup = float(_tts_rep.get("speedup") or 1.0)
+        if _tts_rep["dropped_scenes"]:
+            print(f"POST_TTS_TRIM: {_tts_rep['before_s']}s → {_tts_rep['after_s']}s "
+                  f"(حد {_tts_rep['limit_s']}s، مشاهد محذوفة {_tts_rep['dropped_scenes']})", flush=True)
+            append_audit_log({"action": "post_tts_trim", **_tts_rep})
+            scenes = [scenes[i] for i in _keep]
+            raw_voice_paths = [raw_voice_paths[i] for i in _keep]
+            raw_timings_list = [raw_timings_list[i] for i in _keep]
+            spoken_texts = [spoken_texts[i] for i in _keep]
+            display_narrations = [display_narrations[i] for i in _keep]
+            moods_list = [moods_list[i] for i in _keep]
+            if "scene_media" in locals() and isinstance(scene_media, list) and len(scene_media) >= max(_keep) + 1:
+                scene_media = [scene_media[i] for i in _keep]
+            if "trimmed_durs_s" in locals():
+                trimmed_durs_s = []
+        elif _tts_rep["short"]:
+            print(f"POST_TTS_SHORT: {_tts_rep['after_s']}s (الحد {_tts_rep['min_sec']}s) — "
+                  "بنكمّل بإعادة التوقيت مش بإعادة توليد نص", flush=True)
+        # معايرة معدل الحروف من أول مشهد منطوق (حروف / ثانية حقيقية)
+        try:
+            _chars = len(str(spoken_texts[0] if spoken_texts else scenes[0].get("narration") or "").replace(" ", ""))
+            _first_dur = float(get_media_duration(Path(raw_voice_paths[0]))) if raw_voice_paths else 0.0
+            _rate = dg.record_measured_rate(_chars, _first_dur)
+            if _rate:
+                append_audit_log({"action": "tts_rate_calibrated", "chars": _chars,
+                                  "seconds": round(_first_dur, 2), "chars_per_sec": _rate})
+        except Exception as _rate_exc:  # noqa: BLE001
+            log_warning("video_studio", "tts_rate_calibration_failed", _rate_exc)
+    except Exception as _post_exc:  # noqa: BLE001
+        log_warning("video_studio", "post_tts_trim_failed", _post_exc)
 
     # V4.50 (بند 1): عتبة قص الصمت بتتظبط على مرجع الكلام المشترك لكل المشاهد قبل القص،
     # عشان الصمت المتبقي على أطراف أي مقطع مايتحسبش صمت زيادة في القياس النهائي على الريل المتصل.

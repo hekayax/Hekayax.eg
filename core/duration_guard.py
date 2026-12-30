@@ -19,11 +19,50 @@ from core.config import MAX_REEL_SCENES, MAX_REEL_SEC, MIN_REEL_SCENES, MIN_REEL
 ARABIC_CHARS_PER_SEC = float(env_str("ARABIC_CHARS_PER_SEC", "20.0") or "20.0")
 
 
+def effective_chars_per_sec() -> float:
+    """V4.78 (بند ٣٨): معدل النطق المقاس من الصوت الحقيقي (لو اتقاس قبل كده)، وإلا المعدل الثابت.
+
+    التقدير النصي كان بيغلط 1.6× (65.8ث تقدير مقابل 103ث صوت)، فبنعاير من أول مشهد منطوق.
+    """
+    try:
+        from core import memory as _mem
+        val = (_mem.load_strategy() or {}).get("measured_chars_per_sec")
+        rate = float(val) if val not in (None, "", 0) else 0.0
+        if 8.0 <= rate <= 40.0:
+            return rate
+    except Exception:  # noqa: BLE001
+        pass
+    return float(ARABIC_CHARS_PER_SEC)
+
+
+def record_measured_rate(chars: int, seconds: float) -> float:
+    """يسجّل معدل حروف/ثانية مقاس من نطق فعلي، ويرجعه (0 لو القياس مش معقول)."""
+    try:
+        seconds = float(seconds)
+        chars = int(chars)
+        if seconds <= 0.5 or chars <= 0:
+            return 0.0
+        rate = chars / seconds
+        if not (8.0 <= rate <= 40.0):
+            return 0.0
+        from core import memory as _mem
+        st = _mem.load_strategy() or {}
+        prev = st.get("measured_chars_per_sec")
+        # متوسط متحرك بسيط: القياس الجديد بياخد وزن النص، والقديم يثبت المعدل
+        new_rate = round(rate, 2) if not prev else round((float(prev) * 2 + rate) / 3.0, 2)
+        st["measured_chars_per_sec"] = new_rate
+        _mem.save_strategy(st)
+        print(f"TTS_RATE_CALIBRATED: {round(rate, 2)} حرف/ث (المستخدم {new_rate})", flush=True)
+        return new_rate
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
 def estimate_speech_sec(text: str, speed: float = 1.0) -> float:
     """V4.78 (بند ٢٣): تقدير مدة النطق لنص عربي بنفس معدل المعايرة (20 حرف/ثانية)."""
     import re as _re
     chars = len(_re.sub(r"\s+", " ", str(text or "")).strip())
-    rate = float(ARABIC_CHARS_PER_SEC) * max(0.5, float(speed or 1.0))
+    rate = float(effective_chars_per_sec()) * max(0.5, float(speed or 1.0))
     return round(chars / rate, 2)
 
 # هامش قبول ناعم: الفرق الصغير تحت الحد الأدنى بيتعالج بالسرعة أو بيتقبل بتحذير بدل إلغاء الريل.
@@ -112,8 +151,9 @@ def generation_target_spec(scene_count: int | None = None) -> dict:
     والتطويل يبقى احتياطي بس.
     """
     lo, hi = float(MIN_REEL_SEC), float(MAX_REEL_SEC)
-    total_min = int(round(lo * ARABIC_CHARS_PER_SEC))
-    total_max = int(round(hi * ARABIC_CHARS_PER_SEC))
+    _rate = float(effective_chars_per_sec())
+    total_min = int(round(lo * _rate))
+    total_max = int(round(hi * _rate))
     n = int(scene_count or MIN_REEL_SCENES)
     n = max(MIN_REEL_SCENES, min(MAX_REEL_SCENES, n))
     per_min = int(round(total_min / n))
@@ -126,7 +166,7 @@ def generation_target_spec(scene_count: int | None = None) -> dict:
         "chars_total_max": total_max,
         "chars_per_scene_min": per_min,
         "chars_per_scene_max": per_max,
-        "chars_per_sec": ARABIC_CHARS_PER_SEC,
+        "chars_per_sec": _rate,
         "min_s": lo,
         "max_s": hi,
     }

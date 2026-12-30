@@ -449,6 +449,19 @@ _MAX_OUTPUT_TOKENS_OVERRIDE: int = 0
 
 
 _CURRENT_SLICE_SEC: float = 0.0
+# V4.78 (بند ٣٩): موعد نهاية ميزانية الحزمة (monotonic) — بيتفحص قبل **كل** نداء مزوّد، مش مرة واحدة.
+_PACKAGE_WALL_DEADLINE: float | None = None
+
+
+def set_package_wall_deadline(deadline_mono: float | None) -> None:
+    global _PACKAGE_WALL_DEADLINE
+    _PACKAGE_WALL_DEADLINE = float(deadline_mono) if deadline_mono else None
+
+
+def package_wall_left() -> float | None:
+    if _PACKAGE_WALL_DEADLINE is None:
+        return None
+    return _PACKAGE_WALL_DEADLINE - time.monotonic()
 
 
 def _max_out_tokens() -> int:
@@ -1377,6 +1390,20 @@ def generate_json_from_llm(
                 f"انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي ({int(LLM_TOTAL_BUDGET_SEC)}ث). "
                 f"الاستهلاك: {spent_txt}. المزوّدين المتخطّين (واقعين/مقفولين): {skipped_txt}."
             )
+        # V4.78 (بند ٣٩): ميزانية الحزمة بتتفحص قبل كل نداء مزوّد — مش سطر لوج مرة واحدة.
+        _wall_left = package_wall_left()
+        if _wall_left is not None and _wall_left < 240.0:
+            print(f"PACKAGE_WALL_BUDGET_EXHAUSTED_IN_LLM: left={round(_wall_left, 1)}s provider={label}", flush=True)
+            try:
+                append_audit_log({"action": "package_wall_budget_exceeded", "stage": "llm_call",
+                                  "provider": label, "left_s": round(_wall_left, 1)})
+            except Exception:  # noqa: BLE001
+                pass
+            raise LLMBudgetExhausted(
+                f"ميزانية الحزمة الزمنية خلصت قبل نداء المزوّد {label} (المتبقي {round(_wall_left, 1)}ث) — "
+                "الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
+            )
+
         # V4.70 (بند د): نصيب المزوّد محسوب على الوقت الفعلي المتبقي مع حجز نصيب أدنى لكل مزوّد
         # لسه ما اتنادىش — فمزوّد بطيء ميقدرش ياكل الميزانية كلها ويحرق الباقي.
         _remaining_providers = len([c for c in chain[idx:] if c[1] not in already_called])

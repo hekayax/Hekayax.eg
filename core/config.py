@@ -201,6 +201,11 @@ MEDIA_MAX_REQS_PER_HOUR = 120
 MEDIA_MAX_REQS_PER_DAY = 600
 MEDIA_PEXELS_RATIO = 0.70
 CLIP_COOLDOWN_REELS = 40
+# V4.78 (بند ٤٠): كويريات عامة لمشهد مفيش له كليب مقبول (بعد توسيع كويري المشهد)
+MEDIA_GENERIC_FALLBACK_QUERIES = (
+    "cinematic calm light", "warm morning window", "quiet street evening",
+    "slow nature details", "soft lantern light",
+)
 
 MAX_HASHTAGS = 5
 MAX_IDEA_RETRIES = 5

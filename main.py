@@ -952,6 +952,11 @@ async def _run_generate_one_impl(
 ) -> str:
     isolated_local = bool(local_test or dry_run)
     t_impl0 = time.monotonic()
+    # V4.78 (بند ٣٩): موعد نهاية ميزانية الحزمة — brain وvideo_studio بيفحصوه قبل كل خطوة غالية.
+    try:
+        brain_mod.set_package_wall_deadline(t_impl0 + float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC))
+    except Exception:  # noqa: BLE001
+        pass
     pkg_id = new_pkg_id()
 
     if isolated_local:
@@ -1257,6 +1262,7 @@ async def _run_generate_one_impl(
                 try:
                     master_mp4, preview_mp4, mp3_path, standalone_cover_png, meta = await build_editorial_reel(
                         content, work_dir, pkg_id, local_test=isolated_local, offline_fixture=offline_fixture,
+                        deadline_mono=t_impl0 + float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC),
                     )
                     if not isolated_local:
                         record_reel_attempt(content.get("title", "ريلز"), "ok", time.monotonic() - t0_reel)
@@ -1747,6 +1753,7 @@ async def resume_pending_voice_reel(
         try:
             master_mp4, preview_mp4, mp3_path, standalone_cover_png, meta = await build_editorial_reel(
                 content, work_dir, clean_id, local_test=False, offline_fixture=False,
+                deadline_mono=t0 + float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC),
             )
         except HamedVoiceUnavailableError as voice_err:
             # V4.63 (بند ١): نفس تصنيف الهولد في مسار الاستكمال.
