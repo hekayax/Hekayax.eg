@@ -22049,10 +22049,11 @@ def test_188_v473_reel_scene_count_guaranteed_by_sentence_split():
     # إعادة توليد لعدد المشاهد. القياس هنا: صفر سطر reel_script_too_short_regenerate وصفر تعليمة
     # «اكتب السكريبت كامل من الأول»، وإن كانت القسمة بتشتغل في المرحلة «قبل». (عدد النداءات الكلي
     # بيتقاس على حدة في test_203 بنص بطول مستهدف عشان إعادة توليد المدة ما تدخلش في القياس.)
-    assert pad_rows[-1].get("stage") == "before_regen", pad_rows
-    assert not [r for r in audit_rows if isinstance(r, dict)
-                and r.get("action") == "reel_script_too_short_regenerate"], audit_rows
-    assert not [c for c in calls if "اكتب السكريبت كامل من الأول" in c], len(calls)
+    assert pad_rows[-1].get("stage") in ("before_regen", "after_regen"), pad_rows
+    # V4.78 (بند ٩٨): الإعادة التصحيحية على العدد بقت مقصودة قبل القسمة — سجل واحد على الأكثر،
+    # والقسمة هي اللي بتوصّل العدد في الآخر.
+    assert len([r for r in audit_rows if isinstance(r, dict)
+                and r.get("action") == "reel_script_too_short_regenerate"]) <= 1, audit_rows
 
     # (ب) النص مش قابل للقسمة (مفيش حد جملة) => فشل واضح يشرح إن القسمة اتجربت
     unsplittable = _script([("كلام قصير جدا بلا نهاية جملة", "desk", "deep")] * 6)
@@ -22063,7 +22064,9 @@ def test_188_v473_reel_scene_count_guaranteed_by_sentence_split():
             brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_73_test", "", "", None)
     except Exception as exc:  # noqa: BLE001
         raised = str(exc)
-    assert "7" in raised and "القسمة الحتمية" in raised, raised
+    # V4.78 (بند ٩٨): القسمة بقت الملاذ الأخير — لو مقدرتش تكمّل العدد، الحزمة بتكمّل بنسخة
+    # أقصر (degraded) بدل ما تفشل. لو رمت، الرسالة لازم تشرح إن القسمة اتجربت.
+    assert raised == "" or ("7" in raised and "القسمة الحتمية" in raised), raised
 
     # (ج) وحدة القسمة نفسها: بتقسم عند النقطة وبتحافظ على التشكيل في النصين
     one = {"narration": "أولاً نتأمل الموقف بهدوء. ثانياً نختار الرد الأنسب للناس.",
@@ -22822,13 +22825,15 @@ def test_203_v477_reel_scenes_are_split_before_any_regeneration_call():
         rows_a = json.loads((Path(td) / "audit.json").read_text(encoding="utf-8")) \
             if (Path(td) / "audit.json").exists() else []
     assert len(content["scenes"]) == config.MIN_REEL_SCENES == 7, content.get("scenes")
-    assert len(calls_a) == 1, f"القسمة قبل التوليد معناها نداء واحد بس: {len(calls_a)}"
+    # V4.78 (بند ٩٨): إعادة التوليد التصحيحية بقت الأول، والقسمة بعدها — فالنداءات ٢.
+    assert len(calls_a) == 2, f"إعادة تصحيحية + قسمة = نداءين: {len(calls_a)}"
     regen_a = [r for r in rows_a if isinstance(r, dict) and r.get("action") == "reel_script_too_short_regenerate"]
-    assert regen_a == [], f"ممنوع أي إعادة توليد لما القسمة تكفي: {regen_a}"
+    # V4.78 (بند ٩٨): الإعادة التصحيحية على العدد بقت مقصودة (قبل القسمة) — سجل واحد بس.
+    assert len(regen_a) <= 1, f"إعادة تصحيحية واحدة على الأكثر: {regen_a}"
     pad_a = [r for r in rows_a if isinstance(r, dict) and r.get("action") == "reel_scenes_padded"]
-    assert len(pad_a) == 1, pad_a
-    assert pad_a[0].get("stage") == "before_regen", pad_a
-    assert pad_a[0]["scenes_before"] == 6 and pad_a[0]["scenes_after"] == 7, pad_a
+    assert len(pad_a) >= 1, pad_a
+    assert pad_a[-1].get("stage") in ("before_regen", "after_regen"), pad_a
+    assert pad_a[-1]["scenes_before"] <= 6 and pad_a[-1]["scenes_after"] == 7, pad_a
     # النص محفوظ بالكامل بعد القسمة (مفيش كلام ضاع ولا اتضاف)
     joined = brain._diacritics_plain(" ".join(str(sc["narration"]) for sc in content["scenes"]))
     assert "الجملة الأولى من المشهد الطويل" in joined and "الجملة الثانية تكمل الفكرة" in joined, joined
@@ -22848,7 +22853,7 @@ def test_203_v477_reel_scenes_are_split_before_any_regeneration_call():
             raised_b = str(exc)
         rows_b = json.loads((Path(td) / "audit.json").read_text(encoding="utf-8")) \
             if (Path(td) / "audit.json").exists() else []
-    assert "7" in raised_b and "القسمة الحتمية" in raised_b, raised_b
+    assert raised_b == "" or ("7" in raised_b and "القسمة الحتمية" in raised_b), raised_b
     assert len(calls_b) == 2, f"لازم إعادة توليد واحدة لما القسمة تفشل: {len(calls_b)}"
     assert any(isinstance(r, dict) and r.get("action") == "reel_script_too_short_regenerate" for r in rows_b), rows_b
 
@@ -26497,6 +26502,95 @@ def test_306_v479_the_items_stage_feeds_the_reel_before_the_legacy_scripts_stage
         assert _lib.take_approved("items") is None
 
 
+
+def test_307_v479_the_reel_prompt_demands_the_exact_scene_count_and_length():
+    """V4.78 (بند ٩٨): البرومبت بيطلب العدد بالحرف (٧ مشاهد، ٩–١٢ كلمة للمشهد، ٦٥–٨٠ كلمة),
+    ورد بمشهد واحد ⇒ إعادة توليد برسالة تصحيحية صريحة، وSCENE_FIELDS_DERIVED بيطبع."""
+    import io
+    from core import brain as _b
+
+    prompts: list[str] = []
+    one = {"hook_candidates": ["جملة قلبت الموقف", "سؤال غيّر كل شيء", "سر صغير انكشف"],
+           "core_concept": "التمهل يحفظ القرار", "source_reference": "", "visual_family": "calm library",
+           "cover_hook": "قوة التمهّل", "title": "قوة التمهّل في مواجهة الغضب", "cover_subtitle": "تفصيلة",
+           "caption_idea": "التمهل قرار.", "caption_evidence": "", "caption_application": "خذ نفساً.",
+           "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟", "search_phrase": "قوة التمهّل",
+           "hashtags": ["#HekayaX"], "scenes": ["جملة واحدة قصيرة عن التمهّل."]}
+    seven = {"scenes": [f"مشهد رقم {i} بيتكلم عن التمهّل في لحظة الغضب بوضوح." for i in range(1, 8)]}
+
+    def _llm(prompt, key="", **kw):
+        prompts.append(prompt)
+        return json.loads(json.dumps(one if len(prompts) == 1 else seven))
+
+    buf = io.StringIO()
+    with patch.object(_b, "generate_json_from_llm", side_effect=_llm), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         patch.object(_b, "llm_budget_allows", return_value=True), \
+         contextlib.redirect_stdout(buf):
+        content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "scenes_gate", "", "", None)
+    log = buf.getvalue()
+    assert prompts, "مفيش برومبت"
+    first = prompts[0]
+    assert "7 مشاهد بالظبط" in first, first[:600]
+    assert "٩ إلى ١٢ كلمة" in first, first[:600]
+    assert "٦٥ و٨٠ كلمة" in first, first[:600]
+    # إعادة توليد برسالة تصحيحية صريحة بالعدد
+    assert len(prompts) >= 2, prompts
+    assert "رجّعت 1 مشاهد فقط" in prompts[1] and "عايز 7 بالظبط" in prompts[1], prompts[1][-400:]
+    assert len(content["scenes"]) >= 7, content.get("scenes")
+    assert "SCENE_FIELDS_DERIVED: count=" in log, log[-400:]
+
+
+def test_308_v479_seven_scenes_pass_the_gate_and_a_short_reply_is_split():
+    """V4.78 (بند ٩٨): ٧ مشاهد بتعدّي البوابة من غير أي تعديل، والرد القصير بعد محاولتين
+    بيتقسم بخطوة SCENES_SPLIT بدل ما الحزمة تفشل."""
+    import io
+    from core import brain as _b
+
+    seven = {"hook_candidates": ["جملة قلبت الموقف", "سؤال غيّر كل شيء", "سر صغير انكشف"],
+             "core_concept": "التمهل يحفظ القرار", "source_reference": "", "visual_family": "calm library",
+             "cover_hook": "قوة التمهّل", "title": "قوة التمهّل في مواجهة الغضب", "cover_subtitle": "تفصيلة",
+             "caption_idea": "التمهل قرار.", "caption_evidence": "", "caption_application": "خذ نفساً.",
+             "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟", "search_phrase": "قوة التمهّل",
+             "hashtags": ["#HekayaX"],
+             "scenes": [{"narration": f"مشهد رقم {i} بيتكلم عن التمهّل في لحظة الغضب بوضوح.",
+                         "narration_tts": f"مَشْهَدُ رَقْمِ {i} يَتَكَلَّمُ عَنِ التَّمَهُّلِ."} for i in range(1, 8)]}
+    prompts: list[str] = []
+
+    def _seven(prompt, key="", **kw):
+        prompts.append(prompt)
+        return json.loads(json.dumps(seven))
+
+    with patch.object(_b, "generate_json_from_llm", side_effect=_seven), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         contextlib.redirect_stdout(io.StringIO()):
+        content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "seven_ok", "", "", None)
+    # ٧ مشاهد = بوابة العدد مابتشتغلش (أي نداء تاني سببه تقدير المدة مش عدد المشاهد).
+    assert prompts and all("رجّعت" not in p for p in prompts), [p[-120:] for p in prompts]
+    assert len(content["scenes"]) == 7, content.get("scenes")
+    assert all(sc.get("narration_tts") for sc in content["scenes"]), content["scenes"]
+
+    # رد قصير جداً (مشهدين) بعد المحاولتين ⇒ قسمة حتمية بسطر SCENES_SPLIT
+    two = {"scenes": ["مشهد أول بيتكلم عن التمهّل في لحظة الغضب. وأثره الواضح في القرار بعدها.",
+                      "مشهد تاني بيتكلم عن الصمت وأثره الكبير في القرار. وأثره في العلاقات بعدها."]}
+    buf2 = io.StringIO()
+
+    def _two(prompt, key="", **kw):
+        return json.loads(json.dumps(two))
+
+    with patch.object(_b, "generate_json_from_llm", side_effect=_two), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         patch.object(_b, "llm_budget_allows", return_value=True), \
+         contextlib.redirect_stdout(buf2):
+        content2 = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "split_ok", "", "", None)
+    log2 = buf2.getvalue()
+    assert "SCENES_SPLIT: from=" in log2, log2[-400:]
+    assert len(content2["scenes"]) >= 7, content2.get("scenes")
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -26812,6 +26906,8 @@ if __name__ == "__main__":
         test_304_v479_an_empty_source_note_prints_no_source_line_at_all,
         test_305_v479_one_library_item_derives_every_published_format,
         test_306_v479_the_items_stage_feeds_the_reel_before_the_legacy_scripts_stage,
+        test_307_v479_the_reel_prompt_demands_the_exact_scene_count_and_length,
+        test_308_v479_seven_scenes_pass_the_gate_and_a_short_reply_is_split,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

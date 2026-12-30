@@ -733,6 +733,50 @@ def schema_objects_are_strict(schema) -> tuple[bool, str]:
         return False, f"{type(exc).__name__}: {str(exc)[:60]}"
 
 
+def _split_longest_scene(scenes: list) -> tuple:
+    """V4.78 (بند ٩٨): قسمة أطول مشهد لجزئين عند أقرب فاصل (جملة، وإلا كلمة في النص).
+
+    بترجّع (المشاهد الجديدة، عدد القسمات). لو مفيش مشهد ينفع يتقسم بترجّع (نفس القائمة، 0).
+    """
+    try:
+        items = [dict(sc) if isinstance(sc, dict) else {"narration": str(sc)} for sc in (scenes or [])]
+        if not items:
+            return list(scenes or []), 0
+        # أطول مشهد ينفع يتقسم (مش الأطول بالضرورة — ممكن يكون قصير أوي).
+        _order = sorted(range(len(items)),
+                        key=lambda i: len(str(items[i].get("narration") or "").split()), reverse=True)
+        _idx = -1
+        for _i in _order:
+            if len(str(items[_i].get("narration") or "").split()) >= 4:
+                _idx = _i
+                break
+        if _idx < 0:
+            return items, 0
+        _src = str(items[_idx].get("narration") or "").strip()
+        _words = _src.split()
+        # أقرب فاصل جملة لنص الطريق، وإلا نص الكلمات
+        _mid = len(_src) // 2
+        _cuts = [m.start() + 1 for m in re.finditer(r"[.!؟،؛:]\s", _src)]
+        if _cuts:
+            _cut = min(_cuts, key=lambda c: abs(c - _mid))
+            _left, _right = _src[:_cut].strip(), _src[_cut:].strip()
+        else:
+            _half = len(_words) // 2
+            _left, _right = " ".join(_words[:_half]), " ".join(_words[_half:])
+        if not _left or not _right:
+            return items, 0
+        _tts = str(items[_idx].get("narration_tts") or _src).strip()
+        _tw = _tts.split()
+        _tts_l, _tts_r = (" ".join(_tw[:max(1, len(_tw) // 2)]), " ".join(_tw[max(1, len(_tw) // 2):])) \
+            if len(_tw) >= 4 else (_left, _right)
+        _first = dict(items[_idx]); _first["narration"] = _left; _first["narration_tts"] = _tts_l
+        _second = dict(items[_idx]); _second["narration"] = _right; _second["narration_tts"] = _tts_r
+        out = items[:_idx] + [_first, _second] + items[_idx + 1:]
+        return out, 1
+    except Exception:  # noqa: BLE001
+        return list(scenes or []), 0
+
+
 def _normalize_wide_payload(raw):
     """V4.78 (بند ٨٠): رد السكيما الواسعة (نصوص فقط) بيتحوّل لهيكل المشاهد الكامل هنا في الكود."""
     try:
@@ -784,6 +828,7 @@ def _normalize_wide_payload(raw):
         out.setdefault("hashtags", [])
         print(f"GROQ_WIDE_SCHEMA_UPGRADED: scenes={len(_lines)} filled={_filled} (الطلب الصغير → هيكل كامل في الكود)",
               flush=True)
+        print(f"SCENE_FIELDS_DERIVED: count={len(out['scenes'])}", flush=True)
         return out
     except Exception:  # noqa: BLE001
         return raw
@@ -5052,10 +5097,11 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 {duration_instruction}
 1. `hook_candidates`: اكتب **3 خطافات** قصيرة (كل واحد أقل من 12 كلمة) تجمع صراعاً أو ظلماً + غموضاً + شخصاً محدداً — النظام بيختار أعلاها تقييماً.
 2. `cover_hook`: **كلمتان إلى 4 كلمات ضخمة وخاطفة** للغلاف تعبّر عن أقوى خطاف.
-3. **قصة كاملة في فيديو واحد (مشهد ⟵ أزمة ⟵ حل):** لا تقسم القصة لعدة أجزاء قبل بناء جمهور؛ قدّم بداية خاطفة، ثم تصاعد أزمة واضحة، ثم حلاً ذكياً مقنعاً في نفس الفيديو.
-4. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
-5. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
-6. اكتب `visual_family` (2–3 كلمات إنجليزية) مرة واحدة، والنظام بيبني منها استعلامات المشاهد — **ممنوع** تكتب `stock_query` أو `mood` أو `sfx` لكل مشهد (صفر موسيقى نهائياً).
+3. **قاعدة العدد إلزامية:** اكتب **{_target_spec['scenes']} مشاهد بالظبط**. كل مشهد **جملة واحدة من ٩ إلى ١٢ كلمة**. الإجمالي بين ٦٥ و٨٠ كلمة. المشهد الأول هو الخطاف، والمشهد الأخير ينتهي بسؤال. اكتب النص بالتشكيل الكامل، وأخرج JSON بالشكل `{{"scenes": ["...", "...", ...]}}` وفيه {_target_spec['scenes']} عناصر — مش أقل ومش أكتر.
+4. **قصة كاملة في فيديو واحد (مشهد ⟵ أزمة ⟵ حل):** لا تقسم القصة لعدة أجزاء قبل بناء جمهور؛ قدّم بداية خاطفة، ثم تصاعد أزمة واضحة، ثم حلاً ذكياً مقنعاً في نفس الفيديو.
+5. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
+6. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
+7. اكتب `visual_family` (2–3 كلمات إنجليزية) مرة واحدة، والنظام بيبني منها استعلامات المشاهد — **ممنوع** تكتب `stock_query` أو `mood` أو `sfx` لكل مشهد (صفر موسيقى نهائياً).
 
 أعد JSON صالحاً فقط:
 {{
@@ -5122,8 +5168,20 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
     # V4.77 (بند ٩): القسمة الحتمية **قبل** إعادة التوليد — بتوفّر نداء كامل من سقف الـ٣.
     # الموديل بيرجّع ٥/٤/٣ مشاهد كتير، والقسمة (4.73) أثبتت إنها بتوصل للحد بلا أي نداء.
-    if _schema_ok and len(scenes_in) < min_scenes:
-        _padded0, _splits0 = _dg.pad_scenes_to_min(scenes_in, min_scenes)
+    # V4.78 (بند ٩٨): إعادة التوليد التصحيحية الأول (لو فيه ميزانية) — والقسمة الحتمية بتبقى
+    # الملاذ الأخير بعد فشل المحاولتين، أو فوراً لو مفيش ميزانية إعادة.
+    _cannot_regen = (_regen_left <= 0 or not llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC))
+    if _cannot_regen and scenes_in and len(scenes_in) < min_scenes:
+        _padded0, _splits0 = scenes_in, 0
+        for _try in range(8):
+            if len(_padded0) >= min_scenes:
+                break
+            _next0, _n0 = _dg.pad_scenes_to_min(_padded0, min_scenes)
+            if not _n0 or len(_next0) <= len(_padded0):
+                _next0, _n0 = _split_longest_scene(_padded0)
+            if not _n0 or len(_next0) <= len(_padded0):
+                break
+            _padded0, _splits0 = _next0, _splits0 + _n0
         if _splits0:
             append_audit_log({
                 "action": "reel_scenes_padded", "stage": "before_regen",
@@ -5132,15 +5190,22 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             })
             log_warning("brain", "reel_scenes_padded_before_regen",
                         f"{len(scenes_in)} مشهد — القسمة الحتمية وصلت لـ{len(_padded0)} بلا إعادة توليد")
+            print(f"SCENES_SPLIT: from={len(scenes_in)} to={len(_padded0)} stage=before_regen "
+                  f"splits={_splits0}", flush=True)
+            raw["scenes"] = _padded0
+            _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
             scenes_in = _padded0
     # إعادة التوليد تتحفظ للحالة الوحيدة اللي القسمة مش بتقدر تحلّها: النص كله قصير أوي
     # ومفيهوش حد جملة يتقسم عليه (أو الشكل نفسه غير صالح).
     if (not _schema_ok) or len(scenes_in) < min_scenes:
         short_feedback = (
+            f"رجّعت {len(scenes_in)} مشاهد فقط. عايز {min_scenes} بالظبط، كل واحد ٩–١٢ كلمة. "
+            + (
             f"الرد السابق فيه {len(scenes_in)} مشهد والمطلوب {min_scenes} مشهد على الأقل "
             f"({_target_spec['scenes']} مشهد هو الهدف، ومجموع النص {_target_spec['chars_total_min']}–"
             f"{_target_spec['chars_total_max']} حرف). اكتب السكريبت كامل من الأول بعدد المشاهد المطلوب بالظبط، "
             "بلا اختصار وبلا دمج مشاهد، واحتفظ ببنية (مشهد ⟵ أزمة ⟵ حل) وسؤال تفاعلي في آخر مشهد."
+            )
         )
         if _schema_issues:
             short_feedback += "\nأخطاء الشكل المطلوب تصحيحها: " + " | ".join(_schema_issues[:4])
@@ -5172,8 +5237,18 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
             _regen_left -= 1
             # V4.73 (بند ١) + V4.77: قسمة حتمية كمان بعد إعادة التوليد، بلا نداء إضافي.
-            if _schema_ok and len(scenes_in) < min_scenes:
-                _padded, _splits = _dg.pad_scenes_to_min(scenes_in, min_scenes)
+            if scenes_in and len(scenes_in) < min_scenes:
+                # V4.78 (بند ٩٨): القسمة بتتكرر لحد الوصول للعدد (أو ما يبقاش فيه حد جملة).
+                _padded, _splits = scenes_in, 0
+                for _try in range(8):
+                    if len(_padded) >= min_scenes:
+                        break
+                    _next, _n = _dg.pad_scenes_to_min(_padded, min_scenes)
+                    if not _n or len(_next) <= len(_padded):
+                        _next, _n = _split_longest_scene(_padded)
+                    if not _n or len(_next) <= len(_padded):
+                        break
+                    _padded, _splits = _next, _splits + _n
                 if _splits:
                     append_audit_log({
                         "action": "reel_scenes_padded", "stage": "after_regen",
@@ -5182,6 +5257,10 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                     })
                     log_warning("brain", "reel_scenes_padded",
                                 f"{len(scenes_in)} مشهد — اتقسم أطول مشهد {_splits} مرة للوصول لـ{len(_padded)}")
+                    print(f"SCENES_SPLIT: from={len(scenes_in)} to={len(_padded)} stage=after_regen "
+                          f"splits={_splits}", flush=True)
+                    raw["scenes"] = _padded
+                    _schema_ok, _schema_issues = _schema.validate_reel_script(raw)
                     scenes_in = _padded
     if (not _schema_ok) or len(scenes_in) < min_scenes:
         # نسخة أقصر مقبولة لو فيه مشاهد كافية للرندر (٣ على الأقل) وباقي الشكل سليم.
@@ -5197,7 +5276,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                         f"سكريبت أقصر من الحد ({len(scenes_in)}/{min_scenes}) — بنكمّل بنسخة أقصر بدل إلغاء الحزمة")
         else:
             raise QualityGateError(
-                f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد: {len(scenes_in)} مشهد والمطلوب "
+                f"سكريبت الريلز مش صالح حتى بعد إعادة التوليد — القسمة الحتمية مقدرتش تكمّل العدد: {len(scenes_in)} مشهد والمطلوب "
                 f"{min_scenes} على الأقل (الهدف {_target_spec['scenes']})"
                 + (f" — أخطاء الشكل: {' | '.join(_schema_issues[:3])}" if _schema_issues else "")
                 + ("" if not _schema_ok else
