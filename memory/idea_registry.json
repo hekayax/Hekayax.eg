@@ -1904,10 +1904,10 @@
     ],
     "pillar": "wisdom",
     "format": "card",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798635517,
-    "updated_at": 1798635517
+    "updated_at": 1798646256
   },
   {
     "pkg_id": "46f902a7",
