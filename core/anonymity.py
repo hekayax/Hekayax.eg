@@ -96,6 +96,15 @@ def _first_person_near(text: str, pos: int) -> str:
     return _marker_in(norm[start:end])
 
 
+# V4.78 (بند ١٣٠): أماكن صاحب الصفحة نفسه (من ملف المستخدم). أي مكان تاني = موضوع عادي.
+USER_OWN_PLACES = ("الإسكندرية", "الاسكندرية", "alexandria", "سموحة", "العجمي", "المنتزه")
+
+
+def _is_user_own_area(text: str) -> bool:
+    low = str(text or "").strip().lower()
+    return any(p.lower() in low for p in USER_OWN_PLACES)
+
+
 def scan_text_rules(text: str, *, pillar: str = "") -> list[dict]:
     """يطبّق قواعد المكان/الأثر الصريح على نص واحد. كل نتيجة فيها `rule`."""
     raw = str(text or "")
@@ -113,8 +122,11 @@ def scan_text_rules(text: str, *, pillar: str = "") -> list[dict]:
             out.append({**h, "rule": "place_first_person", "marker": marker})
         elif hard:
             out.append({**h, "rule": "place_with_personal_term"})
-        elif str(pillar or "") not in PLACE_TOPIC_PILLARS:
-            out.append({**h, "rule": "place_outside_topic_pillar"})
+        # V4.78 (بند ١٣٠): اسم مكان **لوحده** مش أثر شخصي. الفلتر القديم كان بيرفض أي مكان
+        # بره محور جغرافيا/تاريخ، فكابشن عن المدن المصرية كان بيقع. الأثر بيتلقط بس بصيغة
+        # متكلم قريبة (فوق) أو مع مصطلح شخصي صريح — مش بمجرد ذكر المدينة.
+        elif hard:
+            pass
         # محور جغرافيا/تاريخ + مفيش صيغة شخصية + مفيش أثر صريح => المكان موضوع عادي، مش إشارة
     return out
 
@@ -156,6 +168,7 @@ _RULE_LABELS_AR = {
     "place_first_person": "مكان بصيغة شخصية",
     "place_with_personal_term": "مكان مع أثر شخصي تاني",
     "place_outside_topic_pillar": "مكان شخصي بره محور جغرافيا/تاريخ",
+    "place_is_user_area": "مكان يخص صاحب الصفحة نفسه",
 }
 
 

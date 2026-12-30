@@ -245,24 +245,28 @@ jobs:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           TTS_PROVIDER: "edge"
           REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}
+          # V4.78 (بند ١٣١): مخرجات التجربة الجافة في مسار واحد معروف بيتأرشف.
+          LOCAL_OUT_DIR: local_test_out
         run: |
           if [ "$ONLINE_IN" = "true" ]; then
             echo "ONLINE_DRYRUN: real providers, zero side effects (no Telegram / no publish / no Drive / no state writes)"
-            python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --online
+            python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --online --local-out-dir local_test_out
           else
             # V4.53 (بند 2): وضع الأوفلاين معلن في إعدادات المشروع نفسها — ممنوع أي نداء LLM/شبكة.
-            HEKAYAX_OFFLINE=1 python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --offline
+            HEKAYAX_OFFLINE=1 python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --offline --local-out-dir local_test_out
           fi
-
-      - name: Upload isolated package artifact (mp4 + report)
+      # V4.78 (بند ١٣١): أرشيف مخرجات التجربة الجافة — الوكيل كان بيضيفه بإيده كل مرة،
+      # ولو نسي، مفيش أثر للرن. بقى جزء من الـworkflow نفسه.
+      - name: Upload local test artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: local-test-output
+          name: local-test-out-${{ github.run_id }}
           path: |
             local_test_out/**
+            dry_run_output/**
           if-no-files-found: warn
-          retention-days: 2
+          retention-days: 7
 
   generate_job:
     if: >-

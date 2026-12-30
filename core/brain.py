@@ -4334,12 +4334,23 @@ def build_structured_caption(
     seo_line: str = "",
 ) -> str:
     parts = []
-    if str(seo_line or "").strip():
-        # V4.43 (بند 8): عبارة البحث أول سطر في الكابشن (قالب الكابشن نفسه ما اتغيّرش)
-        parts.append(str(seo_line).strip())
+    # V4.78 (بند ١٢٩): العنوان يتكتب **مرة واحدة** في الكابشن. كان بيتكرر: مرة في سطر البحث
+    # (seo) ومرة في الهيدر ومرة في أول «الفكرة»، والبوابة كانت بترفض الحزمة كلها.
+    def _plain_title(t: str) -> str:
+        return re.sub(r"^[^\w\u0600-\u06FF]+", "", str(t or "")).strip()
+
+    _title_plain = _plain_title(header_line)
+    _norm = lambda v: re.sub(r"[\s\u064B-\u065F\u0670]+", " ", str(v or "")).strip(" .،؟!:؛")  # noqa: E731
+    _seo = str(seo_line or "").strip()
+    if _seo and _norm(_seo) != _norm(_title_plain) and _norm(_title_plain) not in _norm(_seo):
+        # V4.43 (بند 8): عبارة البحث أول سطر في الكابشن — إلا لو هي نفس العنوان
+        parts.append(_seo)
+    _idea = str(idea or "").strip()
+    if _title_plain and _norm(_idea).startswith(_norm(_title_plain)):
+        _idea = _idea[len(_title_plain):].lstrip(" —:،.-–").strip()
     parts += [
         header_line.strip(),
-        f"• الفكرة: {idea.strip()}",
+        f"• الفكرة: {_idea}",
     ]
     # V4.64 (بند ٥أ): مفيش مصدر متحقق = مفيش سطر «الدليل والمصدر» خالص.
     evid_clean = str(evidence or "").strip()

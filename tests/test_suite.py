@@ -24056,9 +24056,10 @@ def test_229_v478_anonymity_guard_blocks_personal_identifiers_before_publish():
         except RuntimeError as exc:
             assert "أثر شخصي" in str(exc) and "ممنوع النشر" in str(exc), str(exc)
 
-    # (ج) مكان بره محور جغرافيا/تاريخ = رفض
+    # (ج) V4.78 (بند ١٣٠): اسم مكان لوحده **مش** أثر شخصي — أمر المالك بعد ما الفلتر كان
+    # بيوقّع أي كابشن فيه اسم مدينة. الأثر بيتلقط بصيغة متكلم أو مصطلح شخصي بس.
     outside = _anon.scan_content({"title": "رحلة إلى الإسكندرية"}, pillar="wisdom")
-    assert outside and outside[0]["rule"] == "place_outside_topic_pillar", outside
+    assert outside == [], f"اسم مكان لوحده ممنوع يتحسب أثر شخصي: {outside}"
 
     # (د) الأثر الصريح ممنوع في كل محور
     for pillar in _cfg.PILLARS:
@@ -27422,6 +27423,44 @@ def test_328_v479_script_budget_is_floored_at_the_library_length_and_voices_skip
     # إعادة المحاولات القصيرة جوه synthesize_voice_with_timings (٣ محاولات + backoff)
     assert "EDGE_TTS_ATTEMPTS" in _src and "backoff" in _src.lower(), "مفيش إعادة محاولات للصوت"
 
+
+def test_329_v479_the_caption_writes_the_title_once_and_city_names_are_not_personal():
+    """V4.78 (بند ١٢٩-١٣٠): العنوان بيتكتب مرة واحدة في الكابشن (كان بيتكرر في سطر البحث
+    وفي أول «الفكرة» فالبوابة ترفض)، وذكر مدينة مش أثر شخصي إلا لو هي منطقة صاحب الصفحة."""
+    from core import anonymity as _anon
+    from core import brain as _b
+    from core import qa_gate as _qa
+
+    title = "لماذا تكون المدن أحر من الريف؟"
+    cap = _b.build_structured_caption(
+        f"🎬 {title}", f"{title} لأن الإسمنت والزجاج يخزنان الحرارة.",
+        "", "قلّل الأسفلت حول بيتك.", "وأنت، هل تحس بالفرق؟",
+        "#HekayaX", "facts", seo_line=title)
+    assert _qa.caption_title_repeat(cap) == "", cap
+    assert cap.count(title) == 1, cap
+    ok_cap, issues_cap = _qa.validate_caption_quality(cap, ["#HekayaX"], pillar="facts")
+    assert "العنوان مكرر" not in " ".join(issues_cap), issues_cap
+
+    # مدينة في المحتوى = مش أثر شخصي
+    assert _anon.scan_text_rules("المدن المصرية زي الإسكندرية والقاهرة أبرد على الكورنيش.",
+                                 pillar="facts") == []
+    # أما منطقة صاحب الصفحة نفسه (الإسكندرية) بصيغة شخصية = أثر
+    hits = _anon.scan_text_rules("أنا ساكن في الإسكندرية وبحب الكورنيش", pillar="facts")
+    assert hits, "المكان الشخصي لازم يتلقط"
+    assert all(h["rule"] in ("place_first_person", "place_is_user_area") for h in hits), hits
+
+
+def test_330_v479_the_workflow_uploads_local_test_artifacts():
+    """V4.78 (بند ١٣١): أرشيف مخرجات التجربة الجافة جزء من الـworkflow مش إضافة يدوية."""
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "uses: actions/upload-artifact@v4" in wf, "مفيش رفع أرتيفاكت"
+    assert "local_test_out/**" in wf and "dry_run_output/**" in wf, "المسارات مش مؤرشفة"
+    assert "--local-out-dir local_test_out" in wf, "التجربة مش بتكتب في المسار المؤرشف"
+    assert "name: provider_check_job" not in wf  # الجوب معرّف كـjob مش step
+    import yaml as _yaml_v
+    parsed = _yaml_v.safe_load(wf)
+    assert "provider_check_job" in parsed["jobs"], list(parsed["jobs"])
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27759,6 +27798,8 @@ if __name__ == "__main__":
         test_326_v479_word_verdicts_are_local_and_never_call_the_llm,
         test_327_v479_diacritics_have_their_own_cap_and_never_kill_the_package,
         test_328_v479_script_budget_is_floored_at_the_library_length_and_voices_skip_after_two_fails,
+        test_329_v479_the_caption_writes_the_title_once_and_city_names_are_not_personal,
+        test_330_v479_the_workflow_uploads_local_test_artifacts,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
