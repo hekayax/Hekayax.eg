@@ -1,22 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798643368,
+ "updated_at": 1798646154,
  "entries": [
-  {
-   "pkg_id": "6f7f11d0",
-   "started_at": 1798292853,
-   "started_at_cairo": "2026-12-26 15:47",
-   "status": "retry",
-   "fmt": "carousel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_15_carousel",
-   "finished_at": 1798292913,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 15:48"
-  },
   {
    "pkg_id": "c4cf5cc7",
    "started_at": 1798292913,
@@ -3063,6 +3048,24 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-30 17:09"
+  },
+  {
+   "pkg_id": "013d8d36",
+   "started_at": 1798646140,
+   "started_at_cairo": "2026-12-30 17:55",
+   "status": "retry",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_17_card",
+   "finished_at": 1798646154,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• groq: المزوّد رجّع خطأ أو مهلة (provider_error، 7.43ث) — HTTP 429 {\"error\":{\"message\":\"Ra",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-30 17:55",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
   }
  ]
 }
