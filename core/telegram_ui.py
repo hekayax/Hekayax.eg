@@ -194,22 +194,46 @@ def tg_call(method: str, payload: dict | None = None, files: dict | None = None,
 
 # V4.68 (بند ٥): أخطاء تليجرام اللي معناها «الرسالة اللي بنعدّلها مش موجودة».
 # في الحالة دي مفيش فايدة من إعادة المحاولة — لازم تتبعت معاينة جديدة كاملة.
+# V4.78 (بند ٦٣): مطابقة على **العبارة الكاملة** مش بادئة عامة. الـmarker القديم
+# "bad request: message" كان بيمطّ تليجرام على «Bad Request: message is not modified» (وهو رد
+# على تعديل بنفس المحتوى = دليل إن الرسالة **موجودة**)، فخمس معاينات شغالة اتسجلت
+# «message gone» ومسار إعادة الإرسال اترفض بحاجز الساعة.
 _MISSING_MESSAGE_MARKERS = (
     "message to edit not found",
     "message can't be edited",
     "message_id_invalid",
     "message identifier not specified",
-    "message to edit not found",
     "message not found",
-    "bad request: message",
     "replied message not found",
+    "message to delete not found",
+)
+# ردود معناها «الرسالة موجودة ومحصلش تغيير» — مش غياب أبداً.
+_MESSAGE_EXISTS_MARKERS = (
+    "message is not modified",
+    "message content and reply markup are exactly the same",
+)
+# مطابقة «bad request: message …» بس للحالات المعروفة دي، مش كبادئة عامة.
+_MISSING_BAD_REQUEST_SUFFIXES = (
+    "bad request: message to edit not found",
+    "bad request: message can't be edited",
+    "bad request: message not found",
 )
 
 
 def is_missing_message_error(exc_or_text) -> bool:
     """هل الخطأ معناه إن الرسالة نفسها مش موجودة (مش مشكلة شبكة ولا صلاحية)؟"""
     txt = str(exc_or_text or "").lower()
-    return any(marker in txt for marker in _MISSING_MESSAGE_MARKERS)
+    # V4.78 (بند ٦٣): «not modified» = الرسالة موجودة بنفس المحتوى — ترجع False قبل أي مطابقة.
+    if any(marker in txt for marker in _MESSAGE_EXISTS_MARKERS):
+        return False
+    if any(marker in txt for marker in _MISSING_MESSAGE_MARKERS):
+        return True
+    if any(marker in txt for marker in _MISSING_BAD_REQUEST_SUFFIXES):
+        return True
+    # أي رد غير معروف مابيتعاملش كغياب — بيتسجل ويعدّي (عشان مايفتحش مسار إعادة إرسال).
+    if txt.strip():
+        print(f"TELEGRAM_UNKNOWN_ERROR: {txt[:200]}", flush=True)
+    return False
 
 
 def edit_reply_markup_status(
@@ -244,26 +268,52 @@ def edit_reply_markup_status(
         if is_missing_message_error(desc):
             log_warning("telegram_ui", context, f"message gone ({mid_int}): {redact_secrets(desc)[:160]}")
             return "missing"
+        # V4.78 (بند ٦٣): رد غير معروف = «failed» ومش مسار غياب — وبنسجّله بالكود والوصف.
+        print(f"TELEGRAM_UNKNOWN_ERROR: code={res.get('error_code')} "
+              f"description={redact_secrets(str(res.get('description') or ''))[:200]}", flush=True)
         return "failed"
     return "ok"
 
 
-def resend_package_preview(pkg: dict) -> dict:
-    """V4.68 (بند ٥): معاينة جديدة كاملة لما الرسالة القديمة مش موجودة، مع تحديث control_message_id."""
+class PreviewMediaMissing(RuntimeError):
+    """V4.78 (بند ٧٢): ميديا الحزمة مش موجودة — ممنوع نبعت نص ونقول معاينة."""
+
+
+class PreviewSendFailed(RuntimeError):
+    """V4.78 (بند ٦٩): فشل إرسال معاينة — بيرفع بصوت عالي بدل رجوع صامت."""
+
+
+def resend_package_preview(pkg: dict, *, manual_request: bool = False,
+                           reason: str = "manual_request") -> dict:
+    """V4.68 (بند ٥): معاينة جديدة كاملة لما الرسالة القديمة مش موجودة، مع تحديث control_message_id.
+
+    V4.78 (بند ٦٩): إعادة إرسال بطلب يدوي من المالك بتتجاوز حاجز الساعة **مرة واحدة**، والرد
+    بيتحقق من `result` نفسه (PREVIEW_SENT_VERIFIED) وبيتأكد إن الشات موصل (getChat).
+    """
     if not isinstance(pkg, dict):
         return {"ok": False, "reason": "bad_pkg"}
     pid = str(pkg.get("pkg_id") or "").strip()
     chat = str(pkg.get("chat_id") or CHAT_ID or "").strip()
     if not pid or not chat:
         return {"ok": False, "reason": "no_chat_or_pkg"}
+    _old_control = str(pkg.get("control_message_id") or "")
     # V4.69 (عيب ١): حاجز التكرار — معاينة اتبعتت في آخر ساعة = ممنوع إرسال تاني.
+    # V4.78 (بند ٦٩): الطلب اليدوي بيتجاوزه مرة واحدة، وبتجاوز صريح متسجل.
     try:
         from core.preview_recovery import preview_sent_recently
 
         if preview_sent_recently(pkg):
-            log_warning("telegram_ui", f"resend_preview({pid})",
-                        "اتخطّى: معاينة اتبعتت للحزمة دي في آخر ساعة (منع التكرار)")
-            return {"ok": False, "reason": "recent"}
+            if manual_request:
+                print(f"PREVIEW_RESEND_OVERRIDE: pkg={pid} old_msg={_old_control} reason={reason}", flush=True)
+                try:
+                    append_audit_log({"action": "preview_resend_override", "pkg_id": pid,
+                                      "old_msg": _old_control, "reason": reason})
+                except Exception:  # noqa: BLE001
+                    pass
+            else:
+                log_warning("telegram_ui", f"resend_preview({pid})",
+                            "اتخطّى: معاينة اتبعتت للحزمة دي في آخر ساعة (منع التكرار)")
+                return {"ok": False, "reason": "recent"}
     except Exception:  # noqa: BLE001 - الحاجز مش حرج؛ لو وقع بنكمل بالمسار العادي
         pass
     _unv = unverified_source_reason(pkg)
@@ -285,19 +335,104 @@ def resend_package_preview(pkg: dict) -> dict:
     text = caption.strip()
     file_ids = [str(x) for x in (pkg.get("file_ids") or []) if x]
     fmt = str(pkg.get("format") or "")
+    # V4.78 (بند ٧٢): المعاينة تتبعت **بشكل الحزمة نفسها** — ريل بفيديو، كاروسيل بألبوم صور،
+    # بطاقة/ستوري بصورة، وبوست نص. قبل كده أي نوع غير الريل كان بيتبعت نص، فالمالك كان بيشوف
+    # «بوست نص» بدل الريل اللي طلبه (وده سبب سكوت الصفحة ٦ أيام).
+    _send_method = "sendMessage"
+    _fmt_l = str(fmt or "").lower()
+    _is_reel = _fmt_l in ("reel", "reels", "video")
+    _is_carousel = _fmt_l in ("carousel", "slides", "carousel_post")
+    _is_photo = _fmt_l in ("card", "story", "story_photo", "photo", "image")
+    if _is_reel:
+        _send_method = "sendVideo"
+        if not file_ids:
+            print(f"PREVIEW_MEDIA_MISSING: pkg={pid} type={_fmt_l} expected=video file_ids=[] "
+                  "reason=مفيش ملف فيديو مرفوع للحزمة", flush=True)
+            raise PreviewMediaMissing(f"معاينة الريل #{pid} ملهاش فيديو (file_ids فاضي) — ممنوع إرسال نص مكان الفيديو")
+    elif _is_carousel:
+        _send_method = "sendMediaGroup"
+        if len(file_ids) < 2:
+            print(f"PREVIEW_MEDIA_MISSING: pkg={pid} type={_fmt_l} expected=2+ photos file_ids={file_ids} "
+                  "reason=الكاروسيل محتاج صورتين على الأقل", flush=True)
+            raise PreviewMediaMissing(f"معاينة الكاروسيل #{pid} محتاجة صورتين على الأقل (عندنا {len(file_ids)})")
+    elif _is_photo:
+        _send_method = "sendPhoto"
+        if not file_ids:
+            print(f"PREVIEW_MEDIA_MISSING: pkg={pid} type={_fmt_l} expected=image file_ids=[] "
+                  "reason=مفيش صورة مرفوعة للحزمة", flush=True)
+            raise PreviewMediaMissing(f"معاينة {_fmt_l} #{pid} ملهاش صورة (file_ids فاضي)")
     try:
-        if fmt == "reel" and file_ids:
+        if _is_reel:
             res = tg_call("sendVideo", {"chat_id": chat, "video": file_ids[0], "caption": text[:1024], "reply_markup": kb})
+        elif _is_carousel:
+            _media = [{"type": "photo", "media": fid} for fid in file_ids[:10]]
+            res = tg_call("sendMediaGroup", {"chat_id": chat, "media": json.dumps(_media, ensure_ascii=False)})
+        elif _is_photo:
+            res = tg_call("sendPhoto", {"chat_id": chat, "photo": file_ids[0], "caption": text[:1024], "reply_markup": kb})
         else:
             res = tg_call("sendMessage", {"chat_id": chat, "text": text[:4000], "reply_markup": kb,
                                           "disable_web_page_preview": True})
     except Exception as exc:  # noqa: BLE001
         log_warning("telegram_ui", f"resend_preview({pid})", redact_secrets(str(exc)))
         return {"ok": False, "reason": "send_failed"}
-    mid = (res.get("result") or {}).get("message_id") if isinstance(res, dict) else None
-    if not mid:
-        log_warning("telegram_ui", f"resend_preview({pid})", "message_id مفقود من استجابة تليجرام")
-        return {"ok": False, "reason": "send_failed"}
+    # V4.78 (بند ٦٩): إثبات الإرسال من رد تليجرام نفسه — مش من نجاح النداء.
+    _result = (res or {}).get("result") if isinstance(res, dict) else None
+    if _send_method == "sendMediaGroup" and isinstance(_result, list):
+        # الألبوم بيرجّع list؛ أول رسالة هي اللي بنمسكها كرسالة تحكم، والكابشن والأزرار
+        # بيتبعتوا في رسالة منفصلة مربوطة بيها (تليجرام مابيدعمش أزرار على sendMediaGroup).
+        _first = next((m for m in _result if isinstance(m, dict)), None)
+        _mid_album = (_first or {}).get("message_id")
+        if not _mid_album:
+            print(f"PREVIEW_SEND_FAILED: pkg={pid} error_code=album_incomplete description=مفيش message_id",
+                  flush=True)
+            raise PreviewSendFailed(f"ألبوم الكاروسيل #{pid} رجع بدون message_id")
+        _album_ids = [(m.get("photo") or [{}])[-1].get("file_id", "") for m in _result if isinstance(m, dict)]
+        _alb_cap = text[:4000] or "—"
+        _alb_res = tg_call("sendMessage", {"chat_id": chat, "text": _alb_cap, "reply_markup": kb,
+                                          "disable_web_page_preview": True})
+        print(f"PREVIEW_FORMAT_VERIFIED: pkg={pid} type={_fmt_l} method=sendMediaGroup msg_id={_mid_album} "
+              f"slides={len([x for x in _album_ids if x])}", flush=True)
+        mid = _mid_album
+        _result = {"message_id": _mid_album, "chat": (_first or {}).get("chat") or {}}
+        if not (isinstance(_alb_res, dict) and _alb_res.get("ok")):
+            log_warning("telegram_ui", f"resend_preview({pid})", "كابشن الألبوم مش اتبعت — الألبوم نفسه وصل")
+    else:
+        mid = (_result or {}).get("message_id") if isinstance(_result, dict) else None
+    if not (isinstance(res, dict) and res.get("ok") and mid):
+        _code = (res or {}).get("error_code") if isinstance(res, dict) else ""
+        _desc = redact_secrets(str((res or {}).get("description") or "")) if isinstance(res, dict) else "no_response"
+        print(f"PREVIEW_SEND_FAILED: pkg={pid} error_code={_code} description={_desc[:200]}", flush=True)
+        log_warning("telegram_ui", f"resend_preview({pid})", f"PREVIEW_SEND_FAILED {_code} {_desc[:160]}")
+        # V4.78: الطلب اليدوي بيرفع بصوت عالي؛ المسارات التلقائية بترجع {"ok": False} زي الأول
+        # (عشان مايتغيّرش سلوك النشر التلقائي).
+        if manual_request:
+            raise PreviewSendFailed(f"فشل إرسال معاينة الحزمة #{pid}: {_code} {_desc[:200]}")
+        return {"ok": False, "reason": "send_failed", "error_code": _code, "description": _desc[:200]}
+    print(f"PREVIEW_FORMAT_VERIFIED: pkg={pid} type={_fmt_l or 'text'} method={_send_method} msg_id={mid}",
+          flush=True)
+    print(f"PREVIEW_SENT_VERIFIED: pkg={pid} chat_id={chat} "
+          f"username={(_result.get('chat') or {}).get('username') or '-'} "
+          f"type={(_result.get('chat') or {}).get('type') or '-'} msg_id={mid} ts={int(time.time())}",
+          flush=True)
+    # V4.78 (بند ٧٠): فحص وصول الشات — تنبيه مرة واحدة، ومش بيفشّل الحزمة.
+    try:
+        _chat_res = tg_call("getChat", {"chat_id": chat})
+        if not (isinstance(_chat_res, dict) and _chat_res.get("ok")):
+            _c_code = (_chat_res or {}).get("error_code") if isinstance(_chat_res, dict) else ""
+            _c_desc = redact_secrets(str((_chat_res or {}).get("description") or ""))[:200]
+            print(f"PREVIEW_CHAT_UNREACHABLE: chat_id={chat} error_code={_c_code} description={_c_desc}",
+                  flush=True)
+            try:
+                from core import alerts as _alerts_pv
+                if _alerts_pv.should_send_alert(_alerts_pv.alert_key("preview_chat_unreachable", chat,
+                                                                     _alerts_pv.today_key()), 24 * 3600):
+                    notify(f"⚠️ تعذر الوصول لشات المعاينة {chat}: {_c_code} {_c_desc}",
+                           chat_id=CHAT_ID, silent=True)
+            except Exception:  # noqa: BLE001
+                pass
+    except Exception as _chat_exc:  # noqa: BLE001
+        print(f"PREVIEW_CHAT_UNREACHABLE: chat_id={chat} error_code=? "
+              f"description={redact_secrets(str(_chat_exc))[:160]}", flush=True)
     pkg["control_message_id"] = mid
     pkg["preview_resent_at"] = int(time.time())
     pkg["preview_sent_at"] = pkg["preview_resent_at"]

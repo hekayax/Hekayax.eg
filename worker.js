@@ -1193,6 +1193,21 @@ async function handleMessage(msg, env) {
     await triggerPauseToggle(chatId, "pause", env);
     return;
   }
+  if (text === "/pending") {
+    // V4.78 (بند ٧١): /pending — يعيد إرسال معاينات لكل الحزم المستنية (بحد أقصى ٥ في الطلب).
+    await tgApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "📨 بجيب الحزم المستنية وبيبعت معايناتها من جديد...",
+    });
+    const resPending = await dispatchGithub(env, "pending_previews", { chat_id: String(chatId) });
+    if (!resPending.ok) {
+      await tgApi(env, "sendMessage", {
+        chat_id: chatId,
+        text: `⚠️ تعذر إرسال طلب الحزم المستنية (${resPending.status}): ${resPending.detail || ""}`,
+      });
+    }
+    return;
+  }
   if (text === "/resume") {
     await sendResumeConfirmation(chatId, env);
     return;

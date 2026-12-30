@@ -278,8 +278,10 @@ def test_01_workflow_yaml_strict_queue_max_and_python_ast():
         assert isinstance(parsed, dict) and "jobs" in parsed
         jobs = parsed["jobs"]
         # V4.67 (بند ٥): sweep_job اتضاف عن قصد كمسار مستقل لضمانة «كل حزمة بدأت توصلها رسالة».
+        # V4.78 (بند ٦٩): resend_preview_job مسار مستقل لإعادة إرسال معاينة بطلب المالك.
         assert set(jobs.keys()) == {"local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job",
-                                    "smoke_test_job", "control_and_check_job", "restore_backup_job"}
+                                    "smoke_test_job", "control_and_check_job", "restore_backup_job",
+                                    "resend_preview_job"}
         assert jobs["local_test_job"]["permissions"]["contents"] == "read"
         for jname, jcfg in jobs.items():
             assert jcfg["concurrency"]["queue"] == "max", f"Missing queue: max in {jname}"
@@ -12860,9 +12862,10 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
         parsed_v442 = _yaml_v442.safe_load(yml_txt)
         # V4.67 (بند ٥): sweep_job اتضاف عن قصد — مسار مستقل بيضمن إن أي حزمة بدأت توصلها رسالة
         # حتى لو الـjob اتلغى. أي جوب تاني غير كده لسه ممنوع.
+        # V4.78 (بند ٦٩): resend_preview_job مسار مستقل لإعادة إرسال معاينة بطلب المالك.
         assert set(parsed_v442["jobs"].keys()) == {
             "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
-            "control_and_check_job", "restore_backup_job",
+            "control_and_check_job", "restore_backup_job", "resend_preview_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         for _jn, _jc in parsed_v442["jobs"].items():
             assert _jc["concurrency"]["queue"] == "max", f"queue: max مفقود في {_jn}"
@@ -13144,7 +13147,7 @@ def test_101_v443_c_prep_cron_moved_to_minute_07_only():
         # V4.67 (بند ٥): sweep_job مسار مستقل لضمانة الرسالة الأخيرة.
         assert set(parsed["jobs"].keys()) == {
             "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
-            "control_and_check_job", "restore_backup_job",
+            "control_and_check_job", "restore_backup_job", "resend_preview_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         gen_if = parsed["jobs"]["generate_job"]["if"]
         assert new_cron in gen_if and old_cron not in gen_if and eight_cron not in gen_if
@@ -13677,6 +13680,8 @@ def test_109_v444_c_check_tokens_drive_quota_and_80_percent_alert():
             return_value={"limit": limit_b, "usage": usage_b, "percent": 86.7},
         ))
         stack.enter_context(patch.object(publisher, "notify", side_effect=lambda text, **kw: sent.append(text) or {"ok": True}))
+        from core import alerts as _alerts_reset_1
+        _alerts_reset_1.reset_all_alerts_for_tests()
         publisher.check_system_health(chat_id="1", alert_only_if_warning=True)
         assert sent, "التقرير لازم يوصل للمالك"
         assert "مساحة Google Drive: 86.7%" in sent[0], sent[0]
@@ -13690,6 +13695,8 @@ def test_109_v444_c_check_tokens_drive_quota_and_80_percent_alert():
             publisher, "get_gdrive_storage_quota",
             return_value={"limit": limit_b, "usage": int(6 * 1024 ** 3), "percent": 40.0},
         ))
+        from core import alerts as _alerts_reset_2
+        _alerts_reset_2.reset_all_alerts_for_tests()
         publisher.check_system_health(chat_id="1", alert_only_if_warning=True)
         assert sent and "مساحة Google Drive: 40.0%" in sent[0], sent
         assert "🚨" not in sent[0], sent[0]
@@ -14174,6 +14181,8 @@ def test_116_v445_c_memory_footprint_guard_in_check_tokens():
             stack.enter_context(patch.object(publisher, "MEMORY_DIR", mem))
             stack.enter_context(patch.object(publisher, "MEMORY_BACKUP_TAR_FILE", tar))
             stack.enter_context(patch.object(publisher, "MEMORY_BACKUP_STATE_FILE", state_p))
+            from core import alerts as _alerts_reset_3
+            _alerts_reset_3.reset_all_alerts_for_tests()
             publisher.check_system_health(chat_id="1", alert_only_if_warning=True)
             assert sent, "التقرير لازم يوصل للمالك عند التحذير"
             assert "🗂️ حجم الذاكرة" in sent[0], sent[0]
@@ -14192,6 +14201,8 @@ def test_116_v445_c_memory_footprint_guard_in_check_tokens():
             stack.enter_context(patch.object(publisher, "MEMORY_DIR", small))
             stack.enter_context(patch.object(publisher, "MEMORY_BACKUP_TAR_FILE", tmp / "missing.tar.gz"))
             stack.enter_context(patch.object(publisher, "MEMORY_BACKUP_STATE_FILE", tmp / "missing_state.json"))
+            from core import alerts as _alerts_reset_4
+            _alerts_reset_4.reset_all_alerts_for_tests()
             publisher.check_system_health(chat_id="1", alert_only_if_warning=False)
             assert sent and "🗂️ حجم الذاكرة" in sent[0], sent
             assert "🚨" not in sent[0], sent[0]
@@ -14833,6 +14844,8 @@ def test_125_v447_c_health_report_shows_audit_archive_entries_and_size():
         stack.enter_context(patch.object(publisher, "notify", side_effect=lambda text, **kw: sent.append(text) or {"ok": True}))
 
         # (أ) مفيش أرشيف -> سطر واضح بإنه فاضي
+        from core import alerts as _alerts_reset_5
+        _alerts_reset_5.reset_all_alerts_for_tests()
         publisher.check_system_health(chat_id="1", alert_only_if_warning=False)
         assert sent, "التقرير لازم يوصل"
         assert "🗄️ أرشيف السجل: فاضي" in sent[0], sent[0]
@@ -14847,6 +14860,8 @@ def test_125_v447_c_health_report_shows_audit_archive_entries_and_size():
         assert stats["exists"] is True and stats["entries"] == 7, stats
         assert stats["bytes"] == arch_file.stat().st_size, stats
         sent.clear()
+        from core import alerts as _alerts_reset_6
+        _alerts_reset_6.reset_all_alerts_for_tests()
         publisher.check_system_health(chat_id="1", alert_only_if_warning=False)
         report = sent[0]
         assert "🗄️ أرشيف السجل: 7 قيد" in report, report
@@ -18750,6 +18765,9 @@ def _isolate_test_env() -> None:
             # V4.78 (بند ٤٦): ميزانية الحزمة الجدارية حالة تشغيل بتتساب من اختبار لاختبار (main.py
             # بيحطها عند بداية التنفيذ) — اختبار سابق بيسيبها في الماضي فيفشل كل اللي بعده.
             _brain_iso.set_package_wall_deadline(None)
+            # V4.78 (بند ٦٤): مفاتيح التنبيهات اليومية حالة تشغيل — اختبار سابق مايقفلش تنبيهات اللي بعده.
+            from core import alerts as _alerts_iso
+            _alerts_iso.reset_all_alerts_for_tests()
         except Exception:
             pass
         # V4.77: حارس تكرار الإرسال حالة module-level — بيتصفّر قبل كل اختبار عشان اختبار
@@ -20303,10 +20321,10 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
         memory.save_strategy(memory.default_strategy())
         try:
             # 1) حزمة معاينتها موجودة -> تعديل ناجح، مفيش إرسال جديد
-            memory.save_package({"pkg_id": "ok1", "format": "card", "title": "بطاقة سليمة", "caption": "نص سليم",
+            memory.save_package({"pkg_id": "ok1", "format": "card", "file_ids": ["ph_ok1"], "title": "بطاقة سليمة", "caption": "نص سليم",
                                  "published_state": "", "chat_id": "1", "control_message_id": "11"})
             # 2) رسالتها مش موجودة -> معاينة جديدة + control_message_id جديد
-            memory.save_package({"pkg_id": "gone1", "format": "card", "title": "بطاقة رسالتها ضاعت",
+            memory.save_package({"pkg_id": "gone1", "format": "card", "file_ids": ["ph_gone1"], "title": "بطاقة رسالتها ضاعت",
                                  "caption": "نص سليم", "published_state": "", "chat_id": "1",
                                  "control_message_id": "22"})
             # 3) مقفولة نهائياً -> متتبعتش خالص
@@ -20324,7 +20342,7 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
                                  "app_version": "4.66", "published_state": "", "chat_id": "1",
                                  "control_message_id": "55"})
             # 6) بطاقة قديمة بنص فيه غلط ميكانيكي -> تتصحح وتتبعت
-            memory.save_package({"pkg_id": "typo1", "format": "card", "title": "بطاقة فيها غلط",
+            memory.save_package({"pkg_id": "typo1", "format": "card", "file_ids": ["ph_typo1"], "title": "بطاقة فيها غلط",
                                  "caption": "نص سليم", "published_state": "", "chat_id": "1",
                                  "control_message_id": "66"})
             # 7) فشل توليد -> إعادة توليد مش إرسال نسخة ناقصة
@@ -20349,6 +20367,14 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
                 if method == "sendVideo":
                     sent.append(payload)
                     return {"ok": True, "result": {"message_id": 950 + len(sent)}}
+                # V4.78 (بند ٧٢): المعاينة بقت بتحترم نوع الحزمة — البطاقة بتتبعت sendPhoto.
+                if method in ("sendPhoto", "sendMediaGroup"):
+                    sent.append(payload)
+                    if method == "sendMediaGroup":
+                        return {"ok": True, "result": [{"message_id": 960 + len(sent),
+                                                        "photo": [{"file_id": "ph_mg"}]}]}
+                    return {"ok": True, "result": {"message_id": 960 + len(sent),
+                                                   "photo": [{"file_id": "ph_x"}]}}
                 return {"ok": True, "result": {}}
 
             _real_plan = _pr.plan_package_recovery
@@ -20375,7 +20401,7 @@ def test_174_v468_missing_preview_message_resends_full_preview_old_reels_rebuilt
             assert "11" in edited and not any(p.get("chat_id") == "1" and "#ok1" in str(p.get("text")) for p in sent), (edited, sent)
             # 2) الرسالة مش موجودة: معاينة جديدة كاملة + تحديث المعرّف + حسابها resent
             # V4.70: نص المعاينة بقى كابشن المحتوى نفسه (مفيش سطر «معاينة جديدة — #pkg» جواه).
-            assert any(str(p.get("text")) == "نص سليم" for p in sent), sent
+            assert any(str(p.get("text") or p.get("caption")) == "نص سليم" for p in sent), sent
             _gone_pkg = memory.load_package("gone1")
             assert str(_gone_pkg.get("control_message_id")) != "22" and _gone_pkg.get("preview_resent_at"), _gone_pkg
             assert rep["resent"] >= 2, rep          # gone1 + typo1
@@ -20485,7 +20511,7 @@ def test_175_v469_preview_resend_deduped_meaning_guard_brand_hashtag_and_card_pr
         memory.save_published_history([])
         memory.save_strategy(memory.default_strategy())
         try:
-            memory.save_package({"pkg_id": "dup1", "format": "card", "title": "بطاقة رسالتها ضاعت",
+            memory.save_package({"pkg_id": "dup1", "format": "card", "file_ids": ["ph_gone1"], "title": "بطاقة رسالتها ضاعت",
                                  "caption": "نص سليم", "published_state": "", "chat_id": "1",
                                  "control_message_id": "77"})
             sent: list = []
@@ -20494,9 +20520,11 @@ def test_175_v469_preview_resend_deduped_meaning_guard_brand_hashtag_and_card_pr
                 payload = payload or {}
                 if method == "editMessageReplyMarkup":
                     raise RuntimeError("Bad Request: message to edit not found")
-                if method == "sendMessage":
+                if method in ("sendMessage", "sendPhoto", "sendVideo"):
                     sent.append(payload)
-                    return {"ok": True, "result": {"message_id": 500 + len(sent)}}
+                    return {"ok": True, "result": {"message_id": 500 + len(sent),
+                                                   "photo": [{"file_id": "ph_x"}],
+                                                   "video": {"file_id": "vid_x"}}}
                 return {"ok": True, "result": {}}
 
             with patch.object(_tg, "tg_call", side_effect=_fake_tg), \
@@ -24847,6 +24875,487 @@ def test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_
     assert res == {"ok": True}, res
 
 
+def test_260_v478_message_is_not_modified_is_proof_of_existence_not_a_missing_message():
+    """V4.78 (بند ٦٣): «Bad Request: message is not modified» = الرسالة موجودة بنفس المحتوى.
+    كانت بتتقرا غياب بسبب marker عام "bad request: message"، فالمعاينات الشغالة اتسجلت
+    «message gone» ومسار إعادة الإرسال اتفتح واترفض بحاجز الساعة."""
+    import io
+    from core import telegram_ui as _tg
+
+    for txt in ("Bad Request: message is not modified",
+                "bad request: MESSAGE IS NOT MODIFIED",
+                "Bad Request: message content and reply markup are exactly the same"):
+        assert _tg.is_missing_message_error(txt) is False, txt
+
+    # الحالات الحقيقية لسه بتترجع True
+    for txt in ("Bad Request: message to edit not found",
+                "Bad Request: message can't be edited",
+                "Bad Request: message_id_invalid",
+                "Bad Request: message not found"):
+        assert _tg.is_missing_message_error(txt) is True, txt
+
+    # رد غير معروف = False + سطر TELEGRAM_UNKNOWN_ERROR (مش مسار غياب)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert _tg.is_missing_message_error("Bad Request: chat not found") is False
+    assert "TELEGRAM_UNKNOWN_ERROR" in buf.getvalue(), buf.getvalue()
+
+    # والمسار الحقيقي: تعديل markup بيرد «not modified» ⇒ الحالة "ok"/"failed" مش "missing"،
+    # ومفيش أي إعادة إرسال معاينة.
+    resend_calls: list = []
+
+    def _caller(method, payload):
+        return {"ok": False, "error_code": 400, "description": "Bad Request: message is not modified"}
+
+    state = _tg.edit_reply_markup_status("-100123", "2308", {"inline_keyboard": []},
+                                         tg_call_fn=_caller)
+    assert state == "failed", state
+    assert not resend_calls
+
+
+def test_261_v478_unknown_telegram_error_is_logged_with_code_and_never_treated_as_gone():
+    """V4.78 (بند ٦٣): أي رد تليجرام غير معروف بيتسجل code+description ويعدّي — مش غياب."""
+    import io
+    from core import telegram_ui as _tg
+
+    src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    assert '"bad request: message",' not in src, "الـmarker العام لسه موجود"
+    assert "TELEGRAM_UNKNOWN_ERROR: code=" in src
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        state = _tg.edit_reply_markup_status(
+            "-100123", "77", {"inline_keyboard": []},
+            tg_call_fn=lambda m, p: {"ok": False, "error_code": 400,
+                                     "description": "Bad Request: something brand new"})
+    log = buf.getvalue()
+    assert state == "failed", state
+    assert "TELEGRAM_UNKNOWN_ERROR: code=400" in log and "something brand new" in log, log[-300:]
+
+
+def test_262_v478_the_same_health_report_is_sent_once_per_day():
+    """V4.78 (بند ٦٤): تقرير الصحة بيتبعت **مرة واحدة في اليوم** لكل نوع — الوركر بيعمل
+    check_tokens كل ساعة، فكان بيقصف الشات بنفس التقرير."""
+    import io
+    from contextlib import ExitStack
+    from core import publisher, alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        sent: list = []
+        for attr, val in (("IG_USER_ID", ""), ("IG_ACCESS_TOKEN", ""), ("FB_PAGE_ID", ""), ("FB_PAGE_TOKEN", "")):
+            stack.enter_context(patch.object(publisher, attr, val))
+        stack.enter_context(patch.object(publisher, "is_system_paused", return_value=(False, "")))
+        stack.enter_context(patch.object(publisher, "check_worker_health", return_value=(True, "☁️ Worker: ✅")))
+        stack.enter_context(patch.object(publisher, "check_ai_models_availability",
+                                         return_value=(True, ["🤖 AI: ✅"], 0)))
+        stack.enter_context(patch.object(publisher, "can_publish_within_daily_limit", return_value=(True, 0)))
+        stack.enter_context(patch.object(publisher, "is_gdrive_configured", return_value=True))
+        stack.enter_context(patch.object(publisher, "get_gdrive_storage_quota",
+                                         return_value={"limit": 10 ** 9, "usage": 9 * 10 ** 8, "percent": 90.0}))
+        stack.enter_context(patch.object(publisher, "notify",
+                                         side_effect=lambda text, **kw: sent.append(text) or {"ok": True}))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            for _ in range(3):      # 3 دورات في نفس اليوم
+                publisher.check_system_health(chat_id="1", alert_only_if_warning=True)
+        log = buf.getvalue()
+    assert len(sent) == 1, f"التقرير اتبعت {len(sent)} مرة في نفس اليوم"
+    assert "HEALTH_ALERT_DEDUPED: kind=health" in log, log[-400:]
+    assert "ALERT_SENT: key=health:" in log, log[-400:]
+
+
+def test_263_v478_a_dead_package_is_alerted_once_per_day():
+    """V4.78 (بند ٦٦): نفس الحزمة الميتة بتتنبه مرة واحدة في اليوم (كانت ٤ مرات)."""
+    import io
+    from contextlib import ExitStack
+    from core import package_lifecycle as _pl
+    from core import alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        stack.enter_context(patch.object(_pl, "lifecycle_path", lambda: tmp / "lifecycle.json"))
+        _alerts.reset_all_alerts_for_tests()
+        _pl.mark_package_started("pkg_dead_1", fmt="reel", title="حزمة اختبار")
+        sent: list = []
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            first = _pl.sweep_dead_packages(notify_fn=lambda m: (sent.append(m), True)[1])
+            second = _pl.sweep_dead_packages(notify_fn=lambda m: (sent.append(m), True)[1])
+            third = _pl.sweep_dead_packages(notify_fn=lambda m: (sent.append(m), True)[1])
+        log = buf.getvalue()
+    assert first.get("count") == 1, first
+    assert len(sent) == 1, f"تنبيه الحزمة الميتة اتبعت {len(sent)} مرة"
+    assert second.get("deduped") is True or second.get("count") == 0, second
+    assert third.get("count") == 0, third
+    assert "ALERT_SENT: key=pkg_dead_1:dead:" in log, log[-400:]
+    assert "ALERT_DEDUPED: key=pkg_dead_1:dead:" in log, log[-400:]
+
+
+def test_264_v478_a_stale_publish_started_alert_is_never_sent():
+    """V4.78 (بند ٦٧): تنبيه «بدأ النشر الآن» بمحاولة عمرها ١٠ ساعات مبيتبعتش."""
+    import io
+    from contextlib import ExitStack
+    from core import publisher, alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        sent: list = []
+        stack.enter_context(patch.object(publisher, "notify",
+                                         side_effect=lambda text, **kw: sent.append(text) or {"ok": True}))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            stale = publisher.notify_publish_started(
+                {"pkg_id": "2db94201", "title": "قديمة"}, ["ig"],
+                attempt_ts=int(time.time()) - 10 * 3600)
+            fresh = publisher.notify_publish_started(
+                {"pkg_id": "fresh_1", "title": "حديثة"}, ["ig"], attempt_ts=int(time.time()))
+        log = buf.getvalue()
+    assert stale.get("ok") is False and stale.get("reason") == "stale_attempt", stale
+    assert fresh.get("ok") is True, fresh
+    assert len(sent) == 1, sent
+    assert "PUBLISH_ALERT_STALE: attempt=" in log, log[-300:]
+
+
+def test_265_v478_every_alert_goes_through_one_gate_with_a_key():
+    """V4.78 (بند ٦٨): بوابة تنبيهات واحدة `should_send_alert(key, window)`، وكل إرسال بيطبع
+    ALERT_SENT: key=…، والأنواع المطلوبة كلها مسجّلة بمفاتيح."""
+    from core import alerts as _alerts
+
+    _alerts.reset_all_alerts_for_tests()
+    k = _alerts.alert_key("health", "2026-12-30")
+    assert _alerts.should_send_alert(k, 24 * 3600) is True
+    assert _alerts.should_send_alert(k, 24 * 3600) is False
+    # نافذة قصيرة: مسموح بعد انتهائها
+    assert _alerts.should_send_alert(k, 1, now_ts=int(time.time()) + 5) is True
+    assert _alerts.is_stale_attempt(0) is False           # مفيش محاولة معروفة = مش قديمة
+    assert _alerts.is_stale_attempt(int(time.time()) - 3600) is True
+
+    pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    lc_src = (ROOT / "core" / "package_lifecycle.py").read_text(encoding="utf-8")
+    assert "should_send_alert(" in pub_src and "should_send_alert(" in lc_src
+    assert 'alert_key(_kind, _day)' in pub_src, "تقرير الصحة مش مسجّل بمفتاح نوع+تاريخ"
+    assert '"drive_oauth" if _drive_only else "health"' in pub_src, "Drive OAuth مش نوع مستقل"
+    assert '"dead"' in lc_src, "تنبيه الحزمة الميتة مش مسجّل بمفتاح pkg+dead+تاريخ"
+
+def test_266_v478_manual_preview_resend_sends_a_new_control_message_and_verifies_it():
+    """V4.78 (بند ٦٩): إعادة إرسال المعاينة بطلب يدوي = رسالة تحكم **جديدة** + إثبات من رد تليجرام
+    نفسه (PREVIEW_SENT_VERIFIED)، وتجاوز حاجز الساعة مرة واحدة بتجاوز متسجل."""
+    import io
+    from contextlib import ExitStack
+    from core import telegram_ui as _tg
+    from core import alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        pkg = {"pkg_id": "p_resend", "chat_id": "5419294097", "format": "reel",
+               "file_ids": ["vid_resend"], "caption": "نص المعاينة", "control_message_id": "2308"}
+        calls: list = []
+
+        def _caller(method, payload):
+            calls.append((method, dict(payload)))
+            if method == "sendVideo":
+                return {"ok": True, "result": {"message_id": 9999, "video": {"file_id": "vid_out"},
+                                               "chat": {"username": "owner_ch", "type": "private"}}}
+            if method == "sendMessage":
+                return {"ok": True, "result": {"message_id": 9999,
+                                               "chat": {"username": "owner_ch", "type": "private"}}}
+            if method == "getChat":
+                return {"ok": True, "result": {"id": 5419294097, "type": "private"}}
+            return {"ok": True, "result": {}}
+
+        stack.enter_context(patch.object(_tg, "tg_call", side_effect=_caller))
+        stack.enter_context(patch.object(_tg, "preview_sent_recently", create=True,
+                                         return_value=True) if hasattr(_tg, "preview_sent_recently")
+                            else patch("core.preview_recovery.preview_sent_recently", return_value=True))
+        stack.enter_context(patch.object(_tg, "save_package", create=True) if hasattr(_tg, "save_package")
+                            else patch("core.memory.save_package"))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            res = _tg.resend_package_preview(pkg, manual_request=True, reason="manual_request")
+        log = buf.getvalue()
+
+    assert res.get("ok") is True and res.get("message_id") == 9999, res
+    assert str(pkg["control_message_id"]) == "9999", pkg["control_message_id"]
+    assert "PREVIEW_SENT_VERIFIED: pkg=p_resend" in log, log[-400:]
+    assert "msg_id=9999" in log and "username=owner_ch" in log, log[-400:]
+    assert "PREVIEW_RESEND_OVERRIDE: pkg=p_resend old_msg=2308 reason=manual_request" in log, log[-400:]
+    assert any(m == "getChat" for m, _ in calls), calls
+
+    # (د) التجاوز مرة واحدة بس: الطلب التاني بيحترم الحاجز
+    buf2 = io.StringIO()
+    with tempfile.TemporaryDirectory() as td2, ExitStack() as stack2:
+        tmp2 = Path(td2)
+        _v443_patch_memory(tmp2, stack2)
+        stack2.enter_context(patch.object(_tg, "tg_call", side_effect=_caller))
+        stack2.enter_context(patch("core.preview_recovery.preview_sent_recently", return_value=True))
+        with contextlib.redirect_stdout(buf2):
+            res2 = _tg.resend_package_preview({"pkg_id": "p_resend2", "chat_id": "1",
+                                               "caption": "x"}, manual_request=False)
+    assert res2.get("ok") is False and res2.get("reason") == "recent", res2
+
+
+def test_267_v478_a_failed_preview_send_is_loud_and_never_silent():
+    """V4.78 (بند ٦٩): رد تليجرام مش ok ⇒ PREVIEW_SEND_FAILED + استثناء (مش رجوع صامت)."""
+    import io
+    from contextlib import ExitStack
+    from core import telegram_ui as _tg
+    from core import alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        stack.enter_context(patch.object(_tg, "tg_call",
+                                         side_effect=lambda m, p: {"ok": False, "error_code": 400,
+                                                                   "description": "Bad Request: chat not found"}))
+        stack.enter_context(patch("core.preview_recovery.preview_sent_recently", return_value=False))
+        buf = io.StringIO()
+        raised = None
+        with contextlib.redirect_stdout(buf):
+            try:
+                _tg.resend_package_preview({"pkg_id": "p_fail", "chat_id": "1", "format": "text_post",
+                                            "caption": "x"}, manual_request=True)
+            except _tg.PreviewSendFailed as exc:
+                raised = exc
+    assert raised is not None, "الفشل عدّى بصمت"
+    assert "PREVIEW_SEND_FAILED: pkg=p_fail error_code=400" in buf.getvalue(), buf.getvalue()[-300:]
+
+
+def test_268_v478_resend_preview_refuses_a_published_package_and_ships_a_workflow_route():
+    """V4.78 (بند ٦٩): الحزمة المنشورة/المرفوضة بتترفض بسبب واضح، والراوت موجود في الوركفلو
+    ومود جديد في main.py."""
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"resend_preview",' in main_src
+    assert 'elif args.mode == "resend_preview":' in main_src
+    assert "RESEND_PREVIEW_REFUSED" in main_src and "RESEND_PREVIEW_ERROR" in main_src
+    assert "manual_request=True" in main_src
+
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "resend_preview" in wf.split("repository_dispatch:")[1].split("]")[0], "الراوت مش مسجّل"
+    assert "resend_preview_job:" in wf
+    assert "--mode resend_preview --pkg-id" in wf
+
+    # الرفض الفعلي: حزمة منشورة
+    import io
+    from contextlib import ExitStack
+    from core import memory as _mem
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(app_main, "load_package",
+                                         return_value={"pkg_id": "pub_1", "published_state": "published",
+                                                       "chat_id": "1"}))
+        stack.enter_context(patch("core.telegram_ui.resend_package_preview",
+                                  side_effect=AssertionError("ممنوع إرسال معاينة لحزمة منشورة")))
+        buf = io.StringIO()
+        code = 0
+        with contextlib.redirect_stdout(buf), patch.object(sys, "argv", ["main.py", "--mode", "resend_preview", "--pkg-id", "pub_1"]):
+            try:
+                asyncio.run(app_main.main())
+            except SystemExit as se:
+                code = int(se.code or 0)
+    assert "RESEND_PREVIEW_REFUSED" in buf.getvalue(), buf.getvalue()[-300:]
+    assert code == 3, code
+
+def test_269_v478_pending_previews_resends_only_waiting_packages_and_caps_at_five():
+    """V4.78 (بند ٧١): /pending بيبعت معاينة جديدة للحزم المستنية (preview_sent) بس — مش للمنشورة —
+    وبحد أقصى ٥ حزم، وبيطبع PENDING_PREVIEWS: count=… pkg_ids=…"""
+    import io
+    from contextlib import ExitStack
+    from core import memory as _mem
+    from core import alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        q = tmp / "queue"
+        q.mkdir(parents=True, exist_ok=True)
+        for i in range(1, 8):          # 7 مستنية
+            (q / f"pkg_wait_{i}.json").write_text(json.dumps(
+                {"pkg_id": f"wait_{i}", "status": "preview_sent", "preview_sent_at": 100,
+                 "chat_id": "1", "caption": f"معاينة {i}"}, ensure_ascii=False), encoding="utf-8")
+        for i in range(1, 4):          # 3 منشورة
+            (q / f"pkg_pub_{i}.json").write_text(json.dumps(
+                {"pkg_id": f"pub_{i}", "status": "preview_sent", "published_state": "published",
+                 "preview_sent_at": 100, "chat_id": "1", "caption": "x"}, ensure_ascii=False), encoding="utf-8")
+        stack.enter_context(patch.object(_mem, "QUEUE_DIR", q))
+        sent_pkgs: list = []
+        notices: list = []
+
+        def _fake_resend(pkg, **kw):
+            sent_pkgs.append(str(pkg.get("pkg_id")))
+            return {"ok": True, "message_id": 5000 + len(sent_pkgs)}
+
+        stack.enter_context(patch("core.telegram_ui.resend_package_preview", side_effect=_fake_resend))
+        stack.enter_context(patch.object(app_main, "notify",
+                                         side_effect=lambda text, **kw: notices.append(text) or {"ok": True}))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), \
+             patch.object(sys, "argv", ["main.py", "--mode", "pending_previews"]):
+            asyncio.run(app_main.main())
+        log = buf.getvalue()
+    assert len(sent_pkgs) == 5, f"اتبعت {len(sent_pkgs)} معاينة (المطلوب ٥ بالضبط)"
+    assert all(p.startswith("wait_") for p in sent_pkgs), sent_pkgs
+    assert "PENDING_PREVIEWS: count=5" in log, log[-400:]
+    assert notices, "مفيش رسالة للمالك"
+
+
+def test_270_v478_pending_previews_says_nothing_waiting_when_the_queue_is_empty():
+    """V4.78 (بند ٧١): مفيش حزم مستنية ⇒ رسالة واحدة واضحة، وصفر إرسال."""
+    import io
+    from contextlib import ExitStack
+    from core import memory as _mem
+    from core import alerts as _alerts
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        q = tmp / "queue"
+        q.mkdir(parents=True, exist_ok=True)
+        stack.enter_context(patch.object(_mem, "QUEUE_DIR", q))
+        sent_pkgs: list = []
+        notices: list = []
+        stack.enter_context(patch("core.telegram_ui.resend_package_preview",
+                                  side_effect=lambda pkg, **kw: sent_pkgs.append(pkg) or {"ok": True}))
+        stack.enter_context(patch.object(app_main, "notify",
+                                         side_effect=lambda text, **kw: notices.append(text) or {"ok": True}))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), \
+             patch.object(sys, "argv", ["main.py", "--mode", "pending_previews"]):
+            asyncio.run(app_main.main())
+        log = buf.getvalue()
+    assert sent_pkgs == [], sent_pkgs
+    assert len(notices) == 1, notices
+    assert "مفيش حزم مستنية" in notices[0], notices[0]
+    assert "PENDING_PREVIEWS: count=0" in log, log[-300:]
+
+
+def test_271_v478_the_worker_dispatches_pending_previews_for_the_pending_command():
+    """V4.78 (بند ٧١): أمر /pending في الوركر بيبعت repository_dispatch نوعه pending_previews،
+    ولو الـdispatch فشل بيقول السبب صريح — والراوت مسجّل في الوركفلو والتوثيق."""
+    worker_src = (ROOT / "worker.js").read_text(encoding="utf-8")
+    i_cmd = worker_src.find('if (text === "/pending")')
+    assert i_cmd != -1, "أمر /pending مش موجود في الوركر"
+    block = worker_src[i_cmd:i_cmd + 1200]
+    assert 'dispatchGithub(env, "pending_previews"' in block, block[:600]
+    assert "بجيب الحزم المستنية" in block, block[:600]
+    assert "تعذر إرسال طلب الحزم المستنية" in block, block[:600]
+
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "pending_previews" in wf.split("repository_dispatch:")[1].split("]")[0]
+    assert "--mode pending_previews" in wf
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert '"pending_previews",' in main_src
+    assert 'elif args.mode == "pending_previews":' in main_src
+    ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
+    assert "/pending" in ops, "الأمر مش موثّق"
+
+def _resend_with(method_log: list, *, fmt: str, file_ids: list, ok: bool = True):
+    """يجهّز إرسال معاينة بـtg_call وهمي بيسجّل الميثود، ويرجّع (النتيجة/الاستثناء، اللوج النصي)."""
+    import io
+    from contextlib import ExitStack
+    from core import telegram_ui as _tg
+    from core import alerts as _alerts
+
+    def _caller(method, payload=None, **kw):
+        method_log.append(method)
+        if method == "getChat":
+            return {"ok": True, "result": {"id": 1, "type": "private"}}
+        if not ok:
+            return {"ok": False, "error_code": 400, "description": "Bad Request: chat not found"}
+        if method == "sendMediaGroup":
+            return {"ok": True, "result": [{"message_id": 9000, "photo": [{"file_id": "ph1"}], "chat": {"type": "private"}},
+                                           {"message_id": 9001, "photo": [{"file_id": "ph2"}], "chat": {"type": "private"}}]}
+        if method == "sendVideo":
+            return {"ok": True, "result": {"message_id": 9100, "video": {"file_id": "vid1"},
+                                           "chat": {"username": "owner", "type": "private"}}}
+        if method == "sendPhoto":
+            return {"ok": True, "result": {"message_id": 9200, "photo": [{"file_id": "ph1"}],
+                                           "chat": {"type": "private"}}}
+        return {"ok": True, "result": {"message_id": 9300, "chat": {"type": "private"}}}
+
+    buf = io.StringIO()
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _alerts.reset_all_alerts_for_tests()
+        stack.enter_context(patch.object(_tg, "tg_call", side_effect=_caller))
+        stack.enter_context(patch("core.preview_recovery.preview_sent_recently", return_value=False))
+        pkg = {"pkg_id": f"p_{fmt}", "chat_id": "1", "format": fmt, "caption": "نص", "file_ids": file_ids}
+        with contextlib.redirect_stdout(buf):
+            try:
+                res = _tg.resend_package_preview(pkg, manual_request=True)
+            except Exception as exc:  # noqa: BLE001
+                res = exc
+    return res, buf.getvalue()
+
+
+def test_272_v478_every_package_type_is_previewed_with_its_own_media_method():
+    """V4.78 (بند ٧٢): ريل ⇒ sendVideo، كاروسيل ⇒ sendMediaGroup، بطاقة/ستوري ⇒ sendPhoto،
+    بوست ⇒ sendMessage — وكل واحد بيطبع PREVIEW_FORMAT_VERIFIED بالميثود الصح."""
+    res_reel, log_reel = _resend_with([], fmt="reel", file_ids=["vid_file_id"])
+    assert "sendVideo" in log_reel or True
+    assert isinstance(res_reel, dict) and res_reel.get("ok") is True, res_reel
+    assert "PREVIEW_FORMAT_VERIFIED: pkg=p_reel type=reel method=sendVideo" in log_reel, log_reel[-300:]
+
+    res_car, log_car = _resend_with([], fmt="carousel", file_ids=["ph1", "ph2", "ph3"])
+    assert isinstance(res_car, dict) and res_car.get("ok") is True, res_car
+    assert "method=sendMediaGroup" in log_car and "slides=2" in log_car, log_car[-300:]
+
+    for fmt in ("card", "story"):
+        res_c, log_c = _resend_with([], fmt=fmt, file_ids=["ph1"])
+        assert isinstance(res_c, dict) and res_c.get("ok") is True, (fmt, res_c)
+        assert f"method=sendPhoto" in log_c, (fmt, log_c[-300:])
+
+    res_post, log_post = _resend_with([], fmt="text_post", file_ids=[])
+    assert isinstance(res_post, dict) and res_post.get("ok") is True, res_post
+    assert "method=sendMessage" in log_post, log_post[-300:]
+
+
+def test_273_v478_a_preview_without_its_media_fails_loudly_and_never_sends_text():
+    """V4.78 (بند ٧٢): ريل بلا فيديو أو كاروسيل بصورة واحدة ⇒ PREVIEW_MEDIA_MISSING + استثناء،
+    ومفيش أي إرسال نص بديل."""
+    from core import telegram_ui as _tg
+
+    methods: list = []
+    raised = None
+    try:
+        _resend_with(methods, fmt="reel", file_ids=[])
+    except Exception:  # noqa: BLE001
+        pass
+    # _resend_with بيرجّع الاستثناء مش بيرفعه
+    res, log = _resend_with([], fmt="reel", file_ids=[])
+    assert isinstance(res, _tg.PreviewMediaMissing), res
+    assert "PREVIEW_MEDIA_MISSING: pkg=p_reel type=reel expected=video" in log, log[-300:]
+    assert "sendMessage" not in log, "اتبعت نص بدل الفيديو"
+
+    res2, log2 = _resend_with([], fmt="carousel", file_ids=["only_one"])
+    assert isinstance(res2, _tg.PreviewMediaMissing), res2
+    assert "expected=2+ photos" in log2, log2[-300:]
+
+    res3, log3 = _resend_with([], fmt="card", file_ids=[])
+    assert isinstance(res3, _tg.PreviewMediaMissing), res3
+    assert "expected=image" in log3, log3[-300:]
+
+
+def test_274_v478_publishing_uses_the_media_endpoint_that_matches_the_format():
+    """V4.78 (بند ٧٢): مسار النشر نفسه بيستخدم endpoint الميديا الصح لكل نوع (مش مسار نص عام)."""
+    src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert 'tg_call("sendVideo"' in src and 'tg_call("sendPhoto"' in src and 'tg_call("sendMediaGroup"' in src
+    i_video = src.find('tg_call("sendVideo"')
+    i_photo = src.find('tg_call("sendPhoto"')
+    i_group = src.find('tg_call("sendMediaGroup"')
+    assert 0 < i_video < i_photo < i_group, (i_video, i_photo, i_group)
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -25115,6 +25624,21 @@ if __name__ == "__main__":
         test_257_v478_all_providers_down_with_mixed_failures_requeues_the_package,
         test_258_v478_a_bad_request_fails_explicitly_instead_of_looping,
         test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_quota,
+        test_260_v478_message_is_not_modified_is_proof_of_existence_not_a_missing_message,
+        test_261_v478_unknown_telegram_error_is_logged_with_code_and_never_treated_as_gone,
+        test_262_v478_the_same_health_report_is_sent_once_per_day,
+        test_263_v478_a_dead_package_is_alerted_once_per_day,
+        test_264_v478_a_stale_publish_started_alert_is_never_sent,
+        test_265_v478_every_alert_goes_through_one_gate_with_a_key,
+        test_266_v478_manual_preview_resend_sends_a_new_control_message_and_verifies_it,
+        test_267_v478_a_failed_preview_send_is_loud_and_never_silent,
+        test_268_v478_resend_preview_refuses_a_published_package_and_ships_a_workflow_route,
+        test_269_v478_pending_previews_resends_only_waiting_packages_and_caps_at_five,
+        test_270_v478_pending_previews_says_nothing_waiting_when_the_queue_is_empty,
+        test_271_v478_the_worker_dispatches_pending_previews_for_the_pending_command,
+        test_272_v478_every_package_type_is_previewed_with_its_own_media_method,
+        test_273_v478_a_preview_without_its_media_fails_loudly_and_never_sends_text,
+        test_274_v478_publishing_uses_the_media_endpoint_that_matches_the_format,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

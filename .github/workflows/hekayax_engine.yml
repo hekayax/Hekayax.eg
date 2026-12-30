@@ -28,7 +28,7 @@ on:
     #    لموديل بفلوس أو انتقال قبل نداء عربي سليم.
     - cron: "20 6 */2 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version]
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews]
   workflow_dispatch:
     inputs:
       mode:
@@ -405,6 +405,52 @@ jobs:
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python main.py --mode sweep_dead_packages || true
+
+  resend_preview_job:
+    # V4.78 (بند ٦٩): إعادة إرسال معاينة بطلب يدوي من المالك — معاينة كاملة جديدة برسالة تحكم جديدة،
+    # بتجاوز حاجز الساعة مرة واحدة لكل حزمة، وإثبات الإرسال من رد تليجرام نفسه.
+    if: >-
+      github.event_name == 'repository_dispatch' &&
+      (github.event.action == 'resend_preview' || github.event.action == 'pending_previews')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: hekayax-readonly-resend-preview-${{ github.run_id }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Resend preview
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          GDRIVE_CREDENTIALS_JSON: ${{ secrets.GDRIVE_CREDENTIALS_JSON }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event.action }}" = "pending_previews" ]; then
+            python main.py --mode pending_previews || true
+          else
+            python main.py --mode resend_preview --pkg-id "${{ github.event.client_payload.pkg_id }}" || true
+          fi
+      - name: Alert on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/ci_helpers.py alert_failure generate_job || true
 
   sweep_job:
     # V4.67 (بند ٥): مسار مستقل لضمانة «كل حزمة بدأت لازم تنتهي برسالة». الجوب ده مالوش أي اعتماد

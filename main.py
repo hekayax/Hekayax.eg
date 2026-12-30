@@ -2395,6 +2395,7 @@ async def main():
             "evolve", "archive_published", "sync_analytics", "check_tokens", "status_report", "smoke_test",
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
             "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages", "deps_check",
+            "resend_preview", "pending_previews",
             "model_check", "approve_version",
         ],
         required=False,
@@ -2919,6 +2920,78 @@ async def main():
                 notify(err_msg, chat_id=CHAT_ID, silent=False)
                 raise SystemExit(2)
             print(json.dumps(res_u, ensure_ascii=False, indent=2))
+
+        elif args.mode == "resend_preview":
+            # V4.78 (بند ٦٩): إعادة إرسال معاينة بطلب يدوي — تجاوز حاجز الساعة مرة واحدة لكل حزمة،
+            # مع إثبات الإرسال من رد تليجرام نفسه.
+            from core.telegram_ui import resend_package_preview, PreviewSendFailed, PreviewMediaMissing
+            _rp_pid = str(args.pkg_id or "").strip()
+            if not _rp_pid:
+                print("RESEND_PREVIEW_ERROR: مطلوب --pkg-id", flush=True)
+                raise SystemExit(2)
+            _rp_pkg = load_package(_rp_pid)
+            if not isinstance(_rp_pkg, dict) or not _rp_pkg:
+                print(f"RESEND_PREVIEW_ERROR: الحزمة #{_rp_pid} مش موجودة", flush=True)
+                raise SystemExit(2)
+            _rp_state = str(_rp_pkg.get("published_state") or "").lower()
+            _rp_status = str(_rp_pkg.get("status") or "").lower()
+            if _rp_state in ("published", "partial") or _rp_status in ("published", "rejected", "abandoned"):
+                print(f"RESEND_PREVIEW_REFUSED: pkg={_rp_pid} state={_rp_state or _rp_status} "
+                      "— الحزمة منشورة/مرفوضة، مفيش معاينة تتبعت", flush=True)
+                raise SystemExit(3)
+            try:
+                _rp_res = resend_package_preview(_rp_pkg, manual_request=True, reason="manual_request")
+            except (PreviewSendFailed, PreviewMediaMissing) as _rp_exc:
+                print(f"RESEND_PREVIEW_FAILED: pkg={_rp_pid} {redact_secrets(str(_rp_exc))[:240]}", flush=True)
+                raise SystemExit(4)
+            print("RESEND_PREVIEW_OK:", json.dumps(_rp_res, ensure_ascii=False))
+
+        elif args.mode == "pending_previews":
+            # V4.78 (بند ٧١): /pending — معاينة جديدة لكل حزمة مستنية (preview_sent)، بحد أقصى ٥ في الطلب.
+            from core.telegram_ui import resend_package_preview, PreviewSendFailed, PreviewMediaMissing
+            from core import memory as _mem_pp
+            _pp_max = 5
+            _pp_pkgs: list = []
+            try:
+                for _pp_path in sorted(_mem_pp.QUEUE_DIR.glob("pkg_*.json")):
+                    try:
+                        _pp_pkg = json.loads(_pp_path.read_text(encoding="utf-8"))
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if not isinstance(_pp_pkg, dict):
+                        continue
+                    _st = str(_pp_pkg.get("status") or "").lower()
+                    _pub = str(_pp_pkg.get("published_state") or "").lower()
+                    if _pub in ("published", "partial"):
+                        continue
+                    if _st and _st not in ("preview_sent", "preview", "ready"):
+                        continue
+                    if not _pp_pkg.get("preview_sent_at") and _st != "preview_sent":
+                        continue
+                    _pp_pkgs.append(_pp_pkg)
+            except Exception as _pp_exc:  # noqa: BLE001
+                print(f"PENDING_PREVIEWS_ERROR: {redact_secrets(str(_pp_exc))[:200]}", flush=True)
+                raise SystemExit(2)
+            _pp_pkgs = _pp_pkgs[:_pp_max]
+            _pp_ids = [str(p.get("pkg_id") or "") for p in _pp_pkgs]
+            print(f"PENDING_PREVIEWS: count={len(_pp_pkgs)} pkg_ids={_pp_ids}", flush=True)
+            if not _pp_pkgs:
+                notify("📭 مفيش حزم مستنية معاينة دلوقتي — كل حاجة اتبعتت أو اتنشرت.",
+                       chat_id=CHAT_ID, silent=False)
+                return ""
+            _pp_sent, _pp_failed = [], []
+            for _pp_pkg in _pp_pkgs:
+                try:
+                    resend_package_preview(_pp_pkg, manual_request=True, reason="pending_command")
+                    _pp_sent.append(str(_pp_pkg.get("pkg_id") or ""))
+                except (PreviewSendFailed, PreviewMediaMissing) as _pp_err:
+                    _pp_failed.append(str(_pp_pkg.get("pkg_id") or ""))
+                    print(f"PENDING_PREVIEWS_SEND_FAILED: pkg={_pp_pkg.get('pkg_id')} "
+                          f"{redact_secrets(str(_pp_err))[:200]}", flush=True)
+            notify(f"📨 بعتت {len(_pp_sent)} معاينة من الحزم المستنية"
+                   + (f" ({len(_pp_failed)} فشلت)" if _pp_failed else "") + ": "
+                   + "، ".join(f"#{x}" for x in _pp_sent), chat_id=CHAT_ID, silent=False)
+            return ""
 
         elif args.mode == "status_report":
             send_rich_status_report(chat_id=CHAT_ID)

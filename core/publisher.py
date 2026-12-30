@@ -3515,7 +3515,8 @@ def _platforms_ar(platforms: list[str]) -> str:
     return " + ".join(labels) if labels else "بدون منصة محددة"
 
 
-def notify_publish_started(pkg: dict, platforms: list[str], chat_id: str = "") -> dict:
+def notify_publish_started(pkg: dict, platforms: list[str], chat_id: str = "",
+                           attempt_ts: int | None = None) -> dict:
     """إشعار «بدأ النشر الآن» — رسالة واحدة لكل تشغيل نشر فعلي (V4.42).
 
     لا يُستدعى في وضع الخطة/dry-run/local-test، ولا قبل اجتياز كل بوابات النشر،
@@ -3525,6 +3526,19 @@ def notify_publish_started(pkg: dict, platforms: list[str], chat_id: str = "") -
     pkg_id = str(pkg_data.get("pkg_id") or "").strip()
     title = str(pkg_data.get("title") or "").strip()
     now_ts = int(time.time())
+    # V4.78 (بند ٦٧): «بدأ النشر الآن» لتنبيه عمره ١٠ ساعات = تشويش. بنفحص حداثة المحاولة.
+    from core import alerts as _alerts_ps
+    _attempt = int(attempt_ts if attempt_ts is not None else pkg_data.get("publish_attempt_ts") or 0)
+    if _alerts_ps.is_stale_attempt(_attempt, now_ts=now_ts):
+        print(f"PUBLISH_ALERT_STALE: attempt={_attempt} now={now_ts} pkg={pkg_id}", flush=True)
+        try:
+            append_audit_log({"action": "publish_alert_stale", "pkg_id": pkg_id,
+                              "attempt_ts": _attempt, "now_ts": now_ts})
+        except Exception:  # noqa: BLE001
+            pass
+        return {"ok": False, "reason": "stale_attempt", "attempt_ts": _attempt}
+    # (الـdedupe مطلوب للتنبيهات الدورية، مش لتنبيه «بدأ النشر» — ده إشعار لكل محاولة نشر فعلية،
+    # والمطلوب فيه فحص الحداثة بس.)
     pkg_line = f"📦 الحزمة: #{pkg_id}" + (f" — «{title[:80]}»" if title else "")
     msg = (
         f"🚀 بدأ النشر الآن — {format_ts_cairo_ar(now_ts)} (بتوقيت القاهرة)\n"
@@ -6033,6 +6047,18 @@ def check_system_health(chat_id: str = "", alert_only_if_warning: bool = False):
 
     if not alert_only_if_warning or has_warning:
         report_txt = "\n".join(lines)
+        # V4.78 (بند ٦٤-٦٥): تقرير الصحة بيتكرر كل ساعة (worker scheduled) — بوابة واحدة بمفتاح يومي.
+        # فشل توكن Drive نوع مستقل، ولوحده مايخلّيش تقرير الصحة الكامل يتبعت كل مرة.
+        from core import alerts as _alerts
+        _txt_l = report_txt.lower()
+        _drive_only = any(k in _txt_l for k in ("drive", "oauth", "refresh token", "توكن")) and not any(
+            k in _txt_l for k in ("instagram", "facebook", "meta", "انستجرام", "فيسبوك"))
+        _kind = "drive_oauth" if _drive_only else "health"
+        _day = _alerts.today_key()
+        if not _alerts.should_send_alert(_alerts.alert_key(_kind, _day), 24 * 3600):
+            print(f"HEALTH_ALERT_DEDUPED: kind={_kind} date={_day}", flush=True)
+            append_audit_log({"action": "health_alert_deduped", "kind": _kind, "date": _day})
+            return
         res = notify(report_txt, chat_id=chat_id, silent=False)
         if not res or not res.get("ok"):
             print(f"[health] الفحص اليومي لم يتمكن من إرسال التقرير لتليجرام (انقطاع شبكة كامل). التقرير:\n{report_txt}")

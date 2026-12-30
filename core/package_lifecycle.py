@@ -284,7 +284,34 @@ def sweep_dead_packages(*, chat_id: str = "", min_age_sec: int = 0, notify_fn=No
     """
     dead = open_entries(older_than_sec=min_age_sec)
     if not dead:
-        return {"alerted": [], "count": 0, "message": ""}
+        # V4.78 (بند ٦٦): مفيش حزم مفتوحة — لو فيه حزم اتنبه عنها النهاردة، بنسجّل التكرار صريح
+        # عشان اللوج يقول ليه مفيش رسالة (كان بيمر بهدوء).
+        from core import alerts as _alerts_dd
+        _today_dd = _alerts_dd.today_key()
+        _already = [e for e in _read()
+                    if e.get("status") == "died_alerted" and str(e.get("alerted_day") or "") == _today_dd]
+        for _e in _already[:3]:
+            _k = _alerts_dd.alert_key(str(_e.get("pkg_id") or "unknown"), "dead", _today_dd)
+            print(f"ALERT_DEDUPED: key={_k} (already died_alerted today)", flush=True)
+        return {"alerted": [], "count": 0, "message": "", "sent": False,
+                "deduped": bool(_already)}
+    # V4.78 (بند ٦٦): كل حزمة ميتة بتتنبه **مرة واحدة في اليوم** (pkg_id + dead + التاريخ)،
+    # ومفيش تنبيه لحزمة اتسجلت died_alerted النهاردة — كانت بتتنبه ٤ مرات لنفس الحزمة.
+    from core import alerts as _alerts_lc
+    _today = _alerts_lc.today_key()
+    _fresh: list = []
+    for _e in dead:
+        _pid = str(_e.get("pkg_id") or "").strip() or "unknown"
+        _key = _alerts_lc.alert_key(_pid, "dead", _today)
+        if _e.get("status") == "died_alerted" and str(_e.get("alerted_day") or "") == _today:
+            print(f"ALERT_DEDUPED: key={_key} (already died_alerted today)", flush=True)
+            continue
+        if not _alerts_lc.should_send_alert(_key, 24 * 3600):
+            continue
+        _fresh.append(_e)
+    if not _fresh:
+        return {"alerted": [], "count": 0, "message": "", "sent": False, "deduped": True}
+    dead = _fresh
     lines = ["🚨 حزم بدأت وماخلصتش (التشغيل اتقطع/فشل قبل ما يبعت نتيجتها):"]
     for e in dead[:10]:
         lines.append(
@@ -307,6 +334,7 @@ def sweep_dead_packages(*, chat_id: str = "", min_age_sec: int = 0, notify_fn=No
     for e in dead:
         e["status"] = "died_alerted"
         e["alerted_at"] = now
+        e["alerted_day"] = _today
         e["alert_sent"] = sent
         e["reason"] = e.get("reason") or "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي"
         _write(_replace_entry(e.get("pkg_id"), e))
