@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798635517,
+ "updated_at": 1798635864,
  "entries": [
   {
    "pkg_id": "34d7f6d1",
@@ -2549,14 +2549,14 @@
    "pkg_id": "72a922b9",
    "started_at": 1798549088,
    "started_at_cairo": "2026-12-29 14:58",
-   "status": "preview_sent",
+   "status": "published",
    "fmt": "card",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_14_card",
    "finished_at": 1798549310,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "تصحيح تلقائي: الحزمة موجودة في سجل النشر",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-29 15:01"
   },
