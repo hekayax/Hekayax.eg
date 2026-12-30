@@ -7,23 +7,23 @@
     "key_fp": "e745e665c1b60b93"
   },
   "gemini": {
-    "until": 1798654085.7105148,
+    "until": 1798660548.470529,
     "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798639685,
+    "at": 1798646148,
     "kind": "degraded",
     "date": "2026-12-30"
   },
   "zai": {
-    "until": 1798653986.1303537,
+    "until": 1798660547.8911877,
     "reason": "skipped: ",
-    "at": 1798639586,
+    "at": 1798646147,
     "kind": "degraded",
     "date": "2026-12-30"
   },
   "nvidia": {
-    "until": 1798653986.258071,
+    "until": 1798660548.3719165,
     "reason": "provider_error: ",
-    "at": 1798639586,
+    "at": 1798646148,
     "kind": "degraded",
     "date": "2026-12-30"
   },
@@ -35,9 +35,16 @@
     "date": "2026-12-30"
   },
   "openrouter": {
-    "until": 1798654184.2718003,
-    "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
-    "at": 1798639784,
+    "until": 1798660554.854509,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
+    "at": 1798646154,
+    "kind": "degraded",
+    "date": "2026-12-30"
+  },
+  "groq": {
+    "until": 1798660547.8849452,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
+    "at": 1798646147,
     "kind": "degraded",
     "date": "2026-12-30"
   }
