@@ -304,6 +304,19 @@ def clean_monetization_safe_arabic(text: str) -> tuple[str, list[str]]:
     return cleaned, sorted(set(flags))
 
 
+def tidy_line_spacing(text: str) -> str:
+    """V4.78 (بند ١٤١): بعد شيل أي إيموجي/رمز بتفضل مسافة بادئة — بنشيلها من أول كل سطر،
+    والمسافات المزدوجة بتتوحّد، والسطور الفاضية الزيادة بتتشال."""
+    out: list[str] = []
+    for ln in str(text or "").splitlines():
+        ln = re.sub(r"[ \t]{2,}", " ", ln).strip()
+        if ln or (out and out[-1]):
+            out.append(ln)
+    while out and not out[-1]:
+        out.pop()
+    return "\n".join(out).strip("\n")
+
+
 SFX_CATALOG = {
     "none": {"label_ar": "بدون مؤثر", "type": "none", "gain_db": -99.0},
     "page_turn": {"label_ar": "تقليب صفحة هادئ", "type": "oneshot", "gain_db": -16.5},

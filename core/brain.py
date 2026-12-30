@@ -4424,7 +4424,7 @@ def caption_fields_from_raw(raw: dict, title: str) -> tuple[dict, list]:
     if not _not_title(application):
         application = CAPTION_APPLICATION_DEFAULT
 
-    closing = str(raw.get("closing_question") or "").strip()
+    closing = strip_question_filler(str(raw.get("closing_question") or "").strip())
     if not _not_title(closing):
         closing = CAPTION_CLOSING_DEFAULT
 
@@ -4441,6 +4441,67 @@ def caption_fields_from_raw(raw: dict, title: str) -> tuple[dict, list]:
         fields[_key] = _clean
         flags.extend(_fl)
     return fields, flags
+
+
+# V4.78 (بند ١٤١): الليبل المحروق بيتولد من محور المحتوى النهائي، والعنوان ممنوع يبقى فاضي.
+# V4.78 (بند ١٤٦): ممنوع «الموسم والحلقة» في الليبل المحروق ولا الكابشن — الليبل تصنيف بس،
+# مشتق من محور الحلقة نفسها.
+PILLAR_LABEL_AR = {
+    "wisdom": "حكمة",
+    "geography": "جغرافيا",
+    "history": "تاريخ",
+    "facts": "حقائق ومعلومات موثّقة",
+    "society": "مجتمع",
+    "story_moral": "قصة وعبرة",
+}
+# حشو سؤال النهاية اللي بيتحط لتعويض المدة — بيتشال (بند ١٤٧).
+_QUESTION_FILLERS = ("شاركنا رأيك", "اكتب رأيك", "اكتب في التعليقات", "أخبرنا", "قل لنا",
+                     "احفظ الفكرة", "علّق", "علق")
+
+
+def pillar_label_ar(pillar: str) -> str:
+    return PILLAR_LABEL_AR.get(str(pillar or ""), "")
+
+
+def strip_question_filler(q: str) -> str:
+    """سؤال النهاية ممنوع أي حشو أو CTA مضاف لتعويض المدة."""
+    out = str(q or "").strip()
+    for _f in _QUESTION_FILLERS:
+        _i = out.find(_f)
+        if _i > 0:
+            out = out[:_i].strip(" —-،,.:؛")
+    return out.strip()
+
+
+def arc_name_for_pillar(pillar: str) -> str:
+    try:
+        from core.memory import DEFAULT_ARCS
+        for _a in DEFAULT_ARCS:
+            if str(_a.get("pillar")) == str(pillar):
+                return str(_a.get("name") or "")
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _title_never_empty(title: str, raw: dict) -> str:
+    """العنوان ممنوع يبقى فاضي: بنشتقه من الخطاف/الزاوية/أول مشهد، وبنطبع السطر اللي بيقول ده."""
+    t = str(title or "").strip()
+    if t:
+        return t
+    _scenes = (raw or {}).get("scenes") or []
+    _first_scene = ""
+    if _scenes:
+        _s0 = _scenes[0]
+        _first_scene = str((_s0.get("narration") if isinstance(_s0, dict) else _s0) or "")
+    for _cand in ((raw or {}).get("hook"), (raw or {}).get("angle"),
+                  _first_sentence_of((raw or {}).get("body")), _first_sentence_of(_first_scene)):
+        _c = str(_cand or "").strip()
+        if _c:
+            print(f"TITLE_EMPTY_FALLBACK: {_c[:60]!r}", flush=True)
+            return _c
+    print("TITLE_EMPTY_FALLBACK: العنصر مالوش أي نص يصلح عنوان — لازم يتخطى", flush=True)
+    return ""
 
 
 def build_structured_caption(
@@ -4524,7 +4585,9 @@ def build_structured_caption(
     elif closing_question.strip():
         print(f"CAPTION_FIELD_DROPPED: closing_question يساوي العنوان — اتشال من الكابشن", flush=True)
     parts.append(hashtags.strip())
-    return _apply_psychology_disclaimer("\n\n".join(p for p in parts if p), pillar)
+    # V4.78 (بند ١٤١): أي إيموجي بيتشال بيسيب مسافة بادئة — بنظّف بداية كل سطر.
+    from core.safety import tidy_line_spacing as _tidy
+    return _tidy(_apply_psychology_disclaimer("\n\n".join(p for p in parts if p), pillar))
 
 
 # ==================== V4.54 (بند 1): قواعد الدقة الإحداشر جوه برومبت التوليد ====================
@@ -5194,7 +5257,7 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
             reserved_ctx = reserve_next_episode_context(pkg_id=pkg_id)
             res["episode_number"] = reserved_ctx["episode_number"]
             arc_short = (reserved_ctx.get("arc_name") or "").strip()
-            res["episode_label"] = f"الموسم {reserved_ctx['season_number']} - الحلقة {reserved_ctx['episode_number']:02d}" + (f" - {arc_short}" if arc_short else "")
+            res["episode_label"] = pillar_label_ar(str(res.get("pillar") or reserved_ctx.get("arc_pillar") or ""))
             # V4.49 (بند 9): كل جزء سلسلة بيتسجل مربوط بالحزمة عشان ميتنسيش.
             if series_due:
                 res["series_id"] = series_due["series_id"]
@@ -5286,7 +5349,7 @@ def _generate_content_impl(content_format: str, topic: str = "", pkg_id: str = "
                         reserved_ctx2 = reserve_next_episode_context(pkg_id=pkg_id)
                         res2["episode_number"] = reserved_ctx2["episode_number"]
                         arc_short2 = (reserved_ctx2.get("arc_name") or "").strip()
-                        res2["episode_label"] = f"الموسم {reserved_ctx2['season_number']} - الحلقة {reserved_ctx2['episode_number']:02d}" + (f" - {arc_short2}" if arc_short2 else "")
+                        res2["episode_label"] = pillar_label_ar(str(res2.get("pillar") or reserved_ctx2.get("arc_pillar") or ""))
                         res2["series_id"] = f"arc:{arc_short2 or 'default'}"
                         res2["series_part"] = int(reserved_ctx2.get("arc_episode") or 0)
                         register_series_part(res2["series_id"], res2["series_part"], pkg_id, title=str(res2.get("title") or ""), series_name=arc_short2, pillar=str(res2.get("pillar") or ""))
@@ -5622,11 +5685,11 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
     hook_raw = str(item.get("hook") or "").strip() or scenes[0]["narration_tts"]
     hook_disp = _strip(hook_raw)
     cover_hook = _compact_cover_hook(hook_disp, title)
-    ep_label = ""
-    if ep_ctx:
-        arc_short = (ep_ctx.get("arc_name") or "").strip()
-        ep_label = (f"الموسم {ep_ctx['season_number']} - الحلقة {ep_ctx['episode_number']:02d}"
-                    + (f" - {arc_short}" if arc_short else ""))
+    title = _title_never_empty(title, item)
+    if not title:
+        raise RuntimeError(f"عنصر المكتبة {item.get('id')} مالوش عنوان صالح — لازم يتخطى.")
+    # V4.78 (بند ١٤٦): الليبل تصنيف بس — مفيش موسم ولا حلقة.
+    ep_label = pillar_label_ar(str(pillar))
     header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
     caption = build_structured_caption(header_line, fields["idea"], fields["evidence"],
                                       fields["application"], closing_q, hashtags, pillar,
@@ -5675,11 +5738,8 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     if not _length_hint:
         _LIB_FALLBACK_MARK.clear()
     sfx_list = ", ".join(SFX_CATALOG.keys())
-    if ep_ctx:
-        arc_short = (ep_ctx.get("arc_name") or "").strip()
-        ep_label = f"الموسم {ep_ctx['season_number']} - الحلقة {ep_ctx['episode_number']:02d}" + (f" - {arc_short}" if arc_short else "")
-    else:
-        ep_label = ""
+    # V4.78 (بند ١٤٦): الليبل المحروق تصنيف الحلقة نفسها، مفيش «الموسم X - الحلقة Y».
+    ep_label = pillar_label_ar(str(pillar))
     # V4.49 (بند 4): مدة واحدة ثابتة 45–60 ثانية لكل الريلز — مفيش 25–35 ولا 60–85.
     duration_variant = pick_reel_duration_variant()
     # V4.60 (بند 1): التوليد بيستهدف النطاق من الأول — عدد المشاهد وطول كل مشهد محسوبين من معدل النطق
@@ -5786,6 +5846,12 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                               "stage": "scripts", "reason": f"{type(_llm_exc).__name__}"})
             raw = {k: v for k, v in _pick["item"].items()
                    if k not in ("id", "status", "batch_id", "used_at")}
+            # V4.78 (بند ١٤١): محور المحتوى النهائي هو محور العنصر — الليبل والهاشتاجات بيتولّدوا منه.
+            _item_pillar = str(_pick["item"].get("pillar") or "")
+            if _item_pillar and _item_pillar != str(pillar):
+                print(f"PILLAR_FROM_LIBRARY_ITEM: item={_pick['item'].get('id')} "
+                      f"pillar={_item_pillar} requested={pillar}", flush=True)
+                pillar = _item_pillar
         elif _pick.get("mode") == "pending":
             raise QualityGateError(
                 "توليد النصوص وقع ومفيش سكريبت معتمد في المكتبة — اتبعتت معاينة عنصر pending "
@@ -5795,6 +5861,11 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             raise
     # V4.78 (بند ٨٣): الطلب بقى صغير (نص المشهد + التشكيل) — الهيكل الكامل بيتكمّل هنا لأي مزوّد.
     raw = _normalize_wide_payload(raw)
+    # V4.78 (بند ١٤١): الليبل بيتولد من محور المحتوى النهائي — مش من خريطة الموسم لو اختلفوا.
+    _label_final = pillar_label_ar(str(pillar))
+    if _label_final and ep_label != _label_final:
+        print(f"EPISODE_LABEL_PILLAR_SYNCED: label={_label_final!r} pillar={pillar}", flush=True)
+        ep_label = _label_final
     scenes_in = raw.get("scenes") or []
     # V4.62 (بند 14): تحقق pydantic من شكل الرد قبل أي استخدام — مشهد فاضي أو عدد ناقص
     # بيتكشف هنا بدل ما يوصل للرندر. وسكريبت أقصر من الحد مش عطل كود: إعادة توليد واحدة
@@ -5920,6 +5991,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 
     raw_cover_hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "فكرة تغيّر نظرتك")))
     title, f1 = clean_monetization_safe_arabic(raw.get("title", raw_cover_hook))
+    title = _title_never_empty(title, raw)
     winning_hook, scored_hooks = select_best_hook(raw.get("hook_candidates"), raw_cover_hook, episode_title=title)
     if hook_duplicates_title(winning_hook, title):
         # V4.78 (بند ١٣٢): خطاف = عنوان ⇒ مرفوض. بنشتقه من أول جملة في أول مشهد (أول سطر
@@ -6134,11 +6206,25 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         opening = str(cleaned_scenes[0]["narration"] or "")
         opening_fit, opening_sec, opening_action = fit_hook_to_window(opening)
         if opening_action == "trimmed":
+            # V4.78 (بند ١٤٧): الباقي من الافتتاحية بيتنقل للمشهد اللي بعده بدل ما يضيع —
+            # تعويض الطول من المشاهد نفسها، وممنوع نطوّل سؤال النهاية عشان نعوّض.
+            # الباقي بالكلمات (القصّ بيرجع بادئة كلمات + «…»)، فمقارنة الحروف مش مضمونة.
+            _fit_words = len(opening_fit.split())
+            _rest = " ".join(opening.split()[_fit_words:]).strip(" —-،,.:؛…")
             cleaned_scenes[0]["narration"] = opening_fit
             if str(cleaned_scenes[0].get("narration_tts") or ""):
                 cleaned_scenes[0]["narration_tts"] = opening_fit
+            if _rest and len(cleaned_scenes) > 1:
+                _nxt = cleaned_scenes[1]
+                _nxt_tts = str(_nxt.get("narration_tts") or "")
+                # بيتزود في آخر المشهد التالي (مش في أوله) عشان نص المشهد يفضل زي ما هو من الأول.
+                _nxt["narration"] = f"{_nxt['narration'].rstrip('. ')} — {_rest}".strip()
+                if _nxt_tts:
+                    _nxt["narration_tts"] = f"{_nxt_tts.rstrip('. ')} — {_rest}".strip()
+                print(f"HOOK_WINDOW_REMAINDER_MOVED: chars={len(_rest)} إلى المشهد ٢", flush=True)
             append_audit_log({"action": "hook_window_trimmed_opening",
-                              "sec_before": _speech_sec(opening), "sec_after": opening_sec})
+                              "sec_before": _speech_sec(opening), "sec_after": opening_sec,
+                              "remainder_chars": len(_rest)})
         hook_window = {"hook": opening_fit, "sec": opening_sec,
                        "limit": float(_cfgmod.HOOK_MAX_SEC), "action": f"opening_{opening_action}"}
         print(f"HOOK_WINDOW: sec={opening_sec} limit={float(_cfgmod.HOOK_MAX_SEC):g} "

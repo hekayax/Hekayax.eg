@@ -412,7 +412,14 @@ def take_next(pillar: str = "", reason: str = "providers_exhausted") -> dict | N
     ids = [str(it.get("id")) for it in full]
     start = (ids.index(last_id) + 1) if last_id in ids else 0
     ordered = full[start:] + full[:start]
-    pool = [it for it in ordered if not pillar or str(it.get("pillar")) == str(pillar)] or ordered
+    # V4.78 (بند ١٤١): عنصر عنوانه فاضي بيتخطى — العنوان ممنوع يبقى فاضي في الحزمة.
+    _titled = [it for it in ordered if str(it.get("title") or "").strip()]
+    _skipped = len(ordered) - len(_titled)
+    if _skipped:
+        print(f"LIBRARY_ITEM_SKIPPED_NO_TITLE: count={_skipped}", flush=True)
+    if not _titled:
+        return None
+    pool = [it for it in _titled if not pillar or str(it.get("pillar")) == str(pillar)] or _titled
     pick = pool[0]
     st["last_id"] = str(pick.get("id"))
     st["used_count"] = int(st.get("used_count") or 0) + 1

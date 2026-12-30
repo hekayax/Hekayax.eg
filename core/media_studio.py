@@ -212,6 +212,26 @@ def get_clip_last_reel_map(records: list[dict]) -> dict[str, int]:
     return last_map
 
 
+# V4.78 (بند ١٤٤): المقطع لازم يكون فيديو حقيقي — مش صورة، ومش رسمة/أنميشن/كوميك.
+_ILLUSTRATION_MARKERS = (
+    "illustration", "illustrated", "illustrator", "animation", "animated", "cartoon",
+    "anime", "manga", "drawing", "drawn", "clipart", "clip-art", "clip art", "vector",
+    "graphic", "comic", "painting", "sketch", "watercolor", "3d render", "render",
+)
+
+
+def is_illustration_like(cand: dict) -> bool:
+    txt = f"{cand.get('tags') or ''} {cand.get('url') or ''} {cand.get('alt') or ''}".lower()
+    return any(m in txt for m in _ILLUSTRATION_MARKERS)
+
+
+def is_real_video_candidate(cand: dict) -> bool:
+    """فيديو حقيقي فقط: نوع الفيديو + مش illustrated/animated."""
+    if str(cand.get("media_kind") or "") != "video":
+        return False
+    return not is_illustration_like(cand)
+
+
 def is_clip_in_cooldown(clip_id: str, current_reel_number: int, last_reel_map: dict[str, int]) -> bool:
     if clip_id not in last_reel_map:
         return False
@@ -767,6 +787,9 @@ def acquire_reel_media_assets(
     clip_records = load_clip_history()
     last_reel_map = get_clip_last_reel_map(clip_records)
     used_in_reel: set[str] = set()
+    # V4.78 (بند ١٤٣): بصمات الريل بتتجمع على مستوى **الحزمة** مش المشهد — كانت بتتصفّر كل مشهد،
+    # فنفس اللقطة (القمر) دخلت مشهدين في نفس الريل والبصمة ماتكشفتش.
+    reel_fps: list[str] = []
     reel_req_counter = {"count": 0}
     local_dl_cache: dict[str, Path] = {}
     brightness_cache: dict[str, dict | None] = {}
@@ -814,16 +837,16 @@ def acquire_reel_media_assets(
         def _enqueue(items: list[dict]):
             for it in items:
                 c = it.get("clip_id")
-                if c and c not in seen_cids and c not in used_in_reel:
-                    seen_cids.add(c)
-                    candidate_queue.append(it)
+                if not c or c in seen_cids or c in used_in_reel:
+                    continue
+                seen_cids.add(c)
+                candidate_queue.append(it)
 
         # V4.62 (بند 16): بصمات بصرية معروفة (آخر 400 لقطة) + اللي اتقبل في الريل الحالي.
         try:
             known_fps = [str(r.get("fp") or "") for r in load_clip_fingerprints() if isinstance(r, dict)]
         except Exception:  # noqa: BLE001
             known_fps = []
-        reel_fps: list[str] = []
 
         def _try_download_from_queue() -> tuple[dict | None, Path | None]:
             while candidate_queue:
@@ -929,6 +952,8 @@ def acquire_reel_media_assets(
                     print(f"MEDIA_GENERIC_QUERY_USED: scene={idx + 1} query={gen_q!r}", flush=True)
                     break
 
+        dark_rejected = [d for d in dark_rejected
+                         if str((d.get("cand") or {}).get("clip_id") or "") not in used_in_reel]
         if chosen is None and dark_rejected:
             best = min(dark_rejected, key=lambda d: float((d.get("probe") or {}).get("min_brightness") or 0.0) * -1)
             cand = best["cand"]

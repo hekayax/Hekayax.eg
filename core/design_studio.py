@@ -411,14 +411,10 @@ def composite_brand_logo_top_right(
     bw, bh = text_size(draw, BRAND_NAME_EN, bf, rtl=False)
     bx = w - bw - right_margin
     by = top_y + 7
-    draw.rounded_rectangle(
-        [bx - 16, top_y, bx + bw + 16, top_y + bh + 16],
-        radius=12,
-        fill=(12, 16, 24, 155) if pal["is_navy"] else (*pal["card"], 215),
-        outline=(*pal["accent"], 145),
-        width=1,
-    )
-    draw.text((bx, by), BRAND_NAME_EN, font=bf, fill=(*pal["primary"], 245))
+    # V4.78 (بند ١٤٥): اسم العلامة كمان بلا خلفية — حروف على الصورة بحد خارجي وظل خفيف.
+    draw.text((bx + 2, by + 3), BRAND_NAME_EN, font=bf, fill=(0, 0, 0, 120))
+    draw.text((bx, by), BRAND_NAME_EN, font=bf, fill=(*pal["primary"], 255),
+              stroke_width=3, stroke_fill=(0, 0, 0, 230))
     return False
 
 
@@ -884,8 +880,10 @@ def _draw_reel_top_badges(ovl: Image.Image, draw: ImageDraw.ImageDraw, badge_ar:
         pw, ph = text_size(draw, left_txt, pf, rtl=True)
         px = 52
         pill_top = SAFE_TOP_Y  # موحّد تماماً عند y=235 مع اللوجو أعلى اليمين
-        draw.rounded_rectangle([px - 16, pill_top, px + pw + 16, pill_top + ph + 16], radius=12, fill=(12, 16, 24, 160), outline=(*gold, 155), width=1)
-        draw_rtl_text(draw, (px, pill_top + 7), left_txt, pf, fill=(*gold, 250), rtl=True)
+        # V4.78 (بند ١٤٥): مفيش خلفية مستطيلة للتصنيف — حروف على الصورة بحد خارجي وظل خفيف.
+        draw_rtl_text(draw, (px + 2, pill_top + 9), left_txt, pf, fill=(0, 0, 0, 120), rtl=True)
+        draw_rtl_text(draw, (px, pill_top + 7), left_txt, pf, fill=(*gold, 255), rtl=True,
+                      stroke_width=4, stroke_fill=(0, 0, 0, 235))
 
 
 def render_reel_cover_overlay(
@@ -975,24 +973,22 @@ def render_reel_subtitle_overlay(
     safe_center_x = 515
     top_y = min(1240 - total_h // 2, 1358 - total_h)
 
-    pad_x, pad_y = 32, 18
-    bar_l = max(44, safe_center_x - max_lw // 2 - pad_x)
-    bar_r = min(REEL_W - 44, safe_center_x + max_lw // 2 + pad_x)
-    bar_t = top_y - pad_y
-    bar_b = min(1392, top_y + total_h + pad_y)
-    bar_outline_alpha = 185 if interactive_ending else 75
-    draw.rounded_rectangle([bar_l, bar_t, bar_r, bar_b], radius=20, fill=(10, 14, 22, 185 if interactive_ending else 172), outline=(*COLORS["gold"], bar_outline_alpha), width=2 if interactive_ending else 1)
+    # V4.78 (بند ١٤٥): «مش عاوز الكلام في مستطيل» — صندوق الترجمة اتشال خالص. الحروف على
+    # الصورة مباشرة، وباينة على الخلفيات الفاتحة بحد خارجي أسود (stroke) وظل خفيف تحتها.
+    bar_t = top_y
 
     # شارة النهاية التفاعلية في آخر 3 ثوانٍ (آمنة تماماً أعلى صندوق الترجمة وفوق y=1400)
     if interactive_ending:
         cta_txt = "شاركنا رأيك في التعليقات"
         cta_font = load_font("cairo", 24)
         cw, ch = text_size(draw, cta_txt, cta_font, rtl=True)
-        cp_w, cp_h = cw + 44, ch + 16
+        cp_w, cp_h = cw, ch
         cp_x = max(44, safe_center_x - cp_w // 2)
         cp_y = max(SAFE_TOP_Y + 110, bar_t - cp_h - 14)
-        draw.rounded_rectangle([cp_x, cp_y, cp_x + cp_w, cp_y + cp_h], radius=cp_h // 2, fill=(15, 20, 30, 220), outline=(*COLORS["gold"], 210), width=2)
-        draw_rtl_text(draw, (cp_x + (cp_w - cw) // 2, cp_y + 6), cta_txt, cta_font, fill=(*COLORS["gold"], 255), rtl=True)
+        # V4.78 (بند ١٤٥): سطر «شاركنا رأيك» بلا خلفية برضه — حد خارجي وظل بس.
+        draw_rtl_text(draw, (cp_x + 2, cp_y + 8), cta_txt, cta_font, fill=(0, 0, 0, 120), rtl=True)
+        draw_rtl_text(draw, (cp_x, cp_y + 6), cta_txt, cta_font, fill=(*COLORS["gold"], 255), rtl=True,
+                      stroke_width=4, stroke_fill=(0, 0, 0, 235))
 
     space_w = max(12, text_size(draw, " ", sub_font, rtl=True)[0])
     gold, white, stroke_col = (*COLORS["gold"], 255), (255, 255, 255, 255), (0, 0, 0, 245)
@@ -1006,6 +1002,8 @@ def render_reel_subtitle_overlay(
         for w, ww in zip(lw_list, w_sizes):
             is_active = highlight_all_gold or (word_cursor == active_word_idx)
             tx = max(56, right_edge - ww)
+            # ظل خفيف تحت الكلمة الأول، وبعدها الكلمة نفسها بحد خارجي أسود.
+            draw_rtl_text(draw, (tx + 3, cur_y + 4), w, sub_font, fill=(0, 0, 0, 130), rtl=True)
             draw_rtl_text(draw, (tx, cur_y), w, sub_font, fill=gold if is_active else white, rtl=True, stroke_width=6, stroke_fill=stroke_col)
             right_edge = tx - space_w
             word_cursor += 1

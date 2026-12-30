@@ -42,6 +42,50 @@ def _provider_callables():
     return out
 
 
+def _provider_models(name: str) -> list[str]:
+    try:
+        for _e in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS:
+            if str(_e.get("name")) == str(name):
+                return [str(m) for m in (_e.get("models") or []) if str(m).strip()]
+    except Exception:  # noqa: BLE001
+        pass
+    return []
+
+
+def _body_status(name: str) -> str:
+    try:
+        from core import brain as _b
+        return str(_b.LLM_LAST_STATUS.get(name) or "-")
+    except Exception:  # noqa: BLE001
+        return "-"
+
+
+def _retry_with_second_model(name: str, prompt: str, started: float) -> dict | None:
+    """موديل تاني مختلف لما الأول يفشل — قبل ما نعلن إن المزوّد واقع."""
+    models = _provider_models(name)
+    if len(models) < 2:
+        return None
+    from core import brain as _b
+    entry = next((e for e in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS
+                  if str(e.get("name")) == str(name)), None)
+    if not entry:
+        return None
+    second = dict(entry, models=[models[1]])
+    _t0 = time.monotonic()
+    try:
+        res, kind = _b._call_openai_compatible(second, prompt, temperature=0.0,
+                                               deadline_mono=started + CHECK_TIMEOUT_SEC)
+    except Exception as exc:  # noqa: BLE001
+        print(f"PROVIDER_CHECK_RETRY: name={name} model={models[1]} status=error "
+              f"msg=exc={type(exc).__name__}: {str(exc)[:160]}", flush=True)
+        return None
+    if isinstance(res, dict) and res:
+        return {"ok": True, "model": models[1], "latency": round(time.monotonic() - _t0, 2),
+                "chars": len(str(res))}
+    print(f"PROVIDER_CHECK_RETRY: name={name} model={models[1]} status=error kind={kind}", flush=True)
+    return None
+
+
 def run_provider_check() -> dict:
     from core import brain as _b
 
@@ -53,9 +97,13 @@ def run_provider_check() -> dict:
     try:
         for name, model, fn in _provider_callables():
             started = time.monotonic()
+            _exc_detail = ""
             try:
                 res, kind = fn(CHECK_PROMPT, deadline_mono=started + CHECK_TIMEOUT_SEC)
             except Exception as exc:  # noqa: BLE001
+                # V4.78 (بند ١٤٨): من غير نوع الاستثناء ورسالته السبب مجهول خالص —
+                # «بدون جسم رد» مش تشخيص.
+                _exc_detail = f"{type(exc).__name__}: {str(exc)[:180]}".strip()
                 res, kind = None, f"exception:{type(exc).__name__}"
             elapsed = round(time.monotonic() - started, 2)
             _body = ""
@@ -76,12 +124,27 @@ def run_provider_check() -> dict:
                       f"latency={elapsed}s chars={chars}", flush=True)
                 rows.append({"name": name, "model": model, "status": "ok", "latency_s": elapsed})
             else:
+                # V4.78 (بند ١٤٨): موديل تاني قبل ما نحكم على المزوّد بالفشل.
+                _retry = _retry_with_second_model(name, CHECK_PROMPT, started)
+                if _retry and _retry.get("ok"):
+                    ok += 1
+                    print(f"PROVIDER_CHECK: name={name} model={_retry.get('model') or '-'} status=ok "
+                          f"latency={_retry.get('latency')}s chars={_retry.get('chars')} "
+                          f"model2_after_first_failed=1", flush=True)
+                    rows.append({"name": name, "model": _retry.get("model"), "status": "ok",
+                                 "latency_s": _retry.get("latency"), "second_model": True})
+                    continue
                 err += 1
                 # V4.78 (بند ١٢٥): جسم الرد كامل عشان السبب الحقيقي يبان مش kind بس.
+                _msg = _exc_detail or _body
+                if not _msg:
+                    _msg = f"empty_body status={_body_status(name)}"
+                elif _exc_detail:
+                    _msg = f"exc={_exc_detail}"
                 print(f"PROVIDER_CHECK: name={name} model={model or '-'} status=error "
-                      f"kind={kind} latency={elapsed}s msg={_body or 'بدون جسم رد'}", flush=True)
+                      f"kind={kind} latency={elapsed}s msg={_msg}", flush=True)
                 rows.append({"name": name, "model": model, "status": "error", "kind": kind,
-                             "msg": _body})
+                             "msg": _msg})
     finally:
         _b.GENERIC_PROVIDERS_NETWORK = prev_network
     print(f"PROVIDER_CHECK_SUMMARY: ok={ok} error={err} skipped={skipped}", flush=True)

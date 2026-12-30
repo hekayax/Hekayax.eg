@@ -28,7 +28,9 @@ on:
     #    لموديل بفلوس أو انتقال قبل نداء عربي سليم.
     - cron: "20 6 */2 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews, provider_check]
+    # V4.78 (بند ١٤٢): provider_check وlocal_test كانوا jobs بأحداث مش في اللستة — الـdispatch
+    # كان بيترجع ٢٠٤ ومابيبدأش تشغيلة خالص. أي حدث بيستخدمه job لازم يبقى هنا.
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews, provider_check, local_test]
   workflow_dispatch:
     inputs:
       mode:

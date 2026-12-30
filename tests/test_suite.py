@@ -27754,6 +27754,240 @@ def test_338_v479_all_providers_down_uses_the_library_first_and_the_queue_only_a
     assert "اشتغلت من المكتبة لأن مزوّدي الذكاء الاصطناعي وقعوا" in block, block[-1200:]
 
 
+def test_339_v479_a_library_item_without_a_title_is_skipped_and_the_title_is_never_empty():
+    """V4.78 (بند ١٤١): الليبل المحروق طلع بلا عنوان لأن عنصر المكتبة عنوانه فاضي.
+    العنصر الفاضي بيتخطى وبيتسحب اللي بعده، والعنوان ممنوع يبقى فاضي في الحزمة."""
+    import io
+    import json as _json
+    from core import brain as _b
+    from core import library as _lib
+
+    # ١) دالة المكتبة بتتخطى العنصر الفاضي وبتطبع سطر واضح
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    assert all(str(it.get("title") or "").strip() for it in items), "في عنصر مكتبة عنوانه فاضي"
+    _picked = []
+    buf = io.StringIO()
+    with patch.object(_lib, "items", return_value=[{"id": "lib-x", "pillar": "wisdom", "title": "  "},
+                                                   {"id": "lib-y", "pillar": "wisdom", "title": "عنوان سليم"}]):
+        with contextlib.redirect_stdout(buf):
+            got = _lib.take_next()
+    assert got and got["item"]["id"] == "lib-y", got
+    assert "LIBRARY_ITEM_SKIPPED_NO_TITLE" in buf.getvalue(), buf.getvalue()
+
+    # ٢) العنوان الفاضي بيتشتق من الخطاف/المشهد ومش بيفضل فاضي
+    buf2 = io.StringIO()
+    with contextlib.redirect_stdout(buf2):
+        t = _b._title_never_empty("", {"hook": "خطاف واضح", "scenes": ["مشهد أول"]})
+    assert t == "خطاف واضح", t
+    assert "TITLE_EMPTY_FALLBACK" in buf2.getvalue()
+    assert _b._title_never_empty("عنوان", {}) == "عنوان"
+
+    # ٣) الكابشن اللي بيتولد لعنصر مكتبة فيه عنوان في أول سطر
+    with_src = next(it for it in items if str(it.get("source_note") or "").strip())
+    content = _b.build_content_from_library_item(with_src, fmt="reel")
+    first_line = [ln for ln in content["caption"].splitlines() if ln.strip()][0]
+    assert with_src["title"] in first_line, first_line
+
+
+def test_340_v479_the_burned_label_comes_from_the_final_content_pillar():
+    """V4.78 (بند ١٤١+١٤٦): الليبل المحروق قال «حقائق ومعلومات موثّقة» والمحور wisdom، وبعدها
+    اتطلب إن «الموسم والحلقة» يتشالوا خالص. الليبل بقى تصنيف الحلقة نفسها بس."""
+    import io
+    import json as _json
+    from core import brain as _b
+
+    assert _b.pillar_label_ar("wisdom") == "حكمة"
+    assert _b.pillar_label_ar("geography") == "جغرافيا"
+    assert _b.pillar_label_ar("history") == "تاريخ"
+    assert _b.pillar_label_ar("facts") == "حقائق ومعلومات موثّقة"
+    assert _b.pillar_label_ar("society") == "مجتمع"
+    assert _b.pillar_label_ar("story_moral") == "قصة وعبرة"
+    assert _b.pillar_label_ar("nope") == ""
+
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    wisdom = next(it for it in items if it.get("pillar") == "wisdom")
+    ep_ctx = {"season_number": 2, "episode_number": 46, "arc_name": "حقائق ومعلومات موثّقة",
+              "season_name": "الموسم التاني", "arc_episode": 2}
+    content = _b.build_content_from_library_item(wisdom, fmt="reel", ep_ctx=ep_ctx)
+    assert content["episode_label"] == "حكمة", content["episode_label"]
+    assert "الموسم" not in content["caption"] and "الحلقة" not in content["caption"], content["caption"]
+    assert content["pillar"] == "wisdom"
+
+    # ونفس القاعدة في مسار التوليد: الليبل بيتزامن مع المحور النهائي
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "EPISODE_LABEL_PILLAR_SYNCED" in src, "مفيش مزامنة لليبل مع المحور"
+    assert "PILLAR_FROM_LIBRARY_ITEM" in src, "محور العنصر مش بيتبنى في مسار التوليد"
+    _i = src.index("EPISODE_LABEL_PILLAR_SYNCED")
+    assert "pillar_label_ar(str(pillar))" in src[_i - 300:_i + 200], src[_i - 300:_i + 200]
+
+
+def test_341_v479_the_same_clip_never_appears_twice_in_one_reel():
+    """V4.78 (بند ١٤٣): نفس المقطع (القمر) ظهر في مشهدين في نفس الريل. بصمات الريل كانت
+    بتتصفّر كل مشهد، ومسار «أقل كليب ظلاماً» مكان بيعدّي على used_in_reel."""
+    from core import media_studio as _m
+
+    src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+    _reel_fps_def = src.index("reel_fps: list[str] = []")
+    # أول حلقة مشاهد **بعد** تعريف البصمات — ده اللي بيشتغل على الحزمة الواحدة.
+    _loop = src.index("for idx, sc in enumerate(scenes):", _reel_fps_def)
+    assert _reel_fps_def < _loop, "بصمات الريل بتتصفّر جوه حلقة المشاهد — التكرار مش هيتكشف"
+    # ومفيش تعريف جوه الحلقة نفسها (بين الحلقة وأول سطر بعدها)
+    assert "reel_fps: list[str] = []" not in src[_loop:_loop + 900], "تعريف البصمات جوه الحلقة"
+    # مفيش تعريف تاني جوه الحلقة
+    assert src.count("reel_fps: list[str] = []") == 1, src.count("reel_fps: list[str] = []")
+    # مسار الكليب الظلام بيتفلتر على used_in_reel
+    _dark = src.index("dark_rejected = [d for d in dark_rejected")
+    _dark_end = src.index("if chosen is None and dark_rejected:", _dark)
+    assert "used_in_reel" in src[_dark:_dark_end + 200], "مسار الظلام مش بيفلتر الكليب المستخدم"
+    # والـ_enqueue بيرفض المكرر
+    _enq = src.index("def _enqueue(items: list[dict]):")
+    assert "c in used_in_reel" in src[_enq:_enq + 900], src[_enq:_enq + 900]
+
+
+def test_343_v479_no_caption_line_starts_with_the_space_left_by_a_stripped_emoji():
+    """V4.78 (بند ١٤١): بعد شيل الإيموجي بتفضل مسافة بادئة (سؤال النهاية بدأ بمسافة).
+    كل سطر بيتظفّف، والكابشن الكامل ما فيهوش سطر بيبدأ بمسافة."""
+    from core import brain as _b
+    from core.safety import tidy_line_spacing as _tidy
+
+    assert _tidy("  نص\n\t سطر تاني  ") == "نص\nسطر تاني"
+    assert _tidy("💬   سؤال") == "💬 سؤال", _tidy("💬   سؤال")
+    cap = _b.build_structured_caption("🎬 عنوان الحلقة", "الفكرة هنا واضحة تماماً.", "",
+                                     "خطوة عملية النهارده.", "سؤال النهاية؟", "#fyp #HekayaX", "wisdom")
+    for ln in cap.splitlines():
+        assert ln == ln.lstrip(), f"سطر بيبدأ بمسافة: {ln[:40]!r}"
+    assert "  " not in cap.replace("\n", ""), "مسافات مزدوجة في الكابشن"
+    # وعنصر مكتبة كامل: ولا سطر بمسافة بادئة
+    import json as _json
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    content = _b.build_content_from_library_item(items[0], fmt="reel")
+    for ln in content["caption"].splitlines():
+        assert ln == ln.lstrip(), ln[:40]
+
+
+def test_344_v479_every_repository_dispatch_action_used_by_a_job_is_in_the_types_list():
+    """V4.78 (بند ١٤٢): provider_check كان dispatch بيترجع ٢٠٤ ومابيبدأش تشغيلة لأن النوع
+    مش في `repository_dispatch: types`. أي action بيستخدمه job لازم يبقى في اللستة."""
+    import re as _re
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    _m = _re.search(r"repository_dispatch:\s*\n(?:[ \t]*#[^\n]*\n)*[ \t]*types:\s*\[([^\]]+)\]", wf)
+    assert _m, "مفيش types في repository_dispatch"
+    types = {t.strip() for t in _m.group(1).split(",") if t.strip()}
+    used = set(_re.findall(r"github\.event\.action == '([a-z_]+)'", wf))
+    used |= set(_re.findall(r"github\.event\.action == \"([a-z_]+)\"", wf))
+    missing = sorted(used - types)
+    assert not missing, f"أحداث مستخدمة في jobs ومش في types: {missing}"
+    assert "provider_check" in types and "local_test" in types, sorted(types)
+
+
+def test_345_v479_no_season_or_episode_wording_reaches_the_label_or_the_caption():
+    """V4.78 (بند ١٤٦): «ممنوع الموسم والحلقة» — لا في الليبل المحروق ولا في الكابشن.
+    الليبل تصنيف الحلقة نفسها بس، والتصنيف بيتغير مع محور العنصر."""
+    import json as _json
+    from core import brain as _b
+
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    seen_labels = set()
+    for it in (items[0], items[100], items[500], items[900], items[1100]):
+        content = _b.build_content_from_library_item(
+            it, fmt="reel",
+            ep_ctx={"season_number": 3, "episode_number": 77, "arc_name": "دروس من التاريخ",
+                    "season_name": "موسم تالت", "arc_episode": 2})
+        label = content["episode_label"]
+        seen_labels.add(label)
+        assert label == _b.pillar_label_ar(str(it["pillar"])), (label, it["pillar"])
+        for bad in ("الموسم", "الحلقة"):
+            assert bad not in label, label
+        assert not re.search(r"الموسم\s*[\d٠-٩]+", content["caption"]), content["caption"]
+        assert not re.search(r"الحلقة\s*[\d٠-٩]+", content["caption"]), content["caption"]
+        first = [ln for ln in content["caption"].splitlines() if ln.strip()][0]
+        assert it["title"] in first, first
+    assert len(seen_labels) >= 2, seen_labels
+    # الرسم بياخد التصنيف زي ما هو
+    src = (ROOT / "core" / "design_studio.py").read_text(encoding="utf-8")
+    assert "episode_label or badge_ar" in src, "الليبل مش بيوصل للرسم"
+
+
+def test_346_v479_subtitles_are_drawn_directly_on_the_video_without_a_box():
+    """V4.78 (بند ١٤٥): «مش عاوز الكلام في مستطيل» — صندوق الترجمة اتشال، والحروف على الصورة
+    مباشرة بحد خارجي (stroke) وظل خفيف. الفحص على البكسلات مش على الكود بس."""
+    import tempfile
+    from PIL import Image as _Image
+    from core.design_studio import render_reel_subtitle_overlay
+
+    td = Path(tempfile.mkdtemp())
+    out = render_reel_subtitle_overlay(["الكلام", "بقى", "على", "الصورة"], 1, "حكمة",
+                                      td / "ovl.png", episode_label="حكمة")
+    im = _Image.open(out).convert("RGBA")
+    px = list(im.getdata())
+    # لون صندوق الترجمة القديم (10,14,22) بألفا 172/185 — ممنوع أي بكسل منه
+    box_px = [p for p in px if p[:3] == (10, 14, 22) and 150 <= p[3] <= 200]
+    assert not box_px, f"{len(box_px)} بكسل من صندوق الترجمة القديم لسه موجود"
+    # ولون بيل التصنيف القديم (12,16,24,160) كمان
+    pill_px = [p for p in px if p[:3] == (12, 16, 24) and 140 <= p[3] <= 175]
+    assert not pill_px, f"{len(pill_px)} بكسل من خلفية التصنيف لسه موجود"
+    # الحروف لسه موجودة: فيه بكسل أبيض/ذهبي معتم + ظل خفيف
+    assert any(p[3] > 200 and sum(p[:3]) > 500 for p in px), "مفيش حروف مرسومة"
+    assert any(p[:3] == (0, 0, 0) and 100 <= p[3] <= 150 for p in px), "مفيش ظل خفيف تحت الحروف"
+    src = (ROOT / "core" / "design_studio.py").read_text(encoding="utf-8")
+    assert "fill=(10, 14, 22, 185 if interactive_ending else 172)" not in src, "صندوق الترجمة لسه في الكود"
+
+
+def test_347_v479_the_closing_question_is_never_padded_to_stretch_the_reel():
+    """V4.78 (بند ١٤٧): «سؤال النهاية اتمد... كملنا عليه كلمتين بحيث يطول الريل» — ممنوع أي
+    حشو أو CTA مضاف على سؤال النهاية؛ الطول بيتعوّض من المشاهد نفسها."""
+    import json as _json
+    from core import brain as _b
+
+    assert _b.strip_question_filler("ما الشيء الذي تنتظره اليوم؟ شاركنا رأيك في التعليقات") == \
+        "ما الشيء الذي تنتظره اليوم؟"
+    assert _b.strip_question_filler("هل جربت ذلك؟ اكتب رأيك") == "هل جربت ذلك؟"
+    assert _b.strip_question_filler("سؤال نظيف؟") == "سؤال نظيف؟"
+
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    checked = 0
+    for it in items[:200]:
+        q = str(it.get("closing_question") or "").strip()
+        content = _b.build_content_from_library_item(it, fmt="reel")
+        assert content["closing_question"] == _b.strip_question_filler(q), (it["id"], content["closing_question"], q)
+        # السؤال في الكابشن زي ما هو — مفيش كلمة زيادة اتضافت عشان المدة
+        assert content["closing_question"] in content["caption"], it["id"]
+        for filler in ("شاركنا رأيك", "اكتب رأيك", "احفظ الفكرة"):
+            assert filler not in content["closing_question"], (it["id"], content["closing_question"])
+        checked += 1
+    assert checked == 200
+
+
+def test_348_v479_provider_check_prints_the_exception_and_tries_a_second_model():
+    """V4.78 (بند ١٤٨): gemini وopenrouter ردوا «بدون جسم رد» — من غير نوع الاستثناء ورسالته
+    السبب مجهول. الفحص بيطبع exc=... / empty_body status=... وبيجرّب موديل تاني قبل الحكم."""
+    import io
+    from core import provider_check as _pc
+
+    src = (ROOT / "core" / "provider_check.py").read_text(encoding="utf-8")
+    assert "exc={_exc_detail}" in src, "نوع الاستثناء ورسالته مش بيتبعتوا"
+    assert "empty_body status=" in src, "مفيش تشخيص لجسم رد فاضي"
+    assert "_retry_with_second_model" in src, "مفيش محاولة موديل تاني"
+
+    def _boom(prompt, temperature=0.0, deadline_mono=None):
+        raise TimeoutError("ReadTimeout after 45s")
+
+    buf = io.StringIO()
+    with patch.object(_pc, "_provider_callables", return_value=[("gemini", "m1", _boom)]), \
+         patch.object(_pc, "_retry_with_second_model", return_value=None), \
+         patch.object(_pc._b if hasattr(_pc, "_b") else _pc, "LLM_LAST_BODY", {}, create=True):
+        with contextlib.redirect_stdout(buf):
+            rep = _pc.run_provider_check()
+    log = buf.getvalue()
+    assert rep["error"] == 1, rep
+    assert "msg=exc=TimeoutError: ReadTimeout after 45s" in log, log
+    assert "بدون جسم رد" not in log, log
+
+    # موديل تاني: بيتبني من نفس مزوّد الإنتاج بموديل مختلف
+    models = _pc._provider_models("groq")
+    assert len(models) >= 2, models
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -28101,6 +28335,15 @@ if __name__ == "__main__":
         test_336_v479_library_items_build_caption_fields_from_angle_body_and_source_note_never_the_title,
         test_337_v479_the_autocleaner_rebuilds_an_emptied_field_from_package_fields_and_keeps_the_header,
         test_338_v479_all_providers_down_uses_the_library_first_and_the_queue_only_after_it,
+        test_339_v479_a_library_item_without_a_title_is_skipped_and_the_title_is_never_empty,
+        test_340_v479_the_burned_label_comes_from_the_final_content_pillar,
+        test_341_v479_the_same_clip_never_appears_twice_in_one_reel,
+        test_343_v479_no_caption_line_starts_with_the_space_left_by_a_stripped_emoji,
+        test_344_v479_every_repository_dispatch_action_used_by_a_job_is_in_the_types_list,
+        test_345_v479_no_season_or_episode_wording_reaches_the_label_or_the_caption,
+        test_346_v479_subtitles_are_drawn_directly_on_the_video_without_a_box,
+        test_347_v479_the_closing_question_is_never_padded_to_stretch_the_reel,
+        test_348_v479_provider_check_prints_the_exception_and_tries_a_second_model,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
