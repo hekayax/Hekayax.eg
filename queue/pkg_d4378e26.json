@@ -518,8 +518,8 @@
   "evidence_url": "",
   "evidence_excerpt": "",
   "review_warning_shown": true,
-  "publish_blocked": false,
-  "publish_block_reason": "",
+  "publish_blocked": true,
+  "publish_block_reason": "اقتباس/مصدر الحزمة غير متحقق (source_verification: source_not_found)",
   "manual_approval": null,
   "has_fyp": true,
   "idea_embedding": [
