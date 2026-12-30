@@ -13,10 +13,31 @@
     "kind": "degraded",
     "date": "2026-12-30"
   },
+  "zai": {
+    "until": 1798649899.1508417,
+    "reason": "skipped: ",
+    "at": 1798635499,
+    "kind": "degraded",
+    "date": "2026-12-30"
+  },
+  "nvidia": {
+    "until": 1798649899.5375285,
+    "reason": "provider_error: ",
+    "at": 1798635499,
+    "kind": "degraded",
+    "date": "2026-12-30"
+  },
   "openrouter": {
-    "until": 1798645589.8324194,
+    "until": 1798649907.5501509,
     "reason": "timeout: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
-    "at": 1798631189,
+    "at": 1798635507,
+    "kind": "degraded",
+    "date": "2026-12-30"
+  },
+  "pollinations": {
+    "until": 1798649914.987785,
+    "reason": "skipped: ",
+    "at": 1798635514,
     "kind": "degraded",
     "date": "2026-12-30"
   }
