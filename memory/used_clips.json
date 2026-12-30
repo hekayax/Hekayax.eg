@@ -463,6 +463,46 @@
       "media_kind": "video",
       "topic": "الهيبة والوعي الاجتماعي",
       "ts": 1797886216
+    },
+    {
+      "clip_id": "pixabay:v:326081",
+      "reel_number": 45,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "دروس من التاريخ",
+      "ts": 1798643364
+    },
+    {
+      "clip_id": "pixabay:v:367164",
+      "reel_number": 45,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "دروس من التاريخ",
+      "ts": 1798643364
+    },
+    {
+      "clip_id": "pixabay:v:303785",
+      "reel_number": 45,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "دروس من التاريخ",
+      "ts": 1798643364
+    },
+    {
+      "clip_id": "pixabay:v:144543",
+      "reel_number": 45,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "دروس من التاريخ",
+      "ts": 1798643364
+    },
+    {
+      "clip_id": "pixabay:v:53488",
+      "reel_number": 45,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "دروس من التاريخ",
+      "ts": 1798643364
     }
   ],
   "recent_ids": [
@@ -523,7 +563,12 @@
     "pixabay:v:202753",
     "pixabay:v:253998",
     "pixabay:v:272633",
-    "pixabay:v:298643"
+    "pixabay:v:298643",
+    "pixabay:v:326081",
+    "pixabay:v:367164",
+    "pixabay:v:303785",
+    "pixabay:v:144543",
+    "pixabay:v:53488"
   ],
   "by_topic": {
     "الهيبة والوعي الاجتماعي": [
@@ -547,6 +592,13 @@
       "pixabay:v:253998",
       "pixabay:v:272633",
       "pixabay:v:298643"
+    ],
+    "دروس من التاريخ": [
+      "pixabay:v:326081",
+      "pixabay:v:367164",
+      "pixabay:v:303785",
+      "pixabay:v:144543",
+      "pixabay:v:53488"
     ]
   }
 }
