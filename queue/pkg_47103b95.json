@@ -129,7 +129,15 @@
   "evidence_url": "",
   "evidence_excerpt": "صياغة أصلية — حكاية X",
   "review_warning_shown": true,
-  "manual_approval": null,
+  "manual_approval": {
+    "approved": true,
+    "warning_shown": true,
+    "generated_content_hash": "7f28ae1a13a2715575e928f2",
+    "reviewed_content_hash": "8f0b67c55fabe759a1732784",
+    "content_version_hash": "8f0b67c55fabe759a1732784",
+    "approved_by": "telegram:5419294097",
+    "approved_at": 1798616184
+  },
   "has_fyp": true,
   "idea_embedding": [
     0.019,
@@ -418,9 +426,9 @@
   ],
   "audio_file_id": "",
   "cover_file_id": "",
-  "published_state": "",
-  "ig_media_id": "",
-  "fb_post_id": "",
+  "published_state": "both",
+  "ig_media_id": "18110013638364535",
+  "fb_post_id": "1466864889850287_122113299699570946",
   "generated_content_hash": "7f28ae1a13a2715575e928f2",
   "reviewed_content_hash": "8f0b67c55fabe759a1732784",
   "content_version_hash": "8f0b67c55fabe759a1732784",
@@ -442,5 +450,25 @@
   "recovery_corrected_at": 1798041160,
   "preview_resent_at": 1798106475,
   "preview_resend_count": 3,
-  "preview_sent_at": 1798106475
+  "preview_sent_at": 1798106475,
+  "ig_published_at": 1798616205,
+  "fb_published_at": 1798616205,
+  "selected_target": "both",
+  "platform_statuses": {
+    "ig": {
+      "status": "published",
+      "id": "18110013638364535",
+      "url": "",
+      "reason": "",
+      "updated_at": 1798616205
+    },
+    "fb": {
+      "status": "published",
+      "id": "1466864889850287_122113299699570946",
+      "url": "https://www.facebook.com/1466864889850287_122113299699570946",
+      "reason": "",
+      "updated_at": 1798616205
+    }
+  },
+  "review_status": "completed"
 }
