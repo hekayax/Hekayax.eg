@@ -484,7 +484,7 @@
   "evidence_excerpt": "",
   "review_warning_shown": true,
   "publish_blocked": true,
-  "publish_block_reason": "كلمات غير معروفة في النص (بلوتارخ) — لازم تتصحّح أو تتبدّل قبل النشر",
+  "publish_block_reason": "اقتباس/مصدر الحزمة غير متحقق (source_verification: source_not_found)",
   "manual_approval": null,
   "has_fyp": true,
   "idea_embedding": [
