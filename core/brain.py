@@ -453,6 +453,46 @@ _CURRENT_SLICE_SEC: float = 0.0
 _PACKAGE_WALL_DEADLINE: float | None = None
 
 
+def _budget_overrun_error(spent_s: dict, remaining_s: float, degraded: list,
+                          wall_left: float | None, scope_left: float | None) -> "LLMBudgetExhausted":
+    """V4.78 (بند ٤٣): رسالة تجاوز الميزانية **الواحدة** — بتقول الاستهلاك، مين اتخطّى، والمتبقي وقت الحبس."""
+    spent_txt = "، ".join(f"{k} {v}ث" for k, v in (spent_s or {}).items()) or "مفيش نداء كامل"
+    skipped_txt = "، ".join(n for n, _f, _c in (degraded or [])) or "مفيش"
+    print(f"LLM_BUDGET_HOLD: wall_left="
+          f"{round(wall_left, 1) if wall_left is not None else 'none'}s llm_scope_left="
+          f"{round(scope_left, 1) if scope_left is not None else 'none'}s "
+          f"remaining={round(remaining_s, 2)}s", flush=True)
+    try:
+        append_audit_log({
+            "action": "llm_budget_overrun",
+            "spent_s": dict(spent_s or {}),
+            "remaining_s": round(remaining_s, 2),
+            "skipped_degraded": [n for n, _f, _c in (degraded or [])],
+            "total_budget_s": LLM_TOTAL_BUDGET_SEC,
+            "package_wall_left_s": (None if wall_left is None else round(wall_left, 1)),
+        })
+    except Exception:  # noqa: BLE001
+        pass
+    return LLMBudgetExhausted(
+        f"انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي ({int(LLM_TOTAL_BUDGET_SEC)}ث). "
+        f"الاستهلاك: {spent_txt}. المزوّدين المتخطّين (واقعين/مقفولين): {skipped_txt}. "
+        f"المتبقي وقت الحبس: {round(remaining_s, 2)}ث، وميزانية الحزمة المتبقية: "
+        + (f"{round(wall_left, 1)}ث." if wall_left is not None else "غير معروفة.")
+        + " — الحزمة تكمّل بنسخة أقصر بدل ما تفشل."
+    )
+
+
+def _budget_room_to_extend(scope_left: float | None, wall_left: float | None) -> bool:
+    """V4.78 (بند ٤٢): هل فيه ميزانية حقيقية تسمح بتمديد الموعد؟
+    نطاق فيه وقت، أو ميزانية حزمة فوق الحد الأدنى. من غير الاثنين، موعد المتصل هو الميزانية الوحيدة
+    وبيتحترم زي ما هو (مفيش تمديد)."""
+    if wall_left is not None and wall_left < 240.0:
+        return False
+    if scope_left is not None:
+        return scope_left > LLM_PROVIDER_SLICE_MIN_SEC
+    return wall_left is not None and wall_left >= 240.0
+
+
 def set_package_wall_deadline(deadline_mono: float | None) -> None:
     global _PACKAGE_WALL_DEADLINE
     _PACKAGE_WALL_DEADLINE = float(deadline_mono) if deadline_mono else None
@@ -1266,6 +1306,16 @@ def generate_json_from_llm(
         )
     # V4.72: أي نداء بياخد أضيق سقف بين اللي طلبه المستدعي والميزانية المشتركة المفتوحة للحزمة.
     scope_deadline = _LLM_SCOPE_DEADLINE
+    # V4.78 (بند ٤١): موعد قديم/شبه منتهي من خطوة سابقة ممنوع يحبس الحزمة والميزانية لسه فيها وقت.
+    _now0 = time.monotonic()
+    if deadline_mono is not None and (float(deadline_mono) - _now0) < LLM_PROVIDER_SLICE_MIN_SEC:
+        _scope_left0 = (scope_deadline - _now0) if scope_deadline is not None else None
+        # الموعد الجاي من المتصل بيتجاهَل **بس** لما فيه نطاق ميزانية حقيقي لسه فيه وقت.
+        # من غير نطاق، موعد المتصل هو الميزانية الوحيدة — وبيتحترم زي ما هو.
+        if _scope_left0 is not None and _scope_left0 > LLM_PROVIDER_SLICE_MIN_SEC:
+            print(f"LLM_STALE_DEADLINE_IGNORED: caller_left={round(float(deadline_mono) - _now0, 1)}s "
+                  f"scope_left={round(_scope_left0, 1)}s", flush=True)
+            deadline_mono = None
     if deadline_mono is not None and scope_deadline is not None:
         eff_deadline = min(deadline_mono, scope_deadline)
     elif deadline_mono is not None:
@@ -1289,12 +1339,22 @@ def generate_json_from_llm(
         _LLM_CALL_LOG.append(str(required_key or "?"))
     except Exception:  # noqa: BLE001
         pass
-    if scope_deadline is not None and (eff_deadline - time.monotonic()) < LLM_PROVIDER_SLICE_MIN_SEC:
-        # V4.72 (بند ٣): مفيش وقت يسمح بمحاولة مزوّد — نفشل بسرعة برسالة مفهومة بدل ما نبدأ نداء ونموت.
-        raise LLMBudgetExhausted(
-            "ميزانية نداءات الذكاء الاصطناعي للحزمة خلصت (المتبقي %.1fث) — الحزمة تكمّل بنسخة أقصر بدل ما تفشل."
-            % max(0.0, eff_deadline - time.monotonic())
-        )
+    _wall_now = package_wall_left()
+    if (eff_deadline - time.monotonic()) < LLM_PROVIDER_SLICE_MIN_SEC:
+        _scope_left = (scope_deadline - time.monotonic()) if scope_deadline is not None else None
+        # V4.78 (بند ٤٢): الحبس بس لما الميزانية الحقيقية خلصت. لو لسه فيه وقت، بنمدد الموعد
+        # (الموعد الضيّق جه من خطوة سابقة) بدل ما نقتل الحزمة و200ث لسه فاضلة.
+        if _budget_room_to_extend(_scope_left, _wall_now):
+            _extend = max(LLM_PROVIDER_SLICE_MIN_SEC, min(60.0, _scope_left if _scope_left is not None else 60.0))
+            eff_deadline = time.monotonic() + _extend
+            print(f"LLM_DEADLINE_EXTENDED: +{round(_extend, 1)}s (wall_left="
+                  f"{round(_wall_now, 1) if _wall_now is not None else 'none'}s)", flush=True)
+        else:
+            # V4.78 (بند ٤٥): مفيش سعة للتمديد — بنسيب حارس السلسلة (تحت) يرفع الرسالة الموحّدة،
+            # لأنه هو اللي عنده قائمة الاستهلاك والمزوّدين المتخطّين عشان يقولهم في الرسالة.
+            print(f"LLM_BUDGET_TIGHT: remaining={round(max(0.0, eff_deadline - time.monotonic()), 2)}s "
+                  f"wall_left={round(_wall_now, 1) if _wall_now is not None else 'none'}s — "
+                  "بنكمّل لحارس السلسلة", flush=True)
     LLM_LAST_FAILURES.clear()
     _LAST_PROVIDER_DETAIL.clear()
     st = load_strategy()
@@ -1370,26 +1430,30 @@ def generate_json_from_llm(
         if provider in already_called:
             continue
         now_mono = time.monotonic()
+        # V4.78 (بند ٤٤): الموعد بيتحسب من جديد عند كل خطوة في السلسلة من الميزانية المتبقية فعلاً
+        # (نطاق النداءات + ميزانية الحزمة) — ممنوع موعد قديم من خطوة سابقة يحبس الحزمة.
+        _wall_step = package_wall_left()
+        _step_caps = [eff_deadline]
+        if _LLM_SCOPE_DEADLINE is not None:
+            _step_caps.append(_LLM_SCOPE_DEADLINE)
+        if _wall_step is not None:
+            _step_caps.append(now_mono + max(0.0, _wall_step))
+        eff_deadline = max(eff_deadline, min(_step_caps))
         remaining = eff_deadline - now_mono
         if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
-            spent_txt = "، ".join(f"{k} {v}ث" for k, v in spent_s.items()) or "مفيش نداء كامل"
-            skipped_txt = "، ".join(n for n, _f, _c in degraded_chain) or "مفيش"
-            try:
-                append_audit_log({
-                    "action": "llm_budget_overrun",
-                    "spent_s": dict(spent_s),
-                    "remaining_s": round(remaining, 2),
-                    "skipped_degraded": [n for n, _f, _c in degraded_chain],
-                    "total_budget_s": LLM_TOTAL_BUDGET_SEC,
-                })
-            except Exception:
-                pass
+            _scope_left_step = (_LLM_SCOPE_DEADLINE - now_mono) if _LLM_SCOPE_DEADLINE is not None else None
+            if _budget_room_to_extend(_scope_left_step, _wall_step):
+                _ext = max(LLM_PROVIDER_SLICE_MIN_SEC, min(60.0, _scope_left_step if _scope_left_step is not None else 60.0))
+                eff_deadline = now_mono + _ext
+                remaining = eff_deadline - now_mono
+                print(f"LLM_DEADLINE_EXTENDED: +{round(_ext, 1)}s at step {label} (wall_left="
+                      f"{round(_wall_step, 1) if _wall_step is not None else 'none'}s)", flush=True)
+        if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
             print(f"LLM_BUDGET_OVERRUN: spent={spent_s} remaining={round(remaining, 2)}s "
                   f"skipped_degraded={[n for n, _f, _c in degraded_chain]}", flush=True)
-            raise LLMBudgetExhausted(
-                f"انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي ({int(LLM_TOTAL_BUDGET_SEC)}ث). "
-                f"الاستهلاك: {spent_txt}. المزوّدين المتخطّين (واقعين/مقفولين): {skipped_txt}."
-            )
+            raise _budget_overrun_error(spent_s, remaining, degraded_chain,
+                                        _wall_step, _LLM_SCOPE_DEADLINE - now_mono
+                                        if _LLM_SCOPE_DEADLINE is not None else None)
         # V4.78 (بند ٣٩): ميزانية الحزمة بتتفحص قبل كل نداء مزوّد — مش سطر لوج مرة واحدة.
         _wall_left = package_wall_left()
         if _wall_left is not None and _wall_left < 240.0:
@@ -1427,10 +1491,25 @@ def generate_json_from_llm(
         _slice_left = max(0.5, slice_deadline - time.monotonic())
         _tokens_used = _max_out_tokens()
         try:
-            res, kind, _json_retried = _call_with_slice_watchdog(
-                lambda: _provider_call_with_json_retry(
-                    provider, prompt, temperature=temperature, deadline_mono=slice_deadline),
-                _slice_left, label)
+            try:
+                res, kind, _json_retried = _call_with_slice_watchdog(
+                    lambda: _provider_call_with_json_retry(
+                        provider, prompt, temperature=temperature, deadline_mono=slice_deadline),
+                    _slice_left, label)
+            except LLMBudgetExhausted:
+                # V4.78 (بند ٤٢): مزوّد مالوش وقت **مش** نهاية الحزمة — بنعدّي للي بعده وبنمدد لو فيه وقت.
+                _wall_after = package_wall_left()
+                _scope_after = (_LLM_SCOPE_DEADLINE - time.monotonic()) if _LLM_SCOPE_DEADLINE is not None else None
+                print(f"LLM_PROVIDER_NO_TIME: {label} (wall_left="
+                      f"{round(_wall_after, 1) if _wall_after is not None else 'none'}s) — بنعدّي للتالي", flush=True)
+                spent_s[label] = round(time.monotonic() - t_prov, 2)
+                if not _budget_room_to_extend(_scope_after, _wall_after):
+                    raise
+                eff_deadline = time.monotonic() + max(
+                    LLM_PROVIDER_SLICE_MIN_SEC,
+                    min(60.0, _scope_after if _scope_after is not None else 60.0))
+                had_provider_error = True
+                continue
         finally:
             # نصيب ضيّق بيخص النداء ده بس — مانسيبش السقف الصغير شغّال على النداءات اللي بعده
             _CURRENT_SLICE_SEC = 0.0

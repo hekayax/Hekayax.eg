@@ -18747,6 +18747,9 @@ def _isolate_test_env() -> None:
             from core import brain as _brain_iso
             _brain_iso._LLM_SCOPE_DEADLINE = None
             _brain_iso._LLM_SCOPE_BUDGET_S = 0.0
+            # V4.78 (بند ٤٦): ميزانية الحزمة الجدارية حالة تشغيل بتتساب من اختبار لاختبار (main.py
+            # بيحطها عند بداية التنفيذ) — اختبار سابق بيسيبها في الماضي فيفشل كل اللي بعده.
+            _brain_iso.set_package_wall_deadline(None)
         except Exception:
             pass
         # V4.77: حارس تكرار الإرسال حالة module-level — بيتصفّر قبل كل اختبار عشان اختبار
@@ -20139,19 +20142,41 @@ def test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_das
             # V4.72: لازم نرجّع تعليم جيميني كواقع عشان الرسالة تسمّيه (ده اللي الاختبار بيقيسه)
             _brain.mark_provider_degraded("gemini", hours=4, reason="provider_error")
             seen.clear()
-            with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
-                 patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
-                 patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
-                 patch.object(_brain, "save_strategy"):
-                try:
-                    _brain.generate_json_from_llm("برومبت", required_key="ok",
-                                                  deadline_mono=time.monotonic() + 1.0)
-                    raise AssertionError("لازم يرفع TimeoutError لما الميزانية تخلص")
-                except TimeoutError as exc:
-                    msg = str(exc)
-                assert "الاستهلاك" in msg and "المزوّدين المتخطّين" in msg, msg
-                assert "gemini" in msg, msg
-            assert any(a.get("action") == "llm_budget_overrun" for a in audit_173), audit_173
+            # V4.78 (بند ٤٦): عزل — ميزانية الحزمة الجدارية حارس مستقل (اختبارات ٢٤٣/٢٤٧). الاختبار ده
+            # بيقيس مسار «ميزانية نداءات الذكاء الاصطناعي خلصت»، فبيشيل أي ميزانية حزمة سايبة من
+            # اختبار سابق (اللي بتخلي الموعد الضيّق يتمدّد صح بدل الحبس).
+            _brain.set_package_wall_deadline(None)
+            try:
+                with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
+                     patch.object(_brain, "append_audit_log", side_effect=lambda d: audit_173.append(d)), \
+                     patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+                     patch.object(_brain, "save_strategy"):
+                    try:
+                        _brain.generate_json_from_llm("برومبت", required_key="ok",
+                                                      deadline_mono=time.monotonic() + 1.0)
+                        raise AssertionError("لازم يرفع TimeoutError لما الميزانية تخلص")
+                    except TimeoutError as exc:
+                        msg = str(exc)
+                    assert "الاستهلاك" in msg and "المزوّدين المتخطّين" in msg, msg
+                    assert "gemini" in msg, msg
+                assert any(a.get("action") == "llm_budget_overrun" for a in audit_173), audit_173
+
+                # V4.78 (بند ٤٦): نفس الموعد الضيّق (١ث) **مع** ميزانية حزمة فيها وقت = ممنوع يحبس.
+                # الموعد القديم يتمدّد والسلسلة بتتجرّب فعلاً — دي بالظبط حالة التشغيل الحي اللي فشلت.
+                _brain._provider_health_path().write_text("{}", encoding="utf-8")
+                seen.clear()
+                _brain.set_package_wall_deadline(time.monotonic() + 600.0)
+                with patch.object(_brain, "_call_gemini", side_effect=_fake_ok("_call_gemini")), \
+                     patch.object(_brain, "_call_groq", side_effect=_fake_fail("_call_groq")), \
+                     patch.object(_brain, "load_strategy", return_value={"consecutive_llm_failures": 0}), \
+                     patch.object(_brain, "save_strategy"):
+                    res_tight = _brain.generate_json_from_llm("برومبت", required_key="ok",
+                                                             deadline_mono=time.monotonic() + 1.0)
+                assert res_tight == {"ok": True}, res_tight
+                assert [n for n, _ in seen] == ["_call_groq", "_call_gemini"], seen
+            finally:
+                # (بند ٤٦) مفيش استرجاع: ميزانية الحزمة بتتصفّر قبل كل اختبار في _isolate_test_env
+                _brain.set_package_wall_deadline(None)
 
     # ================= (٤) مزوّد بلا موديل شغال بيتشال من السلسلة =================
     with patch.object(_brain, "provider_has_usable_models", side_effect=lambda p: p != "openrouter"):
@@ -24296,6 +24321,138 @@ def test_244_v478_a_scene_with_no_acceptable_clip_has_a_fallback_ladder():
     assert i_generic != -1 and i_dark != -1 and i_generic < i_dark < i_raise, (i_generic, i_dark, i_raise)
 
 
+def _chain_with(outcomes: dict):
+    """سلسلة مزوّدين وهمية: outcomes = {name: (result, kind)}."""
+    calls: list[str] = []
+
+    def _mk(name):
+        def _fn(*_a, **_k):
+            calls.append(name)
+            return outcomes[name]
+        return _fn
+
+    chain = tuple((n, _mk(n), 90.0) for n in outcomes)
+    return chain, calls
+
+
+def test_245_v478_one_failing_provider_never_ends_the_package_while_others_remain():
+    """V4.78 (بند ٤١): فشل مزوّد واحد (provider_error أو JSON مكسور) ماينهيش الحزمة —
+    لازم يجرّب الباقي ويرجّع محتوى."""
+    from contextlib import ExitStack
+
+    for first_kind in ("provider_error", "format_error"):
+        chain, calls = _chain_with({
+            "groq": (None, first_kind),
+            "gemini": ({"title": "عنوان سليم"}, "none"),
+            "openrouter": ({"title": "احتياطي"}, "none"),
+        })
+        with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+            tmp = Path(td)
+            _v443_patch_memory(tmp, stack)
+            stack.enter_context(patch.object(brain, "_provider_health_path", lambda: tmp / "h.json"))
+            stack.enter_context(patch.object(brain, "_provider_chain", return_value=chain))
+            stack.enter_context(patch.object(brain, "provider_permanently_failed", return_value=False))
+            stack.enter_context(patch.object(brain, "provider_penalty_active", return_value=False))
+            brain.set_package_wall_deadline(time.monotonic() + 600)
+            try:
+                out = brain.generate_json_from_llm("اكتب", "title")
+            finally:
+                brain.set_package_wall_deadline(None)
+        assert out.get("title") == "عنوان سليم", (first_kind, out)
+        # groq بيفشل (ومعاه إعادة JSON واحدة مسموحة على نفس المزوّد) وبعدها **لازم** gemini يتنادى
+        assert calls[0] == "groq" and "gemini" in calls, (first_kind, calls)
+        assert calls.index("gemini") == len(calls) - 1, (first_kind, calls)
+
+
+def test_246_v478_a_stale_slice_deadline_cannot_hold_the_package():
+    """V4.78 (بند ٤١): موعد شبه منتهي جاي من خطوة سابقة بيتجاهَل لو الميزانية لسه فيها وقت —
+    صفر حبس، والمحتوى بيطلع."""
+    from contextlib import ExitStack
+    import io
+
+    chain, calls = _chain_with({"groq": ({"title": "سليم"}, "none")})
+    buf = io.StringIO()
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "_provider_health_path", lambda: tmp / "h.json"))
+        stack.enter_context(patch.object(brain, "_provider_chain", return_value=chain))
+        stack.enter_context(patch.object(brain, "provider_permanently_failed", return_value=False))
+        stack.enter_context(patch.object(brain, "provider_penalty_active", return_value=False))
+        brain.set_package_wall_deadline(time.monotonic() + 600)
+        try:
+            with brain.llm_budget_scope(240.0):
+                with contextlib.redirect_stdout(buf):
+                    out = brain.generate_json_from_llm("اكتب", "title",
+                                                       deadline_mono=time.monotonic() - 5)
+        finally:
+            brain.set_package_wall_deadline(None)
+    log = buf.getvalue()
+    assert out.get("title") == "سليم", out
+    assert "LLM_STALE_DEADLINE_IGNORED" in log, log[-400:]
+    assert calls == ["groq"], calls
+
+
+def test_247_v478_the_hold_line_prints_the_remaining_budget():
+    """V4.78 (بند ٤٣): الحبس بيحصل بس لما الميزانية الحقيقية خلصت، وسطره بيطبع المتبقي وقت الحبس."""
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "LLM_BUDGET_HOLD: wall_left=" in src and "llm_scope_left=" in src, "سطر الحبس مش بيطبع المتبقي"
+    assert "LLM_BUDGET_HOLD: wall_left=" in (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+
+    # ميزانية الحزمة منتهية => حبس برسالة فيها المتبقي
+    from contextlib import ExitStack
+    chain, calls = _chain_with({"groq": ({"title": "x"}, "none")})
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "_provider_health_path", lambda: tmp / "h.json"))
+        stack.enter_context(patch.object(brain, "_provider_chain", return_value=chain))
+        brain.set_package_wall_deadline(time.monotonic() - 10)
+        try:
+            try:
+                brain.generate_json_from_llm("اكتب", "title")
+                raise AssertionError("ميزانية منتهية عدّت من غير حبس")
+            except brain.LLMBudgetExhausted as exc:
+                assert "ميزانية الحزمة المتبقية" in str(exc) or "المتبقي" in str(exc), str(exc)
+        finally:
+            brain.set_package_wall_deadline(None)
+    assert calls == [], f"فيه نداء مزوّد حصل رغم الحبس: {calls}"
+
+
+def test_248_v478_regeneration_gets_a_fresh_budget_not_a_stale_deadline():
+    """V4.78 (بند ٤١): مسار إعادة توليد السكريبت (بعد مدة غلط) بياخد ميزانية جديدة من النطاق،
+    مش موعد قديم من النداء الأول."""
+    from contextlib import ExitStack
+
+    content = {"pillar": "wisdom", "badge_ar": "ميزان الحكمة", "hook_style": "paradox",
+               "evo_tag": "value_70", "title": "عنوان", "core_concept": "فكرة"}
+    seen: list = []
+
+    def _fake_generate(prompt, required_key="", **kwargs):
+        seen.append({"required_key": required_key, "deadline": kwargs.get("deadline_mono")})
+        return {"title": "جديد", "scenes": [{"narration": f"مشهد {i}"} for i in range(7)]}
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        stack.enter_context(patch.object(brain, "_provider_health_path", lambda: tmp / "h.json"))
+        stack.enter_context(patch.object(brain, "generate_json_from_llm", side_effect=_fake_generate))
+        stack.enter_context(patch.object(brain, "apply_tts_diacritics_guard",
+                                         side_effect=lambda scenes, **kw: (scenes, {"failed_indices": []})))
+        brain.set_package_wall_deadline(time.monotonic() + 600)
+        try:
+            with brain.llm_budget_scope(240.0):
+                out = brain.regenerate_reel_script_for_duration(content, 103.0)
+        finally:
+            brain.set_package_wall_deadline(None)
+    assert out and out.get("scenes"), out
+    assert seen, "إعادة التوليد ما عملتش أي نداء"
+    # مفيش موعد قديم/قريب اتبعت للنداء
+    for call in seen:
+        dl = call.get("deadline")
+        assert dl is None or (float(dl) - time.monotonic()) > 30.0, call
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -24549,6 +24706,10 @@ if __name__ == "__main__":
         test_242_v478_speech_rate_is_calibrated_from_the_first_narrated_scene,
         test_243_v478_wall_budget_is_checked_before_every_render_and_provider_call,
         test_244_v478_a_scene_with_no_acceptable_clip_has_a_fallback_ladder,
+        test_245_v478_one_failing_provider_never_ends_the_package_while_others_remain,
+        test_246_v478_a_stale_slice_deadline_cannot_hold_the_package,
+        test_247_v478_the_hold_line_prints_the_remaining_budget,
+        test_248_v478_regeneration_gets_a_fresh_budget_not_a_stale_deadline,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

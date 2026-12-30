@@ -1112,7 +1112,16 @@ async def _run_generate_one_impl(
             except LLMBudgetExhausted as llm_budget_exc:
                 # V4.74 (بند ٣): الميزانية/السقف خلصوا في النص = الحزمة تتحفظ retry، مش تموت كعطل كود.
                 _reason = f"{type(llm_budget_exc).__name__}: {redact_secrets(str(llm_budget_exc))[:240]}"
-                print(f"LLM_BUDGET_HOLD: {_reason}")
+                # V4.78 (بند ٤٣): سطر الحبس لازم يقول الميزانية المتبقية وقت الحبس — عشان مايتقريش غلط.
+                try:
+                    _wall_left_hold = brain_mod.package_wall_left()
+                    _scope_left_hold = brain_mod.llm_budget_remaining()
+                except Exception:  # noqa: BLE001
+                    _wall_left_hold = _scope_left_hold = None
+                print(f"LLM_BUDGET_HOLD: wall_left="
+                      f"{round(_wall_left_hold, 1) if _wall_left_hold is not None else 'none'}s "
+                      f"llm_scope_left="
+                      f"{round(_scope_left_hold, 1) if _scope_left_hold is not None else 'none'}s :: {_reason}")
                 try:
                     enqueue_generation_retry(pkg_id or f"retry_{int(time.time())}", fmt, topic or "", _reason)
                 except Exception as retry_exc:  # noqa: BLE001
