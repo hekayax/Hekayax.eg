@@ -171,6 +171,9 @@ jobs:
           python3 scripts/prepare_offline_assets.py --strict-pins
 
       - name: Run Isolated Local Test (Zero Telegram / Zero Drive / Zero Meta / Zero Git Push)
+        # V4.78 (بند ٣٥): نفس مهلة الخطوة الإنتاجية (PACKAGE_STEP_TIMEOUT_MIN) — الأونلاين الجاف
+        # بيعمل نفس الشغل تقريباً، فميزانية الحزمة لازم تلاقي نفس الهامش.
+        timeout-minutes: 20
         env:
           CONTENT_FORMAT: ${{ steps.route.outputs.format }}
           TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}
@@ -276,9 +279,11 @@ jobs:
 
       - name: Generate Content or Dry-Run Plan & Run Quality Gates
         if: steps.plan.outputs.skip != 'true'
-        # V4.63 (إصلاح ٣): مهلة 12 دقيقة عشان الـjob مايتلغيش ويتحوّل لتشغيل فاشل.
+        # V4.63 (إصلاح ٣): مهلة للخطوة عشان الـjob مايتلغيش ويتحوّل لتشغيل فاشل.
         # V4.67 (بند ٦): continue-on-error اتشال — كان بيخلّي الـjob أخضر والتوليد فاشل فالحزم تعلق بصمت.
-        timeout-minutes: 12
+        # V4.78 (بند ٣٥): 20 دقيقة = PACKAGE_STEP_TIMEOUT_MIN في core/config.py، وميزانية الحزمة 780ث
+        # فبيفضل 420ث (7 دقايق) للرندر/QA/النشر بعد ما الميزانية تضرب. ممنوع تنزيل الرقم ده لوحده.
+        timeout-minutes: 20
         continue-on-error: false
         env:
           TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}

@@ -426,7 +426,27 @@ LLM_PROVIDER_TPM_TOKENS = {
 }
 LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
 # V4.78 (بند ٣٠): ميزانية جدار ساعة للحزمة كلها — جوب ٢٠ دقيقة، فبنقف عند ١٣ ونكمّل بمسار متدهور.
+# V4.78 (بند ٣٥): مصدر واحد لزوج (مهلة الخطوة، ميزانية الحزمة) — عشان الوركفلو والإعداد ما يتفرّقوش.
+PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
 PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
+# أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.
+PACKAGE_WALL_HEADROOM_MIN = env_int("PACKAGE_WALL_HEADROOM_MIN", 3, 1, 15)
+
+
+def package_timeout_plan() -> dict:
+    """V4.78 (بند ٣٥): زوج المهلة/الميزانية + الهامش. `ok=False` يعني تعارض لازم يفشل في preflight."""
+    step_sec = int(PACKAGE_STEP_TIMEOUT_MIN) * 60
+    budget = int(PACKAGE_WALL_BUDGET_SEC)
+    headroom = step_sec - budget
+    need = int(PACKAGE_WALL_HEADROOM_MIN) * 60
+    return {
+        "step_timeout_min": int(PACKAGE_STEP_TIMEOUT_MIN),
+        "step_timeout_sec": step_sec,
+        "wall_budget_sec": budget,
+        "headroom_sec": headroom,
+        "headroom_required_sec": need,
+        "ok": headroom >= need,
+    }
 # V4.78 (بند ٣٢): صوت بيفشل مرتين ورا بعض بيتخطى لساعات بدل ما يحرق كل محاولات الحزمة.
 VOICE_FAILURES_TO_SKIP = env_int("VOICE_FAILURES_TO_SKIP", 2, 1, 5)
 VOICE_FAILURE_SKIP_HOURS = env_int("VOICE_FAILURE_SKIP_HOURS", 6, 1, 72)

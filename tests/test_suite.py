@@ -19030,7 +19030,7 @@ def test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_t
     """V4.63 (الإصلاحات السبعة اللي وقفت المنصة):
     (١) مفيش انتظار جوه التشغيل في _drain_generation_retries — الحزم غير المستحقة تفضل للتشغيل الجاي.
     (٢) أول إعادة توليد = 300 ثانية (كانت 900 بسبب off-by-one).
-    (٣) خطوة التوليد في الـworkflow: timeout-minutes 12 + continue-on-error.
+    (٣) خطوة التوليد في الـworkflow: مهلة من config (PACKAGE_STEP_TIMEOUT_MIN) + continue-on-error.
     (٤) خطوة تفعيل أزرار تليجرام بشرط always().
     (٥) مود repair_buttons بيصلّح أي حزمة published_state فاضي ومعاها control_message_id، ومربوط بالكرون الساعي.
     (٦) طابور النشر بيرمي المدخلات الميتة (أقدم من ٦ ساعات أو متأخرة أكتر من ساعتين).
@@ -19064,7 +19064,12 @@ def test_162_v463_seven_runtime_fixes_no_inrun_sleep_backoff_offbyone_workflow_t
     parsed = _yaml162.safe_load(yml)
     steps = parsed["jobs"]["generate_job"]["steps"]
     gen_step = next(st for st in steps if str(st.get("name", "")).startswith("Generate Content"))
-    assert int(gen_step.get("timeout-minutes") or 0) == 12, gen_step.get("timeout-minutes")
+    # V4.78 (بند ٣٥): مهلة الخطوة بقت من مصدر واحد في config (PACKAGE_STEP_TIMEOUT_MIN)،
+    # ولازم تسيب هامش بعد ميزانية الحزمة — مش رقم مكتوب في الـyaml لوحده.
+    assert int(gen_step.get("timeout-minutes") or 0) == int(config.PACKAGE_STEP_TIMEOUT_MIN), \
+        gen_step.get("timeout-minutes")
+    _plan = config.package_timeout_plan()
+    assert _plan["ok"] is True and _plan["headroom_sec"] >= 180, _plan
     # V4.67 (بند ٦): continue-on-error اتشال عن قصد — كان بيخلّي الـjob أخضر والتوليد فاشل.
     assert gen_step.get("continue-on-error") in (False, "false", None), gen_step.get("continue-on-error")
     btn_step = next(st for st in steps if str(st.get("name", "")).startswith("Activate Telegram Publish Buttons"))
@@ -24113,6 +24118,77 @@ def test_237_v478_media_source_mix_is_reported_honestly():
     assert '"source_mix": _mix' in src and '"single_source": _single' in src
 
 
+def test_238_v478_package_budget_and_step_timeouts_can_never_drift():
+    """V4.78 (بند ٣٥): ميزانية الحزمة + هامش 3 دقايق لازم يكونوا أصغر من مهلة الخطوة في الوركفلو —
+    للخطوة الإنتاجية ولخطوة الـlocal_test. الرقمين من مصدر واحد في config."""
+    import yaml as _yaml
+    from core import config as _cfg
+
+    plan = _cfg.package_timeout_plan()
+    assert plan["ok"] is True, plan
+    assert plan["headroom_sec"] >= plan["headroom_required_sec"] >= 180, plan
+    assert plan["step_timeout_sec"] == int(_cfg.PACKAGE_STEP_TIMEOUT_MIN) * 60, plan
+
+    wf = _yaml.safe_load((ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8"))
+    steps = {}
+    for job in wf["jobs"].values():
+        for st in job.get("steps") or []:
+            name = str(st.get("name") or "")
+            if "Generate Content" in name:
+                steps["generate"] = st
+            if "Isolated Local Test" in name:
+                steps["local_test"] = st
+    assert set(steps) == {"generate", "local_test"}, list(steps)
+    for label, st in steps.items():
+        to_min = st.get("timeout-minutes")
+        assert to_min, f"خطوة {label} مالهاش timeout-minutes"
+        to_sec = int(to_min) * 60
+        assert to_sec == plan["step_timeout_sec"], (label, to_sec, plan["step_timeout_sec"])
+        assert plan["wall_budget_sec"] + plan["headroom_required_sec"] <= to_sec, (label, plan, to_sec)
+
+    # الـjob نفسه أوسع من الخطوة (وإلا الخطوة مالها معنى)
+    assert int(wf["jobs"]["generate_job"]["timeout-minutes"]) * 60 > plan["step_timeout_sec"]
+
+
+def test_239_v478_wall_budget_saves_the_package_instead_of_killing_the_job():
+    """V4.78 (بند ٣٥): بساعة وهمية — الحزمة اللي عدّت الميزانية بتترمي PackageLevelError
+    (يعني تتحفظ في طابور الإعادة) قبل أي رندر، واللي جوه الميزانية بتعدي بأرقامها."""
+    from core import config as _cfg
+
+    ok = app_main.check_package_wall_budget(100.0, "build_reel")
+    assert ok["left_s"] == float(_cfg.PACKAGE_WALL_BUDGET_SEC) - 100.0, ok
+    # عند الحد بالظبط (الميزانية − 240) لسه بيعدي، وبعده بيفشل
+    app_main.check_package_wall_budget(float(_cfg.PACKAGE_WALL_BUDGET_SEC) - 240.0, "build_reel")
+
+    with tempfile.TemporaryDirectory() as td:
+        audit = Path(td) / "audit.json"
+        with patch.object(memory, "AUDIT_LOG_FILE", audit):
+            try:
+                app_main.check_package_wall_budget(float(_cfg.PACKAGE_WALL_BUDGET_SEC) + 20.0, "build_reel")
+                raise AssertionError("تجاوز الميزانية عدّى من غير رفض")
+            except app_main.PackageLevelError as exc:
+                assert "ميزانية الحزمة" in str(exc) and "الحزمة اتحفظت" in str(exc), str(exc)
+            rows = json.loads(audit.read_text(encoding="utf-8")) if audit.exists() else []
+            assert any(r.get("action") == "package_wall_budget_exceeded" for r in rows), rows
+
+    # PackageLevelError = المسار اللي بيحفظ في طابور الإعادة مش بيقتل الـjob
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    i_pl = src.find("if isinstance(gen_exc, PackageLevelError):")
+    i_enq = src.find("enqueue_generation_retry(", i_pl)
+    assert i_pl != -1 and i_enq != -1 and i_enq > i_pl, "فشل الحزمة مش بيتحفظ في طابور الإعادة"
+
+
+def test_240_v478_voice_outage_alert_says_temporarily_unavailable_not_content_failure():
+    """V4.78 (بند ٣٦): فشل الصوت (edge-tts 1006) بيتبلّغ كـ«الصوت غير متاح مؤقتاً» — مش فشل محتوى."""
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "الصوت غير متاح مؤقتاً" in src, "رسالة فشل الصوت مش بتقول إن الصوت غير متاح مؤقتاً"
+    assert "مش مشكلة في المحتوى" in src, "الرسالة لسه ممكن تفهم كفشل محتوى"
+    assert "edge-tts" in src
+    from core import memory as _mem
+    assert _mem.classify_voice_failure(RuntimeError("edge-tts close code 1006")) == "provider_outage"
+    assert _mem.classify_voice_failure(RuntimeError("ملف الفونت ناقص")) == "local_error"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -24359,6 +24435,9 @@ if __name__ == "__main__":
         test_235_v478_package_wall_budget_stops_before_the_job_timeout,
         test_236_v478_coverr_credit_lands_in_the_caption_and_a_missing_cover_falls_back_loudly,
         test_237_v478_media_source_mix_is_reported_honestly,
+        test_238_v478_package_budget_and_step_timeouts_can_never_drift,
+        test_239_v478_wall_budget_saves_the_package_instead_of_killing_the_job,
+        test_240_v478_voice_outage_alert_says_temporarily_unavailable_not_content_failure,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

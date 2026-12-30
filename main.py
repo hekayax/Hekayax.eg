@@ -486,6 +486,23 @@ def run_preflight_checks(*, require_telegram: bool = True, require_fonts: bool =
     if not (GROQ_API_KEY or GEMINI_API_KEY or OPENROUTER_API_KEY):
         warnings.append("لا يوجد مفتاح GROQ/GEMINI/OPENROUTER — مفيش أي مزوّد ذكاء اصطناعي متاح، والتوليد هيفشل.")
 
+    # V4.78 (بند ٣٥): تعارض (مهلة الخطوة، ميزانية الحزمة) = فشل صريح، مش جوب يتقتل في نص الليل.
+    try:
+        _plan = _cfg_mod.package_timeout_plan()
+        if not _plan.get("ok"):
+            errors.append(
+                f"تعارض مهل: ميزانية الحزمة {_plan['wall_budget_sec']}ث + هامش {_plan['headroom_required_sec']}ث "
+                f"أكبر من مهلة الخطوة {_plan['step_timeout_sec']}ث — ظبط PACKAGE_STEP_TIMEOUT_MIN/"
+                "PACKAGE_WALL_BUDGET_SEC أو مهلة الخطوة في الوركفلو."
+            )
+        else:
+            warnings.append(
+                f"ميزانية الحزمة {_plan['wall_budget_sec']}ث داخل مهلة خطوة {_plan['step_timeout_sec']}ث "
+                f"(هامش {_plan['headroom_sec']}ث)."
+            )
+    except Exception as _plan_exc:  # noqa: BLE001
+        warnings.append(f"تعذر فحص مهل الحزمة: {str(_plan_exc)[:120]}")
+
     fonts_info = {}
     if require_fonts:
         try:
@@ -614,6 +631,27 @@ def send_series_overdue_alerts(chat_id: str = "") -> list[dict]:
 
 # ==================== V4.62: مين مسموح له يوصّل لزر نشر ====================
 # V4.63 (عيب ج): ثوابت المسودة المحلية اتشالت — مفيش حزمة مسودة محلية بتوصل لمسار النشر.
+
+
+def check_package_wall_budget(elapsed_s: float, stage: str = "", *, budget_sec: float | None = None,
+                              min_left_sec: float = 240.0) -> dict:
+    """V4.78 (بند ٣٠ج/٣٥): حارس ميزانية الحزمة — قابل للاختبار بساعة وهمية.
+
+    بيرمي PackageLevelError (الحزمة تتحفظ للإعادة) قبل ما الجوب يتقتل، وبيرجّع الأرقام في الحالة العادية.
+    """
+    budget = float(budget_sec if budget_sec is not None else _cfg_mod.PACKAGE_WALL_BUDGET_SEC)
+    left = budget - float(elapsed_s)
+    plan = _cfg_mod.package_timeout_plan()
+    if left < float(min_left_sec):
+        append_audit_log({"action": "package_wall_budget_exceeded", "elapsed_s": round(float(elapsed_s), 1),
+                          "budget_s": int(budget), "left_s": round(left, 1), "stage": stage,
+                          "step_timeout_min": plan.get("step_timeout_min")})
+        raise PackageLevelError(
+            f"ميزانية الحزمة الزمنية خلصت ({int(budget)}ث، استُهلك {round(float(elapsed_s), 1)}ث "
+            f"قبل {stage or 'الرندر'}) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
+        )
+    return {"elapsed_s": round(float(elapsed_s), 1), "budget_s": budget,
+            "left_s": round(left, 1), "stage": stage}
 
 
 def _publish_block_reason(content: dict) -> str:
@@ -1206,18 +1244,14 @@ async def _run_generate_one_impl(
             stage = f"build_{effective_fmt}"
             # V4.78 (بند ٣٠ج): ميزانية جدار ساعة للحزمة — ممنوع نقرب من مهلة الجوب (٢٠ دقيقة).
             _wall_elapsed = time.monotonic() - t_impl0
-            _wall_left = float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC) - _wall_elapsed
-            print(f"PACKAGE_WALL_BUDGET: elapsed={round(_wall_elapsed, 1)}s "
-                  f"budget={int(_cfg_mod.PACKAGE_WALL_BUDGET_SEC)}s left={round(_wall_left, 1)}s stage={stage}", flush=True)
-            if effective_fmt == "reel" and _wall_left < 240.0:
-                append_audit_log({"action": "package_wall_budget_exceeded", "pkg_id": pkg_id,
-                                  "elapsed_s": round(_wall_elapsed, 1),
-                                  "budget_s": int(_cfg_mod.PACKAGE_WALL_BUDGET_SEC),
-                                  "stage": stage})
-                raise PackageLevelError(
-                    f"ميزانية الحزمة الزمنية خلصت ({int(_cfg_mod.PACKAGE_WALL_BUDGET_SEC)}ث، "
-                    f"استُهلك {round(_wall_elapsed, 1)}ث قبل الرندر) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
-                )
+            _wall = check_package_wall_budget(_wall_elapsed, stage) if effective_fmt == "reel" else {
+                "elapsed_s": round(_wall_elapsed, 1),
+                "budget_s": float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC),
+                "left_s": round(float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC) - _wall_elapsed, 1),
+                "stage": stage,
+            }
+            print(f"PACKAGE_WALL_BUDGET: elapsed={_wall['elapsed_s']}s budget={int(_wall['budget_s'])}s "
+                  f"left={_wall['left_s']}s stage={stage}", flush=True)
             if effective_fmt == "reel":
                 t0_reel = time.monotonic()
                 try:
@@ -1649,7 +1683,9 @@ def _notify_pending_voice_status(entry: dict, *, just_exhausted: bool, chat_id: 
 
     if just_exhausted:
         msg = (
-            f"⏸️ تعذّر تجهيز الصوت بكل الأصوات المؤهّلة للريل #{pid} «{title}» بعد {att} محاولات متباعدة.\n"
+            f"⏸️ الصوت غير متاح مؤقتاً — تعذّر تجهيز الصوت بكل الأصوات المؤهّلة للريل #{pid} «{title}» "
+            f"بعد {att} محاولات متباعدة.\n"
+            f"• ده انقطاع في خدمة الصوت (edge-tts) مش مشكلة في المحتوى ولا في الفكرة.\n"
             f"• تم حفظ نفس الريل بفكرته ونصّه وخطة مشاهده دون تبديل الصوت أو توليد فكرة جديدة.\n"
             f"• السبب الأخير: {err_s}\n"
             f"• اضغط الزر أدناه عند عودة الصوت لاستكمال تجهيز نفس الريل فقط (وليس للنشر)."
@@ -1662,7 +1698,8 @@ def _notify_pending_voice_status(entry: dict, *, just_exhausted: bool, chat_id: 
 
     if entry.get("status") == "waiting_voice" and att == 1:
         msg = (
-            f"🎙️ الريل #{pid} «{title}» محفوظ بانتظار توفّر صوت مؤهّل عبر edge-tts (محاولة {att}).\n"
+            f"🎙️ الريل #{pid} «{title}» محفوظ بانتظار توفّر صوت مؤهّل عبر edge-tts (محاولة {att}) — "
+            f"الصوت غير متاح مؤقتاً، والمحتوى سليم.\n"
             f"• هيُستكمل نفس الريل تلقائياً لحد {VOICE_HOLD_MAX_HOURS} ساعة، وبعدها الفكرة ترجع للمخزون."
         )
         res = notify(msg, chat_id=cid, silent=True)
