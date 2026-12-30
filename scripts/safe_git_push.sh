@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# V4.78 (بند ٧٣): جذر الريبو على PYTHONPATH عشان سكربتات الدمج تستورد core من scripts/.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+
 
 COMMIT_MSG="${1:-chore(studio): update state [skip ci]}"
 BRANCH="${GITHUB_REF_NAME:-main}"

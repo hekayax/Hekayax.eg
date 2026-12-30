@@ -2173,6 +2173,39 @@ def publish_to_telegram_channel(pkg: dict, caption: str) -> tuple[bool, str]:
     return False, "لا يوجد ملف جاهز للإرسال لقناة تليجرام"
 
 
+def record_publish_state_desync(pkg_id: str, platform: str, media_id: str, *, pkg: dict | None = None) -> bool:
+    """V4.78 (بند ٧٣): المنصة/مخزن idempotency بيقول «منشور» والحزمة مش في published.json.
+
+    بنطبع PUBLISH_STATE_DESYNC، بنسجّل أوديت، وبنكمّل سجل النشر — ومفيش إعادة نشر.
+    """
+    try:
+        _hist_ids = {str(r.get("pkg_id") or "") for r in (load_published_history() or [])
+                     if isinstance(r, dict)}
+        if str(pkg_id) in _hist_ids:
+            return False
+        print(f"PUBLISH_STATE_DESYNC: pkg={pkg_id} platform={platform} media_id={media_id} "
+              "— منشور على المنصة ومش في published.json (بنكمّل السجل، مفيش إعادة نشر)", flush=True)
+        try:
+            append_audit_log({"action": "publish_state_desync", "pkg_id": pkg_id,
+                              "platform": platform, "media_id": media_id, "source": "idem_store"})
+        except Exception:  # noqa: BLE001
+            pass
+        from core.memory import record_published_item as _rec_pub
+        _rec_pub({
+            "pkg_id": pkg_id,
+            "platform": platform,
+            "format": str((pkg or {}).get("format") or ""),
+            "title": str((pkg or {}).get("title") or ""),
+            "media_id": media_id,
+            "published_at": int(time.time()),
+            "recovered_from": "publish_state_desync",
+        })
+        return True
+    except Exception as _ds_exc:  # noqa: BLE001
+        log_warning("publisher", "publish_state_desync", _ds_exc)
+        return False
+
+
 def _attempt_platform_publish(
     pkg_id: str,
     platform: str,
@@ -2294,6 +2327,9 @@ def _attempt_platform_publish(
                 "platform": platform,
                 "media_id": clm_mid,
             })
+            # V4.78 (بند ٧٣): المنصة بتقول «منشور» وسجلنا المحلي مش عارف الحزمة — ده عدم تزامن
+            # (حصل ٤ مرات النهاردة بسبب فشل دفع الحالة). بنسجّله ونكمّل سجل النشر بدل ما ننشر تاني.
+            record_publish_state_desync(pkg_id, platform, clm_mid)
             return True, clm_mid, "none", True
 
         if not clm_claimed and clm_status == "inflight":

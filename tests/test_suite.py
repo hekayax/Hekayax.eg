@@ -25356,6 +25356,107 @@ def test_274_v478_publishing_uses_the_media_endpoint_that_matches_the_format():
     i_group = src.find('tg_call("sendMediaGroup"')
     assert 0 < i_video < i_photo < i_group, (i_video, i_photo, i_group)
 
+def test_275_v478_merge_memory_state_runs_from_the_scripts_dir_and_imports_core():
+    """V4.78 (بند ٧٣): تشغيل السكربت من scripts/ (زي safe_git_push.sh) بيستورد core بنجاح —
+    قبل كده كان ModuleNotFoundError بيقتل الـpush بعد ما المنشور اتنشر فعلاً."""
+    import subprocess
+    script = ROOT / "scripts" / "merge_memory_state.py"
+    assert "sys.path.insert(0, _REPO_ROOT)" in script.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        ours = tmp / "ours.json"
+        theirs = tmp / "theirs.json"
+        out = tmp / "embeddings_store.json"
+        ours.write_text(json.dumps({"version": 2, "spaces": {"m": {"records": {"a": {"ts": 1}}}}}),
+                        encoding="utf-8")
+        theirs.write_text(json.dumps({"version": 2, "spaces": {"m": {"records": {"b": {"ts": 2}}}}}),
+                          encoding="utf-8")
+        # cwd = scripts/ و sys.path[0] = scripts/ — نفس بيئة safe_git_push.sh
+        res = subprocess.run([sys.executable, "merge_memory_state.py", str(ours), str(theirs), str(out)],
+                             cwd=str(ROOT / "scripts"), capture_output=True, text=True, timeout=120)
+        assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
+        assert "ModuleNotFoundError" not in (res.stderr + res.stdout), res.stderr
+        merged = json.loads(out.read_text(encoding="utf-8"))
+        recs = (merged.get("spaces") or {}).get("m", {}).get("records") or {}
+        assert set(recs) == {"a", "b"}, recs          # الدمج الحقيقي حصل، مش استيراد فقط
+
+
+def test_276_v478_one_broken_file_is_skipped_and_the_rest_still_push():
+    """V4.78 (بند ٧٣): فشل ملف واحد ⇒ MERGE_SKIPPED + exit 0 + الملف اتحسم بالنسخة الأغنى
+    (مفيش تعارض يتكرر)، وفشل published.json ⇒ MERGE_FAILED_CRITICAL + exit 1."""
+    import subprocess
+    script = ROOT / "scripts" / "merge_memory_state.py"
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        ours = tmp / "ours.json"
+        theirs = tmp / "theirs.json"
+        # نوعان جذريان مختلفان (dict مقابل list) = دمج غير مدعوم
+        ours.write_text(json.dumps({"records": {"a": 1, "b": 2}}), encoding="utf-8")
+        theirs.write_text(json.dumps([1, 2, 3]), encoding="utf-8")
+
+        out_ok = tmp / "embeddings_store.json"
+        res_ok = subprocess.run([sys.executable, str(script), str(ours), str(theirs), str(out_ok)],
+                                capture_output=True, text=True, timeout=120)
+        assert res_ok.returncode == 0, (res_ok.returncode, res_ok.stderr)
+        assert "MERGE_SKIPPED: file=embeddings_store.json" in res_ok.stderr, res_ok.stderr
+        assert "resolved=" in res_ok.stderr, res_ok.stderr
+        # الملف بقى JSON صالح (مش نص فيه تعارض) — الـpush يقدر يكمّل
+        assert isinstance(json.loads(out_ok.read_text(encoding="utf-8")), (dict, list))
+
+        out_crit = tmp / "published.json"
+        res_crit = subprocess.run([sys.executable, str(script), str(ours), str(theirs), str(out_crit)],
+                                  capture_output=True, text=True, timeout=120)
+        assert res_crit.returncode == 1, (res_crit.returncode, res_crit.stderr)
+        assert "MERGE_FAILED_CRITICAL: file=published.json" in res_crit.stderr, res_crit.stderr
+
+    # والسكربت بيفرّق بين الحالتين في الكود
+    src = script.read_text(encoding="utf-8")
+    assert "CRITICAL_STATE_FILES" in src and "publish_inflight.json" in src
+
+
+def test_277_v478_a_package_published_on_the_platform_but_missing_locally_is_recorded_not_republished():
+    """V4.78 (بند ٧٣): مخزن idempotency بيقول «منشور» والحزمة مش في published.json ⇒
+    PUBLISH_STATE_DESYNC + تسجيلها، ومن غير أي نشر تاني."""
+    import io
+    from contextlib import ExitStack
+    from core import publisher
+    from core import memory as _mem
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        recorded: list = []
+        stack.enter_context(patch.object(publisher, "load_published_history", return_value=[]))
+        stack.enter_context(patch.object(_mem, "record_published_item",
+                                         side_effect=lambda e: recorded.append(e) or True))
+        stack.enter_context(patch.object(publisher, "append_audit_log", side_effect=lambda d: None))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            changed = publisher.record_publish_state_desync(
+                "desync_1", "ig", "IG_LIVE_1", pkg={"format": "card", "title": "عنوان"})
+        log = buf.getvalue()
+
+        # الحزمة موجودة في published.json ⇒ مفيش تسجيل ولا سطر (مش عدم تزامن)
+        stack.enter_context(patch.object(publisher, "load_published_history",
+                                         return_value=[{"pkg_id": "desync_1"}]))
+        _recorded_first = list(recorded)
+        recorded.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            changed2 = publisher.record_publish_state_desync("desync_1", "ig", "IG_LIVE_1")
+        _recorded_second = list(recorded)
+
+    assert changed is True
+    assert "PUBLISH_STATE_DESYNC: pkg=desync_1 platform=ig media_id=IG_LIVE_1" in log, log[-300:]
+    assert _recorded_first and _recorded_first[0].get("recovered_from") == "publish_state_desync", _recorded_first
+    assert _recorded_first[0].get("media_id") == "IG_LIVE_1", _recorded_first
+    assert changed2 is False and _recorded_second == [], (changed2, _recorded_second)
+    # ومكان النداء الحقيقي هو فرع «مخزن idempotency بيقول منشور» قبل أي إعادة نشر
+    src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    i_call = src.find("record_publish_state_desync(pkg_id, platform, clm_mid")
+    i_dup = src.find('"duplicate_prevented_by_idem_store"')
+    assert -1 not in (i_call, i_dup) and i_call > i_dup, (i_dup, i_call)
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -25639,6 +25740,9 @@ if __name__ == "__main__":
         test_272_v478_every_package_type_is_previewed_with_its_own_media_method,
         test_273_v478_a_preview_without_its_media_fails_loudly_and_never_sends_text,
         test_274_v478_publishing_uses_the_media_endpoint_that_matches_the_format,
+        test_275_v478_merge_memory_state_runs_from_the_scripts_dir_and_imports_core,
+        test_276_v478_one_broken_file_is_skipped_and_the_rest_still_push,
+        test_277_v478_a_package_published_on_the_platform_but_missing_locally_is_recorded_not_republished,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

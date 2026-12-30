@@ -12,6 +12,47 @@ import json
 import sys
 from pathlib import Path
 
+# V4.78 (بند ٧٣): السكربت بيتنادى من scripts/ (sys.path[0]=scripts/) فـ`import core` بيفشل
+# بـModuleNotFoundError، وset -euo pipefail بيموت الـpush كله بعد ما المنشور اتنشر فعلاً.
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+# ملفات لو ضاعت، حالة النشر بتبقى كذبة — دي الوحيدة اللي تفشّل الـpush.
+CRITICAL_STATE_FILES = ("published.json", "publish_inflight.json")
+
+
+def _records_weight(obj) -> int:
+    """وزن المحتوى لمقارنة النسختين: عدد السجلات/المفاتيح (embeddings_store بيوزن بعدد المتجهات)."""
+    if not isinstance(obj, (dict, list)):
+        return 0
+    if isinstance(obj, list):
+        return len(obj)
+    total = len(obj)
+    if "spaces" in obj and isinstance(obj.get("spaces"), dict):
+        for sp in (obj.get("spaces") or {}).values():
+            if isinstance(sp, dict) and isinstance(sp.get("records"), dict):
+                total += len(sp["records"])
+    return total
+
+
+def resolve_by_richest_side(ours_path: Path, theirs_path: Path, out_path: Path) -> str:
+    """V4.78 (بند ٧٣): لما الدمج يفشل، بنحسم الملف صريح بالنسخة الأغنى بدل ما نسيب تعارض
+    يتكرر في الدورة الجاية. بيرجّع "ours" أو "theirs"."""
+    try:
+        ours = _load(ours_path)
+    except Exception:  # noqa: BLE001
+        ours = None
+    try:
+        theirs = _load(theirs_path)
+    except Exception:  # noqa: BLE001
+        theirs = None
+    side = "ours" if _records_weight(ours) >= _records_weight(theirs) else "theirs"
+    chosen = ours if side == "ours" else theirs
+    if chosen is not None:
+        out_path.write_text(json.dumps(chosen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return side
+
 
 def _load(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -283,8 +324,24 @@ def merge_json_files(ours_path: Path, theirs_path: Path, out_path: Path) -> bool
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         raise SystemExit("Usage: merge_memory_state.py <ours_json> <theirs_json> <out_json>")
-    ok = merge_json_files(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
+    _out = Path(sys.argv[3])
+    try:
+        ok = merge_json_files(Path(sys.argv[1]), Path(sys.argv[2]), _out)
+    except Exception as exc:  # noqa: BLE001
+        # V4.78 (بند ٧٣): فشل ملف واحد مايوقفش دفع الحالة كلها — إلا ملفات النشر الحرجة.
+        if _out.name in CRITICAL_STATE_FILES:
+            print(f"MERGE_FAILED_CRITICAL: file={_out.name} reason={type(exc).__name__}: {exc}", file=sys.stderr)
+            raise SystemExit(1)
+        _side = resolve_by_richest_side(Path(sys.argv[1]), Path(sys.argv[2]), _out)
+        print(f"MERGE_SKIPPED: file={_out.name} reason={type(exc).__name__}: {exc} resolved={_side}",
+              file=sys.stderr)
+        raise SystemExit(0)
     if not ok:
-        print(f"FATAL: Unsupported or incompatible JSON merge for {sys.argv[3]}", file=sys.stderr)
-        raise SystemExit(1)
-    print(f"MERGED FIELD-LEVEL OK: {sys.argv[3]}")
+        if _out.name in CRITICAL_STATE_FILES:
+            print(f"MERGE_FAILED_CRITICAL: file={_out.name} reason=unsupported_or_incompatible", file=sys.stderr)
+            raise SystemExit(1)
+        _side = resolve_by_richest_side(Path(sys.argv[1]), Path(sys.argv[2]), _out)
+        print(f"MERGE_SKIPPED: file={_out.name} reason=unsupported_or_incompatible resolved={_side}",
+              file=sys.stderr)
+        raise SystemExit(0)
+    print(f"MERGED FIELD-LEVEL OK: {_out}")
