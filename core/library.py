@@ -22,11 +22,15 @@ import tempfile
 import time
 from pathlib import Path
 
-LIBRARY_STAGES = ("ideas", "scripts", "audio", "clips")
+# V4.78 (بند ٩٤): `items` = مرحلة واحدة بحزمة مضمون كاملة (ريل/كاروسيل/بطاقة/ستوري/بوست
+# كلهم بيتشتقوا منها). ideas/scripts فضلوا للتوافق وللمراحل الاختيارية.
+LIBRARY_STAGES = ("items", "ideas", "scripts", "audio", "clips")
+PRIMARY_STAGE = "items"
 _STATUSES = ("approved", "pending", "used", "rejected")
 
 # المراحل اللي لسه فاضية بالتصميم (هيكل بس، المحتوى بيتجهّز بعدين).
 _STAGE_INDEX_FIELDS = {
+    "items": ("id", "pillar", "title", "angle", "status", "batch_id", "used_at"),
     "ideas": ("id", "pillar", "title", "angle", "status", "batch_id", "used_at"),
     "scripts": ("id", "pillar", "title", "hook", "status", "batch_id", "used_at"),
     "audio": ("id", "path", "duration_s", "voice", "status", "batch_id", "used_at"),
@@ -242,17 +246,30 @@ def first_pending(stage: str):
     return None
 
 
-def stage_fallback(stage: str):
+def stage_fallback(stage: str, aliases: tuple = ()):
     """سقوط مرحلة: عنصر معتمد جاهز، وإلا معاينة pending، وإلا إعلان النفاد مرة واحدة.
 
     بيرجّع dict فيه `mode`: approved | pending | exhausted، و`item` لو فيه.
     """
     got = take_approved(stage)
+    if not got:
+        for _alt in aliases:
+            got = take_approved(_alt)
+            if got:
+                stage = _alt
+                break
     if got:
         print(f"LIBRARY_STAGE_FALLBACK: stage={stage} item={got['item'].get('id')} "
               f"remaining={got['remaining']}", flush=True)
         return {"mode": "approved", "item": got["item"], "remaining": got["remaining"]}
+    # V4.78 (بند ٩٤): المعاينة كمان بتلف على المراحل البديلة قبل إعلان النفاد.
     pend = first_pending(stage)
+    for _alt in aliases:
+        if pend is not None:
+            break
+        pend = first_pending(_alt)
+        if pend is not None:
+            stage = _alt
     if pend is not None:
         print(f"LIBRARY_APPROVAL_REQUESTED: stage={stage} item={pend.get('id')} "
               f"batch={pend.get('batch_id') or '-'}", flush=True)
@@ -261,6 +278,65 @@ def stage_fallback(stage: str):
         _EXHAUSTED_PRINTED.add(stage)
         print(f"LIBRARY_STAGE_EXHAUSTED: stage={stage} count=0", flush=True)
     return {"mode": "exhausted", "item": None, "remaining": 0}
+
+
+# ==================== اشتقاق الفورمات (صفر AI) ====================
+LIBRARY_FORMATS = ("reel", "carousel", "card", "story", "post")
+
+
+def _scenes_text(item: dict) -> list:
+    out = []
+    for sc in item.get("scenes") or []:
+        out.append(str(sc.get("narration") if isinstance(sc, dict) else sc).strip())
+    return [x for x in out if x]
+
+
+def _body_paragraphs(item: dict) -> list:
+    body = item.get("body")
+    if isinstance(body, str):
+        return [p.strip() for p in body.split("\n") if p.strip()]
+    return [str(p).strip() for p in (body or []) if str(p).strip()]
+
+
+def derive_format(item: dict, fmt: str) -> dict:
+    """V4.78 (بند ٩٤): نص كل فورمة من نفس عنصر المكتبة بقوالب محلية — مفيش أي نداء AI.
+
+    reel ⇒ scenes · carousel ⇒ title + body مقسّمة + closing_question · card ⇒ title + جملة
+    · story ⇒ title + جملة · post ⇒ title + body + closing_question
+    """
+    fmt = str(fmt or "").strip().lower()
+    title = str(item.get("title") or "").strip()
+    body = _body_paragraphs(item)
+    scenes = _scenes_text(item)
+    closing = str(item.get("closing_question") or "").strip()
+    hashtags = [str(h) for h in (item.get("hashtags") or [])]
+    if fmt == "reel":
+        text = " ".join(scenes)
+        parts = {"scenes": scenes}
+    elif fmt == "carousel":
+        slides = ([title] if title else []) + body
+        if closing:
+            slides.append(closing)
+        text = " ".join(slides)
+        parts = {"slides": slides}
+    elif fmt == "card":
+        sentence = body[0] if body else (scenes[0] if scenes else "")
+        text = f"{title} — {sentence}".strip(" —") if sentence else title
+        parts = {"headline": title, "line": sentence}
+    elif fmt == "story":
+        sentence = body[0] if body else (scenes[0] if scenes else "")
+        text = f"{title}\n{sentence}".strip()
+        parts = {"headline": title, "line": sentence}
+    elif fmt == "post":
+        text = "\n\n".join([x for x in ([title] + body + ([closing] if closing else [])) if x])
+        parts = {"title": title, "body": body, "closing_question": closing}
+    else:
+        raise ValueError(f"فورمة مش معروفة: {fmt}")
+    if hashtags and fmt in ("post", "carousel"):
+        text = text + "\n\n" + " ".join(hashtags)
+    parts.update({"format": fmt, "text": text, "chars": len(text)})
+    print(f"LIBRARY_FORMAT_DERIVED: item={item.get('id')} format={fmt} chars={len(text)}", flush=True)
+    return parts
 
 
 def reset_for_tests() -> None:

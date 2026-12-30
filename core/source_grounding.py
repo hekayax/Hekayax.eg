@@ -370,6 +370,18 @@ def _source_label(doc: dict) -> str:
 
 SOURCE_LINE_PREFIX = "📚 المصدر:"
 
+# V4.78 (بند ٩٣): عبدالله رفض «صياغة أصلية» كمصدر. المصدر إما اسم حقيقي أو **فاضي**،
+# والفاضي معناه: مفيش سطر مصدر خالص في الكابشن ولا المعاينة (ولا أي بديل مكانه).
+SOURCE_PLACEHOLDERS = ("صياغة أصلية", "بدون مصدر", "بلا مصدر", "غير محدد", "مصدر غير معروف")
+
+
+def is_placeholder_source(value) -> bool:
+    """هل النص ده مجرد علامة «مفيش مصدر» بدل اسم مصدر حقيقي؟"""
+    text = str(value or "").strip()
+    if not text:
+        return True
+    return any(text.startswith(p) or p in text for p in SOURCE_PLACEHOLDERS)
+
 
 def attach_source_to_caption(content: dict) -> bool:
     """(ب) المصدر بيظهر في الكابشن — سطر واحد، بلا تكرار، وبلا كسر قالب الكابشن."""
@@ -378,7 +390,8 @@ def attach_source_to_caption(content: dict) -> bool:
     ref = str(content.get("source_reference") or "").strip()
     url = str(content.get("source_url") or "").strip()
     caption = str(content.get("caption") or "")
-    if not ref or not caption:
+    if not ref or not caption or is_placeholder_source(ref):
+        # V4.78 (بند ٩٣): مصدر فاضي/علامة = مفيش سطر مصدر خالص.
         return False
     if SOURCE_LINE_PREFIX in caption:
         return False

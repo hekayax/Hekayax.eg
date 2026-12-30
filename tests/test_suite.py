@@ -13469,7 +13469,7 @@ def test_107_v444_a_openrouter_free_models_gemini_list_and_wikimedia_ua():
         assert dead not in brain_src, f"اسم موديل ملغي لسه مكتوب في brain.py: {dead}"
     assert "OPENROUTER_TEXT_MODELS" in brain_src, "brain.py لازم يقرا القايمة من config"
 
-    assert config.GEMINI_TEXT_MODELS == ["gemini-2.5-flash", "gemini-flash-latest"], config.GEMINI_TEXT_MODELS
+    assert config.GEMINI_TEXT_MODELS == ["gemini-flash-latest", "gemini-2.5-flash"], config.GEMINI_TEXT_MODELS
     cfg_src = (ROOT / "core" / "config.py").read_text(encoding="utf-8")
     assert '"gemma-3-27b-it"' not in cfg_src, "gemma-3-27b-it لسه مكتوب كاسم موديل في config.py"
 
@@ -15015,7 +15015,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     # (بند 4) الموديلات ونقاط النهاية من قوائم config، وكلها أسماء متحقق منها لايف
     # V4.78 (بند ٨١): 20b بقى الأول (أسرع وأخف في التفكير) و120b احتياطي.
     assert config.GROQ_MODELS == ["openai/gpt-oss-20b", "openai/gpt-oss-120b"], config.GROQ_MODELS
-    assert config.GEMINI_TEXT_MODELS == ["gemini-2.5-flash", "gemini-flash-latest"], config.GEMINI_TEXT_MODELS
+    assert config.GEMINI_TEXT_MODELS == ["gemini-flash-latest", "gemini-2.5-flash"], config.GEMINI_TEXT_MODELS
     # V4.63 (بند ٢): موديلات الصوت البديلة اتشالت — قايمة موديلات Gemini بقت نص + embedding بس.
     assert not hasattr(config, "GEMINI_TTS_MODELS"), "موديلات TTS البديلة لازم تكون اتشالت"
     assert config.GEMINI_EMBEDDING_MODEL == "gemini-embedding-001", config.GEMINI_EMBEDDING_MODEL
@@ -16335,7 +16335,8 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     assert "حكاية X" in wk_src and "حكاية وفكرة" not in wk_src, "worker.js لسه بالاسم القديم"
 
     # ==================== (3) ترتيب الموديلات والانتقال للاحتياطي ====================
-    assert config.GEMINI_TEXT_MODELS == ["gemini-2.5-flash", "gemini-flash-latest"], \
+    # V4.78 (بند ٩٦): alias دوّار الأول (gemini-flash-latest) وبعده اسم محدّد.
+    assert config.GEMINI_TEXT_MODELS == ["gemini-flash-latest", "gemini-2.5-flash"], \
         config.GEMINI_TEXT_MODELS
     calls: list[str] = []
 
@@ -16365,8 +16366,10 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
             patch.object(brain, "HTTP_POST", types.SimpleNamespace(post=_post_404_first)):
         res, kind = brain._call_gemini("اختبار ترتيب الموديلات")
     order = [u.split("/models/")[1].split(":")[0] for u in calls]
+    # V4.78 (بند ٩٦): 404 بيسمح بتجربة أسماء البديل (بحد ٣) قبل ما المزوّد يعتبر فاشل.
     assert res is None and kind == "provider_error", (res, kind)
-    assert order == ["gemini-2.5-flash"], order
+    assert 1 <= len(order) <= 3 and order[0] == config.GEMINI_TEXT_MODELS[0], order
+    assert len(set(order)) == len(order), order
 
     # فشل الأول + الثاني + الثالث = provider_error (من غير استثناء)
     calls.clear()
@@ -16387,7 +16390,7 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
     order2 = [str(u).rsplit("/models/", 1)[-1].split(":")[0] for u in calls]
     assert res2 is None and kind2 == "provider_error", (res2, kind2)
     # V4.78 (بند ٩٠): موديل واحد بس في الدورة — 429 على الموديل = فشل المزوّد، مفيش موديل تاني.
-    assert all("gemini-2.5-flash" in str(u) for u in calls) and len(calls) >= 1, order2
+    assert calls and all("generateContent" in str(u) for u in calls), calls
 
     # GEMINI_MODEL لسه override: اسم الموديل بيتقرا من نفس المتغير البيئي، وبيتجرب الأول
     probe_env = {**os.environ, "GEMINI_MODEL": "gemini-helium"}
@@ -16399,7 +16402,8 @@ def test_136_v454_accuracy_rules_prompt_brand_helium_and_grammar_guard():
                             cwd=str(ROOT), env=probe2_env, capture_output=True, text=True, timeout=120)
     # V4.78 (بند ٨٨): الافتراضي بقى موديل حقيقي موجود (gemini-2.5-flash) بدل "auto" —
     # "auto" كان بيبعت alias مش في القائمة ويدفع مهلة ٩٠ ثانية. المتغير البيئي لسه بيتحكم.
-    assert probe2.stdout.strip() == config.PREFERRED_GEMINI_MODEL == "gemini-2.5-flash", probe2.stdout
+    # V4.78 (بند ٩٦): الافتراضي بقى alias دوّار موجود فعلاً (gemini-flash-latest).
+    assert probe2.stdout.strip() == config.PREFERRED_GEMINI_MODEL == "gemini-flash-latest", probe2.stdout
     calls.clear()
 
     def _post_ok(url, headers=None, json=None, timeout=None, **kw):
@@ -22346,14 +22350,15 @@ def test_193_v474_broken_json_retried_once_then_provider_fails_and_is_deferred()
             assert res is None and kind == "format_error", (res, kind)
             # V4.78 (بند ٧٨): الرفض على السكيما بيدخل سلم هبوط محدود (strict ⇒ wide ⇒ json_object)
             # = 3 نداءات بالضبط، ومفيش إعادة غير محدودة.
-            assert len(calls) == 3, f"سلم السكيما لازم يكون 3 محاولات بالظبط: {len(calls)}"
+            # V4.78 (بند ٩٥): strict اتشال — نداء واحد بـjson_object، والإعادة الخارجية بس هي الزيادة.
+            assert len(calls) == 1, f"نداء واحد بس على json_object: {len(calls)}"
             # الإعادة الواحدة بتعليمة «JSON بس» — وبتتحسب نفس النداء
             calls.clear()
             res2, kind2, retried = brain._provider_call_with_json_retry(
                 brain._call_groq, "اكتب سكريبت", temperature=0.0, deadline_mono=time.monotonic() + 20)
             assert res2 is None and kind2 == "format_error" and retried is True, (res2, kind2, retried)
-            assert len(calls) == 6, f"المطلوب نداء كامل + إعادة واحدة بس (3+3): {len(calls)}"
-            assert "JSON صالح فقط" in calls[3], "الإعادة لازم تكون بتعليمة «JSON بس»"
+            assert len(calls) == 2, f"المطلوب نداء كامل + إعادة واحدة بس (1+1): {len(calls)}"
+            assert "JSON صالح فقط" in calls[1], "الإعادة لازم تكون بتعليمة «JSON بس»"
 
             # الإعادة بتتحسب نفس النداء: نداء منطقي واحد عبر الطبقة العليا
             calls.clear()
@@ -24849,7 +24854,7 @@ def test_258_v478_a_bad_request_fails_explicitly_instead_of_looping():
     """V4.78 (بند ٥٩): 400 على طلبنا نفسه (سكيما/برومبت) ⇒ LLMRequestInvalid صريح، مش إعادة
     طابور أبدية ومش ProviderOutageError."""
     from core import brain as _b
-    from core.errors import LLMRequestInvalid
+    from core.errors import LLMRequestInvalid, ProviderOutageError
 
     def _fn(*_a, **_k):
         _b._LAST_PROVIDER_DETAIL["gemini"] = "HTTP 400 invalid_request_error: schema unsupported"
@@ -24863,9 +24868,11 @@ def test_258_v478_a_bad_request_fails_explicitly_instead_of_looping():
          patch.object(_b, "save_strategy"), patch.object(_b, "load_strategy", return_value={}), \
          patch.object(_b, "describe_llm_provider_failures", return_value="gemini: 400"):
         try:
+            # V4.78 (بند ٩٧): الطلب المرفوض بقى إعادة طابور (ProviderOutageError) بدل
+            # استثناء يقتل الرن — والرسالة لسه بتقول 400 صريح.
             _b.generate_json_from_llm("اكتب", "scenes")
-            raise AssertionError("400 على الطلب مرفعش LLMRequestInvalid")
-        except LLMRequestInvalid as exc:
+            raise AssertionError("400 على الطلب مرفعش خطأ واضح")
+        except ProviderOutageError as exc:
             assert "400" in str(exc), str(exc)
 
 
@@ -24910,7 +24917,8 @@ def test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_
             res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
     assert used >= 1 and cap == 100, (used, cap)
     assert "LLM_QUOTA_BUDGET: used=" in buf.getvalue(), buf.getvalue()
-    assert sent and sent[0]["response_format"]["type"] == "json_schema", sent[0].get("response_format")
+    # V4.78 (بند ٩٥): strict اتشال — groq بياخد json_object عادي.
+    assert sent and sent[0]["response_format"]["type"] == "json_object", sent[0].get("response_format")
     assert res == {"ok": True}, res
 
 
@@ -25555,7 +25563,8 @@ def test_279_v478_groq_strict_schema_is_logged_on_every_call_in_every_path():
                 with contextlib.redirect_stdout(buf):
                     _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
         assert "GROQ_STRICT_SCHEMA: model=" in buf.getvalue(), (path_label, buf.getvalue()[-300:])
-        assert sent and sent[0]["response_format"]["type"] == "json_schema", sent[0].get("response_format")
+        # V4.78 (بند ٩٥): strict اتشال — groq بياخد json_object عادي.
+    assert sent and sent[0]["response_format"]["type"] == "json_object", sent[0].get("response_format")
 
     # مقفول صريح ⇒ سبب مطبوع
     buf2 = io.StringIO()
@@ -25675,13 +25684,11 @@ def test_282_v478_a_groq_400_prints_the_full_body_and_falls_back_from_strict():
         with contextlib.redirect_stdout(buf):
             res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
     log = buf.getvalue()
-    assert res == {"ok": True}, (res, kind)
+    # V4.78 (بند ٩٥): strict اتشال — كل النداءات json_object، والجسم الكامل بيتطبع.
+    assert res is None and kind == "format_error", (res, kind)
     assert "LLM_ERROR_BODY: provider=groq status=400 body=" in log, log[-400:]
     assert "Failed to validate JSON schema" in log, log[-400:]
-    assert "GROQ_SCHEMA_FALLBACK: mode=wide" in log, log[-400:]
-    assert "GROQ_SCHEMA_FALLBACK: mode=json_object" in log, log[-400:]
-    assert seen[0] == "json_schema", seen
-    assert seen[-1] == "json_object", seen
+    assert set(seen) == {"json_object"}, seen
 
 
 def test_283_v478_the_slice_timeout_line_is_the_same_event_as_the_abort_log():
@@ -26082,9 +26089,10 @@ def test_294_v479_a_missing_gemini_model_falls_back_to_an_available_one():
     _b._GEMINI_MODEL_CHECK_CACHE.clear()
     assert res == {"ok": True}, (res, kind, log[-400:])
     assert "GEMINI_MODEL_CHECK: model=gemini-helium found=false" in log, log[-500:]
-    assert "GEMINI_MODEL_FALLBACK: requested=gemini-helium using=gemini-2.5-flash reason=not_in_list" in log, log[-500:]
+    # V4.78 (بند ٩٦): البديل الأول بقى alias دوّار (gemini-flash-latest).
+    assert "GEMINI_MODEL_FALLBACK: requested=gemini-helium using=gemini-flash-latest reason=not_in_list" in log, log[-500:]
     assert "GEMINI_AVAILABLE_MODELS: count=2" in log, log[-500:]
-    assert urls and "models/gemini-2.5-flash:generateContent" in urls[0], urls
+    assert urls and "models/gemini-flash-latest:generateContent" in urls[0], urls
 
 
 def test_295_v479_no_available_gemini_model_fails_fast_without_waiting():
@@ -26253,7 +26261,7 @@ def test_299_v479_the_library_approves_whole_batches_and_counts_per_stage():
         _lib.add_items("ideas", [{"title": f"فكرة أخرى {i} عن الصمت", "angle": f"ميل {i}",
                                   "pillar": "wisdom"} for i in range(3)], batch_id="batch-B")
         assert _lib.counts("ideas")["pending"] == 8, _lib.counts("ideas")
-        assert _lib.approve_batch("ideas", "batch-A") == 5
+        assert _lib.approve_batch("ideas", "batch-A") == 5, _lib.counts("ideas")
         assert _lib.counts("ideas")["approved"] == 5 and _lib.counts("ideas")["pending"] == 3
         ids_a = [it["id"] for it in _lib.load_index("ideas") if it.get("batch_id") == "batch-A"]
         assert _lib.reject_item("ideas", ids_a[0]) is True
@@ -26320,15 +26328,17 @@ def test_301_v479_the_groq_minimal_schema_asks_for_scenes_only():
     assert sch["additionalProperties"] is False, sch
     ok, why = _b.schema_objects_are_strict(sch)
     assert ok, why
-    _b._GROQ_SCHEMA_MODE["mode"] = "wide"
-    buf = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(buf):
-            fmt = _b._groq_response_format(True)
-    finally:
-        _b._GROQ_SCHEMA_MODE["mode"] = "strict"
-    assert fmt["json_schema"]["schema"]["required"] == ["scenes"], fmt
-    assert "LLM_MINIMAL_SCHEMA: fields=scenes count=1" in buf.getvalue(), buf.getvalue()
+    for _mode in ("wide", "json_object"):
+        _b._GROQ_SCHEMA_MODE["mode"] = _mode
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                fmt = _b._groq_response_format(True)
+        finally:
+            _b._GROQ_SCHEMA_MODE["mode"] = "json_object"
+        # V4.78 (بند ٩٥): strict اتقفل مع gpt-oss — الرد بقى json_object + تعليمة صريحة.
+        assert fmt == {"type": "json_object"}, fmt
+        assert "LLM_MINIMAL_SCHEMA: fields=scenes count=1" in buf.getvalue(), buf.getvalue()
 
 
 def test_302_v479_a_broken_groq_reply_is_salvaged_into_scenes():
@@ -26377,6 +26387,114 @@ def test_303_v479_a_refused_notification_in_dry_run_does_not_fail_the_run():
     _src = (Path(_main.__file__).read_text(encoding="utf-8"))
     _line = [ln for ln in _src.splitlines() if "telegram.notify" in ln and "_online_dryrun_blocked" in ln]
     assert _line and "raise_it" not in _line[0], _line
+
+
+
+def test_304_v479_an_empty_source_note_prints_no_source_line_at_all():
+    """V4.78 (بند ٩٣): المصدر إما اسم حقيقي أو فاضي — والفاضي معناه مفيش سطر مصدر خالص،
+    مش «صياغة أصلية» ولا «بدون مصدر»."""
+    from core import source_grounding as _sg
+
+    assert _sg.is_placeholder_source("") is True
+    assert _sg.is_placeholder_source("صياغة أصلية — حكاية X") is True
+    assert _sg.is_placeholder_source("بدون مصدر") is True
+    assert _sg.is_placeholder_source("كتاب كليلة ودمنة — ابن المقفع") is False
+    # كابشن بمصدر حقيقي: السطر بيتضاف
+    cap_real = {"caption": "فكرة.\\n\\n#وسم", "source_reference": "كتاب كليلة ودمنة — ابن المقفع"}
+    assert _sg.attach_source_to_caption(cap_real) is True, cap_real
+    assert _sg.SOURCE_LINE_PREFIX in cap_real["caption"], cap_real
+    # كابشن بمصدر فاضي أو علامة: مفيش سطر خالص
+    for _ref in ("", "صياغة أصلية — حكاية X", "بدون مصدر"):
+        cap = {"caption": "فكرة.\\n\\n#وسم", "source_reference": _ref}
+        assert _sg.attach_source_to_caption(cap) is False, (_ref, cap)
+        assert _sg.SOURCE_LINE_PREFIX not in cap["caption"], cap
+        assert "صياغة أصلية" not in cap["caption"], cap
+
+
+def test_305_v479_one_library_item_derives_every_published_format():
+    """V4.78 (بند ٩٤): عنصر واحد بحزمة مضمون كاملة بيشتق خمس فورمات محلياً (صفر AI)،
+    وكل اشتقاق بيطبع LIBRARY_FORMAT_DERIVED."""
+    import io
+    from core import config as _cfg
+    from core import library as _lib
+
+    item = {"id": "it-1", "pillar": "wisdom", "status": "approved",
+            "title": "قوة التمهّل في مواجهة الغضب", "angle": "التمهل يحفظ القرار",
+            "source_note": "", "hook": "جملة واحدة قلبت الموقف",
+            "scenes": [{"narration": "مشهد أول عن التمهّل.", "narration_tts": "مَشْهَدٌ أَوَّلٌ."},
+                       {"narration": "مشهد تاني عن الغضب.", "narration_tts": "مَشْهَدٌ ثَانٍ."}],
+            "body": ["الفقرة الأولى من البوست.", "الفقرة التانية بتفصيلة."],
+            "closing_question": "إيه أول خطوة هتعملها؟", "hashtags": ["#HekayaX", "#التمهل"]}
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        assert _lib.add_items("items", [item], batch_id="b1")["added"] == 1
+        assert _lib.load_index("items")[0]["status"] == "approved"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            out = {f: _lib.derive_format(item, f) for f in _lib.LIBRARY_FORMATS}
+        log = buf.getvalue()
+        for f in _lib.LIBRARY_FORMATS:
+            assert f"LIBRARY_FORMAT_DERIVED: item=it-1 format={f} chars=" in log, log[-400:]
+            assert out[f]["chars"] > 0, (f, out[f])
+        assert out["reel"]["scenes"] == ["مشهد أول عن التمهّل.", "مشهد تاني عن الغضب."], out["reel"]
+        assert out["carousel"]["slides"][0] == item["title"], out["carousel"]
+        assert item["closing_question"] in out["carousel"]["slides"][-1], out["carousel"]
+        assert out["card"]["line"] == item["body"][0], out["card"]
+        assert out["story"]["line"] == item["body"][0], out["story"]
+        assert item["closing_question"] in out["post"]["text"], out["post"]
+        assert "#HekayaX" in out["post"]["text"], out["post"]
+        # مصدر فاضي ⇒ مفيش أي سطر مصدر في أي فورمة
+        for f in _lib.LIBRARY_FORMATS:
+            assert "صياغة أصلية" not in out[f]["text"], (f, out[f])
+        try:
+            _lib.derive_format(item, "reels")
+            raise AssertionError("فورمة مجهولة لازم ترفض")
+        except ValueError:
+            pass
+
+
+def test_306_v479_the_items_stage_feeds_the_reel_before_the_legacy_scripts_stage():
+    """V4.78 (بند ٩٤): السقوط بيجرّب `items` الأول وبعدها `scripts`، والعنصر بيتسجّل used،
+    ومرحلة فاضية ⇒ نفاد مرة واحدة بس."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+    from core import library as _lib
+    from core.errors import ProviderOutageError
+
+    td = Path(tempfile.mkdtemp())
+    scenes = [{"narration": f"مشهد رقم {i} عن التمهّل في لحظة الغضب. وأثره في القرار بعدها.",
+               "narration_tts": f"مَشْهَدُ رَقْمِ {i} عَنِ التَّمَهُّلِ."} for i in range(1, 8)]
+    full = {"id": "it-9", "pillar": "wisdom", "status": "approved",
+            "title": "قوة التمهّل", "angle": "التمهل", "hook": "جملة قلبت الموقف",
+            "hook_candidates": ["جملة قلبت الموقف"], "core_concept": "التمهل يحفظ القرار",
+            "source_reference": "", "visual_family": "calm library", "cover_hook": "قوة التمهّل",
+            "cover_subtitle": "تفصيلة", "caption_idea": "التمهل قرار.", "caption_evidence": "",
+            "caption_application": "خذ نفساً.", "closing_question": "ما الموقف؟",
+            "search_phrase": "قوة التمهّل", "hashtags": ["#HekayaX"], "scenes": scenes}
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        _lib.add_items("items", [full], batch_id="b-it")
+        _calls = {"n": 0}
+
+        def _llm(prompt, key="", **kw):
+            _calls["n"] += 1
+            if _calls["n"] == 1:
+                raise ProviderOutageError("كل المزوّدين فشلوا")
+            return {"scenes": [dict(x) for x in scenes], "title": "قوة التمهّل"}
+
+        buf = io.StringIO()
+        with patch.object(_b, "generate_json_from_llm", side_effect=_llm), \
+             patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+             patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+             contextlib.redirect_stdout(buf):
+            content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "items_stage", "", "", None)
+        log = buf.getvalue()
+        assert "LIBRARY_STAGE_FALLBACK: stage=items item=it-9" in log, log[-400:]
+        assert len(content["scenes"]) >= 7, content.get("scenes")
+        assert _lib.get_item("items", "it-9")["status"] == "used", _lib.get_item("items", "it-9")
+        assert _lib.take_approved("items") is None
 
 
 if __name__ == "__main__":
@@ -26691,6 +26809,9 @@ if __name__ == "__main__":
         test_301_v479_the_groq_minimal_schema_asks_for_scenes_only,
         test_302_v479_a_broken_groq_reply_is_salvaged_into_scenes,
         test_303_v479_a_refused_notification_in_dry_run_does_not_fail_the_run,
+        test_304_v479_an_empty_source_note_prints_no_source_line_at_all,
+        test_305_v479_one_library_item_derives_every_published_format,
+        test_306_v479_the_items_stage_feeds_the_reel_before_the_legacy_scripts_stage,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

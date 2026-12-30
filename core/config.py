@@ -540,7 +540,7 @@ GEMINI_API_KEY = env_str("GEMINI_API_KEY")
 OPENROUTER_API_KEY = env_str("OPENROUTER_API_KEY")
 # V4.63: Pollinations اتشال نهائياً (بقى يطلب رصيد مدفوع) — السلسلة Gemini/Groq/OpenRouter بس.
 # V4.78 (بند ٨٨): الافتراضي موديل موجود ومجاني وسريع — alias وهمي = مهلة ٩٠ث بلا رد.
-PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-2.5-flash")
+PREFERRED_GEMINI_MODEL = env_str("GEMINI_MODEL", "gemini-flash-latest")
 
 # V4.78 (بند ٨١): 20b الأول — أسرع وأخف في التفكير، و120b احتياطي.
 GROQ_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
@@ -599,7 +599,8 @@ def provider_credentials_present(entry: dict) -> bool:
 # GEMINI_MODEL لسه override: لو اتحط باسم موديل بيتجرب الأول (الافتراضي "auto" = احترم الترتيب ده).
 # V4.78 (بند ٩٠): gemini-helium وgemini-3.8-flash كانوا أسماء مش موجودة في قائمة الحساب —
 # الرد كان 404 بعد مهلة ٩٠ث. القائمة بقت أسماء حقيقية موجودة فعلاً.
-GEMINI_TEXT_MODELS = ["gemini-2.5-flash", "gemini-flash-latest"]
+# V4.78 (بند ٩٦): alias دوّار الأول (بيشاور على موديل شغال دايماً)، وبعده اسم محدّد.
+GEMINI_TEXT_MODELS = ["gemini-flash-latest", "gemini-2.5-flash"]
 # V4.44 (بند 1): بدائل OpenRouter المجانية. الأسماء القديمة (meta-llama/llama-3.3-70b-instruct:free
 # و google/gemma-3-27b-it:free) اتلغت ومش موجودة في قايمة الموديلات المجانية.
 # الأسماء دي متحقق منها مباشرة من openrouter.ai/api/v1/models?max_price=0 وكلها بتدعم response_format.

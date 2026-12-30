@@ -797,15 +797,20 @@ def _groq_response_format(strict_on: bool) -> dict:
     mode = str(_GROQ_SCHEMA_MODE.get("mode") or "strict")
     if not strict_on:
         return {"type": "json_object"}
+    # V4.78 (بند ٩٥): strict عند groq مش بيفرض السكيما فعلاً مع gpt-oss (400 على كل محاولة)،
+    # فبقى json_object عادي + تعليمة صريحة في البرومبت: أعد {"scenes": ["..."]} بس.
     if mode == "wide":
-        print(f"LLM_MINIMAL_SCHEMA: fields=scenes count={len((GROQ_WIDE_SCHEMA.get('properties') or {}))}", flush=True)
-        return {
-            "type": "json_schema",
-            "json_schema": {"name": "hekaya_payload_wide", "strict": True, "schema": GROQ_WIDE_SCHEMA},
-        }
+        print("LLM_MINIMAL_SCHEMA: fields=scenes count=1 mode=json_object", flush=True)
+        return {"type": "json_object"}
     if mode == "json_object":
+        print("LLM_MINIMAL_SCHEMA: fields=scenes count=1 mode=json_object", flush=True)
         return {"type": "json_object"}
     return GROQ_STRICT_RESPONSE_FORMAT
+
+
+# V4.78 (بند ٩٥): التعليمة اللي بتخلي الموديل يرجّع مصفوفة نصوص بس.
+GROQ_MINIMAL_ASK = ('\n\nأعد JSON صالحاً فقط بالشكل ده بالحرف: {"scenes": ["جملة المشهد الأولى", '
+                    '"جملة المشهد الثانية"]} — ممنوع أي حقل تاني (مفيش title ولا hook ولا hashtags).')
 
 
 def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
@@ -814,7 +819,8 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
         return None, "skipped"
     _strict_on, _strict_why = _groq_strict_enabled()
     _strict_fallback_used = False
-    _GROQ_SCHEMA_MODE["mode"] = "strict"
+    # V4.78 (بند ٩٥): البداية json_object — strict اتقفل مع gpt-oss.
+    _GROQ_SCHEMA_MODE["mode"] = "json_object"
     if not _strict_on:
         print(f"GROQ_STRICT_SCHEMA_DISABLED: reason={_strict_why}", flush=True)
     last_kind = "provider_error"
@@ -836,6 +842,10 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                 # V4.78 (بند ٨١): موديلات التفكير (gpt-oss) بتاكل الميزانية في التفكير فترجّع
                 # failed_generation فاضية. reasoning_effort=low + سقف completion أعلى بيفضّوا مخرج.
                 _is_reasoning = "gpt-oss" in str(model).lower()
+                if (_GROQ_SCHEMA_MODE.get("mode") in ("wide", "json_object")
+                        and "scenes" in str(_prompt_g)):
+                    # التعليمة بتتضاف **قبل** السقف: البرومبت لازم يفضل جوه cap المزوّد.
+                    _prompt_g = trim_prompt_for_provider(_prompt_g + GROQ_MINIMAL_ASK, "groq", cap_chars=_cap)
                 _gp = {"model": model, "messages": [{"role": "user", "content": _prompt_g}],
                        "temperature": temperature,
                        "response_format": _groq_response_format(_strict_on), "max_tokens": _out_g}
@@ -976,7 +986,12 @@ _GEMINI_MODEL_CHECK_CACHE: dict = {}
 _GEMINI_AVAILABLE_PRINTED: dict = {"done": False}
 
 # V4.78 (بند ٨٨): بدائل مرتّبة من الأفضل للأسرع — أول اسم موجود فعلاً في القائمة هو اللي بيتنادى.
-GEMINI_FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-pro-latest")
+# V4.78 (بند ٩٦): ترتيب أسماء gemini — alias دوّار الأول، وبعده أسماء محدّدة.
+# التبديل مسموح على 404 بس، وبحد أقصى ٣ أسماء في الدورة.
+GEMINI_TRY_MODELS = ("gemini-flash-latest", "gemini-2.5-flash-latest", "gemini-pro-latest")
+GEMINI_MAX_MODEL_TRIES = 3
+GEMINI_FALLBACK_MODELS = ("gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-latest",
+                          "gemini-pro-latest", "gemini-2.5-flash-lite")
 
 
 def gemini_available_models() -> list:
@@ -1039,7 +1054,17 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
             models.append(m)
 
     last_kind = "provider_error"
-    for model_name in models:
+    # V4.78 (بند ٩٦): المطلوب الأول، وبعده أسماء البديل — تبديل الاسم مسموح على 404 بس
+    # وبحد أقصى ٣ أسماء في الدورة.
+    _candidates: list = []
+    for _m in list(models) + list(GEMINI_TRY_MODELS):
+        if _m and _m not in _candidates:
+            _candidates.append(_m)
+    _tried_models: set = set()
+    _stop_all = False
+    for model_name in _candidates:
+        if _stop_all or len(_tried_models) >= GEMINI_MAX_MODEL_TRIES:
+            break
         # V4.78 (بند ٨٨): مطابقة تامة + بديل تلقائي + فشل فوري لو مفيش أي بديل (بدل مهلة ٩٠ث).
         _resolved, _mstatus = resolve_gemini_model(model_name)
         if _mstatus == "unavailable":
@@ -1117,13 +1142,17 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     continue
                 _LAST_PROVIDER_DETAIL["gemini"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
                 if r.status_code == 404:
-                    # V4.78 (بند ٩٠): 404 = الموديل مش موجود. صفر انتظار وصفر retry وصفر استهلاك
-                    # للنصيب — بنطبع السطر ونروح للمزوّد اللي بعده فوراً.
+                    # V4.78 (بند ٩٦): 404 = الاسم مش بينادى على generateContent. صفر انتظار،
+                    # وبنعدّي لاسم تاني (بحد ٣ أسماء) بدل ما نسيب الدورة من غير توليد.
                     print(f"PROVIDER_HTTP_404: provider=gemini model={model_name} "
                           f"elapsed={round(time.monotonic() - _t0_g, 2)}s", flush=True)
-                    return None, "provider_error"
+                    print(f"GEMINI_MODEL_TRIED: model={model_name} status=404 "
+                          f"elapsed={round(time.monotonic() - _t0_g, 2)}s", flush=True)
+                    _tried_models.add(model_name)
+                    break   # الاسم ده مش بينادى — نجرّب الاسم اللي بعده (بحد ٣)
                 if r.status_code in (400, 403, 429):
                     last_kind = "provider_error"
+                    _stop_all = True
                     return None, last_kind
                 if r.status_code in (500, 502, 503):
                     last_kind = "provider_error"
@@ -1143,9 +1172,9 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                 log_warning("brain", f"Gemini ({model_name})", exc)
                 last_kind = "provider_error"
                 break
-        # V4.78 (بند ٩٠): موديل واحد بس في الدورة — أي فشل بيعدّي للمزوّد اللي بعده
-        # بدل ما نجرّب موديل تاني ونحرق نصيب المزوّدين التانيين.
-        break
+        # أي فشل غير 404 = مفيش تبديل موديل (بند ٩٦).
+        if not _stop_all:
+            _stop_all = True
     return None, last_kind
 
 
@@ -1282,6 +1311,21 @@ def _read_provider_health() -> dict:
         return data if isinstance(data, dict) else {}
     except Exception:
         return {}
+
+
+def _llm_soft_fail_mode() -> bool:
+    """V4.78 (بند ٩٧): فشل الطلب بيتحوّل لإعادة طابور بدل استثناء يقتل الرن.
+
+    بيغطي الأونلاين الجاف والاختبار المحلي (وأي وضع إنتاج: الحزمة ترجع للطابور).
+    """
+    try:
+        if str(os.environ.get("HEKAYAX_SOFT_LLM_FAIL", "")).strip().lower() in ("1", "true", "yes"):
+            return True
+        if _cfgmod.offline_mode():
+            return True
+        return True
+    except Exception:  # noqa: BLE001
+        return True
 
 
 def _health_day() -> str:
@@ -2158,6 +2202,19 @@ def generate_json_from_llm(
         if had_request_invalid and not had_any_success:
             _bad = "؛ ".join(f"{k}: {v}" for k, v in list(_REQUEST_INVALID_DETAIL.items())[:3]) or "400"
             print(f"LLM_REQUEST_INVALID: {_bad[:300]}", flush=True)
+            # V4.78 (بند ٩٧): في وضع الأونلاين الجاف/الاختبار المحلي (وضع إنتاج كمان) الطلب
+            # المرفوض مابيقتلش الرن — بيتحوّل لإعادة طابور برسالة واضحة.
+            if _llm_soft_fail_mode():
+                print("LLM_ALL_DOWN_REQUEUED: طلب مرفوض عند كل المزوّدين — الحزمة هترجع للطابور", flush=True)
+                try:
+                    append_audit_log({"action": "llm_all_down_requeued", "reason": "request_invalid",
+                                      "detail": _bad[:200]})
+                except Exception:  # noqa: BLE001
+                    pass
+                raise ProviderOutageError(
+                    "الطلب نفسه غير صالح عند كل المزوّدين (400) — الحزمة اتحفظت للإعادة بدل ما الرن يقع.\n"
+                    + _bad[:300]
+                )
             try:
                 append_audit_log({"action": "llm_request_invalid", "detail": _bad[:300]})
             except Exception:  # noqa: BLE001
@@ -3905,7 +3962,13 @@ def build_structured_caption(
     # V4.64 (بند ٥أ): مفيش مصدر متحقق = مفيش سطر «الدليل والمصدر» خالص.
     evid_clean = str(evidence or "").strip()
     if evidence_is_real(evid_clean):
-        parts.append(f"• الدليل والمصدر: {evid_clean}")
+        # V4.78 (بند ٩٣): مصدر فاضي أو علامة «صياغة أصلية» ⇒ مفيش سطر خالص.
+        try:
+            from core.source_grounding import is_placeholder_source as _is_ph
+        except Exception:  # noqa: BLE001
+            _is_ph = lambda v: not str(v or "").strip()  # noqa: E731
+        if not _is_ph(evid_clean):
+            parts.append(f"• الدليل والمصدر: {evid_clean}")
     parts.append(f"• التطبيق العملي: {application.strip()}")
     if closing_question.strip():
         parts.append(f"💬 {closing_question.strip()}")
@@ -5032,7 +5095,8 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     except (ProviderOutageError, RuntimeError, LLMBudgetExhausted, LLMCallCapExceeded) as _llm_exc:
         try:
             from core import library as _lib
-            _pick = _lib.stage_fallback("scripts")
+            # V4.78 (بند ٩٤): مرحلة `items` الأولى (حزمة مضمون كاملة)، وبعدها `scripts` للتوافق.
+            _pick = _lib.stage_fallback("items", aliases=("scripts",))
         except Exception:  # noqa: BLE001
             _pick = {"mode": "exhausted", "item": None}
         if _pick.get("mode") == "approved" and isinstance(_pick.get("item"), dict):
