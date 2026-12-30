@@ -170,10 +170,15 @@ def v464_fault_cycles(cycles: int) -> dict:
                         def _boom(*a, **kw):
                             # دوال المزوّد الحقيقية بترجّع (None, "provider_error") مش بترمي.
                             return None, "provider_error"
+                        # V4.78 (بند ١٠١): السلسلة بقت ٧ مزوّدين — الدالة العامة للمزوّدين
+                        # المتوافقين مع OpenAI (zai/cloudflare/nvidia/pollinations) لازم تتوقف
+                        # هي كمان، وإلا pollinations (بلا مفتاح) بينجح و«انقطاع كامل» مايفشلش.
                         with patch.object(brain, "_call_gemini", side_effect=_boom), \
                                 patch.object(brain, "_call_groq", side_effect=_boom), \
                                 patch.object(brain, "_call_openrouter", side_effect=_boom), \
-                                patch.object(brain, "_call_cloudflare", side_effect=_boom):
+                                patch.object(brain, "_call_cloudflare", side_effect=_boom), \
+                                patch.object(brain, "_call_openai_compatible", side_effect=_boom), \
+                                patch.object(brain, "GENERIC_PROVIDERS_NETWORK", False):
                             try:
                                 brain.generate_json_from_llm(f"فكرة {cyc}", required_key="title")
                                 raise AssertionError("انقطاع كل المزوّدين لازم يفشل")
@@ -200,10 +205,13 @@ def v464_fault_cycles(cycles: int) -> dict:
                     elif kind == "timeout":
                         def _slow(*a, **kw):
                             return None, "provider_error"
+                        # V4.78 (بند ١٠١): نفس السبب — المهلة لازم تشمل المزوّدين السبعة.
                         with patch.object(brain, "_call_gemini", side_effect=_slow), \
                                 patch.object(brain, "_call_groq", side_effect=_slow), \
                                 patch.object(brain, "_call_openrouter", side_effect=_slow), \
-                                patch.object(brain, "_call_cloudflare", side_effect=_slow):
+                                patch.object(brain, "_call_cloudflare", side_effect=_slow), \
+                                patch.object(brain, "_call_openai_compatible", side_effect=_slow), \
+                                patch.object(brain, "GENERIC_PROVIDERS_NETWORK", False):
                             try:
                                 brain.generate_json_from_llm(f"فكرة {cyc}", required_key="title")
                                 raise AssertionError("مهل كل المزوّدين لازم تفشل")

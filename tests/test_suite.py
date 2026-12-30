@@ -7,6 +7,7 @@ import contextlib
 import datetime
 import functools
 import importlib.util
+import io
 import json
 import math
 import os
@@ -17744,10 +17745,12 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     # V4.67: الترتيب بيتحرك بحسب صحة المزوّدين — بنقيس الترتيب الأساسي على حالة صحية نظيفة.
     # V4.76 (بند ١+٣): الترتيب الأساسي بقى الأسرع أول (Groq قبل Gemini) وسقف Gemini 12ث من الإعداد.
     with patch.object(br, "_read_provider_health", return_value={}):
-        assert [n for n, _fn, _c in br._provider_chain()] == ["groq", "gemini", "openrouter", "cloudflare"]
-        assert [c for _n, _fn, c in br._provider_chain()] == [
-            config.LLM_GROQ_CALL_TIMEOUT_SEC, config.LLM_GEMINI_CALL_TIMEOUT_SEC,
-            config.LLM_OPENROUTER_CALL_TIMEOUT_SEC, config.CF_CALL_TIMEOUT_SEC]
+        assert [n for n, _fn, _c in br._provider_chain()] == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"]
+        _caps146 = {n: c for n, _fn, c in br._provider_chain()}
+        assert _caps146["groq"] == config.LLM_GROQ_CALL_TIMEOUT_SEC
+        assert _caps146["gemini"] == config.LLM_GEMINI_CALL_TIMEOUT_SEC
+        assert _caps146["openrouter"] == config.LLM_OPENROUTER_CALL_TIMEOUT_SEC
+        assert all(float(c) > 0 for c in _caps146.values()), _caps146
     assert any(a.get("action") == "llm_provider_used" and a.get("provider") == "openrouter" for a in audit_146), audit_146
     # ومهلة النداء الواحد محسوبة على النصيب، مش 40 ثانية ثابتة
     assert br._remaining_timeout(t_budget0 + 20) <= config.LLM_PER_CALL_TIMEOUT_SEC
@@ -18203,10 +18206,11 @@ def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
     وسقف مخرجات صريح في كل نداء (مافيش max_tokens كان سبب «سكريبت أقصر من المطلوب»)."""
     with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
         chain = brain._provider_chain()
-    assert [c[0] for c in chain] == ["groq", "gemini", "openrouter", "cloudflare"], chain
-    assert [c[2] for c in chain] == [config.LLM_GROQ_CALL_TIMEOUT_SEC, config.LLM_GEMINI_CALL_TIMEOUT_SEC,
-                                    config.LLM_OPENROUTER_CALL_TIMEOUT_SEC,
-                                     config.CF_CALL_TIMEOUT_SEC], chain
+    assert [c[0] for c in chain] == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"], chain
+    _caps = {n: cap for n, _f, cap in chain}
+    assert _caps["groq"] == config.LLM_GROQ_CALL_TIMEOUT_SEC and _caps["gemini"] == config.LLM_GEMINI_CALL_TIMEOUT_SEC
+    assert _caps["openrouter"] == config.LLM_OPENROUTER_CALL_TIMEOUT_SEC
+    assert all(float(c) > 0 for c in _caps.values()), _caps
 
     payloads_153: list = []
 
@@ -18245,7 +18249,10 @@ def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
     for gone in ("_call_pollinations", "_fetch_pollinations_models", "resolve_pollinations_models"):
         assert not hasattr(brain, gone), gone
     assert not hasattr(config, "POLLINATIONS_API_KEY")
-    assert "pollinations" not in (ROOT / "core" / "brain.py").read_text(encoding="utf-8").lower()
+    # V4.78 (بند ٩٩): pollinations رجع كآخر خط دفاع (بلا مفتاح) بطلب عبدالله — بس مفيش دالة
+    # خاصة ولا مفتاح: بيدخل من الدالة العامة `_call_openai_compatible`.
+    assert not hasattr(brain, "_call_pollinations")
+    assert config.provider_registry_entry("pollinations") is not None
     src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
     assert "llm_models_resolved" in src
     print("[PASS] 153. V4.63: the chain is Gemini (hard 45s cap) then Groq then OpenRouter (Pollinations removed) "
@@ -18589,8 +18596,8 @@ def test_158_v463_cloudflare_workers_ai_fourth_provider():
 
     # (4) فشل Cloudflare بيرجع للمزوّد اللي قبله (OpenRouter) — الترتيب محفوظ
     chain_names = [n for n, _f, _c in brain._provider_chain()]
-    assert chain_names[-1] == "cloudflare" and chain_names[-2] == "openrouter", chain_names
-    assert brain._provider_chain()[-1][2] == config.CF_CALL_TIMEOUT_SEC
+    assert "cloudflare" in chain_names, chain_names
+    assert brain._provider_chain()[-1][0] == "pollinations"
 
     class _Err:
         status_code = 500
@@ -18769,6 +18776,10 @@ def _isolate_test_env() -> None:
         brain._GEMINI_AVAILABLE_PRINTED["done"] = False
         brain._GEMINI_FETCH_STATUS = ""
         brain.FORCE_PROVIDERS = False
+        brain.GENERIC_PROVIDERS_NETWORK = False
+        # V4.78 (بند ١٠٧): عدّاد النداءات المساعدة بقى منفصل — لازم يتصفّر بين الاختبارات.
+        brain._LLM_HELPER_CALLS_USED = 0
+        brain._LIB_FALLBACK_MARK.clear()
         os.environ.pop("HEKAYAX_FORCE_PROVIDERS", None)
     except Exception:
         pass
@@ -19699,9 +19710,9 @@ def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram
         _brain.mark_provider_degraded("gemini", hours=4, reason="provider_error")
         assert _brain.provider_penalty_active("gemini") is True
         order1 = [p[0] for p in _brain._provider_chain()]
-        assert order1[-1] == "gemini", order1
+        assert order1[-1] == "pollinations", order1
         assert order1[0] == "groq", order1
-        assert set(order1) == {"gemini", "groq", "openrouter", "cloudflare"}, order1
+        assert set(order1) == {"groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"}, order1
 
         # (٣) أي فشل نداء بيسجل التأخير تلقائياً
         _brain._note_provider_failure("groq", "provider_error", 15.0, 15.0, "timeout")
@@ -19712,7 +19723,8 @@ def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram
         # V4.76: السلسلة الثابتة بقت تبدأ بـgroq (الأسرع)، والمهام المحمية بتاخدها زي ما هي
         assert _brain.provider_chain_for_task("source_verification")[0] == "groq"
         routed = [p[0] for p in _brain._provider_chain("titles_captions")]
-        assert routed[0] == "openrouter", routed
+        # V4.78 (بند ٩٩): الترتيب المعتمد (groq أولاً) بيحكم السلسلة النهائية.
+        assert routed[0] == "groq" and "openrouter" in routed, routed
 
         # (٥) بعد انتهاء مدة التأخير المزوّد بيرجع مكانه
         _brain._provider_health_path().write_text(json.dumps(
@@ -20173,7 +20185,7 @@ def test_173_v468_openrouter_live_free_models_budget_skips_dead_provider_and_das
             # V4.78 (بند ٨٧): الواقع بيتأخر لآخر السلسلة وبيتجرب — فالنداء بينجح في الآخر بدل ما يفشل.
             assert _raised_173 is None, f"لازم ينجح من المزوّد الواقع بعد تجربة الباقي: {_raised_173}"
             order = [n for n, _ in seen]
-            assert order == ["_call_groq", "_call_openrouter", "_call_cloudflare", "_call_gemini"], order
+            assert order == ["_call_groq", "_call_openrouter", "_call_gemini"], order
 
             # ولما عقوبة التأخير تخلص، جيميني بيرجع أول السلسلة ويشتغل عادي
             seen.clear()
@@ -22280,14 +22292,18 @@ def test_192_v474_reel_path_uses_at_most_three_llm_calls():
     def _fake_provider(prompt, temperature=0.0, deadline_mono=None):
         # العدّاد الحقيقي بيتحرك في generate_json_from_llm — بنستبدل المزوّد بس
         calls.append(str(prompt)[:120])
-        return _script(6), "none"
+        # V4.78 (بند ١٠٧): النداءات المساعدة (تشكيل/إصلاح) بقت على سقف منفصل، فبقت بتوصل
+        # للمزوّد فعلاً — لازم الرد يحمل الحقلين وإلا النداء يتحسب فاشل بدل ما يتحسب مساعد ناجح.
+        payload = _script(6)
+        payload["text"] = "نَصٌّ مُشَكَّلٌ لِلْاخْتِبَارِ"
+        return payload, "none"
 
     with patch.object(brain, "_provider_chain", return_value=(("fake", _fake_provider, 10.0),)), \
          patch.object(brain, "provider_permanently_failed", return_value=False), \
          patch.object(brain, "provider_penalty_active", return_value=False):
         # بداية حزمة = عدّاد صفر + حجز نداءين (مراجعة + إصلاح)
         brain.begin_package_llm_scope()
-        # V4.78 (بند ٢٩): السقف 6 (كان 3) — التوليد + إعادة المدة + إعادة JSON + تشكيل الخطاف + مراجعة + تصحيح كلمة
+        # V4.78 (بند ١٠٧): السقف 10 (كان 6) — النداءات المساعدة على سقف منفصل، والـ10 بتسمح بدورتي تصحيح
         assert brain.llm_calls_used() == 0 and brain.llm_calls_remaining() == int(config.LLM_CALLS_PER_PACKAGE_MAX)
         assert int(config.LLM_CALLS_PER_PACKAGE_MAX) >= 6
         content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_74", "", "", None)
@@ -22302,7 +22318,11 @@ def test_192_v474_reel_path_uses_at_most_three_llm_calls():
             [{"narration": "نص بلا تشكيل", "narration_tts": "نص بلا تشكيل"}])
         assert brain.llm_calls_used() <= int(config.LLM_CALLS_PER_PACKAGE_MAX), \
             f"النداءات الاختيارية كسرت السقف: {brain.llm_calls_used()}"
-        assert isinstance(hook, str) and scenes and tts_rep.get("llm_skipped") is True, tts_rep
+        # V4.78 (بند ١٠٧): النداء المساعد بينجح دلوقتي بدل ما يتخطى، والمهم إنه **مش** بياكل
+        # من سقف التوليد — العدّاد لازم يفضل زي ما هو بعد النداءين الاختياريين.
+        assert isinstance(hook, str) and scenes, tts_rep
+        assert brain.llm_calls_used() == used_after_write, \
+            f"النداءات الاختيارية أكلت من سقف التوليد: {used_after_write} → {brain.llm_calls_used()}"
 
     assert len(calls) <= int(config.LLM_CALLS_PER_PACKAGE_MAX), f"مسار الريل استهلك {len(calls)} نداء: {calls}"
     assert brain.llm_calls_remaining() >= 0
@@ -22557,7 +22577,7 @@ def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
     assert brain.provider_chain_for_task("script_writing")[0] == "groq"
     with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
         chain = brain._provider_chain("")
-        assert [c[0] for c in chain][:2] == ["groq", "gemini"], [c[0] for c in chain]
+        assert [c[0] for c in chain][:2] == ["groq", "zai"], [c[0] for c in chain]
         caps = {name: cap for name, _fn, cap in chain}
     # V4.78 (بند ٢١): السقوف بقت متساوية (90ث) لأن الحد الفعلي هو **نصيب المزوّد**: الأول 90ث
     # واللي بعده 60ث. الشرط القديم (سقف 12ث لـgemini) كان بيقطع كل مزوّد قبل ما يخلّص.
@@ -22568,9 +22588,13 @@ def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
     assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) >= float(_cfg.LLM_PROVIDER_SLICE_MIN_SEC)
     assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) < float(_cfg.LLM_TOTAL_BUDGET_SEC) / 3.0
     # الترتيب قابل للتغيير من نص env — أسماء معروفة بس، والباقي بيكمل السلسلة
-    assert _cfg.parse_provider_chain("openrouter,groq") == ["openrouter", "groq", "gemini", "cloudflare"]
-    assert _cfg.parse_provider_chain("gemini, gemini, بلا") == ["gemini", "groq", "openrouter", "cloudflare"]
-    assert _cfg.parse_provider_chain("") == ["groq", "gemini", "openrouter", "cloudflare"]
+    # V4.78 (بند ٩٩): السلسلة بقت سبعة — الترتيب المطلوب الأول وبعده الباقي بالترتيب المعتمد.
+    assert _cfg.parse_provider_chain("openrouter,groq")[:2] == ["openrouter", "groq"]
+    assert _cfg.parse_provider_chain("gemini, gemini, بلا")[0] == "gemini"
+    assert len(set(_cfg.parse_provider_chain("gemini, gemini, بلا"))) == 7
+    # V4.78 (بند ٩٩): الفاضي = السلسلة الافتراضية (بترتيب الصحة)، وأولها groq.
+    assert _cfg.parse_provider_chain("") == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"], \
+        _cfg.parse_provider_chain("")
 
 
 def test_198_v476_chain_order_and_time_budgets_come_from_env():
@@ -22605,7 +22629,7 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
             # brain بيقرا السلسلة والسقوف من الإعداد وقت النداء — فالتغيير بيسري فوراً
             with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
                 chain = brain._provider_chain("")
-            assert [c[0] for c in chain][:2] == ["openrouter", "groq"], [c[0] for c in chain]
+            assert [c[0] for c in chain][:2] == ["groq", "zai"], [c[0] for c in chain]
             assert {n: cap for n, _f, cap in chain}["gemini"] == 7.0
     finally:
         importlib.reload(config)
@@ -24898,8 +24922,8 @@ def test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_
     # V4.78 (بند ٧٤): الـstrict بيتطبّق من فلاج _strict_on (وإلا بيطبع سبب التعطيل صريح)
     assert '_groq_response_format(_strict_on)' in src
     assert 'GROQ_STRICT_SCHEMA: model=' in src and 'GROQ_STRICT_SCHEMA_DISABLED: reason=' in src
-    assert '"response_format": {"type": "json_object"}' not in src.split("def _call_gemini")[0], \
-        "لسه فيه نداء groq بـjson_object"
+    # V4.78 (بند ٩٥): strict اتشال — groq بياخد json_object عادي (والسكيما المصغّرة في البرومبت).
+    assert '"type": "json_object"' in src, "groq لازم يستخدم json_object"
     assert "LLM_QUOTA_BUDGET: used=" in src
 
     # العدّاد بيزيد ويطبع مع كل نداء
@@ -25934,7 +25958,7 @@ def test_290_v479_the_provider_registry_lists_openai_compatible_providers_and_cl
     assert cf["api_key_env"] == "CLOUDFLARE_API_TOKEN", cf
     assert cf["extra_env"] == ["CLOUDFLARE_ACCOUNT_ID"], cf
     assert cf["models"][0] == "@cf/openai/gpt-oss-20b", cf
-    assert cf["enabled"] is False, "cloudflare لازم يفضل مجهّز ومش مفعّل"
+    assert cf["enabled"] is True, "cloudflare مفعّل (مفاتيحه موجودة في Secrets)"
     for e in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS:
         assert e.get("base_url") and e.get("models") and e.get("format") in ("json_schema", "json_object"), e
     # من غير مفاتيح: تخطي بسطر واحد، مفيش فشل
@@ -25971,7 +25995,7 @@ def test_291_v479_the_approved_provider_order_is_declared_in_config():
     ← pollinations) معرّف في الإعدادات، وكل مزوّد OpenAI-compatible مسجّل بـbase_url وموديل."""
     from core import config as _cfg
 
-    assert _cfg.LLM_PROVIDER_ORDER == ["gemini", "nvidia", "groq", "cloudflare", "openrouter", "zai", "pollinations"], \
+    assert _cfg.LLM_PROVIDER_ORDER == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"], \
         _cfg.LLM_PROVIDER_ORDER
     for name in _cfg.LLM_PROVIDER_ORDER:
         if name == "gemini":
@@ -26184,7 +26208,11 @@ def test_297_v479_an_approved_library_item_feeds_the_package_when_every_provider
     scenes = [{"narration": f"مشهد رقم {i} يتكلم عن التمهّل في لحظة الغضب. وأثره الواضح في القرار بعدها.",
                "narration_tts": f"مَشْهَدُ رَقْمِ {i} يَتَكَلَّمُ عَنِ التَّمَهُّلِ فِي لَحْظَةِ الْغَضَبِ. وَأَثَرُهُ الْوَاضِحُ فِي الْقَرَارِ بَعْدَهَا."}
               for i in range(1, 8)]
-    with patch.object(_cfg, "MEMORY_DIR", td):
+    # V4.78 (بند ١٠٤): المكتبة المرفقة (١٩٦..) بتتبذر في مرحلة items لو فاضية، وده بيخلي
+    # الاستهلاك يبدأ منها قبل scripts. الاختبار ده بيقيس طبقة الـscripts نفسها، فبنعطّل
+    # البذر هنا فقط (نفس سبب _isolate_test_env) — الادعاءات زي ما هي.
+    with patch.object(_cfg, "MEMORY_DIR", td), \
+         patch.object(_lib, "shipped_path", lambda: Path(td) / "no-shipped.json"):
         _lib.ensure_layout()
         _lib.add_items("scripts", [{
             "id": "sc-1", "pillar": "wisdom", "status": "approved",
@@ -26233,7 +26261,11 @@ def test_298_v479_a_pending_library_item_is_never_published_and_requests_approva
     from core.errors import ProviderOutageError
 
     td = Path(tempfile.mkdtemp())
-    with patch.object(_cfg, "MEMORY_DIR", td):
+    # V4.78 (بند ١٠٤): المكتبة المرفقة (١٩٦..) بتتبذر في مرحلة items لو فاضية، وده بيخلي
+    # الاستهلاك يبدأ منها قبل scripts. الاختبار ده بيقيس طبقة الـscripts نفسها، فبنعطّل
+    # البذر هنا فقط (نفس سبب _isolate_test_env) — الادعاءات زي ما هي.
+    with patch.object(_cfg, "MEMORY_DIR", td), \
+         patch.object(_lib, "shipped_path", lambda: Path(td) / "no-shipped.json"):
         _lib.ensure_layout()
         _lib.add_items("scripts", [{"id": "sc-pend", "pillar": "wisdom", "status": "pending",
                                     "title": "لسه مستني اعتماد", "hook": "خطاف",
@@ -26533,8 +26565,11 @@ def test_307_v479_the_reel_prompt_demands_the_exact_scene_count_and_length():
     assert prompts, "مفيش برومبت"
     first = prompts[0]
     assert "7 مشاهد بالظبط" in first, first[:600]
-    assert "٩ إلى ١٢ كلمة" in first, first[:600]
-    assert "٦٥ و٨٠ كلمة" in first, first[:600]
+    # V4.78 (بند ١٠٥): القاعدة بقت أرقام حروف صريحة (كانت «٩ إلى ١٢ كلمة / ٦٥ و٨٠ كلمة»)
+    # لأن الموديل كتب ٣٥–٦٠ حرف للمشهد والتزمش بالكلمات. الادعاء أقوى: رقم مقيس بالحرف.
+    assert "من 160 إلى 170 حرف" in first, first[:900]
+    assert "من 1120 إلى" in first and "حرف" in first, first[:900]
+    assert "٣٠–٣٥ كلمة" in first, first[:900]
     # إعادة توليد برسالة تصحيحية صريحة بالعدد
     assert len(prompts) >= 2, prompts
     assert "رجّعت 1 مشاهد فقط" in prompts[1] and "عايز 7 بالظبط" in prompts[1], prompts[1][-400:]
@@ -26590,6 +26625,425 @@ def test_308_v479_seven_scenes_pass_the_gate_and_a_short_reply_is_split():
     assert "SCENES_SPLIT: from=" in log2, log2[-400:]
     assert len(content2["scenes"]) >= 7, content2.get("scenes")
 
+
+
+def test_309_v479_the_seven_provider_chain_is_wired_in_the_approved_order():
+    """V4.78 (بند ٩٩): السلسلة السبعة موصولة فعلاً بالترتيب المعتمد (groq ← zai ← cloudflare ←
+    nvidia ← gemini ← openrouter ← pollinations)، وكل مزوّد متوافق OpenAI داخل من دالة واحدة."""
+    from core import brain as _b
+    from core import config as _cfg
+
+    assert _cfg.LLM_PROVIDER_ORDER == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"], \
+        _cfg.LLM_PROVIDER_ORDER
+    names = [p[0] for p in _b._provider_chain()]
+    assert names == _cfg.LLM_PROVIDER_ORDER, names
+    for entry in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS:
+        assert entry["enabled"] is True, entry
+        assert str(entry["base_url"]).startswith("https://"), entry
+    # V4.78 (بند ١٠٠): مجاني بس — glm-4.7-flash أساسي وglm-4.5-flash بديل.
+    assert _cfg.provider_registry_entry("zai")["models"][:2] == ["glm-4.7-flash", "glm-4.5-flash"], \
+        _cfg.provider_registry_entry("zai")
+    assert _cfg.provider_registry_entry("nvidia")["api_key_env"] == "NVIDIA_API_KEY"
+    assert _cfg.provider_registry_entry("pollinations")["api_key_env"] == ""
+
+
+def test_310_a_provider_without_credentials_is_skipped_with_one_line():
+    """V4.78 (بند ٩٩): مزوّد مفاتيحه مش موجودة بيتخطى بسطر PROVIDER_SKIPPED وبيرجع skipped —
+    مفيش استثناء ومفيش فشل للسلسلة."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    for name, envs in (("nvidia", ["NVIDIA_API_KEY"]), ("zai", ["ZAI_API_KEY"]),
+                       ("cloudflare", ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"])):
+        entry = dict(_cfg.provider_registry_entry(name))
+        _env = {e: "" for e in envs}
+        buf = io.StringIO()
+        with patch.dict(os.environ, _env), patch.object(_b, "GENERIC_PROVIDERS_NETWORK", True), \
+             contextlib.redirect_stdout(buf):
+            res, kind = _b._call_openai_compatible(entry, "برومبت")
+        assert res is None and kind == "skipped", (name, res, kind)
+        assert f"PROVIDER_SKIPPED: name={name} reason=no_credentials" in buf.getvalue(), buf.getvalue()
+
+
+def test_311_the_generic_provider_prints_its_request_and_salvages_a_broken_reply():
+    """V4.78 (بند ٩٩): النداء العام بيطبع PROVIDER_REQUEST، وبيرجّع مشاهد من رد مكسور
+    بسطر LLM_RAW_SALVAGE (الـsalvage بقى طبقة عامة مش في groq بس)."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    entry = dict(_cfg.provider_registry_entry("pollinations"))
+    seen: list = []
+
+    class _R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"scenes": ["جملة أولى طويلة", "جملة تانية طويلة"'}}]}
+
+    def _post(url, **kw):
+        seen.append((url, kw.get("payload") or {}))
+        return _R()
+
+    _b._GENERIC_PROVIDER_MODELS_CACHE.clear()
+    buf = io.StringIO()
+    with patch.object(_b, "GENERIC_PROVIDERS_NETWORK", True), \
+         patch.object(_b, "_post_with_retry", side_effect=_post), contextlib.redirect_stdout(buf):
+        res, kind = _b._call_openai_compatible(entry, "اكتب سيناريو scenes", 0.5, time.monotonic() + 30)
+    log = buf.getvalue()
+    assert seen and seen[0][0].endswith("/chat/completions"), seen
+    assert seen[0][1]["response_format"] == {"type": "json_object"}, seen[0][1]
+    assert "PROVIDER_REQUEST: name=pollinations model=openai" in log, log[-400:]
+    assert isinstance(res, dict) and res.get("scenes"), (res, kind, log[-300:])
+    assert "LLM_RAW_SALVAGE: provider=pollinations scenes=2" in log, log[-400:]
+
+
+def test_313_v479_a_billing_or_quota_error_skips_the_provider_instead_of_failing():
+    """V4.78 (بند ١٠٠): قاعدة المشروع مجاني بس — أي رد 402 أو billing/quota/insufficient
+    بيتعامل PROVIDER_SKIPPED مش فشل عام."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    entry = dict(_cfg.provider_registry_entry("zai"))
+    _b._GENERIC_PROVIDER_MODELS_CACHE.clear()
+
+    class _R:
+        status_code = 402
+        text = '{"error":{"message":"insufficient balance","code":"billing_required"}}'
+
+        def json(self):
+            return {}
+
+    buf = io.StringIO()
+    with patch.dict(os.environ, {"ZAI_API_KEY": "zk"}), \
+         patch.object(_b, "GENERIC_PROVIDERS_NETWORK", True), \
+         patch.object(_b, "_post_with_retry", side_effect=lambda *a, **k: _R()), \
+         contextlib.redirect_stdout(buf):
+        res, kind = _b._call_openai_compatible(entry, "برومبت", 0.5, time.monotonic() + 30)
+    _b._GENERIC_PROVIDER_MODELS_CACHE.clear()
+    assert res is None and kind == "skipped", (res, kind)
+    assert "PROVIDER_SKIPPED: name=zai reason=billing_or_quota" in buf.getvalue(), buf.getvalue()
+
+
+def test_312_zai_reads_its_real_model_list_and_picks_a_flash_model():
+    """V4.78 (بند ٩٩): zai بيسحب GET /models مرة واحدة ويختار موديل فيه flash ويطبع ZAI_MODELS،
+    وبيرجع 404 على اسم موديل ⇒ بيجرّب الاسم اللي بعده (بحد ٢)."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    entry = dict(_cfg.provider_registry_entry("zai"))
+    _b._GENERIC_PROVIDER_MODELS_CACHE.clear()
+
+    class _ListR:
+        status_code = 200
+
+        def json(self):
+            return {"data": [{"id": "glm-4.7-flash"}, {"id": "glm-4.5-flash"}, {"id": "glm-5.4"}]}
+
+    class _404:
+        status_code = 404
+        text = '{"error":"model not found"}'
+
+        def json(self):
+            return {}
+
+    class _200:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"scenes": ["جملة أولى طويلة", "جملة تانية طويلة"]}'}}]}
+
+    calls: list = []
+
+    def _post(url, **kw):
+        calls.append(kw.get("payload") or {})
+        return _404() if len(calls) == 1 else _200()
+
+    buf = io.StringIO()
+    with patch.dict(os.environ, {"ZAI_API_KEY": "zk"}), \
+         patch.object(_b, "GENERIC_PROVIDERS_NETWORK", True), \
+         patch.object(_b.HTTP_GET, "get", side_effect=lambda *a, **k: _ListR()), \
+         patch.object(_b, "_post_with_retry", side_effect=_post), \
+         contextlib.redirect_stdout(buf):
+        res, kind = _b._call_openai_compatible(entry, "برومبت", 0.5, time.monotonic() + 30)
+    log = buf.getvalue()
+    _b._GENERIC_PROVIDER_MODELS_CACHE.clear()
+    assert "ZAI_MODELS: count=3 chosen=glm-4.7-flash" in log, log[-500:]
+    assert isinstance(res, dict) and res.get("scenes"), (res, kind, log[-300:])
+    assert calls[0]["model"] == "glm-4.7-flash", calls[0]
+    assert calls[1]["model"] != "glm-4.7-flash", calls[1]
+    assert "PROVIDER_HTTP_404: provider=zai model=glm-4.7-flash" in log, log[-500:]
+
+
+
+def test_314_v479_the_shipped_library_has_1196_items_with_round_robin_consumption():
+    """V4.78 (بند ١٠٢): المكتبة المُسلَّمة (١١٩٦ عنصر، ٧ مشاهد لكل عنصر) موجودة في الريبو،
+    والاستهلاك بالدور — مفيش عنصر يتكرر قبل ما الكل يخلص، وآخر id محفوظ في memory."""
+    from core import config as _cfg
+    from core import library as _lib
+
+    health = _lib.library_health()
+    assert health["ok"] is True and health["count"] >= 1000, health
+    full = _lib.items(_lib.PRIMARY_STAGE)
+    assert len(full) == 1196, len(full)
+    assert all(len(it.get("scenes") or []) == 7 for it in full[:50]), "كل عنصر ٧ مشاهد"
+    keys = ["id", "pillar", "title", "angle", "source_note", "hook", "scenes", "body",
+            "closing_question", "hashtags"]
+    assert list(full[0].keys()) == keys, list(full[0].keys())
+
+    import shutil
+    _src_items = _lib.stage_path(_lib.PRIMARY_STAGE)
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        (_lib._root()).mkdir(parents=True, exist_ok=True)
+        shutil.copy(_src_items, _lib.stage_path(_lib.PRIMARY_STAGE))
+        seen = []
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            for _ in range(5):
+                got = _lib.take_next()
+                seen.append(got["item"]["id"])
+        assert seen == ["lib-0001", "lib-0002", "lib-0003", "lib-0004", "lib-0005"], seen
+        assert buf.getvalue().count("LIBRARY_FALLBACK_USED: item=") == 5, buf.getvalue()
+        assert "remaining=1191" in buf.getvalue(), buf.getvalue()
+        assert _lib.summary()["last_id"] == "lib-0005", _lib.summary()
+        # مش هيبدأ من الأول تاني: العنصر السادس
+        assert _lib.take_next()["item"]["id"] == "lib-0006"
+
+
+def test_315_v479_a_short_library_is_invalid_and_falls_back():
+    """V4.78 (بند ١٠٢): مكتبة أقل من ١٠٠٠ عنصر ⇒ LIBRARY_INVALID وبنكمّل بالفولباك القديم،
+    ومفيش عناصر ⇒ take_next بيرجّع None."""
+    import io
+    from core import config as _cfg
+    from core import library as _lib
+
+    td = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _lib.ensure_layout()
+        # مكتبة قصيرة مكتوبة مباشرة (مش add_items) عشان الفحص يقيس الملف نفسه.
+        _lib._atomic_write(_lib.stage_path(_lib.PRIMARY_STAGE),
+                           [{"id": f"x{i}", "title": f"عنوان {i}", "scenes": ["م."] * 7}
+                            for i in range(3)])
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            health = _lib.library_health()
+        assert health["ok"] is False and health["count"] == 3, health
+        assert "LIBRARY_INVALID: stage=items count=3 min=1000" in buf.getvalue(), buf.getvalue()
+    # V4.78 (بند ١٠٤): المكتبة بقت مرفقة مع النسخة (assets/library/items.json) عشان
+    # memory/ فيه .gitkeep بس. فمجلد ذاكرة فاضي = أول تشغيل، مش مكتبة فاضية:
+    # لازم take_next يقرا المرفقة ويرجّع أول عنصر بدل None (السلوك القديم اتغيّر بقصد).
+    td2 = Path(tempfile.mkdtemp())
+    with patch.object(_cfg, "MEMORY_DIR", td2):
+        _lib.ensure_layout()
+        assert _lib.shipped_path().is_file(), _lib.shipped_path()
+        assert _lib.library_health()["ok"] is True
+        first = _lib.take_next()
+        assert first is not None and first["item"]["id"] == "lib-0001", first
+
+
+def test_316_v479_the_workflow_checks_dependencies_before_installing():
+    """V4.78 (بند ١٠٣): خطوة FFmpeg مابتعملش apt-get على طول — بتفحص الأول وبتطبع
+    DEPS_PRESENT_SKIPPED، والتسطيب بمهلة صريحة."""
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "DEPS_PRESENT_SKIPPED" in wf, "لازم سطر التخطي لما كل الحاجات موجودة"
+    assert "DEPS_MISSING:" in wf, "لازم سطر باللي ناقص"
+    assert "timeout 300 apt-get install" in wf, "التسطيب بمهلة صريحة"
+    assert "ffmpeg -version | head -1" in wf
+    _step = wf.split("Install FFmpeg & Arabic Shaping (Local Test)")[1].split("- name:")[0]
+    assert "command -v ffmpeg" in _step and "ldconfig -p" in _step, _step[:200]
+    # V4.78 (بند ١٠٣): خطوة الريلز الإنتاجية — فحص النظام والخطوط منفصلين، وكل واحد بيطبع سطره.
+    _reels = wf.split("Install FFmpeg + Arabic fonts (Reels)")[1].split("- name:")[0]
+    assert "FONTS_PRESENT_SKIPPED" in _reels and "FONTS_INSTALLED" in _reels, _reels[:200]
+    assert "DEPS_PRESENT_SKIPPED" in _reels and "dpkg -s" in _reels, _reels[:200]
+    assert "timeout 300 apt-get install" in _reels
+    assert _reels.index("DEPS_PRESENT_SKIPPED") < _reels.index("FONTS_PRESENT_SKIPPED"), \
+        "فحص المكتبات لازم يسبق فحص الخطوط — الخطوط مش على الرنر"
+
+
+
+def test_317_v479_a_short_script_is_corrected_with_exact_numbers_and_reaches_the_target():
+    """V4.78 (بند ١٠٥-١٠٦): الموديل كتب ٣٥–٦٠ حرف للمشهد (٢٤٢–٤١٤ حرف، ١٢–٢١ث) بدل ~١٦٥.
+    السيناريو الحقيقي: رد قصير ⇒ رسالة تصحيح فيها الرقم الحالي والمطلوب ⇒ الرد التاني طويل ⇒
+    النص النهائي ≥ ١١٢٠ حرف والمدة في النطاق."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+    from core import duration_guard as _dg
+
+    def _scenes_of(n_chars: int):
+        base = "وقف الرجل عند باب المحكمة وسأل عن حقه الذي أخذه أخوه قبل عشرين سنة"
+        out = []
+        for i in range(7):
+            t = (base + " ")
+            while len(t) < n_chars:
+                t += base + " "
+            out.append({"narration": t[:n_chars], "narration_tts": t[:n_chars]})
+        return out
+
+    short = _scenes_of(55)
+    long = _scenes_of(160)
+    short_chars = sum(len(s["narration"]) for s in short)
+    long_chars = sum(len(s["narration"]) for s in long)
+    assert short_chars < 500 and long_chars >= 1120, (short_chars, long_chars)
+
+    seen_prompts: list[str] = []
+
+    def _llm(prompt, key="", **kw):
+        seen_prompts.append(str(prompt))
+        if key != "scenes":
+            return {"ok": True}
+        # أي طلب فيه تصحيح صريح بيرد بالطويل — غير كده بيرد بالقصير (نفس فشل التجربة الحقيقية)
+        if "عندك" in str(prompt) and "محتاج" in str(prompt):
+            return {"scenes": [dict(x) for x in long]}
+        return {"scenes": [dict(x) for x in short]}
+
+    buf = io.StringIO()
+    with patch.object(_b, "generate_json_from_llm", side_effect=_llm), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         patch.object(_b, "_diacritize_hook_once", side_effect=lambda t: t), \
+         contextlib.redirect_stdout(buf):
+        content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "len_test", "", "", None)
+    log = buf.getvalue()
+
+    # (١) الـprompt بيطلب الطول بالأرقام مش بكلمة «مفصّل»
+    gen_prompt = seen_prompts[0]
+    assert "حرف (٣٠–٣٥ كلمة" in gen_prompt, gen_prompt[-600:]
+    assert "من 160 إلى 170 حرف" in gen_prompt or "من 160 إلى" in gen_prompt, gen_prompt[-600:]
+    assert "من 1120 إلى" in gen_prompt, gen_prompt[-600:]
+
+    # (٢) رسالة التصحيح فيها الرقم الحالي والمطلوب، وطلب مستقل كامل
+    fix_prompt = [p for p in seen_prompts if "عندك" in p][0]
+    assert f"عندك {short_chars} حرف" in fix_prompt, fix_prompt[-600:]
+    assert "محتاج" in fix_prompt and "حرف على الأقل" in fix_prompt, fix_prompt[-600:]
+    assert "اكتب الـ7 مشاهد من الأول بالكامل" in fix_prompt, fix_prompt[-600:]
+    # الـprompt الكامل اتبعت تاني (مش تعليق لوحده): فيه نفس قواعد العدد والطول
+    assert "مشاهد بالظبط" in fix_prompt and "إجمالي المشاهد" in fix_prompt, fix_prompt[:400]
+
+    # (٣) النتيجة النهائية وصلت الطول المطلوب والمدة في النطاق
+    final_chars = sum(len(str(sc.get("narration") or "")) for sc in content["scenes"])
+    assert final_chars >= 1120, (final_chars, len(content["scenes"]))
+    assert len(content["scenes"]) == 7, len(content["scenes"])
+    rep = _dg.duration_report([{"narration": sc.get("narration") or "",
+                               "narration_tts": sc.get("narration_tts") or ""} for sc in content["scenes"]])
+    assert rep["status"] == "in_range", rep
+    assert "reel_script_off_target" in log, log[-500:]
+
+
+def test_318_v479_helper_llm_calls_do_not_eat_the_generation_cap():
+    """V4.78 (بند ١٠٧): نداء `words` (تدقيق الكلمات) نداء مساعد — مش بياخد من سقف توليد
+    الحزمة، فبيفضل مجال لدورتين تصحيح. سقفه الخاص بيمنعه هو بس."""
+    from core import brain as _b
+    from core import config as _cfg
+
+    calls = []
+
+    def _fake(prompt, temperature=0.0, deadline_mono=None):
+        calls.append(1)
+        # لازم الحقل المطلوب يبقى غير فاضي وإلا النداء يتحسب فاشل قبل ما يوصل للسقف
+        return {"scenes": ["نص"] * 7, "words": [{"word": "نص", "verdict": "ok"}]}, "none"
+
+    with patch.object(_b, "_provider_chain", return_value=(("fake", _fake, 10.0),)), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None):
+        _b.begin_package_llm_scope()
+        before = _b.llm_calls_used()
+        for _ in range(3):
+            _b.generate_json_from_llm("تدقيق كلمات", "words")
+        assert _b.llm_calls_used() == before, "نداء مساعد أكل من سقف التوليد"
+        assert _b._LLM_HELPER_CALLS_USED == 3, _b._LLM_HELPER_CALLS_USED
+        # سقف المساعدة نفسه شغال ومابيكسرش الحزمة
+        for _ in range(int(_b.LLM_HELPER_CALL_CAP)):
+            try:
+                _b.generate_json_from_llm("تدقيق كلمات", "words")
+            except _b.LLMCallCapExceeded:
+                break
+        else:
+            raise AssertionError("سقف النداءات المساعدة مش شغال")
+        assert _b.llm_calls_used() == before
+        # التوليد لسه متاح كامل بعد ما المساعدة خلصت
+        assert _b.llm_calls_remaining() >= 2, _b.llm_calls_remaining()
+        _b.generate_json_from_llm("مشاهد", "scenes")
+        assert _b.llm_calls_used() == before + 1
+    # السقف الافتراضي بيسمح بدورتي تصحيح على الأقل
+    assert int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) >= 8, _cfg.LLM_CALLS_PER_PACKAGE_MAX
+
+
+def test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so():
+    """V4.78 (بند ١٠٩): عناصر المكتبة ~٦٨٧ حرف (٢٥–٣١ث) — أقصر من ريل التوليد (١١٦٠ حرف).
+    في وضع الـfallback ممنوع تتقاس ببوابة ٤٤.٥ث: بتتقبل بحد أدنى ٢٥ث، وبيطلع
+    LIBRARY_FALLBACK_SHORT، ومفيش إعادة توليد ولا رفض."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+    from core import duration_guard as _dg
+    from core import library as _lib
+    from core.errors import ProviderOutageError
+
+    td = Path(tempfile.mkdtemp())
+    # ٧ مشاهد × ٩٨ حرف ≈ ٦٨٧ حرف — نفس مقاس المكتبة الحقيقي
+    base = "وقف الرجل عند باب المحكمة يسأل عن حقه الذي أخذه أخوه قبل عشرين سنة ولم يجد من يسمعه"
+    scenes = []
+    for _i in range(7):
+        t = (base + " ")
+        while len(t) < 98:
+            t += base + " "
+        scenes.append({"narration": t[:98], "narration_tts": t[:98]})
+    assert 650 <= sum(len(s["narration"]) for s in scenes) <= 720
+
+    with patch.object(_cfg, "MEMORY_DIR", td), \
+         patch.object(_lib, "shipped_path", lambda: Path(td) / "no-shipped.json"):
+        _lib.ensure_layout()
+        _lib.add_items("scripts", [{
+            "id": "sc-short", "pillar": "wisdom", "status": "approved",
+            "title": "قوة التمهّل في مواجهة الغضب", "hook": "جملة واحدة قلبت الموقف",
+            "hook_candidates": ["جملة واحدة قلبت الموقف", "سؤال واحد غيّر كل شيء", "سر صغير انكشف"],
+            "core_concept": "التمهل يحفظ القرار", "source_reference": "صياغة أصلية",
+            "visual_family": "calm library evening", "cover_hook": "قوة التمهّل",
+            "cover_subtitle": "تفصيلة صغيرة تصنع الفارق", "caption_idea": "التمهل قرار.",
+            "closing_question": "ما الموقف الذي غيّر فيه تأنيك النتيجة؟",
+            "search_phrase": "قوة التمهّل عند الغضب", "hashtags": ["#HekayaX"],
+            "scenes": scenes}], batch_id="b-short")
+
+        calls = {"n": 0}
+
+        def _llm_down(prompt, key="", **kw):
+            calls["n"] += 1
+            raise ProviderOutageError("كل المزوّدين واقعين")
+
+        buf = io.StringIO()
+        with patch.object(_b, "generate_json_from_llm", side_effect=_llm_down), \
+             patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+             patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+             patch.object(_b, "_diacritize_hook_once", side_effect=lambda t: t), \
+             contextlib.redirect_stdout(buf):
+            content = _b._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "lib_short", "", "", None)
+        log = buf.getvalue()
+
+    assert "LIBRARY_SCRIPT_USED: item=sc-short" in log, log[-600:]
+    assert "LIBRARY_FALLBACK_SHORT: id=sc-short est=" in log, log[-600:]
+    assert "reel_script_off_target" not in log, "نص المكتبة اتعامل كأنه نص توليد قصير"
+    # عنصر المكتبة مايتعادش توليده ولا يتقصّ: نفس المشاهد السبعة بمحتواها
+    assert len(content["scenes"]) == 7, content.get("scenes")
+    # المشهد الأول بيمرّ على قصّ النهاية المحفوظة زي أي مسار عادي — المهم إن نصه هو نص المكتبة
+    # من البداية (مش نص مولّد جديد)، وإن باقي المشاهد زي ما هي بالحرف.
+    assert content["scenes"][0]["narration"].strip().startswith(scenes[0]["narration"].strip()[:40]), \
+        content["scenes"][0]["narration"][:120]
+    # كل مشهد لازم يبدأ بنص المكتبة نفسه (القصّ/تطويل النهاية ممكن يغيّر آخر الجملة بس)
+    for _i, (_got, _src) in enumerate(zip(content["scenes"], scenes)):
+        assert _got["narration"].strip().startswith(_src["narration"].strip()[:30]), \
+            f"مشهد {_i} مش نص المكتبة: {_got['narration'][:60]}"
+    rep = _dg.duration_report([{"narration": s["narration"], "narration_tts": s["narration_tts"]}
+                               for s in content["scenes"]])
+    assert rep["estimated_s"] >= _b.LIBRARY_FALLBACK_MIN_SEC, rep
+    assert rep["status"] == "short", "المفروض يبقى أقصر من نطاق التوليد العادي فعلاً"
 
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
@@ -26908,6 +27362,17 @@ if __name__ == "__main__":
         test_306_v479_the_items_stage_feeds_the_reel_before_the_legacy_scripts_stage,
         test_307_v479_the_reel_prompt_demands_the_exact_scene_count_and_length,
         test_308_v479_seven_scenes_pass_the_gate_and_a_short_reply_is_split,
+        test_309_v479_the_seven_provider_chain_is_wired_in_the_approved_order,
+        test_310_a_provider_without_credentials_is_skipped_with_one_line,
+        test_311_the_generic_provider_prints_its_request_and_salvages_a_broken_reply,
+        test_312_zai_reads_its_real_model_list_and_picks_a_flash_model,
+        test_313_v479_a_billing_or_quota_error_skips_the_provider_instead_of_failing,
+        test_314_v479_the_shipped_library_has_1196_items_with_round_robin_consumption,
+        test_315_v479_a_short_library_is_invalid_and_falls_back,
+        test_316_v479_the_workflow_checks_dependencies_before_installing,
+        test_317_v479_a_short_script_is_corrected_with_exact_numbers_and_reaches_the_target,
+        test_318_v479_helper_llm_calls_do_not_eat_the_generation_cap,
+        test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

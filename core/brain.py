@@ -1088,6 +1088,135 @@ def gemini_model_check(model_name: str) -> None:
     resolve_gemini_model(model_name)
 
 
+_GENERIC_PROVIDER_MODELS_CACHE: dict = {}
+# V4.78 (بند ١٠٠): الاختبارات ممنوعة تلمس الشبكة — المزوّدين الجداد (وpollinations بلا مفتاح)
+# بيتخطوا في وضع الاختبار، والإنتاج بيفضل شغال.
+GENERIC_PROVIDERS_NETWORK = True
+
+
+def _generic_provider_models(entry: dict) -> list:
+    """V4.78 (بند ٩٩): قائمة موديلات المزوّد من الـAPI لو متاح (zai: GET /models)، وإلا من السجل."""
+    name = str(entry.get("name") or "")
+    configured = [str(m) for m in (entry.get("models") or []) if str(m).strip()]
+    if not configured:
+        return []
+    if name in _GENERIC_PROVIDER_MODELS_CACHE:
+        return _GENERIC_PROVIDER_MODELS_CACHE[name]
+    chosen = configured
+    try:
+        base = str(entry.get("base_url") or "").rstrip("/")
+        key = str(os.environ.get(str(entry.get("api_key_env") or ""), "") or "").strip()
+        if base and key:
+            r = HTTP_GET.get(f"{base}/models", headers={"Authorization": f"Bearer {key}"}, timeout=6)
+            if getattr(r, "status_code", 0) == 200:
+                data = r.json() or {}
+                ids = [str(m.get("id")) for m in (data.get("data") or []) if m.get("id")]
+                if ids:
+                    if name == "zai":
+                        # V4.78 (بند ٩٩): اختار موديل flash من القائمة الحقيقية بدل الافتراض.
+                        _flash = [i for i in ids if "flash" in i.lower()]
+                        _pick = _flash[0] if _flash else ids[0]
+                        print(f"ZAI_MODELS: count={len(ids)} chosen={_pick}", flush=True)
+                        chosen = [_pick] + [i for i in configured if i in ids and i != _pick]
+                    else:
+                        chosen = [i for i in configured if i in ids] or configured
+    except Exception as exc:  # noqa: BLE001
+        if name == "zai":
+            print(f"ZAI_MODELS: count=0 chosen={configured[0]} error={type(exc).__name__}", flush=True)
+    _GENERIC_PROVIDER_MODELS_CACHE[name] = chosen
+    return chosen
+
+
+def _call_openai_compatible(entry: dict, prompt: str, temperature: float = 0.78,
+                            deadline_mono: float | None = None) -> tuple[dict | None, str]:
+    """V4.78 (بند ٩٩): نداء واحد لأي مزوّد متوافق مع OpenAI (cloudflare/nvidia/zai/pollinations).
+
+    json_object دايمًا + تعليمة المشاهد في البرومبت + salvage كطبقة عامة بعد الرد.
+    """
+    name = str(entry.get("name") or "unknown")
+    if not GENERIC_PROVIDERS_NETWORK or _cfgmod.offline_mode():
+        print(f"PROVIDER_SKIPPED: name={name} reason=test_offline", flush=True)
+        return None, "skipped"
+    if not entry or not entry.get("enabled", False):
+        print(f"PROVIDER_SKIPPED: name={name} reason=disabled", flush=True)
+        return None, "skipped"
+    if not provider_credentials_present(entry):
+        print(f"PROVIDER_SKIPPED: name={name} reason=no_credentials", flush=True)
+        return None, "skipped"
+    base = str(entry.get("base_url") or "").rstrip("/")
+    try:
+        base = base.format(account_id=str(os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")))
+    except Exception:  # noqa: BLE001
+        pass
+    key = str(os.environ.get(str(entry.get("api_key_env") or ""), "") or "").strip()
+    models = _generic_provider_models(entry)
+    if not models:
+        print(f"PROVIDER_SKIPPED: name={name} reason=no_models", flush=True)
+        return None, "skipped"
+    _cap = provider_input_char_cap(name) if name in getattr(_cfgmod, "LLM_INPUT_TOKEN_LIMITS", {}) else None
+    _prompt_g = trim_prompt_for_provider(prompt, name, cap_chars=_cap) if _cap else str(prompt or "")
+    if "scenes" in _prompt_g:
+        _prompt_g = _prompt_g + GROQ_MINIMAL_ASK
+    last_kind = "provider_error"
+    for model in models[:2]:
+        try:
+            to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
+            _out = _out_tokens_for(name, len(_prompt_g)) if name in getattr(_cfgmod, "LLM_INPUT_TOKEN_LIMITS", {}) else int(getattr(_cfgmod, "LLM_MAX_OUTPUT_TOKENS", 8192))
+            print(f"PROVIDER_REQUEST: name={name} model={model} prompt_chars={len(_prompt_g)} "
+                  f"max_tokens={_out}", flush=True)
+            r = _post_with_retry(
+                f"{base}/chat/completions",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}],
+                         "temperature": temperature, "max_tokens": _out,
+                         "response_format": {"type": "json_object"}},
+                timeout=to_s, attempts=1,
+            )
+            if getattr(r, "status_code", 0) == 200:
+                payload = r.json()
+                try:
+                    content = str((((payload.get("choices") or [{}])[0].get("message") or {}).get("content") or ""))
+                except Exception:  # noqa: BLE001
+                    content = ""
+                try:
+                    return extract_json(content), "none"
+                except Exception:  # noqa: BLE001
+                    _salv = salvage_scenes_from_raw(content)
+                    if len(_salv) >= 1:
+                        print(f"LLM_RAW_SALVAGE: provider={name} scenes={len(_salv)}", flush=True)
+                        return {"scenes": _salv}, "none"
+                    last_kind = "format_error"
+                    continue
+            _body = str(getattr(r, "text", "") or "")
+            print(f"LLM_ERROR_BODY: provider={name} status={getattr(r, 'status_code', '?')} "
+                  f"body={_body[:800]}", flush=True)
+            if getattr(r, "status_code", 0) == 404:
+                print(f"PROVIDER_HTTP_404: provider={name} model={model} elapsed=0.0s", flush=True)
+                continue   # اسم تاني (بحد ٢)
+            if getattr(r, "status_code", 0) == 429:
+                _LAST_PROVIDER_DETAIL[name] = "HTTP 429 حصة"
+                return None, "provider_error"
+            # V4.78 (بند ١٠٠): خطأ فلوس/حصة (402 أو billing/quota في الجسم) = مزوّد مش متاح
+            # مجاناً ⇒ PROVIDER_SKIPPED بدل فشل عام.
+            _low = _body.lower()
+            if getattr(r, "status_code", 0) == 402 or "billing" in _low or "insufficient" in _low \
+                    or "quota" in _low or "payment" in _low:
+                print(f"PROVIDER_SKIPPED: name={name} reason=billing_or_quota", flush=True)
+                return None, "skipped"
+            if name == "zai" and getattr(r, "status_code", 0) in (400, 401, 403):
+                print("ZAI_KEY_TYPE_WRONG: hint=standard_api_key_required", flush=True)
+            _LAST_PROVIDER_DETAIL[name] = f"HTTP {getattr(r, 'status_code', '?')} {_body[:120]}".strip()
+            last_kind = "provider_error"
+            return None, last_kind
+        except TimeoutError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            log_warning("brain", f"{name} ({model})", exc)
+            _LAST_PROVIDER_DETAIL[name] = f"{type(exc).__name__}: {str(exc)[:120]}"
+            last_kind = "provider_error"
+    return None, last_kind
+
+
 def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GEMINI_API_KEY:
         return None, "skipped"
@@ -1541,11 +1670,23 @@ def _provider_chain(task: str = "") -> tuple:
     """
     # V4.76 (بند ٣): سقوف كل مزوّد من الإعداد — gemini كان 45ث والسقف ده لوحده كان بياكل تلت
     # ميزانية الحزمة (نداء 44.9ث في تشغيل 26 ديسمبر). دلوقتي 12ث افتراضياً وقابل للتغيير من env.
+    # V4.78 (بند ٩٩): المزوّدين المتوافقين مع OpenAI (cloudflare/nvidia/zai/pollinations) كلهم
+    # بيدخلوا من دالة واحدة `_call_openai_compatible`، والترتيب من `LLM_PROVIDER_ORDER`.
+    def _generic(name: str):
+        def _fn(prompt, temperature=0.78, deadline_mono=None):
+            return _call_openai_compatible(provider_registry_entry(name) or {}, prompt,
+                                           temperature=temperature, deadline_mono=deadline_mono)
+        return _fn
+
+    _generic_timeout = float(getattr(_cfgmod, "LLM_PROVIDER_SLICE_LATER_SEC", 90.0))
     base = (
-        ("gemini", _call_gemini, float(_cfgmod.LLM_GEMINI_CALL_TIMEOUT_SEC)),
         ("groq", _call_groq, float(_cfgmod.LLM_GROQ_CALL_TIMEOUT_SEC)),
+        ("zai", _generic("zai"), _generic_timeout),
+        ("cloudflare", _generic("cloudflare"), _generic_timeout),
+        ("nvidia", _generic("nvidia"), _generic_timeout),
+        ("gemini", _call_gemini, float(_cfgmod.LLM_GEMINI_CALL_TIMEOUT_SEC)),
         ("openrouter", _call_openrouter, float(_cfgmod.LLM_OPENROUTER_CALL_TIMEOUT_SEC)),
-        ("cloudflare", _call_cloudflare, CF_CALL_TIMEOUT_SEC),
+        ("pollinations", _generic("pollinations"), _generic_timeout),
     )
     by_name = {p[0]: p for p in base}
     routed = provider_chain_for_task(task) if task else list(_cfgmod.FIXED_PROVIDER_CHAIN)
@@ -1553,6 +1694,11 @@ def _provider_chain(task: str = "") -> tuple:
     chain = tuple(by_name[n] for n in order if n in by_name)
     missing = tuple(p for p in base if p[0] not in {c[0] for c in chain})
     full = chain + missing
+    # V4.78 (بند ٩٩): الترتيب المعتمد من الإعداد هو الحاكم — routing الصحة بيأثر بس على منع
+    # المزوّدين الواقعين (بيتحركوا لآخر السلسلة بعدين).
+    _rank = {n: i for i, n in enumerate(getattr(_cfgmod, "LLM_PROVIDER_ORDER", []))}
+    # الـrouting الخاص بالمهمة بياخد الأولوية، والباقي بالترتيب المعتمد (بند ٩٩).
+    full = tuple(sorted(full, key=lambda p: _rank.get(p[0], 99)))
     # V4.68 (بند ١): مزوّد بلا أي موديل شغال بيتشال من السلسلة (طول ما فيه مزوّد تاني).
     alive = tuple(p for p in full if provider_has_usable_models(p[0]))
     return alive or full
@@ -1634,6 +1780,10 @@ _LLM_SCOPE_BUDGET_S = 0.0
 _LLM_CALLS_USED = 0
 # V4.78 (بند ٢٩): سجل مين استهلك نداءات الحزمة — بيتطبع مع السقف وبيتصفّر مع كل حزمة.
 _LLM_CALL_LOG: list[str] = []
+# V4.78 (بند ١٠٧): نداءات مساعدة مش توليد — سقفها منفصل عن سقف الحزمة.
+LLM_HELPER_CALL_KEYS = frozenset({"words", "corrections", "issues", "text", "reason"})
+_LLM_HELPER_CALLS_USED = 0
+LLM_HELPER_CALL_CAP = 4
 
 
 class LLMCallCapExceeded(PackageLevelError, TimeoutError):
@@ -1646,9 +1796,10 @@ class LLMCallCapExceeded(PackageLevelError, TimeoutError):
 @contextlib.contextmanager
 def llm_call_scope(limit: int | None = None):
     """يفتح عدّاد نداءات للحزمة (قابل للتعشيش بأوسع سقف) — بيتصفّر في كل حزمة."""
-    global _LLM_CALLS_USED, _LLM_CALL_LIMIT
+    global _LLM_CALLS_USED, _LLM_CALL_LIMIT, _LLM_HELPER_CALLS_USED
     prev = (_LLM_CALLS_USED, _LLM_CALL_LIMIT)
     _LLM_CALLS_USED = 0
+    _LLM_HELPER_CALLS_USED = 0
     _LLM_CALL_LIMIT = int(limit if limit is not None else LLM_CALLS_PER_PACKAGE_MAX)
     try:
         yield llm_call_limit()
@@ -1913,16 +2064,30 @@ def generate_json_from_llm(
     else:
         eff_deadline = time.monotonic() + LLM_TOTAL_BUDGET_SEC
     # V4.74 (بند ١): سقف نداءات الحزمة — النداء الزيادة بيترفض **قبل** ما يبدأ (بلا استهلاك وقت).
-    global _LLM_CALLS_USED
+    global _LLM_CALLS_USED, _LLM_HELPER_CALLS_USED
+    # V4.78 (بند ١٠٧): النداءات المساعدة (تدقيق كلمات/إصلاح/تشكيل) مش توليد — ممنوع تاكل من
+    # سقف التوليد. عندنا ٦ نداءات للحزمة، و`words` كان بياكل ٢ منهم فمفيش مجال لدورتين تصحيح.
+    # بقى للمساعدة سقفها الخاص، ولو خلص بتتخطى بهدوء والتوليد بيكمّل.
+    if str(required_key or "") in LLM_HELPER_CALL_KEYS:
+        if _LLM_HELPER_CALLS_USED >= int(LLM_HELPER_CALL_CAP):
+            print(f"LLM_HELPER_CALL_CAP_REACHED: {_LLM_HELPER_CALLS_USED}/{LLM_HELPER_CALL_CAP} "
+                  f"key={required_key} consumed_by={_LLM_CALL_LOG}", flush=True)
+            raise LLMCallCapExceeded(
+                f"سقف النداءات المساعدة خلص ({_LLM_HELPER_CALLS_USED}/{LLM_HELPER_CALL_CAP}) — "
+                "الخطوة دي اختيارية، الحزمة تكمّل من غيرها."
+            )
+        _LLM_HELPER_CALLS_USED += 1
     _cap = llm_call_limit()
-    if _cap is not None and _LLM_CALLS_USED >= _cap:
+    _is_helper_key = str(required_key or "") in LLM_HELPER_CALL_KEYS
+    if not _is_helper_key and _cap is not None and _LLM_CALLS_USED >= _cap:
         # V4.78 (بند ٢٩): السقف بيتطبع مع اللي استهلكه — مش رقم مجهول.
         print(f"LLM_CALL_CAP_REACHED: {_LLM_CALLS_USED}/{_cap} consumed_by={_LLM_CALL_LOG}", flush=True)
         raise LLMCallCapExceeded(
             f"سقف نداءات الذكاء الاصطناعي للحزمة خلص ({_LLM_CALLS_USED}/{_cap}) — "
             "الخطوة دي اختيارية، الحزمة تكمّل من غيرها."
         )
-    _LLM_CALLS_USED += 1
+    if not _is_helper_key:
+        _LLM_CALLS_USED += 1
     try:
         _LLM_CALL_LOG.append(str(required_key or "?"))
     except Exception:  # noqa: BLE001
@@ -5063,7 +5228,15 @@ def _short_rep(rep: dict) -> dict:
     return {k: rep.get(k) for k in ("chars", "limit", "scenes", "per_scene_cap", "over")}
 
 
+# V4.78 (بند ١٠٩): علامة إن النص الحالي جه من المكتبة (fallback) — بتتفضى في أول كل توليد.
+LIBRARY_FALLBACK_MIN_SEC = 25.0
+_LIB_FALLBACK_MARK: dict = {}
+
+
 def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX, _char_budget: int | None = None) -> dict:
+    # V4.78 (بند ١٠٩): كل توليد جديد بيبدأ بلا علامة مكتبة — العلامة بتتحط في مسار الـfallback بس.
+    if not _length_hint:
+        _LIB_FALLBACK_MARK.clear()
     sfx_list = ", ".join(SFX_CATALOG.keys())
     if ep_ctx:
         arc_short = (ep_ctx.get("arc_name") or "").strip()
@@ -5088,6 +5261,16 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     )
     max_scenes, min_scenes = MAX_REEL_SCENES, MIN_REEL_SCENES
 
+    # V4.78 (بند ١٠٥): الطول بالأرقام — الموديل كان بيكتب ٣٥–٦٠ حرف للمشهد بدل ~١٦٥،
+    # فالسكربت يوصل ٢٤٢–٤١٤ حرف والمدة ١٢–٢١ث. الرقم الصريح مقيس بالحرف هو اللي بيتنفّذ.
+    _per_scene_cap = _dg.scene_char_cap(_script_budget, _target_spec['scenes'])
+    _scene_chars_lo = max(40, int(_per_scene_cap) - 5)
+    _scene_chars_hi = int(_per_scene_cap) + 5
+    _total_chars_lo = _scene_chars_lo * int(_target_spec['scenes'])
+    _total_chars_hi = min(int(_script_budget), _scene_chars_hi * int(_target_spec['scenes']))
+    _scenes_ar = {5: "خمسة", 6: "ستة", 7: "سبعة", 8: "ثمانية", 9: "تسعة"}.get(
+        int(_target_spec['scenes']), str(_target_spec['scenes']))
+
     prompt = f"""
 أنت كاتب ومخرج ريلز عربي لمنصة «{BRAND_NAME_EN} | {BRAND_NAME_AR}».
 {constitution}
@@ -5097,7 +5280,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 {duration_instruction}
 1. `hook_candidates`: اكتب **3 خطافات** قصيرة (كل واحد أقل من 12 كلمة) تجمع صراعاً أو ظلماً + غموضاً + شخصاً محدداً — النظام بيختار أعلاها تقييماً.
 2. `cover_hook`: **كلمتان إلى 4 كلمات ضخمة وخاطفة** للغلاف تعبّر عن أقوى خطاف.
-3. **قاعدة العدد إلزامية:** اكتب **{_target_spec['scenes']} مشاهد بالظبط**. كل مشهد **جملة واحدة من ٩ إلى ١٢ كلمة**. الإجمالي بين ٦٥ و٨٠ كلمة. المشهد الأول هو الخطاف، والمشهد الأخير ينتهي بسؤال. اكتب النص بالتشكيل الكامل، وأخرج JSON بالشكل `{{"scenes": ["...", "...", ...]}}` وفيه {_target_spec['scenes']} عناصر — مش أقل ومش أكتر.
+3. **قاعدة العدد والطول إلزامية:** اكتب **{_target_spec['scenes']} مشاهد بالظبط**. كل مشهد **من {_scene_chars_lo} إلى {_scene_chars_hi} حرف (٣٠–٣٥ كلمة تقريباً)**، وإجمالي المشاهد ال{_scenes_ar} **من {_total_chars_lo} إلى {_total_chars_hi} حرف**. الرقم صريح ومقيس بالحرف — مش «مفصّل» ولا «مختصر». المشهد الأول هو الخطاف، والمشهد الأخير ينتهي بسؤال. اكتب النص بالتشكيل الكامل، وأخرج JSON بالشكل `{{"scenes": ["...", "...", ...]}}` وفيه {_target_spec['scenes']} عناصر — مش أقل ومش أكتر.
 4. **قصة كاملة في فيديو واحد (مشهد ⟵ أزمة ⟵ حل):** لا تقسم القصة لعدة أجزاء قبل بناء جمهور؛ قدّم بداية خاطفة، ثم تصاعد أزمة واضحة، ثم حلاً ذكياً مقنعاً في نفس الفيديو.
 5. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
 6. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
@@ -5141,11 +5324,25 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     except (ProviderOutageError, RuntimeError, LLMBudgetExhausted, LLMCallCapExceeded) as _llm_exc:
         try:
             from core import library as _lib
-            # V4.78 (بند ٩٤): مرحلة `items` الأولى (حزمة مضمون كاملة)، وبعدها `scripts` للتوافق.
-            _pick = _lib.stage_fallback("items", aliases=("scripts",))
+            # V4.78 (بند ١٠٢): المكتبة المُسلَّمة (١١٩٦ عنصر) بتتستهلك بالدور الأول —
+            # مفيش عنصر يتكرر قبل ما الكل يخلص. وبعدها مراحل المكتبة القديمة للتوافق.
+            _next = None
+            try:
+                if _lib.library_health().get("ok"):
+                    _next = _lib.take_next(pillar)
+            except Exception:  # noqa: BLE001
+                _next = None
+            if _next:
+                _pick = {"mode": "approved", "item": _next["item"], "remaining": _next["remaining"]}
+            else:
+                _pick = _lib.stage_fallback("items", aliases=("scripts",))
         except Exception:  # noqa: BLE001
             _pick = {"mode": "exhausted", "item": None}
         if _pick.get("mode") == "approved" and isinstance(_pick.get("item"), dict):
+            # V4.78 (بند ١٠٩): عناصر المكتبة ~٦٨٧ حرف (٢٥–٣١ث) — أقصر من ريل التوليد (١١٦٠ حرف).
+            # المكتبة شبكة أمان بس، فممنوع تتقاس ببوابة المدة العادية: ليها حد أدنى منفصل ٢٥ث
+            # وسطر LIBRARY_FALLBACK_SHORT عشان الطول الأقصر يبان في اللوج.
+            _LIB_FALLBACK_MARK["id"] = str(_pick["item"].get("id") or "")
             print(f"LIBRARY_SCRIPT_USED: item={_pick['item'].get('id')} "
                   f"remaining={_pick.get('remaining')}", flush=True)
             append_audit_log({"action": "library_script_used", "item": _pick["item"].get("id"),
@@ -5360,6 +5557,21 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
     # صريحة، والتطويل في video_studio يبقى احتياطي بس.
     _dur_report = _dg.duration_report(cleaned_scenes)
+    # V4.78 (بند ١٠٩): نص من المكتبة (fallback) بيتقاس بحد أدنى ٢٥ث بدل ٤٤.٥ — ريل ٢٨ث أحسن
+    # من مفيش ريل، وممنوع نعيد توليد نص مكتبة أو نرفضه بسبب الطول.
+    if _LIB_FALLBACK_MARK.get("id") and not _length_hint:
+        if float(_dur_report.get("estimated_s") or 0.0) >= LIBRARY_FALLBACK_MIN_SEC:
+            print(f"LIBRARY_FALLBACK_SHORT: id={_LIB_FALLBACK_MARK['id']} "
+                  f"est={_dur_report.get('estimated_s')}s (الحد {LIBRARY_FALLBACK_MIN_SEC:g}ث بدل "
+                  f"{_target_spec['min_s']:g}ث)", flush=True)
+            append_audit_log({"action": "library_fallback_short", "item": _LIB_FALLBACK_MARK["id"],
+                              "estimated_s": _dur_report.get("estimated_s")})
+            _LIB_FALLBACK_MARK["accepted"] = True
+        else:
+            log_warning("brain", "library_fallback_too_short",
+                        f"نص المكتبة {_LIB_FALLBACK_MARK['id']} طلع {_dur_report.get('estimated_s')}ث "
+                        f"(أقل من {LIBRARY_FALLBACK_MIN_SEC:g}ث) — بنكمّل، تطويل الرندر بيغطي الفرق")
+            _LIB_FALLBACK_MARK["accepted"] = True
     # V4.78 (بند ٣٠ب): الطويل بيتقصّ حتمياً الأول — إعادة التوليد آخر حل مش أول حل.
     if _dur_report["status"] == "long" and not _length_hint:
         _trimmed, _trim_rep = _dg.trim_scenes_to_target(cleaned_scenes)
@@ -5371,7 +5583,10 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         if _trim_rep["in_range"]:
             cleaned_scenes = _trimmed
             _dur_report = _dg.duration_report(cleaned_scenes)
-    if (_dur_report["status"] != "in_range" and not _length_hint
+    if _LIB_FALLBACK_MARK.get("accepted"):
+        # نص المكتبة مقبول بطوله — مفيش إعادة توليد ومفيش قصّ (بند ١٠٩)
+        pass
+    elif (_dur_report["status"] != "in_range" and not _length_hint
             and (_regen_left <= 0 or not llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC))):
         # V4.72 (بند ٣): ميزانية قربت تخلص أو استهلكنا إعادة التوليد — بننزل بالمدة الحالية
         # (نسخة أقصر) بدل ما نعيد التوليد ونموت. تطويل المدة في video_studio بيغطي الفرق.
@@ -5385,14 +5600,22 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         })
         log_warning("brain", "reel_duration_degraded",
                     f"تقدير المدة {_dur_report['estimated_s']}ث ({_dur_report['status']}) — بنكمّل بلا إعادة توليد")
-    if _dur_report["status"] != "in_range" and not _length_hint and (
-            _regen_left > 0 and llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC)):
+    if (not _LIB_FALLBACK_MARK.get("accepted") and _dur_report["status"] != "in_range"
+            and not _length_hint and (_regen_left > 0 and llm_budget_allows(LLM_BUDGET_SHORT_REEL_SEC))):
+        # V4.78 (بند ١٠٦): التصحيح بيقول الفرق بالظبط («عندك ٣٨٦، محتاج ١١٥٠») بدل كلمة «short»،
+        # وبيتبعت كطلب مستقل كامل (الـprompt كله بيتبني من الأول تحت) مش تعليق على الرد القديم.
+        _now_chars = int(sum(len(str(sc.get("narration") or "")) for sc in cleaned_scenes))
+        _need_chars = _dg.chars_needed_for(cleaned_scenes, min(_target_spec['max_s'] - 1.5,
+                                                              _target_spec['min_s'] + 3.0))
         _fix = (
-            f"السكربت السابق طلع {_dur_report['estimated_s']:g}ث تقديرياً (المطلوب {_target_spec['min_s']:g}–{_target_spec['max_s']:g}ث) — "
-            + (f"لازم تطوّل النص بحوالي {max(1, int(round(_dur_report['deficit_s'])))} ثانية إضافية "
-               f"(~{_dg.chars_needed_for(cleaned_scenes, min(_target_spec['max_s'] - 1.5, _target_spec['min_s'] + 3.0))} حرف زيادة)."
+            f"عندك {_now_chars} حرف، ومحتاج {_need_chars} حرف على الأقل (المدة الحالية "
+            f"{_dur_report['estimated_s']:g}ث والمطلوب {_target_spec['min_s']:g}–{_target_spec['max_s']:g}ث). "
+            + (f"طوّل كل مشهد لـ{_dg.scene_char_cap(_script_budget, len(cleaned_scenes))} حرف: "
+               "ضيف تفاصيل وأمثلة وأسماء وأرقام، ومتكررش نفس الجملة."
                if _dur_report["status"] == "short"
-               else f"لازم تقصّر النص بحوالي {max(1, int(round(_dur_report['surplus_s'])))} ثانية.")
+               else f"اقصّ كل مشهد لحد {_dg.scene_char_cap(_script_budget, len(cleaned_scenes))} حرف.")
+            + " اكتب الـ7 مشاهد من الأول بالكامل (مش تعليق على اللي فات)، وبإجمالي "
+              f"{_total_chars_lo}–{_total_chars_hi} حرف."
         )
         append_audit_log({
             "action": "reel_script_off_target_regenerate",

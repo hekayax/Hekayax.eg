@@ -1189,6 +1189,27 @@ async function handleMessage(msg, env) {
     await triggerSimpleEvent(chatId, "sync_analytics", "📉 جاري سحب تحليلات المنشورات والمتابعين وفحص تنبيه الانتشار (3×)...", env);
     return;
   }
+  if (text === "/library") {
+    // V4.78 (بند ١٠٢): /library — عدد العناصر والتوزيع على المحاور وآخر عنصر اتستخدم.
+    // المكتبة نفسها في الريبو (memory/library/items.json)، والملخص بيتحدّث مع كل بناء.
+    try {
+      const summaryUrl = "https://raw.githubusercontent.com/" + (env.GITHUB_REPO || "heekaya/hekayax") + "/" + (env.GITHUB_BRANCH || "main") + "/memory/library/summary.json";
+      const sr = await fetch(summaryUrl, { cf: { cacheTtl: 60 } });
+      if (sr.ok) {
+        const sj = await sr.json();
+        const dist = Object.entries(sj.pillars || {}).map(([k, v]) => `• ${k}: ${v}`).join("\n");
+        await tgApi(env, "sendMessage", {
+          chat_id: chatId,
+          text: `📚 المكتبة: ${sj.count} عنصر\n${dist}\n\nآخر عنصر اتستخدم: ${sj.last_id || "—"}\nالمستخدم: ${sj.used_count || 0} · المتبقي: ${sj.remaining || 0}`,
+        });
+      } else {
+        await tgApi(env, "sendMessage", { chat_id: chatId, text: "⚠️ مقدرتش أقرا ملخص المكتبة الآن." });
+      }
+    } catch (e) {
+      await tgApi(env, "sendMessage", { chat_id: chatId, text: "⚠️ خطأ في قراءة المكتبة: " + String(e).slice(0, 120) });
+    }
+    return;
+  }
   if (text === "/pause") {
     await triggerPauseToggle(chatId, "pause", env);
     return;

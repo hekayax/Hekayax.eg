@@ -113,9 +113,33 @@ def load_index(stage: str) -> list:
     return data if isinstance(data, list) else []
 
 
+# V4.78 (بند ١٠٤): المكتبة المُسلَّمة بتتحمل من `assets/library/items.json` جوه الزيب.
+# السبب: قاعدة التسليم إن `memory/` فيه `.gitkeep` بس، فلو حطيناها هناك بتتشال مع البناء.
+_SHIPPED_ITEMS = "assets/library/items.json"
+
+
+def shipped_path() -> Path:
+    """مساهمة المكتبة المرفقة مع النسخة (خارج memory/ عشان تفضل في الزيب)."""
+    return Path(__file__).resolve().parent.parent / _SHIPPED_ITEMS
+
+
 def items(stage: str) -> list:
     """العناصر الكاملة للمرحلة — للاستخدام عند التوليد/الاعتماد بس، مش لكل دورة."""
-    data = _read_json(stage_path(stage), [])
+    path = stage_path(stage)
+    _existing = _read_json(path, [])
+    _empty = (not _existing) or (isinstance(_existing, dict) and not _existing.get("items"))
+    if _empty and stage == PRIMARY_STAGE:
+        # أول تشغيل: بننسخ المكتبة المرفقة جوه الذاكرة مرة واحدة، وبعد كده أي إضافة
+        # بتتضاف فوق الـ١١٩٦ (مش بتستبدلها) — عشان `add_items` يفضل تراكمي.
+        ship = shipped_path()
+        if ship.is_file():
+            try:
+                _atomic_write(path, _read_json(ship, {}))
+            except Exception:  # noqa: BLE001
+                pass
+    data = _read_json(path, [])
+    if isinstance(data, dict):          # V4.78 (بند ١٠٢): ملف المكتبة المُسلَّم {"count","items"}
+        data = data.get("items") or []
     return data if isinstance(data, list) else []
 
 
@@ -165,12 +189,24 @@ def is_duplicate(stage: str, candidate: dict, threshold: float = 0.6) -> bool:
 
 def add_items(stage: str, new_items: list, batch_id: str = "") -> dict:
     """إضافة دفعة للمكتبة: بترفض المتشابه، وبتكتب ذرياً + فهرس. بيرجّع إحصائية الدفعة."""
-    full = items(stage)
+    # V4.78 (بند ١٠٤): بنقرا الملف الخام هنا مش `items()` — عشان بذر المكتبة المرفقة
+    # مايتحسبش مرتين لو الدفعة اتضافت على مجلد لسه فاضي.
+    _raw = _read_json(stage_path(stage), [])
+    full = _raw.get("items") if isinstance(_raw, dict) else _raw
+    full = list(full or [])
     by_id = {str(it.get("id")): it for it in full}
     added, skipped = 0, 0
     for raw in new_items or []:
         it = dict(raw)
         it["id"] = str(it.get("id") or f"{stage}-{int(time.time() * 1000)}-{added}")
+        # V4.78 (بند ١٠٨): دفعتين في نفس المللي ثانية كانوا بياخدوا نفس الـid فالدفعة التانية
+        # بتتشال كأنها مكررة (اتكشف في التشغيل الكامل: دفعة ٥ + ٣ طلعوا ٥). بنلحق كمان
+        # تكرار الـid الواضح لحد ما يبقى فريد قبل فحص التشابه.
+        if it["id"] in by_id:
+            _base_id, _k = it["id"], 1
+            while it["id"] in by_id:
+                it["id"] = f"{_base_id}-{_k}"
+                _k += 1
         it.setdefault("status", "pending")
         if str(it.get("status")) not in _STATUSES:
             it["status"] = "pending"
@@ -337,6 +373,71 @@ def derive_format(item: dict, fmt: str) -> dict:
     parts.update({"format": fmt, "text": text, "chars": len(text)})
     print(f"LIBRARY_FORMAT_DERIVED: item={item.get('id')} format={fmt} chars={len(text)}", flush=True)
     return parts
+
+
+# ==================== استهلاك المكتبة بالدور (V4.78 بند ١٠٢) ====================
+LIBRARY_MIN_ITEMS = 1000
+
+
+def _state_path() -> Path:
+    return _root() / "state.json"
+
+
+def _load_state() -> dict:
+    data = _read_json(_state_path(), {})
+    return data if isinstance(data, dict) else {}
+
+
+def library_health() -> dict:
+    """فحص تحميل عند البدء: العنصر لازم يكون موجود والعدد ≥ ١٠٠٠، وإلا LIBRARY_INVALID."""
+    full = items(PRIMARY_STAGE)
+    n = len(full)
+    ok = n >= LIBRARY_MIN_ITEMS
+    if not ok:
+        print(f"LIBRARY_INVALID: stage={PRIMARY_STAGE} count={n} min={LIBRARY_MIN_ITEMS} "
+              f"— بنكمّل بالفولباك القديم", flush=True)
+    return {"ok": ok, "count": n, "min": LIBRARY_MIN_ITEMS}
+
+
+def take_next(pillar: str = "") -> dict | None:
+    """العنصر التالي بالدور: مفيش عنصر يتكرر قبل ما كل العناصر تخلص.
+
+    آخر id اتستخدم محفوظ في `memory/library/state.json`، والترتيب هو ترتيب الملف.
+    """
+    full = items(PRIMARY_STAGE)
+    if not full:
+        return None
+    st = _load_state()
+    last_id = str(st.get("last_id") or "")
+    ids = [str(it.get("id")) for it in full]
+    start = (ids.index(last_id) + 1) if last_id in ids else 0
+    ordered = full[start:] + full[:start]
+    pool = [it for it in ordered if not pillar or str(it.get("pillar")) == str(pillar)] or ordered
+    pick = pool[0]
+    st["last_id"] = str(pick.get("id"))
+    st["used_count"] = int(st.get("used_count") or 0) + 1
+    st["used_at"] = int(time.time())
+    _atomic_write(_state_path(), st)
+    remaining = max(0, len(full) - int(st["used_count"]))
+    print(f"LIBRARY_FALLBACK_USED: item={pick.get('id')} pillar={pick.get('pillar')} "
+          f"remaining={remaining}", flush=True)
+    try:
+        _atomic_write(_root() / "summary.json", summary())
+    except Exception:  # noqa: BLE001
+        pass
+    return {"item": pick, "remaining": remaining, "used_count": st["used_count"]}
+
+
+def summary() -> dict:
+    """`/library`: عدد العناصر، التوزيع على المحاور، وآخر عنصر اتستخدم."""
+    full = items(PRIMARY_STAGE)
+    dist: dict = {}
+    for it in full:
+        dist[str(it.get("pillar"))] = dist.get(str(it.get("pillar")), 0) + 1
+    st = _load_state()
+    return {"count": len(full), "pillars": dist, "last_id": st.get("last_id") or "",
+            "used_count": int(st.get("used_count") or 0),
+            "remaining": max(0, len(full) - int(st.get("used_count") or 0))}
 
 
 def reset_for_tests() -> None:

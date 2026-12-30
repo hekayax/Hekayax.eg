@@ -428,7 +428,9 @@ LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 9
 # أي نداء اختياري (تشكيل إضافي/إعادة صياغة كلمة/فحص معنى) بيتخطى بهدوء لما السقف يخلص،
 # والفحوص الحتمية (الطول/المدة/اللاتيني/عدد المشاهد/الهاشتاجات/JSON) مابتحتاجش نداء خالص.
 # V4.78 (بند ٢٩): السقف 6 مش 3 — التوليد + إعادة المدة + إعادة JSON + تشكيل الخطاف + مراجعة + تصحيح كلمة.
-LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 6, 1, 12)
+# V4.78 (بند ١٠٧): ٦ → ١٠. النداءات المساعدة بقت على سقف منفصل، والـ١٠ بتسمح
+# بنداء التوليد الأول + دورتي تصحيح كاملتين (كل دورة: مشاهد + إعادة محاولة) مع هامش.
+LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 10, 1, 16)
 # النداءات المحجوزة للخطوات الأساسية — الاختيارية ما تاكلش منها أبداً.
 LLM_ESSENTIAL_CALL_RESERVE = env_int("LLM_ESSENTIAL_CALL_RESERVE", 4, 0, 10)
 # ميزانية التوكِنز في الدقيقة للمزوّدين المجانيين (بتحدد max_tokens مع حجم البرومبت، مش 8192 دايماً).
@@ -556,26 +558,30 @@ LLM_OPENAI_COMPATIBLE_PROVIDERS = [
     # V4.78 (بند ٨٥): مزوّدين إضافيين — الـbase_url والموديل متأكدين من توثيق المزوّد نفسه
     # (source في كل مدخل). لسه مش موصولين بالسلسلة: enabled=False لحد ما الجولة الجاية توصّلهم.
     {"name": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1", "api_key_env": "NVIDIA_API_KEY",
-     "models": ["deepseek-ai/deepseek-v4-flash", "meta/llama-3.1-8b-instruct"],
-     "format": "json_object", "enabled": False,
+     "models": ["meta/llama-3.1-8b-instruct", "deepseek-ai/deepseek-v4-flash"],
+     "format": "json_object", "enabled": True,
      "verified_from": "https://docs.api.nvidia.com/nim/reference/llm-apis"},
     {"name": "zai", "base_url": "https://api.z.ai/api/paas/v4", "api_key_env": "ZAI_API_KEY",
-     "models": ["glm-4-flash", "glm-5.4"], "format": "json_object", "enabled": False,
+     # V4.78 (بند ١٠٠): مجاني بس — glm-5.3-flash وglm-5.4 مدفوعين ($0.15/$0.50 لكل مليون).
+     # المجاني على z.ai: glm-4.7-flash (أساسي) وglm-4.5-flash (بديل).
+     "models": ["glm-4.7-flash", "glm-4.5-flash"], "format": "json_object", "enabled": True,
      "verified_from": "https://docs.z.ai/api-reference/llm/chat-completion"},
     {"name": "pollinations", "base_url": "https://text.pollinations.ai/openai", "api_key_env": "",
-     "models": ["openai"], "format": "json_object", "enabled": False,
+     "models": ["openai"], "format": "json_object", "enabled": True,
      "verified_from": "https://raw.githubusercontent.com/pollinations/pollinations/master/APIDOCS.md"},
     {"name": "cloudflare",
      "base_url": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
      "api_key_env": "CLOUDFLARE_API_TOKEN", "extra_env": ["CLOUDFLARE_ACCOUNT_ID"],
      "models": ["@cf/openai/gpt-oss-20b", "@cf/openai/gpt-oss-120b"], "format": "json_object",
-     "enabled": False,
+     "enabled": True,
      "verified_from": "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/"},
 ]
 
 
 # V4.78 (بند ٨٦): ترتيب السلسلة المعتمد من الأقوى للأضعف — التنفيذ بيقرأ من هنا.
-LLM_PROVIDER_ORDER = ["gemini", "nvidia", "groq", "cloudflare", "openrouter", "zai", "pollinations"]
+# V4.78 (بند ٩٩): الترتيب المعتمد — groq شغال فعلاً فالأول، وبعده zai/cloudflare/nvidia،
+# وبعدهم gemini/openrouter، وpollinations آخر خط دفاع (بلا مفتاح).
+LLM_PROVIDER_ORDER = ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"]
 
 
 def provider_registry_entry(name: str):
@@ -879,7 +885,8 @@ def redact_secrets(text: str) -> str:
 PROTECTED_TASKS = ("source_verification", "diacritics", "similarity_judge", "script_writing")
 def parse_provider_chain(raw) -> list[str]:
     """V4.76 (بند ١): ترتيب المزوّدين من نص env — أسماء معروفة بس، وبلا تكرار، وباقي السلسلة في الآخر."""
-    known = ("groq", "gemini", "openrouter", "cloudflare")
+    # V4.78 (بند ٩٩): الأسماء المعروفة بقت من الترتيب المعتمد (سبعة مزوّدين).
+    known = tuple(LLM_PROVIDER_ORDER)
     out: list[str] = []
     for part in str(raw or "").replace(";", ",").split(","):
         name = part.strip().lower()
