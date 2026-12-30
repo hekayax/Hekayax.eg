@@ -2661,6 +2661,29 @@ def select_best_hook(candidates: list[str] | None, fallback_hook: str, episode_t
     return scored[0]["hook"], scored
 
 
+# V4.78 (بند ١٣٢): الخطاف مش العنوان. لو الخطاف == العنوان بعد إزالة التشكيل/الترقيم، أو هو
+# بادئة/جزء من العنوان، ممنوع يتكتب في الوصف — البوابة بتشوف العنوان مرتين والحزمة بتقع.
+_HOOK_NORM_RE = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+
+
+def _norm_hook(v: str) -> str:
+    txt = _HOOK_NORM_RE.sub("", str(v or ""))
+    txt = re.sub(r"[^\w\u0600-\u06FF\s]", " ", txt)
+    return re.sub(r"\s+", " ", txt).strip()
+
+
+def hook_duplicates_title(hook: str, title: str) -> bool:
+    """هل الخطاف هو العنوان نفسه (أو جزء منه/بادئة له) بعد التطبيع؟"""
+    h, t = _norm_hook(hook), _norm_hook(title)
+    if not h or not t:
+        return False
+    if h == t:
+        return True
+    if len(h) >= 12 and (h in t or t in h):
+        return True
+    return False
+
+
 def _compact_cover_hook(winning_hook: str, fallback_cover: str) -> str:
     """يضمن بقاء نص الغلاف خاطفاً ومقروءاً (2–5 كلمات) دون إضاعة قوة الخطاف الفائز."""
     words = (winning_hook or "").split()
@@ -5676,6 +5699,32 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     raw_cover_hook, f0 = clean_monetization_safe_arabic(raw.get("cover_hook", raw.get("title", "فكرة تغيّر نظرتك")))
     title, f1 = clean_monetization_safe_arabic(raw.get("title", raw_cover_hook))
     winning_hook, scored_hooks = select_best_hook(raw.get("hook_candidates"), raw_cover_hook, episode_title=title)
+    if hook_duplicates_title(winning_hook, title):
+        # V4.78 (بند ١٣٢): خطاف = عنوان ⇒ مرفوض. بنشتقه من أول جملة في أول مشهد (أول سطر
+        # بيشد المتفرج)، ولو مفيش مشهد نستخدم أول مرشح مختلف عن العنوان.
+        _alt = ""
+        for _sc in (raw.get("scenes") or []):
+            _txt = str((_sc or {}).get("narration") or (_sc if isinstance(_sc, str) else "") or "").strip()
+            if _txt:
+                _alt = re.split(r"(?<=[.!؟…])\s+", _txt)[0].strip()
+                if _alt and not hook_duplicates_title(_alt, title):
+                    break
+                _alt = ""
+        if not _alt:
+            for _cand in (raw.get("hook_candidates") or []):
+                _c = str(_cand or "").strip()
+                if _c and not hook_duplicates_title(_c, title):
+                    _alt = _c
+                    break
+        print(f"HOOK_EQUALS_TITLE: hook={str(winning_hook)[:50]!r} — "
+              f"{'اشتققنا من أول مشهد' if _alt else 'مفيش بديل، الخطاف بيتشال من الوصف'}"
+              f"{': ' + _alt[:50] if _alt else ''}", flush=True)
+        try:
+            append_audit_log({"action": "hook_equals_title", "title": title[:80],
+                              "hook": str(winning_hook)[:80], "replacement": _alt[:80]})
+        except Exception:  # noqa: BLE001
+            pass
+        winning_hook = _alt
     win_score = scored_hooks[0]["score"] if scored_hooks else 0
     cover_hook = _compact_cover_hook(winning_hook, raw_cover_hook)
     cover_sub, f2 = clean_monetization_safe_arabic(raw.get("cover_subtitle", "تفصيلة صغيرة تصنع الفارق"))

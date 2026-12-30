@@ -27461,6 +27461,51 @@ def test_330_v479_the_workflow_uploads_local_test_artifacts():
     parsed = _yaml_v.safe_load(wf)
     assert "provider_check_job" in parsed["jobs"], list(parsed["jobs"])
 
+
+def test_331_v479_a_hook_that_is_the_title_is_replaced_and_never_written_twice():
+    """V4.78 (بند ١٣٢): الخطاف = العنوان بعد إزالة التشكيل ⇒ بيتشال ويشتق من أول مشهد،
+    والكابشن مايتكتبش فيه العنوان مرتين، والبوابة تفضل صارمة."""
+    import io
+    from core import brain as _b
+    from core import qa_gate as _qa
+
+    title = "ابن الهيثم صحّح فهمنا لكيفية الرؤية"
+    # نفس الجملة بالحرف بدون تشكيل/بعلامة = تكرار
+    assert _b.hook_duplicates_title("ابن الهيثم صحح فهمنا لكيفية الرؤية", title) is True
+    assert _b.hook_duplicates_title("ابن الهيثم", title) is False
+    assert _b.hook_duplicates_title("سؤال واحد قلب فهمنا للضوء", title) is False
+
+    _base = ("في غرفة مظلمة سأل نفسه كيف نرى الأشياء ثم قلب كل الكتب رأساً على عقب "
+             "وظل يكتب ملاحظاته حتى الفجر على ضوء شمعة صغيرة. ")
+    scenes = [{"narration": _base * 2, "narration_tts": _base * 2} for _ in range(7)]
+    raw = {
+        "title": title, "hook_candidates": [title, title, title],
+        "cover_hook": "الضوء والرؤية", "cover_subtitle": "تفصيلة صغيرة",
+        "core_concept": "الرؤية ليست انبعاثاً من العين",
+        "closing_question": "ما الذي غيّر فهمك بعد قراءة هذا؟",
+        "caption_idea": "الرؤية تحتاج ضوءاً يسقط على الشيء.",
+        "caption_application": "جرّب ملاحظة الضوء في غرفتك.",
+        "hashtags": ["#HekayaX"], "scenes": scenes,
+        "source_reference": "", "search_phrase": "ابن الهيثم والرؤية",
+    }
+    buf = io.StringIO()
+    with patch.object(_b, "generate_json_from_llm", return_value=raw), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
+         patch.object(_b, "_diacritize_hook_once", side_effect=lambda t: t), \
+         patch.object(_b, "llm_budget_allows", return_value=True), \
+         contextlib.redirect_stdout(buf):
+        content = _b._generate_reel_script("history", "سير الأعلام", "paradox", "hook_title", "", "", None)
+    log = buf.getvalue()
+    assert "HOOK_EQUALS_TITLE:" in log, log[-500:]
+    cap = str(content.get("caption") or "")
+    assert _qa.caption_title_repeat(cap) == "", cap
+    # العنوان مرة واحدة بس في الكابشن
+    _norm = lambda v: " ".join(str(v or "").split())  # noqa: E731
+    assert _norm(cap).count(_norm(title)) == 1, cap
+    ok, issues = _qa.validate_caption_quality(cap, content.get("hashtags") or [], pillar="history")
+    assert not any("العنوان مكرر" in i for i in issues), issues
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27800,6 +27845,7 @@ if __name__ == "__main__":
         test_328_v479_script_budget_is_floored_at_the_library_length_and_voices_skip_after_two_fails,
         test_329_v479_the_caption_writes_the_title_once_and_city_names_are_not_personal,
         test_330_v479_the_workflow_uploads_local_test_artifacts,
+        test_331_v479_a_hook_that_is_the_title_is_replaced_and_never_written_twice,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
