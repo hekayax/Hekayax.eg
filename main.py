@@ -2398,7 +2398,7 @@ async def main():
             "pause", "resume", "retry_pending", "reembed_history", "calibrate_thresholds", "daily_summary",
             "purge_masters", "monthly_harvest", "rephrase", "sweep_dead_packages", "deps_check",
             "resend_preview", "pending_previews",
-            "model_check", "approve_version",
+            "model_check", "approve_version", "provider_check",
         ],
         required=False,
         default="",
@@ -2905,6 +2905,12 @@ async def main():
             print(_mh.format_report(_rep))
             if _rep.get("ran") and _rep.get("notify_text"):
                 notify(_rep["notify_text"], chat_id=CHAT_ID, silent=False)
+
+        elif args.mode == "provider_check":
+            # V4.78 (بند ١١٩): تقرير مزوّدين حقيقي — ميفشلش الـjob ومابيلمسش state ولا بيبعت تيليجرام.
+            from core import provider_check as _pc
+            _rep = _pc.run_provider_check()
+            print(json.dumps(_rep, ensure_ascii=False, indent=2))
 
         elif args.mode == "check_tokens":
             check_system_health(chat_id=CHAT_ID, alert_only_if_warning=args.alert_only)

@@ -771,7 +771,14 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         moods_list: list[str] = []
         for idx_sc, sc in enumerate(scenes, 1):
             raw_spoken = str(sc.get("narration_tts") or sc.get("narration") or "").strip()
-            clean_spoken, p_info = prepare_narration_for_tts(raw_spoken, require_diacritics=True, voice_id=f"scene_{idx_sc}")
+            try:
+                clean_spoken, p_info = prepare_narration_for_tts(
+                    raw_spoken, require_diacritics=True, voice_id=f"scene_{idx_sc}")
+            except ValueError as _dia_exc:
+                # V4.78 (بند ١٢٣): ممنوع ValueError قاتل قبل النطق — بننطق بلا تشكيل كامل مع تحذير.
+                print(f"TTS_DIACRITICS_FALLBACK: scene={idx_sc} — {str(_dia_exc)[:120]}", flush=True)
+                clean_spoken, p_info = str(raw_spoken or ""), {"diacritics_ratio": 0.0,
+                                                              "fully_diacritized": False}
             spoken_texts.append(clean_spoken)
             display_narrations.append(p_info["display_text"])
             moods_list.append(str(sc.get("mood") or "deep"))

@@ -4452,6 +4452,18 @@ def execute_publish_package(
     if target in ("both", "ig", "fb", "tg"):
         if should_probe_server_clock_for_gap():
             probe_server_clock_once()
+        # V4.78 (بند ١٢١): sprint mode — أثناء السباقت ريلز بس وبعدد محدد في اليوم،
+        # والحارس هنا (مش في الـworkflow) عشان كل المسارات تخضع له ولو الـworkflow اشتغل مرتين.
+        try:
+            from core import sprint as _sprint
+            _ok_sprint, _sprint_reason = _sprint.allow_publish(fmt)
+        except Exception:  # noqa: BLE001
+            _ok_sprint, _sprint_reason = True, "sprint_unavailable"
+        if not _ok_sprint:
+            append_audit_log({"action": "sprint_blocked", "pkg_id": pkg_id, "format": fmt,
+                              "reason": _sprint_reason})
+            print(f"SPRINT_BLOCKED: pkg={pkg_id} format={fmt} reason={_sprint_reason}", flush=True)
+            return {"ok": False, "blocked": True, "reason": f"sprint_{_sprint_reason}"}
         ok_cap, cnt_24h = can_publish_within_daily_limit()
         if not ok_cap:
             cap_det = get_last_daily_limit_detail()

@@ -436,6 +436,11 @@ LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 9
 # V4.78 (بند ٢٩): السقف 6 مش 3 — التوليد + إعادة المدة + إعادة JSON + تشكيل الخطاف + مراجعة + تصحيح كلمة.
 # V4.78 (بند ١٠٧): ٦ → ١٠. النداءات المساعدة بقت على سقف منفصل، والـ١٠ بتسمح
 # بنداء التوليد الأول + دورتي تصحيح كاملتين (كل دورة: مشاهد + إعادة محاولة) مع هامش.
+# V4.78 (بند ١٢١): sprint mode — عدد ريلز في اليوم وعدد أيام السباقت.
+SPRINT_REELS_PER_DAY = env_int("SPRINT_REELS_PER_DAY", 5, 1, 12)
+SPRINT_DAYS = env_int("SPRINT_DAYS", 7, 1, 60)
+
+
 LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 10, 1, 16)
 # النداءات المحجوزة للخطوات الأساسية — الاختيارية ما تاكلش منها أبداً.
 LLM_ESSENTIAL_CALL_RESERVE = env_int("LLM_ESSENTIAL_CALL_RESERVE", 4, 0, 10)

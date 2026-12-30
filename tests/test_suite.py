@@ -15504,7 +15504,8 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     _, rep_ok = brain.apply_tts_diacritics_guard(already, llm_fn=fake_llm)
     assert calls == [] and rep_ok["repaired_scenes"] == [] and rep_ok["failed_indices"] == [], rep_ok
 
-    # بوابة التشكيل نفسها لسه بترفض النص غير المشكّل (مفيش تخفيف للاختبار)
+    # V4.78 (بند ١٢٣): الدالة نفسها لسه بترفض (زي الأول) — التخفيف بقى في **نداء المسار**
+    # اللي بيحوّل الرفض لنطق بلا تشكيل + TTS_DIACRITICS_FALLBACK بدل ما الحزمة تتلغى.
     gate_rejected = False
     try:
         audio_studio.prepare_narration_for_tts(plain, require_diacritics=True, voice_id="scene_1")
@@ -18790,7 +18791,13 @@ def _isolate_test_env() -> None:
         brain.GENERIC_PROVIDERS_NETWORK = False
         # V4.78 (بند ١٠٧): عدّاد النداءات المساعدة بقى منفصل — لازم يتصفّر بين الاختبارات.
         brain._LLM_HELPER_CALLS_USED = 0
+        brain._LLM_DIACRITICS_CALLS_USED = 0
         brain._LIB_FALLBACK_MARK.clear()
+        try:
+            from core import sprint as _sprint_t
+            _sprint_t.reset_for_tests()
+        except Exception:  # noqa: BLE001
+            pass
         os.environ.pop("HEKAYAX_FORCE_PROVIDERS", None)
     except Exception:
         pass
@@ -27203,6 +27210,161 @@ def test_323_v479_hard_truncate_never_shreds_a_scene_to_a_fragment_and_opens_a_c
     assert tried.count("fail") == 2, tried
     assert tried.count("ok") == 3, tried
 
+
+def test_324_v479_provider_check_mode_reports_each_provider_without_failing():
+    """V4.78 (بند ١١٩): provider_check بيعمل نداء حقيقي واحد لكل مزوّد ويطبع سطر لكل واحد
+    + PROVIDER_CHECK_SUMMARY، ومابيلمسش state ولا بيبعت تيليجرام."""
+    import io
+    from core import provider_check as _pc
+
+    calls: list[str] = []
+
+    def _ok(prompt, temperature=0.0, deadline_mono=None):
+        calls.append(prompt)
+        return {"ok": 1}, "none"
+
+    def _bad(prompt, temperature=0.0, deadline_mono=None):
+        calls.append(prompt)
+        return None, "provider_error"
+
+    fake = [("groq", "m1", _ok), ("zai", "glm-4.7-flash", _ok), ("nvidia", "gemma", _bad)]
+    buf = io.StringIO()
+    from core import brain as _b
+    with patch.object(_pc, "_provider_callables", return_value=fake), \
+         patch.object(_b, "GENERIC_PROVIDERS_NETWORK", False), \
+         contextlib.redirect_stdout(buf):
+        rep = _pc.run_provider_check()
+    log = buf.getvalue()
+    assert len(calls) == 3, calls
+    assert "PROVIDER_CHECK: name=groq" in log and "status=ok" in log, log
+    assert "PROVIDER_CHECK: name=nvidia" in log and "status=error" in log, log
+    assert "PROVIDER_CHECK_SUMMARY: ok=2 error=1 skipped=0" in log, log
+    assert rep["ok"] == 2 and rep["error"] == 1 and rep["skipped"] == 0, rep
+    # تقرير مش اختبار: مفيش raise ومفيش تيليجرام
+    assert "TELEGRAM" not in log and "notify" not in log.lower(), log
+
+
+def test_325_v479_sprint_mode_starts_after_the_first_reel_and_stops_after_its_days():
+    """V4.78 (بند ١٢١): البداية تلقائي أول يوم كامل بعد أول ريل منشور، ريلز بس وبعدد محدد،
+    ورجوع تلقائي بعد الأيام مع SPRINT_MODE_ENDED مرة واحدة."""
+    import io
+    from core import config as _cfg
+    from core import sprint as _sp
+
+    td = Path(tempfile.mkdtemp())
+    pub = td / "published.json"
+    with patch.object(_cfg, "MEMORY_DIR", td):
+        _sp.reset_for_tests()
+        # مفيش نشر ⇒ مقفول
+        st0 = _sp.status(datetime.date(2026, 12, 30))
+        assert st0["active"] is False and st0["reason"] == "no_publish_yet", st0
+        # أول ريل اتنشر النهاردة ⇒ يبدأ بكره
+        pub.write_text(json.dumps([
+            {"status": "published", "format": "reel", "published_at": "2026-12-30T10:00:00"}],
+            ensure_ascii=False), encoding="utf-8")
+        st1 = _sp.status(datetime.date(2026, 12, 30))
+        assert st1["active"] is False and st1["reason"] == "starts_tomorrow", st1
+        # بكره: يوم ١ من ٧
+        st2 = _sp.status(datetime.date(2026, 12, 31))
+        assert st2["active"] is True and st2["day_index"] == 1 and st2["per_day"] == 5, st2
+        # ريلز بس
+        ok_reel, why_reel = _sp.allow_publish("reel", datetime.date(2026, 12, 31))
+        ok_post, why_post = _sp.allow_publish("carousel", datetime.date(2026, 12, 31))
+        assert ok_reel is True and ok_post is False and why_post == "reels_only", (why_reel, why_post)
+        # العدد المحدد في اليوم: ٥ ريلز ⇒ السادس مرفوض (idempotent لو الـworkflow اشتغل مرتين)
+        pub.write_text(json.dumps([
+            {"status": "published", "format": "reel", "published_at": "2026-12-30T10:00:00"}] +
+            [{"status": "published", "format": "reel", "published_at": "2026-12-31T09:00:00"}
+             for _ in range(5)], ensure_ascii=False), encoding="utf-8")
+        ok_q, why_q = _sp.allow_publish("reel", datetime.date(2026, 12, 31))
+        assert ok_q is False and why_q == "daily_quota", (ok_q, why_q)
+        # بعد الأيام: رجوع للمعدل العادي + SPRINT_MODE_ENDED مرة واحدة
+        after = _sp.status(datetime.date(2027, 1, 10))
+        assert after["active"] is False and after["ended"] is True, after
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            _sp.print_status(after)
+            _sp.print_status(after)
+        log = buf.getvalue()
+        assert log.count("SPRINT_MODE_ENDED") == 1, log
+        assert "SPRINT_MODE: off" in log, log
+        ok_any, _ = _sp.allow_publish("carousel", datetime.date(2027, 1, 10))
+        assert ok_any is True
+        # وأثناء السباقت السطر بيطبع اليوم والعدد
+        buf2 = io.StringIO()
+        with contextlib.redirect_stdout(buf2):
+            _sp.print_status(_sp.status(datetime.date(2026, 12, 31)))
+        assert "SPRINT_MODE: active day=1/7 reels_today=5/5" in buf2.getvalue(), buf2.getvalue()
+
+
+def test_326_v479_word_verdicts_are_local_and_never_call_the_llm():
+    """V4.78 (بند ١٢٠): حكم الكلمات المجهولة محلي بالكامل — صفر نداء LLM في الحزمة الواحدة."""
+    from core import brain as _b
+    from core import word_integrity as _wi
+
+    called = {"n": 0}
+
+    def _boom(*a, **k):
+        called["n"] += 1
+        raise AssertionError("ممنوع أي نداء LLM لحكم الكلمات")
+
+    with patch.object(_b, "generate_json_from_llm", side_effect=_boom):
+        res = _wi._llm_adjudicate([{"word": "مدرسة", "norm": "مدرسه", "context": "ذهبت إلى المدرسة"},
+                                   {"word": "hello", "norm": "hello", "context": "hello world"}])
+    assert called["n"] == 0, called
+    assert res["status"] == "local_only", res
+    assert res["verdicts"]["مدرسه"]["verdict"] == "correct", res["verdicts"]
+    assert res["verdicts"]["hello"]["verdict"] == "garbled", res["verdicts"]
+    assert res["issues"] == []
+
+
+def test_327_v479_diacritics_have_their_own_cap_and_never_kill_the_package():
+    """V4.78 (بند ١٢٢-١٢٣): التشكيل شرط نطق فله سقفه المنفصل (٢٤) ومابيتزاحمش مع الـhelpers،
+    وفشله بينزل لنطق بلا تشكيل مع تحذير — ممنوع ValueError قاتل."""
+    import io
+    from core import audio_studio as _as
+    from core import brain as _b
+
+    calls: list[str] = []
+
+    def _fake(prompt, temperature=0.0, deadline_mono=None):
+        calls.append("text")
+        # لازم الحقل المطلوب موجود في كل نداء (words/text) وإلا النداء يتحسب فشل مزوّد
+        return {"text": "نص", "words": [{"word": "نص", "verdict": "ok"}]}, "none"
+
+    with patch.object(_b, "_provider_chain", return_value=(("fake", _fake, 30.0),)), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None):
+        _b.begin_package_llm_scope()
+        # استهلاك سقف الـhelpers بالكامل مايقفلش التشكيل
+        for _ in range(int(_b.LLM_HELPER_CALL_CAP) - 1):
+            _b.generate_json_from_llm("تدقيق", "words")
+        assert _b._LLM_HELPER_CALLS_USED == int(_b.LLM_HELPER_CALL_CAP) - 1
+        _b.generate_json_from_llm("شكّل النص", "text")
+        assert _b._LLM_DIACRITICS_CALLS_USED == 1, _b._LLM_DIACRITICS_CALLS_USED
+        assert _b.llm_calls_used() == 0, "التشكيل أكل من سقف التوليد"
+        # سقف التشكيل نفسه أعلى بكتير من الـhelpers
+        assert int(_b.LLM_DIACRITICS_CALL_CAP) > int(_b.LLM_HELPER_CALL_CAP)
+
+    # المسار بيحوّل رفض التشكيل لنطق بلا تشكيل مع تحذير (مش ValueError قاتل)
+    import inspect as _inspect
+    _src_audio = _inspect.getsource(_as)
+    assert "TTS_DIACRITICS_FALLBACK" in _src_audio, "مفيش مسار fallback في audio_studio"
+    # كل نداءات المسار (audio_studio + video_studio) لازم تكون ملفوفة بـtry/except على ValueError
+    from core import video_studio as _vs
+    for _mod in (_as, _vs):
+        _src = _inspect.getsource(_mod)
+        _n_try = _src.count("except ValueError as _dia_exc")
+        assert _n_try >= 1, f"{_mod.__name__}: مفيش التقاط لرفض التشكيل"
+        assert "TTS_DIACRITICS_FALLBACK" in _src, f"{_mod.__name__}: مفيش سطر تحذير"
+    # والدالة نفسها لسه بترفض (مفيش تخفيف للاختبار)
+    try:
+        _as.prepare_narration_for_tts("نص بلا تشكيل نهائي", require_diacritics=True, voice_id="scene_1")
+        raise AssertionError("البوابة لازم ترفض النص غير المشكّل")
+    except ValueError as _v:
+        assert "غير مشكّل" in str(_v), str(_v)
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27535,6 +27697,10 @@ if __name__ == "__main__":
         test_321_v479_nvidia_models_are_live_and_the_budget_never_prints_negative,
         test_322_v479_source_is_optional_without_a_specific_claim_and_banned_phrases_fail,
         test_323_v479_hard_truncate_never_shreds_a_scene_to_a_fragment_and_opens_a_circuit,
+        test_324_v479_provider_check_mode_reports_each_provider_without_failing,
+        test_325_v479_sprint_mode_starts_after_the_first_reel_and_stops_after_its_days,
+        test_326_v479_word_verdicts_are_local_and_never_call_the_llm,
+        test_327_v479_diacritics_have_their_own_cap_and_never_kill_the_package,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

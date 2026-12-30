@@ -1184,8 +1184,8 @@ def _call_openai_compatible(entry: dict, prompt: str, temperature: float = 0.78,
         try:
             to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
             _out = _out_tokens_for(name, len(_prompt_g)) if name in getattr(_cfgmod, "LLM_INPUT_TOKEN_LIMITS", {}) else int(getattr(_cfgmod, "LLM_MAX_OUTPUT_TOKENS", 8192))
-            print(f"PROVIDER_REQUEST: name={name} model={model} prompt_chars={len(_prompt_g)} "
-                  f"max_tokens={_out}", flush=True)
+            print(f"PROVIDER_REQUEST: name={name} model={model} endpoint={base}/chat/completions "
+                  f"prompt_chars={len(_prompt_g)} max_tokens={_out}", flush=True)
             r = _post_with_retry(
                 f"{base}/chat/completions",
                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
@@ -1811,6 +1811,11 @@ _LLM_HELPER_CALLS_USED = 0
 # V4.78 (بند ١١١): ٤ → ١٢. الحزمة الواحدة بتحتاج ٧ نداءات مساعدة على الأقل (٧ مشاهد × تصحيح)
 # فالسقف القديم كان بيقفل التشكيل والإصلاح في نص الحزمة.
 LLM_HELPER_CALL_CAP = 12
+# V4.78 (بند ١٢٢): التشكيل شرط نطق — مش رفاهية. ليه سقفه المنفصل (٢٤) ومابيتزاحمش مع
+# باقي النداءات المساعدة، فمستحيل يتقفل قبل النطق بسبب نداء helper تاني.
+LLM_DIACRITICS_CALL_KEYS = frozenset({"text"})
+LLM_DIACRITICS_CALL_CAP = 24
+_LLM_DIACRITICS_CALLS_USED = 0
 
 
 class LLMCallCapExceeded(PackageLevelError, TimeoutError):
@@ -2091,11 +2096,20 @@ def generate_json_from_llm(
     else:
         eff_deadline = time.monotonic() + LLM_TOTAL_BUDGET_SEC
     # V4.74 (بند ١): سقف نداءات الحزمة — النداء الزيادة بيترفض **قبل** ما يبدأ (بلا استهلاك وقت).
-    global _LLM_CALLS_USED, _LLM_HELPER_CALLS_USED
+    global _LLM_CALLS_USED, _LLM_HELPER_CALLS_USED, _LLM_DIACRITICS_CALLS_USED
     # V4.78 (بند ١٠٧): النداءات المساعدة (تدقيق كلمات/إصلاح/تشكيل) مش توليد — ممنوع تاكل من
     # سقف التوليد. عندنا ٦ نداءات للحزمة، و`words` كان بياكل ٢ منهم فمفيش مجال لدورتين تصحيح.
     # بقى للمساعدة سقفها الخاص، ولو خلص بتتخطى بهدوء والتوليد بيكمّل.
-    if str(required_key or "") in LLM_HELPER_CALL_KEYS:
+    if str(required_key or "") in LLM_DIACRITICS_CALL_KEYS:
+        if _LLM_DIACRITICS_CALLS_USED >= int(LLM_DIACRITICS_CALL_CAP):
+            print(f"LLM_DIACRITICS_CAP_REACHED: {_LLM_DIACRITICS_CALLS_USED}/{LLM_DIACRITICS_CALL_CAP} "
+                  f"key={required_key}", flush=True)
+            raise LLMCallCapExceeded(
+                f"سقف نداءات التشكيل خلص ({_LLM_DIACRITICS_CALLS_USED}/{LLM_DIACRITICS_CALL_CAP}) — "
+                "الحزمة تكمّل بتشكيل أقل مع تحذير."
+            )
+        _LLM_DIACRITICS_CALLS_USED += 1
+    elif str(required_key or "") in LLM_HELPER_CALL_KEYS:
         if _LLM_HELPER_CALLS_USED >= int(LLM_HELPER_CALL_CAP):
             print(f"LLM_HELPER_CALL_CAP_REACHED: {_LLM_HELPER_CALLS_USED}/{LLM_HELPER_CALL_CAP} "
                   f"key={required_key} consumed_by={_LLM_CALL_LOG}", flush=True)
@@ -2105,7 +2119,8 @@ def generate_json_from_llm(
             )
         _LLM_HELPER_CALLS_USED += 1
     _cap = llm_call_limit()
-    _is_helper_key = str(required_key or "") in LLM_HELPER_CALL_KEYS
+    _is_helper_key = (str(required_key or "") in LLM_HELPER_CALL_KEYS
+                      or str(required_key or "") in LLM_DIACRITICS_CALL_KEYS)
     if not _is_helper_key and _cap is not None and _LLM_CALLS_USED >= _cap:
         # V4.78 (بند ٢٩): السقف بيتطبع مع اللي استهلكه — مش رقم مجهول.
         print(f"LLM_CALL_CAP_REACHED: {_LLM_CALLS_USED}/{_cap} consumed_by={_LLM_CALL_LOG}", flush=True)

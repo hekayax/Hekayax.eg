@@ -660,10 +660,38 @@ def _build_adjudication_prompt(items: list[dict], editorial: list[dict] | None =
     return "\n".join(lines)
 
 
-def _llm_adjudicate(items: list[dict], *, editorial: list[dict] | None = None) -> dict:
+def _local_adjudicate(items: list[dict], *, editorial: list[dict] | None = None) -> dict:
+    """V4.78 (بند ١٢٠): الحكم على الكلمات المجهولة بقى **محلي بالكامل** — صفر نداء LLM.
+
+    السبب: كل نداء LLM زيادة في الدورة = نقطة فشل زيادة وسقف بيتاكل. الحكم المحلي:
+      • كلمة مش عربية أصلاً أو فيها حروف غريبة ⇒ "garbled" بثقة عالية (نفس منطق الحارس الحتمي).
+      • كلمة عربية سليمة الشكل ⇒ "correct" (اسم علم/كلمة نادرة — ممنوع نرفض كلام سليم).
+    المراجعة التحريرية بالموديل اتشالت من المسار ده — بقت على بوابة المراجعة (text_review).
     """
-    نداء واحد لكل الكلمات المجهولة + (V4.55) المراجعة التحريرية لنفس الحقول.
-    بيرجع {"status","verdicts","issues","reason"}.
+    verdicts: dict[str, dict] = {}
+    for it in items or []:
+        word = str(it.get("word") or "")
+        norm = normalize_word(word)
+        if not norm:
+            continue
+        if not re.fullmatch(r"[\u0621-\u064A\u064B-\u065F\u0670]+", word):
+            verdicts[norm] = {"verdict": "garbled", "suggestion": "", "confidence": "high",
+                              "reason": "حروف غير عربية داخل الكلمة"}
+        else:
+            verdicts[norm] = {"verdict": "correct", "suggestion": "", "confidence": "medium",
+                              "reason": "كلمة عربية سليمة الشكل — محلي بلا نداء"}
+    return {"status": "local_only", "verdicts": verdicts, "issues": [],
+            "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM"}
+
+
+def _llm_adjudicate(items: list[dict], *, editorial: list[dict] | None = None) -> dict:
+    """اسم متوافق للخلف: بينادي الحكم المحلي (مفيش أي نداء شبكة)."""
+    return _local_adjudicate(items, editorial=editorial)
+
+
+def _llm_adjudicate_legacy(items: list[dict], *, editorial: list[dict] | None = None) -> dict:
+    """
+    (مهجور — بند ١٢٠) نداء LLM واحد لكل الكلمات المجهولة + المراجعة التحريرية.
     """
     if not items and not editorial:
         return {"status": "skipped", "verdicts": {}, "issues": [], "reason": ""}

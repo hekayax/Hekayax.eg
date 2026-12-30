@@ -1215,7 +1215,12 @@ async def _try_edge_tts(
     if edge_tts is None:
         return False, [], "مكتبة edge-tts غير مثبّتة في البيئة"
     eff_rate, eff_pitch = get_effective_cadence(mood)
-    spoken_text, _ = prepare_narration_for_tts(text, require_diacritics=require_diacritics, voice_id=voice_id)
+    try:
+        spoken_text, _ = prepare_narration_for_tts(text, require_diacritics=require_diacritics, voice_id=voice_id)
+    except ValueError as _dia_exc:
+        # V4.78 (بند ١٢٣): التشكيل الناقص مايوقفش الحزمة — بننطق النص زي ما هو مع تحذير.
+        print(f"TTS_DIACRITICS_FALLBACK: voice={voice_id} ratio_short — {str(_dia_exc)[:120]}", flush=True)
+        spoken_text = str(text or "")
     supports_boundary = "boundary" in inspect.signature(edge_tts.Communicate.__init__).parameters
     last_err = "لم يُرجع edge-tts بيانات صوتية صالحة"
 
@@ -1341,7 +1346,12 @@ async def synthesize_reel_scenes_single_voice(
 
     prepared_texts: list[str] = []
     for idx_s, raw_t in enumerate(spoken_texts, 1):
-        p_txt, _ = prepare_narration_for_tts(raw_t, require_diacritics=require_diacritics, voice_id=f"scene_{idx_s}")
+        try:
+            p_txt, _ = prepare_narration_for_tts(raw_t, require_diacritics=require_diacritics,
+                                                 voice_id=f"scene_{idx_s}")
+        except ValueError as _dia_exc:
+            print(f"TTS_DIACRITICS_FALLBACK: scene={idx_s} ratio_short — {str(_dia_exc)[:120]}", flush=True)
+            p_txt = str(raw_t or "")
         prepared_texts.append(p_txt)
 
     valid_candidates = [v for v in (candidate_voices or []) if v in VOICE_ROTATION_IDS]
