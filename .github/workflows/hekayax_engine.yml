@@ -274,8 +274,41 @@ jobs:
       - name: Install Arabic fonts & shaping libs (Lightweight)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.format != 'text_post' && steps.plan.outputs.needs_ffmpeg != 'true'
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri libfribidi0 libharfbuzz0b libraqm0
+          set -e
+          need=()
+          command -v ffmpeg >/dev/null 2>&1 || need+=(ffmpeg)
+          ldconfig -p | grep -q libfribidi   || need+=(libfribidi0)
+          ldconfig -p | grep -q libharfbuzz  || need+=(libharfbuzz0b)
+          ldconfig -p | grep -q libraqm      || need+=(libraqm0)
+          if [ ${#need[@]} -eq 0 ]; then
+            echo "DEPS_PRESENT_SKIPPED"
+          else
+            echo "DEPS_MISSING: ${need[*]}"
+          fi
+          fonts_need=()
+          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'noto' ; } || fonts_need+=(fonts-noto-core)
+          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'dejavu' ; } || fonts_need+=(fonts-dejavu-core)
+          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'amiri' ; } || fonts_need+=(fonts-hosny-amiri)
+          if [ ${#fonts_need[@]} -eq 0 ]; then
+            echo "FONTS_PRESENT_SKIPPED"
+          else
+            echo "FONTS_MISSING: ${fonts_need[*]}"
+          fi
+          pkgs=("${need[@]}" "${fonts_need[@]}")
+          if [ ${#pkgs[@]} -gt 0 ]; then
+            echo "APT_INSTALL: ${pkgs[*]}"
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${pkgs[@]}"
+            echo "FONTS_INSTALLED"
+          fi
+          if command -v fc-list >/dev/null 2>&1; then
+            fc-list | grep -qi 'amiri'  && echo "FONT_VERIFY: amiri=ok"  || echo "FONT_VERIFY: amiri=missing"
+            fc-list | grep -qi 'noto'   && echo "FONT_VERIFY: noto=ok"   || echo "FONT_VERIFY: noto=missing"
+            fc-list | grep -qi 'dejavu' && echo "FONT_VERIFY: dejavu=ok" || echo "FONT_VERIFY: dejavu=missing"
+          else
+            echo "FONT_VERIFY: fc-list=missing"
+          fi
+          ffmpeg -version | head -1
 
       - name: Install FFmpeg + Arabic fonts (Reels)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.needs_ffmpeg == 'true'
@@ -577,9 +610,13 @@ jobs:
         if: github.event_name == 'schedule' || github.event.inputs.mode == 'retry_pending'
         run: |
           if ! command -v ffprobe || ! command -v ffmpeg; then
-            sudo apt-get update -y
-            sudo apt-get install -y ffmpeg
+            echo "DEPS_MISSING: ffmpeg"
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 ffmpeg
+          else
+            echo "DEPS_PRESENT_SKIPPED"
           fi
+          ffmpeg -version | head -1
 
       - name: Execute Publish, Reject or Scheduled Retry
         id: pub
@@ -773,8 +810,41 @@ jobs:
           IBMPLEX_FONT_SHA256: ${{ vars.IBMPLEX_FONT_SHA256 || '' }}
           AMIRI_FONT_SHA256: ${{ vars.AMIRI_FONT_SHA256 || '' }}
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri libfribidi0 libharfbuzz0b libraqm0
+          set -e
+          need=()
+          command -v ffmpeg >/dev/null 2>&1 || need+=(ffmpeg)
+          ldconfig -p | grep -q libfribidi   || need+=(libfribidi0)
+          ldconfig -p | grep -q libharfbuzz  || need+=(libharfbuzz0b)
+          ldconfig -p | grep -q libraqm      || need+=(libraqm0)
+          if [ ${#need[@]} -eq 0 ]; then
+            echo "DEPS_PRESENT_SKIPPED"
+          else
+            echo "DEPS_MISSING: ${need[*]}"
+          fi
+          fonts_need=()
+          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'noto' ; } || fonts_need+=(fonts-noto-core)
+          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'dejavu' ; } || fonts_need+=(fonts-dejavu-core)
+          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'amiri' ; } || fonts_need+=(fonts-hosny-amiri)
+          if [ ${#fonts_need[@]} -eq 0 ]; then
+            echo "FONTS_PRESENT_SKIPPED"
+          else
+            echo "FONTS_MISSING: ${fonts_need[*]}"
+          fi
+          pkgs=("${need[@]}" "${fonts_need[@]}")
+          if [ ${#pkgs[@]} -gt 0 ]; then
+            echo "APT_INSTALL: ${pkgs[*]}"
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${pkgs[@]}"
+            echo "FONTS_INSTALLED"
+          fi
+          if command -v fc-list >/dev/null 2>&1; then
+            fc-list | grep -qi 'amiri'  && echo "FONT_VERIFY: amiri=ok"  || echo "FONT_VERIFY: amiri=missing"
+            fc-list | grep -qi 'noto'   && echo "FONT_VERIFY: noto=ok"   || echo "FONT_VERIFY: noto=missing"
+            fc-list | grep -qi 'dejavu' && echo "FONT_VERIFY: dejavu=ok" || echo "FONT_VERIFY: dejavu=missing"
+          else
+            echo "FONT_VERIFY: fc-list=missing"
+          fi
+          ffmpeg -version | head -1
           pip install -r requirements.txt
           python3 scripts/prepare_offline_assets.py --strict-pins
 
