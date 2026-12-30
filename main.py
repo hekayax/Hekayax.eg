@@ -1140,27 +1140,59 @@ async def _run_generate_one_impl(
                 return ""
             except ProviderOutageError as outage_exc:
                 # V4.78 (بند ٥٦): كل المزوّدين واقعين (429/503 على الخطة المجانية) = **مش** حزمة فاشلة.
-                # الحزمة بترجع للطابور بمحاولة متأخرة بدل ما المحتوى يضيع.
                 _down_reason = f"ProviderOutageError: {redact_secrets(str(outage_exc))[:240]}"
+                # V4.78 (بند ١٤٠): المكتبة **قبل** الطابور. النظام وقف ٥ ساعات وفيه مكتبة ١١٩٦ عنصر،
+                # وده بالظبط اللي المكتبة اتعملت عشانه: أول ما المزوّدين يقعوا بناخد عنصر ونكمّل
+                # رندر ونشر عادي. الطابور آخر حل بس لو المكتبة نفسها خلصت أو فشلت.
+                _lib_content = None
                 try:
-                    _q_entry = enqueue_generation_retry(pkg_id or f"retry_{int(time.time())}",
-                                                        fmt, topic or "", _down_reason)
-                    _attempts = int((_q_entry or {}).get("attempts") or 0)
-                    _delay_min = generation_retry_delay(max(1, _attempts))
-                    print(f"LLM_ALL_DOWN_REQUEUED: attempt={max(1, _attempts)} "
-                          f"next={_delay_min}min pkg={pkg_id}", flush=True)
-                except Exception as retry_exc:  # noqa: BLE001
-                    log_warning("main", "generation_retry_enqueue_failed", retry_exc)
-                    _delay_min = 0
+                    from core import library as _libmod
+                    _lib_pick = (_libmod.take_next(reason="providers_exhausted")
+                                  if _libmod.library_health().get("ok") else None)
+                    if _lib_pick and isinstance(_lib_pick.get("item"), dict):
+                        _lib_content = brain_mod.build_content_from_library_item(
+                            _lib_pick["item"], pillar=str(_lib_pick["item"].get("pillar") or ""),
+                            fmt=fmt)
+                        print(f"LIBRARY_FALLBACK_USED: id={_lib_pick['item'].get('id')} "
+                              f"reason=providers_exhausted remaining={_lib_pick.get('remaining')}",
+                              flush=True)
+                except Exception as lib_exc:  # noqa: BLE001
+                    log_warning("main", "library_fallback_failed", lib_exc)
+                    _lib_content = None
+                if _lib_content is None:
+                    # المكتبة خلصت/فشلت ⇒ الطابور آخر حل.
+                    try:
+                        _q_entry = enqueue_generation_retry(pkg_id or f"retry_{int(time.time())}",
+                                                            fmt, topic or "", _down_reason)
+                        _attempts = int((_q_entry or {}).get("attempts") or 0)
+                        # V4.78 (بند ١٤٠): الرقم اللي بيتبعت للمستخدم بالدقايق — كان بيطبع الثواني
+                        # مكتوب عليها «دقيقة» (300 دقيقة بدل ٥).
+                        _delay_min = round(generation_retry_delay(max(1, _attempts)) / 60, 1)
+                        print(f"LLM_ALL_DOWN_REQUEUED: attempt={max(1, _attempts)} "
+                              f"next={_delay_min}min pkg={pkg_id}", flush=True)
+                    except Exception as retry_exc:  # noqa: BLE001
+                        log_warning("main", "generation_retry_enqueue_failed", retry_exc)
+                        _delay_min = 0
+                    if not isolated_local:
+                        finish_package_lifecycle(pkg_id, "retry", reason=_down_reason, fmt=fmt)
+                        if alert_once_lifecycle(pkg_id, "retry_saved_all_down"):
+                            notify(
+                                "⏳ كل مزوّدي الذكاء الاصطناعي واقعين دلوقتي (حدود الخطة المجانية) — "
+                                f"الحزمة رجعت للطابور وهتتعاد بعد {_delay_min} دقيقة، مفيش محتوى ضايع:",
+                                chat_id=CHAT_ID,
+                            )
+                    return ""
+                # مسار المكتبة: الحزمة جاهزة، بنكمّل في نفس الخط (رندر + كابشن + نشر).
+                content = _lib_content
+                print(f"LIBRARY_FALLBACK_ACCEPTED: id={content.get('library_item_id')} "
+                      f"scenes={len(content.get('scenes') or [])} pkg={pkg_id}", flush=True)
                 if not isolated_local:
-                    finish_package_lifecycle(pkg_id, "retry", reason=_down_reason, fmt=fmt)
-                    if alert_once_lifecycle(pkg_id, "retry_saved_all_down"):
-                        notify(
-                            "⏳ كل مزوّدي الذكاء الاصطناعي واقعين دلوقتي (حدود الخطة المجانية) — "
-                            f"الحزمة رجعت للطابور وهتتعاد بعد {_delay_min} دقيقة، مفيش محتوى ضايع:",
-                            chat_id=CHAT_ID,
-                        )
-                return ""
+                    alert_once_lifecycle(pkg_id, "library_fallback_used")
+                    notify(
+                        "📚 اشتغلت من المكتبة لأن مزوّدي الذكاء الاصطناعي وقعوا — "
+                        f"العنصر {content.get('library_item_id')} كمّل رندر ونشر عادي، مفيش توقف.",
+                        chat_id=CHAT_ID,
+                    )
             except GeneratorFaultError as gf_err:
                 # V4.49 (بند 7): ممنوع ضياع السلوت بصمت — بنسجل السلوت كمتخطّى بسبب واضح ونبلّغ،
                 # والمولّد نفسه بقى عنده خطوة بحث عن موضوع جديد قبل الوصول لهنا.
@@ -1227,24 +1259,16 @@ async def _run_generate_one_impl(
             from core.qa_gate import enforce_caption_quality as _enforce_cap
             # V4.78 (بند ١٣٦): إعادة بناء أي حقل ناقص من حقول الحزمة قبل الفحص.
             _cap_in = str(content.get("caption") or "")
-            _rebuild = []
-            if "• الفكرة:" not in _cap_in:
-                _idea_reb = str(content.get("caption_idea") or content.get("core_concept") or "").strip()
-                if _idea_reb:
-                    _rebuild.append(f"• الفكرة: {_idea_reb}")
-            if "• التطبيق العملي:" not in _cap_in:
-                _app_reb = str(content.get("caption_application") or "").strip()
-                if _app_reb:
-                    _rebuild.append(f"• التطبيق العملي: {_app_reb}")
-            if _rebuild:
-                print(f"CAPTION_FIELDS_REBUILT: {len(_rebuild)} حقل من الحزمة", flush=True)
-                _lines = [ln for ln in _cap_in.splitlines() if ln.strip()]
-                _tags_idx = next((i for i, ln in enumerate(_lines) if ln.strip().startswith("#")), len(_lines))
-                _lines[_tags_idx:_tags_idx] = _rebuild
-                _cap_in = "\n".join(_lines)
+            # V4.78 (بند ١٣٩): حقول الحزمة بتتبعت للمنظّف، فأي حقل اتشال (محتواه كان العنوان)
+            # بيتبني من الحقول دي جوه enforce_caption_quality — السطر الفاضي مايرجعش.
+            _cap_fields = {
+                "idea": content.get("caption_idea") or content.get("core_concept") or "",
+                "application": content.get("caption_application") or "",
+                "evidence": content.get("caption_evidence") or content.get("source_reference") or "",
+            }
             _cap_final, ok_cap, cap_issues = _enforce_cap(
                 _cap_in, hashtags_list=content.get("hashtags_list"),
-                pillar=str(content.get("pillar") or ""))
+                pillar=str(content.get("pillar") or ""), fields=_cap_fields)
             content["caption"] = _cap_final
             if not ok_cap:
                 print(f"CAPTION_GATE_FAIL: {_cap_final}", flush=True)

@@ -24788,10 +24788,16 @@ def test_254_v478_all_providers_down_requeues_the_package_instead_of_failing_it(
     assert "LLM_ALL_DOWN_REQUEUED: attempt=" in src, "مفيش سطر إعادة الطابور"
     i_except = src.find("except ProviderOutageError as outage_exc:")
     assert i_except != -1, "مفيش معالجة ProviderOutageError في مسار التوليد"
-    block = src[i_except:i_except + 1800]
+    # V4.78 (بند ١٤٠): المعالج بقى أطول (المكتبة قبل الطابور) — بناخد المعالج كله مش أول ١٨٠٠ حرف.
+    i_end = src.find("except GeneratorFaultError as gf_err:", i_except)
+    assert i_end > i_except, "مش لاقي نهاية معالج ProviderOutageError"
+    block = src[i_except:i_end]
     assert "enqueue_generation_retry(" in block, block[:600]
     assert "finish_package_lifecycle(pkg_id, \"retry\"" in block, block[:600]
     assert "LLM_ALL_DOWN_REQUEUED" in block
+    # المكتبة الأول والطابور آخر حل (مشروط بفشل المكتبة)
+    assert "if _lib_content is None:" in block, block[:600]
+    assert block.index("LIBRARY_FALLBACK_USED") < block.index("enqueue_generation_retry("), block[:600]
 
     # والسلوك نفسه: الاستثناء ده بيطلع من brain لما كل المزوّدين يفشلوا
     from core import brain as _b
@@ -26850,7 +26856,9 @@ def test_314_v479_the_shipped_library_has_1196_items_with_round_robin_consumptio
                 got = _lib.take_next()
                 seen.append(got["item"]["id"])
         assert seen == ["lib-0001", "lib-0002", "lib-0003", "lib-0004", "lib-0005"], seen
-        assert buf.getvalue().count("LIBRARY_FALLBACK_USED: item=") == 5, buf.getvalue()
+        # V4.78 (بند ١٤٠): سطر المكتبة بقى بالشكل اللي صاحب المشروع طلبه: id + reason.
+        assert buf.getvalue().count("LIBRARY_FALLBACK_USED: id=") == 5, buf.getvalue()
+        assert "reason=providers_exhausted" in buf.getvalue(), buf.getvalue()
         assert "remaining=1191" in buf.getvalue(), buf.getvalue()
         assert _lib.summary()["last_id"] == "lib-0005", _lib.summary()
         # مش هيبدأ من الأول تاني: العنصر السادس
@@ -27593,6 +27601,159 @@ def test_334_v479_the_autocleaner_never_deletes_a_field_line_and_reports_what_it
     assert "CAPTION_AUTOCLEAN_REMOVED:" in log and title[:20] in log, log
     assert _qa.caption_title_repeat(cleaned) == "", cleaned
 
+
+def test_335_v479_every_library_item_passes_the_caption_gate_with_zero_failures():
+    """V4.78 (بند ١٣٧): فحص الكابشن على **كل** عناصر المكتبة (١١٩٦) بنفس مسار الإنتاج.
+    الشرط: صفر فشل. أي فشل بيطبع الـid + سبب البوابة بالحرف + الكابشن كامل."""
+    import importlib.util as _ilu
+    import io
+
+    _p = ROOT / "scripts" / "caption_sweep.py"
+    _spec = _ilu.spec_from_file_location("caption_sweep_v479", _p)
+    _mod = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rep = _mod.sweep()
+    log = buf.getvalue()
+    detail = "\n".join(
+        f"• {f['id']}: {' | '.join(f['issues'])}\n{f['caption']}" for f in rep["failures"][:10])
+    assert rep["total"] == 1196, rep["total"]
+    assert rep["failed"] == 0, f"{rep['failed']} من {rep['total']} فشلوا في بوابة الكابشن:\n{detail}"
+    assert rep["passed"] == 1196, rep["passed"]
+    print(f"LIBRARY_CAPTION_SWEEP: total={rep['total']} pass={rep['passed']} fail={rep['failed']}")
+
+def test_336_v479_library_items_build_caption_fields_from_angle_body_and_source_note_never_the_title():
+    """V4.78 (بند ١٣٨): عناصر المكتبة مفاتيحها angle/body/source_note — «الفكرة» من angle
+    (ولو فاضي أو مساوي العنوان: أول جملة من body)، و«الدليل والمصدر» من source_note،
+    والعنوان ممنوع يبقى قيمة افتراضية لأي حقل كابشن."""
+    from core import brain as _b
+    from core import qa_gate as _qa
+
+    title = "الانتظار قرار، والتأجيل عادة تُسرق بها الأيام"
+    angle = "الفرق بين من ينتظر موعداً يعرفه ومن يؤجّل بلا موعد."
+    item = {"id": "lib-0001", "pillar": "wisdom", "title": title, "angle": angle,
+            "source_note": "وزارة السياحة والآثار المصرية — تعامد الشمس 22 فبراير",
+            "hook": "خطاف قصير", "scenes": ["مشهد أول. مشهد ثانٍ."],
+            "body": ["جملة الجسم الأولى. جملة ثانية."],
+            "closing_question": "ما الشيء الذي تنتظره اليوم؟",
+            "hashtags": ["#fyp", "#HekayaX"]}
+    fields, _flags = _b.caption_fields_from_raw(item, title)
+    assert fields["idea"] == angle, fields
+    assert fields["evidence"].startswith("وزارة"), fields
+    assert fields["application"] and fields["application"] != title
+    for _key in ("idea", "evidence", "application", "closing_question", "core_concept"):
+        assert fields[_key] != title, (_key, fields)
+
+    # angle فاضي ⇒ أول جملة من body
+    f2, _ = _b.caption_fields_from_raw({**item, "angle": ""}, title)
+    assert f2["idea"] == "جملة الجسم الأولى.", f2
+    # angle = العنوان ⇒ ممنوع يرجع للعنوان
+    f3, _ = _b.caption_fields_from_raw({**item, "angle": title}, title)
+    assert f3["idea"] == "جملة الجسم الأولى.", f3
+    assert f3["idea"] != title
+
+    hashtags, _ = _b.build_clean_hashtags(item["hashtags"], "wisdom", evidence=fields["evidence"])
+    cap = _b.build_structured_caption(f"🎬 {title}", fields["idea"], fields["evidence"],
+                                     fields["application"], fields["closing_question"],
+                                     hashtags, "wisdom", evidence_trusted=True)
+    assert f"• الفكرة: {angle}" in cap, cap
+    assert "• الدليل والمصدر: وزارة" in cap, cap
+    assert cap.count(title) == 1, cap
+    ok_cap, issues_cap = _qa.validate_caption_quality(cap, ["#fyp", "#HekayaX"], pillar="wisdom")
+    assert ok_cap is True, issues_cap
+
+    # مفيش source_note ⇒ سطر الدليل بيتشالش خالص
+    f4, _ = _b.caption_fields_from_raw({**item, "source_note": ""}, title)
+    cap4 = _b.build_structured_caption(f"🎬 {title}", f4["idea"], f4["evidence"],
+                                      f4["application"], f4["closing_question"],
+                                      hashtags, "wisdom", evidence_trusted=True)
+    assert "الدليل والمصدر" not in cap4, cap4
+
+    # الإنتاج بيستخدم نفس الدالة — مفيش نسخة تانية من منطق الحقول
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "caption_fields_from_raw(raw, title)" in src, "الإنتاج مش بيستخدم دالة الحقول الموحّدة"
+
+
+def test_337_v479_the_autocleaner_rebuilds_an_emptied_field_from_package_fields_and_keeps_the_header():
+    """V4.78 (بند ١٣٩): لو شيل العنوان خلّى الحقل فاضي، السطر الفاضي بيتشال وبيتبني من حقول
+    الحزمة (مش بيرجع بالعنوان)، وسطر الهيدر (العنوان + موسم/حلقة/تصنيف) بيفضل زي ما هو."""
+    import io
+    from core import qa_gate as _qa
+
+    title = "لماذا تدير البومة رأسها بدل عينيها؟"
+    angle = "لأن عينيها ثابتتان في الجمجمة فبتلف رقبتها ٢٧٠ درجة."
+    cap = (f"🎬 {title} (الموسم 1 - الحلقة 03)\n"
+           f"• الفكرة: {title}\n"
+           "• التطبيق العملي: لاحظ اتجاه نظر أي طائر قريب.\n"
+           f"💬 {title}\n"
+           "#fyp #HekayaX")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cleaned, ok_cap, issues_cap = _qa.enforce_caption_quality(
+            cap, ["#fyp", "#HekayaX"], pillar="facts", fields={"idea": angle})
+    log = buf.getvalue()
+    assert ok_cap is True, issues_cap
+    # سطر الهيدر فضل زي ما هو (موسم/حلقة)
+    assert f"🎬 {title} (الموسم 1 - الحلقة 03)" in cleaned, cleaned
+    # الحقل الفاضي اتشال واتبنى من حقول الحزمة — مش رجع بالعنوان
+    assert "CAPTION_AUTOCLEAN_EMPTY_FIELD" in log, log
+    assert "CAPTION_FIELDS_REBUILT" in log, log
+    assert f"• الفكرة: {angle}" in cleaned, cleaned
+    assert "• الفكرة: \n" not in cleaned + "\n", cleaned
+    # العنوان مرة واحدة بس
+    assert cleaned.count(title) == 1, cleaned
+    assert _qa.caption_title_repeat(cleaned) == "", cleaned
+
+
+def test_338_v479_all_providers_down_uses_the_library_first_and_the_queue_only_after_it():
+    """V4.78 (بند ١٤٠): كل المزوّدين واقعين ⇒ **مكتبة أولاً** (حزمة كاملة بلا LLM)، والطابور
+    آخر حل بس لو المكتبة خلصت/فشلت. كان النظام بيقف ٥ ساعات وفيه ١١٩٦ عنصر جاهزين."""
+    import io
+    import json as _json
+    from core import brain as _b
+    from core import library as _lib
+    from core import qa_gate as _qa
+
+    items = _json.loads((ROOT / "assets" / "library" / "items.json").read_text(encoding="utf-8"))["items"]
+    with_src = next(it for it in items if str(it.get("source_note") or "").strip())
+    content = _b.build_content_from_library_item(with_src, fmt="reel")
+    # حزمة ريل صالحة بلا أي نداء LLM: ٧ مشاهد + كابشن بيعدّي البوابة + معرّف العنصر
+    assert content["format"] == "reel"
+    assert len(content["scenes"]) == 7, len(content["scenes"])
+    assert content["library_item_id"] == with_src["id"]
+    assert content["title"] == with_src["title"]
+    for _sc in content["scenes"]:
+        assert _sc["narration"] and _sc["narration_tts"] and _sc["stock_query"], _sc
+    ok_cap, issues_cap = _qa.validate_caption_quality(
+        content["caption"], content["hashtags_list"], pillar=content["pillar"])
+    assert ok_cap is True, issues_cap
+    # «الفكرة» من angle مش من العنوان (بند ١٣٨)
+    assert f"• الفكرة: {with_src['angle']}" in content["caption"], content["caption"]
+    assert content["caption"].count(with_src["title"]) == 1, content["caption"]
+    # سطر المكتبة بالشكل المطلوب: id + reason=providers_exhausted
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        got = _lib.take_next(reason="providers_exhausted")
+    log = buf.getvalue()
+    assert got and got["item"], got
+    assert "LIBRARY_FALLBACK_USED: id=lib-" in log, log
+    assert "reason=providers_exhausted" in log, log
+
+    # ترتيب القرار في main: المكتبة قبل الطابور، والطابور متاح بس لو المكتبة فشلت
+    src = (ROOT / "main.py").read_text(encoding="utf-8")
+    _start = src.index("except ProviderOutageError as outage_exc:")
+    _end = src.index("except GeneratorFaultError as gf_err:")
+    block = src[_start:_end]
+    assert "build_content_from_library_item" in block, "مسار المكتبة مش موجود في معالج انقطاع المزوّدين"
+    assert block.index("LIBRARY_FALLBACK_USED") < block.index("enqueue_generation_retry"), \
+        "الطابور بيسبق المكتبة"
+    assert "if _lib_content is None:" in block, "الطابور مش مشروط بفشل المكتبة"
+    # تنبيه تليجرام بيقول إنها اشتغلت من المكتبة، مش رسالة توقف
+    assert "اشتغلت من المكتبة لأن مزوّدي الذكاء الاصطناعي وقعوا" in block, block[-1200:]
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27936,6 +28097,10 @@ if __name__ == "__main__":
         test_332_v479_the_title_is_stripped_from_anywhere_in_the_idea_and_only_full_lines_count_as_repeats,
         test_333_v479_any_caption_field_equal_to_the_title_is_dropped_and_the_autocleaner_saves_the_run,
         test_334_v479_the_autocleaner_never_deletes_a_field_line_and_reports_what_it_removed,
+        test_335_v479_every_library_item_passes_the_caption_gate_with_zero_failures,
+        test_336_v479_library_items_build_caption_fields_from_angle_body_and_source_note_never_the_title,
+        test_337_v479_the_autocleaner_rebuilds_an_emptied_field_from_package_fields_and_keeps_the_header,
+        test_338_v479_all_providers_down_uses_the_library_first_and_the_queue_only_after_it,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

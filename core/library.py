@@ -399,7 +399,7 @@ def library_health() -> dict:
     return {"ok": ok, "count": n, "min": LIBRARY_MIN_ITEMS}
 
 
-def take_next(pillar: str = "") -> dict | None:
+def take_next(pillar: str = "", reason: str = "providers_exhausted") -> dict | None:
     """العنصر التالي بالدور: مفيش عنصر يتكرر قبل ما كل العناصر تخلص.
 
     آخر id اتستخدم محفوظ في `memory/library/state.json`، والترتيب هو ترتيب الملف.
@@ -419,8 +419,8 @@ def take_next(pillar: str = "") -> dict | None:
     st["used_at"] = int(time.time())
     _atomic_write(_state_path(), st)
     remaining = max(0, len(full) - int(st["used_count"]))
-    print(f"LIBRARY_FALLBACK_USED: item={pick.get('id')} pillar={pick.get('pillar')} "
-          f"remaining={remaining}", flush=True)
+    print(f"LIBRARY_FALLBACK_USED: id={pick.get('id')} reason={reason} "
+          f"pillar={pick.get('pillar')} remaining={remaining}", flush=True)
     try:
         _atomic_write(_root() / "summary.json", summary())
     except Exception:  # noqa: BLE001

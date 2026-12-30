@@ -4346,6 +4346,103 @@ def evidence_is_real(evidence: str) -> bool:
     return has_real
 
 
+# V4.78 (بند ١٣٨): الحقول اللي «الفكرة/الدليل/التطبيق» بتتجمّع منها — مصدر واحد للإنتاج
+# وللفحص على المكتبة كلها. عناصر المكتبة مفاتيحها `angle` / `body` / `source_note`، مش
+# `caption_idea` / `caption_evidence`؛ وكان العنوان هو القيمة الافتراضية لـ«الفكرة»،
+# فالعنوان بيتكرر جوه الكابشن والبوابة ترفض الحزمة. العنوان ممنوع هنا كقيمة افتراضية.
+CAPTION_APPLICATION_DEFAULT = "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق."
+CAPTION_CLOSING_DEFAULT = "ما أكثر موقف أثبت لك هذه القاعدة؟"
+
+
+def _cap_norm(v) -> str:
+    return re.sub(r"[\s\u064B-\u065F\u0670]+", " ", str(v or "")).strip(" .،؟!:؛")
+
+
+def _first_sentence_of(txt) -> str:
+    t = re.sub(r"\s+", " ", str(txt or "")).strip()
+    if not t:
+        return ""
+    return re.split(r"(?<=[.!؟…])\s+", t)[0].strip()
+
+
+def _cap_source_is_placeholder(v: str) -> bool:
+    try:
+        from core.source_grounding import is_placeholder_source as _is_ph
+    except Exception:  # noqa: BLE001
+        return not str(v or "").strip()
+    try:
+        return bool(_is_ph(str(v or "")))
+    except Exception:  # noqa: BLE001
+        return not str(v or "").strip()
+
+
+def caption_fields_from_raw(raw: dict, title: str) -> tuple[dict, list]:
+    """يرجّع ({idea, evidence, application, closing_question, source_reference, core_concept}, safety_flags).
+
+    - «الفكرة» ← caption_idea ← caption ← angle ← أول جملة من body ← أول مشهد ← hook.
+    - «الدليل والمصدر» ← caption_evidence ← source_reference ← source_note (والمصدر الوهمي بيتجاهل).
+    - «التطبيق العملي» ← caption_application وإلا الجملة الافتراضية.
+    - العنوان ممنوع يبقى قيمة أي حقل: لو الحقل طلع هو العنوان بالظبط بيتشال وبيتبدّل ببديل حقيقي.
+    """
+    raw = raw if isinstance(raw, dict) else {}
+    _tnorm = _cap_norm(title)
+    _scenes = raw.get("scenes") or []
+    _first_scene = ""
+    if _scenes:
+        _s0 = _scenes[0]
+        _first_scene = str((_s0.get("narration") if isinstance(_s0, dict) else _s0) or "")
+    _body = raw.get("body")
+    _body_txt = " ".join(str(x) for x in _body) if isinstance(_body, (list, tuple)) else str(_body or "")
+
+    def _not_title(v: str) -> bool:
+        nv = _cap_norm(v)
+        return bool(nv) and nv != _tnorm
+
+    idea = ""
+    for _cand in (raw.get("caption_idea"), raw.get("caption"), raw.get("angle"),
+                  _first_sentence_of(_body_txt), _first_sentence_of(_first_scene), raw.get("hook")):
+        _c = str(_cand or "").strip()
+        if _c and _not_title(_c):
+            idea = _c
+            break
+
+    source_ref = ""
+    for _cand in (raw.get("source_reference"), raw.get("source_note")):
+        _c = str(_cand or "").strip()
+        if _c and not _cap_source_is_placeholder(_c) and _not_title(_c):
+            source_ref = _c
+            break
+
+    evidence = ""
+    for _cand in (raw.get("caption_evidence"), source_ref):
+        _c = str(_cand or "").strip()
+        if _c and not _cap_source_is_placeholder(_c) and _not_title(_c):
+            evidence = _c
+            break
+
+    application = str(raw.get("caption_application") or "").strip()
+    if not _not_title(application):
+        application = CAPTION_APPLICATION_DEFAULT
+
+    closing = str(raw.get("closing_question") or "").strip()
+    if not _not_title(closing):
+        closing = CAPTION_CLOSING_DEFAULT
+
+    core = str(raw.get("core_concept") or "").strip()
+    if not _not_title(core):
+        core = idea
+
+    fields = {}
+    flags: list = []
+    for _key, _val in (("idea", idea), ("evidence", evidence), ("application", application),
+                       ("closing_question", closing), ("source_reference", source_ref),
+                       ("core_concept", core)):
+        _clean, _fl = clean_monetization_safe_arabic(_val)
+        fields[_key] = _clean
+        flags.extend(_fl)
+    return fields, flags
+
+
 def build_structured_caption(
     header_line: str,
     idea: str,
@@ -4355,7 +4452,10 @@ def build_structured_caption(
     hashtags: str,
     pillar: str,
     seo_line: str = "",
+    evidence_trusted: bool = False,
 ) -> str:
+    """`evidence_trusted` = الدليل جاي من عنصر مكتبة مُسلَّم (source_note مكتوب بيد بشر)،
+    فبيتكتب زي ما هو بدل ما يتحاكم على كلمات مفتاحية (بند ١٣٩)."""
     parts = []
     # V4.78 (بند ١٢٩): العنوان يتكتب **مرة واحدة** في الكابشن. كان بيتكرر: مرة في سطر البحث
     # (seo) ومرة في الهيدر ومرة في أول «الفكرة»، والبوابة كانت بترفض الحزمة كلها.
@@ -4400,7 +4500,9 @@ def build_structured_caption(
     ]
     # V4.64 (بند ٥أ): مفيش مصدر متحقق = مفيش سطر «الدليل والمصدر» خالص.
     evid_clean = str(evidence or "").strip()
-    if evidence_is_real(evid_clean):
+    # V4.78 (بند ١٣٩): دليل المكتبة (source_note) مكتوب بيد ومُسلَّم مع العنصر — بيتكتب زي ما هو
+    # بدل ما يتشال لأن اسم وزارة/مؤسسة مش في قائمة الكلمات المفتاحية.
+    if evidence_is_real(evid_clean) or (evidence_trusted and len(evid_clean) >= 4):
         # V4.78 (بند ٩٣): مصدر فاضي أو علامة «صياغة أصلية» ⇒ مفيش سطر خالص.
         try:
             from core.source_grounding import is_placeholder_source as _is_ph
@@ -4409,6 +4511,10 @@ def build_structured_caption(
         if not _is_ph(evid_clean) and not _title_like(evid_clean):
             parts.append(f"• الدليل والمصدر: {evid_clean}")
     _app = str(application or "").strip()
+    # V4.78 (بند ١٣٧): لو التطبيق بيبدأ بالعنوان (فبيتشال بالقاعدة العامة) والفكرة موجودة،
+    # بنستخدم الفكرة كتطبيق بدل ما الحقل يختفي وتقع «البنية المطلوبة».
+    if _app and _title_like(_app) and _idea:
+        _app = _idea
     if _app and not _title_like(_app):
         parts.append(f"• التطبيق العملي: {_app}")
     # V4.78 (بند ١٣٥): القاعدة العامة مرة واحدة على **كل** حقل بيدخل الكابشن — أي حقل بيساوي
@@ -5477,6 +5583,93 @@ LIBRARY_FALLBACK_MIN_SEC = 25.0
 _LIB_FALLBACK_MARK: dict = {}
 
 
+def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "reel",
+                                    ep_ctx: dict | None = None) -> dict:
+    """V4.78 (بند ١٤٠): حزمة كاملة من عنصر مكتبة **بلا أي نداء LLM**.
+
+    المسار ده بيشتغل لما كل المزوّدين يقعوا: المكتبة (١١٩٦ عنصر) هي شبكة الأمان، والطابور
+    آخر حل بعدها. بيرجّع نفس شكل `_generate_reel_script` عشان باقي الخط يفضل أنبوبي واحد،
+    والكابشن بيتبني من angle / source_note / الهاشتاجات (بند ١٣٨).
+    """
+    item = dict(item or {})
+    title, _f1 = clean_monetization_safe_arabic(str(item.get("title") or ""))
+    pillar = str(pillar or item.get("pillar") or "")
+    fields, _flags = caption_fields_from_raw(item, title)
+    from core.audio_studio import strip_arabic_diacritics as _strip
+
+    raw_scenes = item.get("scenes") or []
+    scenes: list[dict] = []
+    for sc in raw_scenes:
+        nar = str((sc.get("narration") if isinstance(sc, dict) else sc) or "").strip()
+        if not nar:
+            continue
+        scenes.append({"narration": _strip(nar), "narration_tts": nar,
+                       "stock_query": "cinematic dark portrait", "mood": "deep", "sfx": "none"})
+    if len(scenes) < 3:
+        raise RuntimeError(
+            f"عنصر المكتبة {item.get('id')} فيه {len(scenes)} مشهد صالح — أقل من ٣، مش صالح للرندر.")
+    scenes = scenes[:MAX_REEL_SCENES]
+
+    closing_q = fields["closing_question"]
+    if "؟" not in scenes[-1]["narration"] and "?" not in scenes[-1]["narration"]:
+        _q = closing_q if ("؟" in closing_q or "?" in closing_q) else f"{closing_q}؟"
+        scenes[-1]["narration"] = f"{scenes[-1]['narration'].rstrip('. ')} — {_q}"
+        scenes[-1]["narration_tts"] = f"{scenes[-1]['narration_tts'].rstrip('. ')} — {_q}"
+
+    evidence = fields["evidence"] or fields["source_reference"]
+    hashtags, has_fyp = build_clean_hashtags(item.get("hashtags"), pillar, evidence=evidence)
+    badge = effective_badge_ar(pillar, "", evidence)
+    hook_raw = str(item.get("hook") or "").strip() or scenes[0]["narration_tts"]
+    hook_disp = _strip(hook_raw)
+    cover_hook = _compact_cover_hook(hook_disp, title)
+    ep_label = ""
+    if ep_ctx:
+        arc_short = (ep_ctx.get("arc_name") or "").strip()
+        ep_label = (f"الموسم {ep_ctx['season_number']} - الحلقة {ep_ctx['episode_number']:02d}"
+                    + (f" - {arc_short}" if arc_short else ""))
+    header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
+    caption = build_structured_caption(header_line, fields["idea"], fields["evidence"],
+                                      fields["application"], closing_q, hashtags, pillar,
+                                      evidence_trusted=True)
+    try:
+        append_audit_log({"action": "library_fallback_used", "item": str(item.get("id") or ""),
+                          "reason": "providers_exhausted", "format": fmt})
+    except Exception:  # noqa: BLE001
+        pass
+    return {
+        "format": fmt,
+        "duration_variant": pick_reel_duration_variant(),
+        "core_concept": fields["core_concept"],
+        "source_reference": fields["source_reference"],
+        "visual_family": "cinematic dark portrait",
+        "has_fyp": has_fyp,
+        "pillar": pillar,
+        "badge_ar": badge,
+        "episode_label": ep_label,
+        "episode_number": ep_ctx["episode_number"] if ep_ctx else 0,
+        "season_name": ep_ctx["season_name"] if ep_ctx else "",
+        "arc_name": ep_ctx["arc_name"] if ep_ctx else "",
+        "hook_style": "library",
+        "evo_tag": "library_fallback",
+        "cover_hook": cover_hook,
+        "winning_hook": hook_disp,
+        "hook_window": {"hook": hook_disp, "sec": None, "limit": None, "action": "library"},
+        "winning_hook_score": 0,
+        "title": title,
+        "cover_subtitle": cover_hook,
+        "closing_question": closing_q,
+        "caption": caption,
+        "caption_idea": fields["idea"],
+        "caption_evidence": fields["evidence"],
+        "caption_application": fields["application"],
+        "hashtags_list": hashtags.split(),
+        "scenes": scenes,
+        "safety_flags": [],
+        "tts_diacritics": {"library": True},
+        "library_item_id": str(item.get("id") or ""),
+    }
+
+
 def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX, _char_budget: int | None = None) -> dict:
     # V4.78 (بند ١٠٩): كل توليد جديد بيبدأ بلا علامة مكتبة — العلامة بتتحط في مسار الـfallback بس.
     if not _length_hint:
@@ -5760,14 +5953,17 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # إذا كان الخطاف الفائز أطول من 5 كلمات، نضعه فعلياً كسطر الغلاف الفرعي ليظهر للمشاهد في أول ثانية!
     if winning_hook and len(winning_hook.split()) > 5:
         cover_sub = winning_hook
-    closing_q, f3 = clean_monetization_safe_arabic(raw.get("closing_question", "ما أكثر موقف أثبت لك هذه القاعدة؟"))
-    source_ref, f_src = clean_monetization_safe_arabic(raw.get("source_reference", ""))
-    core_concept, _ = clean_monetization_safe_arabic(raw.get("core_concept", title))
+    # V4.78 (بند ١٣٨): حقول الكابشن بتتجمّع من دالة واحدة (نفس اللي بيستخدمها فحص المكتبة)،
+    # والعنوان ممنوع يبقى قيمة افتراضية لأي حقل — كان بيبقى «الفكرة» فيتكرر في الكابشن.
+    _capf, _capf_flags = caption_fields_from_raw(raw, title)
+    closing_q = _capf["closing_question"]
+    source_ref = _capf["source_reference"]
+    core_concept = _capf["core_concept"]
     visual_family = re.sub(r"[^a-zA-Z0-9 ]", " ", str(raw.get("visual_family", "cinematic dark portrait"))).strip()[:40] or "cinematic dark portrait"
-    cap_idea, f4a = clean_monetization_safe_arabic(raw.get("caption_idea", raw.get("caption", title)))
-    cap_evid, f4b = clean_monetization_safe_arabic(raw.get("caption_evidence", source_ref))
-    cap_app, f4c = clean_monetization_safe_arabic(raw.get("caption_application", "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق."))
-    safety_flags = list(f0 + f1 + f2 + f3 + f_src + f4a + f4b + f4c)
+    cap_idea = _capf["idea"]
+    cap_evid = _capf["evidence"]
+    cap_app = _capf["application"]
+    safety_flags = list(f0 + f1 + f2) + list(_capf_flags)
 
     cleaned_scenes = []
     empty_nar_count = 0
@@ -5966,7 +6162,9 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=cap_evid or source_ref)
     header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
-    full_caption = build_structured_caption(header_line, cap_idea, cap_evid or source_ref, cap_app, closing_q, hashtags, pillar, seo_line=seo_phrase)
+    full_caption = build_structured_caption(header_line, cap_idea, cap_evid or source_ref, cap_app, closing_q,
+                                            hashtags, pillar, seo_line=seo_phrase,
+                                            evidence_trusted=bool(_LIB_FALLBACK_MARK.get("id")))
 
     return {
         "format": "reel",
@@ -5991,6 +6189,9 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "cover_subtitle": cover_sub,
         "closing_question": closing_q,
         "caption": full_caption,
+        "caption_idea": cap_idea,
+        "caption_evidence": cap_evid,
+        "caption_application": cap_app,
         "hashtags_list": hashtags.split(),
         "scenes": cleaned_scenes,
         "safety_flags": sorted(set(safety_flags)),

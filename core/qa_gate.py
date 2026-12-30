@@ -77,6 +77,32 @@ def _line_key(txt: str) -> str:
     return _norm_ar_title(_LINE_PREFIX_RE.sub("", str(txt or "")))
 
 
+# V4.78 (بند ١٣٩): سطر الهيدر (العنوان + موسم/حلقة/تصنيف) سطر مفيد — المنظّف ممنوع يشيله،
+# والعنوان اللي جواه هو العنوان الأساسي اللي بيتقاس عليه التكرار.
+_CAPTION_HEADER_MARKERS = ("الموسم", "الحلقة", "الحلقه", "تصنيف", "السلسلة")
+
+
+def _is_caption_header_line(txt: str) -> bool:
+    key = _line_key(txt)
+    if not key:
+        return False
+    return any(_norm_ar_title(m) and _norm_ar_title(m) in key for m in _CAPTION_HEADER_MARKERS)
+
+
+def _title_key_of_line(txt: str) -> str:
+    """مفتاح العنوان من سطر: لو السطر هيدر (موسم/حلقة/تصنيف) بنقصّ عنده."""
+    key = _line_key(txt)
+    cut = len(key)
+    for m in _CAPTION_HEADER_MARKERS:
+        mk = _norm_ar_title(m)
+        if not mk:
+            continue
+        idx = key.find(mk)
+        if 0 < idx < cut:
+            cut = idx
+    return key[:cut].strip()
+
+
 def caption_title_repeat(caption: str) -> str:
     """V4.64 (بند ٥ج): العنوان المكرر **كـسطر كامل** جوّه نفس الوصف.
 
@@ -88,7 +114,7 @@ def caption_title_repeat(caption: str) -> str:
         return ""
     title = ""
     for ln in lines:
-        norm = _line_key(ln)
+        norm = _title_key_of_line(ln)
         if len(norm.split()) >= 2:
             title = norm
             break
@@ -113,6 +139,7 @@ def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
     for ln in str(caption or "").splitlines():
         if not ln.strip():
             continue
+        _is_header = _is_caption_header_line(ln)
         _m = _LINE_PREFIX_RE.match(ln.strip())
         if _m:
             # V4.78 (بند ١٣٦): سطر عليه بادئة حقل (الفكرة/التطبيق/الدليل) **عمره ما يتشال** —
@@ -128,7 +155,18 @@ def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
             except re.error:  # noqa: BLE001
                 pass
             _content = re.sub(r"\s{2,}", " ", _content).strip(" —:،.-–")
-            out.append(f"{_label}{_content}" if _content else ln.strip())
+            if _content:
+                out.append(f"{_label}{_content}")
+            else:
+                # V4.78 (بند ١٣٩): محتوى الحقل كان العنوان نفسه ⇒ السطر الفاضي بيتشال،
+                # مايرجعش زي ما كان. إعادة بناء المحتوى من حقول الحزمة في enforce_caption_quality.
+                print(f"CAPTION_AUTOCLEAN_EMPTY_FIELD: {_label.strip()} — محتواه كان العنوان فالسطر اتشال",
+                      flush=True)
+            continue
+        if _is_header:
+            # سطر الهيدر (العنوان + موسم/حلقة/تصنيف) بيفضل زي ما هو، وهو أول ظهور للعنوان.
+            out.append(ln.rstrip())
+            kept = True
             continue
         key = _line_key(ln)
         if key.startswith(title):
@@ -141,12 +179,72 @@ def strip_duplicate_title_lines(caption: str) -> tuple[str, bool]:
     return cleaned, cleaned != str(caption or "").rstrip("\n")
 
 
+_CAPTION_FIELD_LABELS = (
+    ("• الفكرة:", "idea"),
+    ("• التطبيق العملي:", "application"),
+    ("• الدليل والمصدر:", "evidence"),
+)
+# ترتيب سطور الكابشن: هيدر/عبارة بحث (٠) ⟵ الفكرة (١) ⟵ الدليل (٢) ⟵ التطبيق (٣) ⟵ السؤال (٤) ⟵ هاشتاجات (٥).
+_CAPTION_LINE_RANK = {"• الفكرة:": 1, "• الدليل والمصدر:": 2, "• التطبيق العملي:": 3}
+
+
+def _caption_line_rank(ln: str) -> int:
+    t = str(ln or "").strip()
+    for lbl, rank in _CAPTION_LINE_RANK.items():
+        if t.startswith(lbl):
+            return rank
+    if t.startswith("💬"):
+        return 4
+    if t.startswith("#"):
+        return 5
+    return 0
+
+
+def rebuild_caption_fields(caption: str, fields: dict | None) -> tuple[str, list[str]]:
+    """V4.78 (بند ١٣٩): حقل اتشال (لأن محتواه كان العنوان) ⇒ بيتبني من حقول الحزمة نفسها.
+
+    السطر الفاضي عمره ما يرجع، وممنوع حقل يتبني بقيمة هي العنوان نفسه (وده اللي كان
+    بيرجّع التكرار). الحقل بيترجع لمكانه الصح في الترتيب مش آخر الكابشن.
+    بيرجّع (الكابشن، أسماء الحقول اللي اتبنت).
+    """
+    if not fields:
+        return caption, []
+    lines = [ln for ln in str(caption or "").splitlines() if ln.strip()]
+    title = ""
+    for ln in lines:
+        _k = _title_key_of_line(ln)
+        if len(_k.split()) >= 2:
+            title = _k
+            break
+    labels: list[str] = []
+    for label, key in _CAPTION_FIELD_LABELS:
+        if any(label in ln for ln in lines):
+            continue
+        val = str(fields.get(key) or "").strip()
+        if not val:
+            continue
+        if title and (_norm_ar_title(val) == title or _norm_ar_title(val).startswith(title)):
+            continue
+        if label == "• الدليل والمصدر:" and len(val) < 4:
+            continue
+        rank = _CAPTION_LINE_RANK[label]
+        idx = next((i for i, ln in enumerate(lines)
+                    if _caption_line_rank(ln) and _caption_line_rank(ln) > rank), len(lines))
+        lines.insert(idx, f"{label} {val}")
+        labels.append(label.rstrip(":").lstrip("• ").strip())
+    if not labels:
+        return caption, []
+    return "\n".join(lines), labels
+
+
 def enforce_caption_quality(caption: str, hashtags_list: list[str] | None = None,
-                            pillar: str = "", *, max_passes: int = 3) -> tuple[str, bool, list[str]]:
+                            pillar: str = "", *, max_passes: int = 3,
+                            fields: dict | None = None) -> tuple[str, bool, list[str]]:
     """V4.78 (بند ١٣٤): البوابة + منظّف تلقائي — لحد ٣ مرات.
 
     بيرجّع (الكابشن النهائي، نجح؟، المشاكل). البوابة صارمة زي ما هي؛ اللي بيتغيّر إن التكرار
-    البسيط بيتشال أوتوماتيك بدل ما يقتل الرن.
+    البسيط بيتشال أوتوماتيك بدل ما يقتل الرن. `fields` = حقول الحزمة (idea/application/evidence)
+    اللي بيتبني منها أي حقل اتشال، فالسطر الفاضي مايرجعش (بند ١٣٩).
     """
     current = str(caption or "")
     issues: list[str] = []
@@ -155,6 +253,11 @@ def enforce_caption_quality(caption: str, hashtags_list: list[str] | None = None
         if ok:
             return current, True, []
         cleaned, changed = strip_duplicate_title_lines(current)
+        rebuilt, _labels = rebuild_caption_fields(cleaned, fields)
+        if rebuilt != cleaned:
+            print(f"CAPTION_FIELDS_REBUILT: {len(_labels)} حقل من الحزمة", flush=True)
+            cleaned = rebuilt
+            changed = True
         if not changed:
             break
         print("CAPTION_AUTOCLEAN: اتشال سطر مكرر للعنوان وأعيد الفحص", flush=True)
