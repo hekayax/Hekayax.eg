@@ -1763,10 +1763,10 @@
     ],
     "pillar": "facts",
     "format": "text_post",
-    "status": "pending_review",
+    "status": "published",
     "reason": "",
     "created_at": 1798545229,
-    "updated_at": 1798545229
+    "updated_at": 1798615819
   },
   {
     "pkg_id": "72a922b9",
