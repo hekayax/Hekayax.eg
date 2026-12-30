@@ -1,0 +1,14 @@
+{
+ "count": 1196,
+ "pillars": {
+  "wisdom": 184,
+  "facts": 193,
+  "geography": 189,
+  "history": 201,
+  "society": 191,
+  "story_moral": 238
+ },
+ "last_id": "lib-0052",
+ "used_count": 1,
+ "remaining": 1195
+}

@@ -1,22 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798635864,
+ "updated_at": 1798639785,
  "entries": [
-  {
-   "pkg_id": "34d7f6d1",
-   "started_at": 1798289472,
-   "started_at_cairo": "2026-12-26 14:51",
-   "status": "retry",
-   "fmt": "card",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_14_card",
-   "finished_at": 1798289521,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 14:52"
-  },
   {
    "pkg_id": "7bacc3da",
    "started_at": 1798289522,
@@ -3060,6 +3045,22 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-30 14:58"
+  },
+  {
+   "pkg_id": "8823a679",
+   "started_at": 1798639287,
+   "started_at_cairo": "2026-12-30 16:01",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "مكتبة الإسكندرية لم تحترق في ليلة واحدة",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798639784,
+   "reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• العنوان مكرر جوّه الوصف («مكتبة الإسكندرية لم تحترق في ليلة واحدة») — ممنوع يتكتب مرتين في نفس الكابشن.\n• الكابشن فيه أثر شخصي يكشف صاحب الصفحة: «الإسكندرية» (city/مكان شخصي بره محور جغرافيا/تاريخ) في ، «اسكندرية» (city/مكان شخصي بره محور جغرافيا/تاريخ) في ",
+   "alerted_at": 1798639785,
+   "finished_at_cairo": "2026-12-30 16:09",
+   "alert_sent": true
   }
  ]
 }
