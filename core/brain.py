@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import threading
+import os
 import time
 from pathlib import Path
 
@@ -487,6 +488,9 @@ def _budget_overrun_error(spent_s: dict, remaining_s: float, degraded: list,
 
 
 _REQUEST_INVALID_DETAIL: dict = {}
+# V4.78 (بند ٧٥): سقف التوكنات اللي اتقطع عليه كل مزوّد (finish_reason=length).
+_TRUNCATED_OUT_TOKENS: dict = {}
+
 # V4.78 (بند ٥٩): نص 400 اللي معناه «طلبنا غلط» مش «JSON الموديل غلط».
 _REQUEST_INVALID_MARKERS = ("invalid_request", "schema", "unsupported", "messages", "prompt is too long",
                             "must be", "required", "unknown parameter")
@@ -615,9 +619,25 @@ GROQ_STRICT_RESPONSE_FORMAT = {
 }
 
 
+def _groq_strict_enabled() -> tuple[bool, str]:
+    """V4.78 (بند ٧٤): هل الـstrict مفعّل؟ وليه لأ لو مقفول. بيتطبع مع كل نداء بلا استثناء."""
+    try:
+        if str(os.environ.get("GROQ_STRICT_OFF", "")).strip() in ("1", "true", "yes"):
+            return False, "GROQ_STRICT_OFF في البيئة"
+        if not isinstance(GROQ_STRICT_RESPONSE_FORMAT.get("json_schema"), dict):
+            return False, "السكيما مش معرّفة"
+        return True, ""
+    except Exception as exc:  # noqa: BLE001
+        return False, f"{type(exc).__name__}: {str(exc)[:80]}"
+
+
 def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | None = None) -> tuple[dict | None, str]:
     if not GROQ_API_KEY:
+        print("GROQ_STRICT_SCHEMA_DISABLED: reason=GROQ_API_KEY غير مضبوط", flush=True)
         return None, "skipped"
+    _strict_on, _strict_why = _groq_strict_enabled()
+    if not _strict_on:
+        print(f"GROQ_STRICT_SCHEMA_DISABLED: reason={_strict_why}", flush=True)
     last_kind = "provider_error"
     # V4.72 (بند ٥): الطلب بيتقطع لسقف Groq قبل الإرسال، ولو رجع 413 بيتقطع أكتر ويتعاد مرة واحدة بس.
     _cap = provider_input_char_cap("groq")
@@ -628,6 +648,8 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
     # V4.78 (بند ٣١): max_tokens محسوب على TPM المزوّد مش 8192 دايماً
     _out_g = _out_tokens_for("groq", len(_prompt_g))
     for model in resolve_groq_models():
+        # V4.78 (بند ٧٤): السطر بيتطبع مع **كل** نداء groq قبل الطلب نفسه — مش بعد نجاح التحليل.
+        print(f"GROQ_STRICT_SCHEMA: model={model} strict={'true' if _strict_on else 'false'}", flush=True)
         for attempt in range(2):
             try:
                 to_s = _remaining_timeout(deadline_mono, LLM_PER_CALL_TIMEOUT_SEC)
@@ -635,7 +657,8 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                     "https://api.groq.com/openai/v1/chat/completions",
                     headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
                     payload={"model": model, "messages": [{"role": "user", "content": _prompt_g}], "temperature": temperature,
-                             "response_format": GROQ_STRICT_RESPONSE_FORMAT, "max_tokens": _out_g},
+                             "response_format": (GROQ_STRICT_RESPONSE_FORMAT if _strict_on
+                                                 else {"type": "json_object"}), "max_tokens": _out_g},
                     timeout=to_s,
                 )
                 if is_request_too_large(getattr(r, "status_code", 0), getattr(r, "text", "")):
@@ -663,16 +686,29 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                 if r.status_code == 200:
                     _payload = r.json()
                     if _finish_reason_truncated(_payload):
+                        # V4.78 (بند ٧٥): سطر واحد صريح + تسجيل السقف عشان المحاولة اللي بعدها ترفعه.
+                        print(f"LLM_OUTPUT_TRUNCATED: provider=groq max_tokens={_out_g} finish=length "
+                              f"model={model}", flush=True)
                         log_warning("brain", f"Groq output truncated ({model})",
                                     f"finish_reason={(_payload.get('choices') or [{}])[0].get('finish_reason')} max_tokens={_out_g}")
+                        _TRUNCATED_OUT_TOKENS["groq"] = _out_g
                         last_kind = "truncated"
                         continue
                     try:
+                        _finish = str((_payload["choices"][0] or {}).get("finish_reason") or "")
+                        if _finish == "length":
+                            # V4.78 (بند ٧٥): الرد اتقطع بسقف التوكنات — ده مش JSON مكسور،
+                            # ده سقف مخرَج. بيتعاد بسقف أعلى/طلب أقصر بدل ما يتحسب فشل نهائي.
+                            print(f"LLM_OUTPUT_TRUNCATED: provider=groq max_tokens={_out_g} finish=length "
+                                  f"model={model}", flush=True)
+                            _LAST_PROVIDER_DETAIL["groq"] = "finish_reason=length output_truncated"
+                            last_kind = "truncated"
+                            _TRUNCATED_OUT_TOKENS["groq"] = _out_g
+                            break
                         _parsed_g = extract_json(_payload["choices"][0]["message"]["content"])
                         # V4.78 (بند ٦٠): الـstrict بيفرض غلاف {"json": "<payload>"} — بنفكّه ونرجّع الحمولة.
                         if isinstance(_parsed_g, dict) and set(_parsed_g) == {"json"} and isinstance(_parsed_g.get("json"), str):
                             _parsed_g = extract_json(_parsed_g["json"])
-                        print(f"GROQ_STRICT_SCHEMA: model={model} strict=true", flush=True)
                         return _parsed_g, "none"
                     except Exception as parse_exc:
                         log_warning("brain", f"Groq JSON format error ({model})", parse_exc)
@@ -734,6 +770,10 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                 if r.status_code == 200:
                     _gpayload = r.json()
                     if _finish_reason_truncated(_gpayload):
+                        print(f"LLM_OUTPUT_TRUNCATED: provider=gemini "
+                              f"max_tokens={_out_tokens_for('gemini', len(prompt))} finish=length "
+                              f"model={model_name}", flush=True)
+                        _TRUNCATED_OUT_TOKENS["gemini"] = _out_tokens_for("gemini", len(prompt))
                         log_warning("brain", f"Gemini output truncated ({model_name})",
                                     f"finishReason={(_gpayload.get('candidates') or [{}])[0].get('finishReason')} maxOutputTokens={_out_tokens_for('gemini', len(prompt))}")
                         last_kind = "truncated"
@@ -1489,8 +1529,21 @@ def generate_json_from_llm(
             "كل مزوّدي الذكاء الاصطناعي مقفولين نهائياً (401/مفتاح مرفوض) — لازم صلاحية المفاتيح تتصحح: "
             + "، ".join(n for n, _f, _c in locked_chain)
         )
+    # V4.78 (بند ٧٦): السطر لازم يقول النصيب **اللي بيتنفذ فعلاً** — قبل كده كان بيطبع سقف المزوّد
+    # (90/90/90) بينما التنفيذ 90/60/60، فالأرقام كانت بتضلّل.
+    try:
+        _first_s = float(_cfgmod.LLM_PROVIDER_SLICE_FIRST_SEC)
+        _later_s = float(_cfgmod.LLM_PROVIDER_SLICE_LATER_SEC)
+    except Exception:  # noqa: BLE001
+        _first_s, _later_s = 90.0, 60.0
+    _slice_labels = []
+    for _i, (_n, _fn, _c) in enumerate(chain):
+        _cap_used = float(_c)
+        _slice_used = max(LLM_PROVIDER_SLICE_MIN_SEC,
+                          min(_first_s if _i == 0 else _later_s, _cap_used))
+        _slice_labels.append(f"{_n}({int(_slice_used)}s)")
     print("LLM_BUDGET: total={:.0f}s order={}".format(
-        eff_deadline - time.monotonic(), " ".join(f"{n}({int(c)}s)" for n, _fn, c in chain)), flush=True)
+        eff_deadline - time.monotonic(), " ".join(_slice_labels)), flush=True)
     spent_s: dict = {}
     for idx, (label, provider, cap_s) in enumerate(chain):
         if provider in already_called:
@@ -1583,6 +1636,10 @@ def generate_json_from_llm(
                 if kind in (None, "none", "ok"):
                     break
                 print(f"LLM_PROVIDER_TRY_FAILED: {label} try={_try_idx + 1} kind={kind}", flush=True)
+                if kind in ("timeout", "provider_error") and "timeout" in str(
+                        (_LAST_PROVIDER_DETAIL or {}).get(label) or "").lower():
+                    print(f"LLM_SLICE_TIMEOUT: provider={label} slice={round(slice_budget, 1)}s "
+                          f"elapsed={round(time.monotonic() - t_prov, 1)}s", flush=True)
                 # V4.78 (بند ٥٥): الإعادة بـbackoff للحالات المؤقتة بس (429/503/مهلة الشبكة).
                 # خطأ دائم (401/400/JSON) مالوش فايدة من إعادته — بنعدّي للمزوّد اللي بعده فوراً.
                 _detail = str((_LAST_PROVIDER_DETAIL or {}).get(label) or "").lower()
@@ -1620,6 +1677,15 @@ def generate_json_from_llm(
         finally:
             # نصيب ضيّق بيخص النداء ده بس — مانسيبش السقف الصغير شغّال على النداءات اللي بعده
             _CURRENT_SLICE_SEC = 0.0
+        # V4.78 (بند ٧٥): لو المزوّد قطع الرد بسقف التوكنات، بنرفع السقف مرة واحدة في المحاولة اللي بعده.
+        if kind == "truncated" and int(_TRUNCATED_OUT_TOKENS.get(label) or 0) > 0:
+            _new_cap = int(min(int(getattr(_cfgmod, "LLM_MAX_OUTPUT_TOKENS", 8192)),
+                               int(_TRUNCATED_OUT_TOKENS[label]) * 2))
+            if _new_cap > int(_TRUNCATED_OUT_TOKENS[label]):
+                print(f"LLM_OUTPUT_CAP_RAISED: provider={label} "
+                      f"{int(_TRUNCATED_OUT_TOKENS[label])}→{_new_cap}", flush=True)
+                _MAX_OUTPUT_TOKENS_OVERRIDE = _new_cap
+                _TRUNCATED_OUT_TOKENS.pop(label, None)
         spent_s[label] = round(time.monotonic() - t_prov, 2)
         print(f"LLM_PROVIDER_ATTEMPT: {label} {spent_s[label]}s من نصيب {round(slice_budget, 2)}s "
               f"kind={kind} max_tokens={_tokens_used}", flush=True)

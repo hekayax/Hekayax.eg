@@ -24846,7 +24846,9 @@ def test_259_v478_every_groq_call_uses_strict_structured_outputs_and_prints_the_
     assert js["schema"]["required"] == list(js["schema"]["properties"].keys())
 
     src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
-    assert '"response_format": GROQ_STRICT_RESPONSE_FORMAT' in src
+    # V4.78 (بند ٧٤): الـstrict بيتطبّق من فلاج _strict_on (وإلا بيطبع سبب التعطيل صريح)
+    assert 'GROQ_STRICT_RESPONSE_FORMAT if _strict_on' in src
+    assert 'GROQ_STRICT_SCHEMA: model=' in src and 'GROQ_STRICT_SCHEMA_DISABLED: reason=' in src
     assert '"response_format": {"type": "json_object"}' not in src.split("def _call_gemini")[0], \
         "لسه فيه نداء groq بـjson_object"
     assert "LLM_QUOTA_BUDGET: used=" in src
@@ -25457,6 +25459,107 @@ def test_277_v478_a_package_published_on_the_platform_but_missing_locally_is_rec
     assert -1 not in (i_call, i_dup) and i_call > i_dup, (i_dup, i_call)
 
 
+def test_278_v478_a_groq_length_finish_is_a_token_cap_not_broken_json():
+    """V4.78 (بند ٧٥): finish_reason=length ⇒ LLM_OUTPUT_TRUNCATED ونوع الفشل truncated (قابل
+    للإعادة بسقف أعلى) — مش format_error ولا JSON مكسور."""
+    import io
+    from core import brain as _b
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"json": "{\\"a\\": 1}"}'},
+                                 "finish_reason": "length"}]}
+
+    sent: list = []
+    buf = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_x"), \
+         patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+         patch.object(_b, "_post_with_retry",
+                      side_effect=lambda url, **kw: (sent.append(kw.get("payload")), _Resp())[1]):
+        with contextlib.redirect_stdout(buf):
+            res, kind = _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    log = buf.getvalue()
+    assert kind == "truncated", kind
+    assert res is None, res
+    assert "LLM_OUTPUT_TRUNCATED: provider=groq" in log and "finish=length" in log, log[-400:]
+    assert "GROQ_STRICT_SCHEMA: model=openai/gpt-oss-20b strict=true" in log, log[-400:]
+    assert _b._TRUNCATED_OUT_TOKENS.get("groq"), _b._TRUNCATED_OUT_TOKENS
+
+
+def test_279_v478_groq_strict_schema_is_logged_on_every_call_in_every_path():
+    """V4.78 (بند ٧٤): سطر GROQ_STRICT_SCHEMA بيطبع مع كل نداء (قبل الطلب)، ولو مقفول بيطبع
+    GROQ_STRICT_SCHEMA_DISABLED بسبب صريح — في مسار local_test برضه."""
+    import io
+    from core import brain as _b
+
+    class _Ok:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"json": "{\\"ok\\": true}"}'},
+                                 "finish_reason": "stop"}]}
+
+    for path_label, patcher in (("direct", None), ("local_test", True)):
+        sent: list = []
+        buf = io.StringIO()
+        with patch.object(_b, "GROQ_API_KEY", "gsk_x"), \
+             patch.object(_b, "resolve_groq_models", return_value=["openai/gpt-oss-20b"]), \
+             patch.object(_b, "_post_with_retry",
+                          side_effect=lambda url, **kw: (sent.append(kw.get("payload")), _Ok())[1]):
+            if patcher:
+                with patch.dict(os.environ, {"HEKAYAX_OFFLINE": "1", "LOCAL_TEST": "1"}):
+                    with contextlib.redirect_stdout(buf):
+                        _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+            else:
+                with contextlib.redirect_stdout(buf):
+                    _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+        assert "GROQ_STRICT_SCHEMA: model=" in buf.getvalue(), (path_label, buf.getvalue()[-300:])
+        assert sent and sent[0]["response_format"]["type"] == "json_schema", sent[0].get("response_format")
+
+    # مقفول صريح ⇒ سبب مطبوع
+    buf2 = io.StringIO()
+    with patch.object(_b, "GROQ_API_KEY", "gsk_x"), patch.dict(os.environ, {"GROQ_STRICT_OFF": "1"}):
+        with contextlib.redirect_stdout(buf2):
+            _b._call_groq("برومبت", 0.5, time.monotonic() + 60)
+    assert "GROQ_STRICT_SCHEMA_DISABLED: reason=" in buf2.getvalue(), buf2.getvalue()[-300:]
+
+
+def test_280_v478_the_budget_line_prints_the_slices_that_are_actually_used():
+    """V4.78 (بند ٧٦): سطر LLM_BUDGET بيطبع النصيب المنفّذ فعلاً (90/60/60) — مش سقوف المزوّدين."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    calls: list = []
+
+    def _fn(name):
+        def _f(*a, **k):
+            calls.append(name)
+            return {"ok": True}, "none"
+        return _f
+
+    chain = (("groq", _fn("groq"), 90.0), ("gemini", _fn("gemini"), 90.0),
+             ("openrouter", _fn("openrouter"), 90.0))
+    buf = io.StringIO()
+    with patch.object(_b, "_provider_chain", return_value=chain), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         patch.object(_b, "save_strategy"), patch.object(_b, "load_strategy", return_value={}), \
+         patch.object(_b, "_quota_tick", return_value=(1, 100)):
+        with contextlib.redirect_stdout(buf):
+            _b.generate_json_from_llm("اكتب", "ok")
+    line = next((ln for ln in buf.getvalue().splitlines() if ln.startswith("LLM_BUDGET:")), "")
+    assert line, buf.getvalue()[-400:]
+    first = int(float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC))
+    later = int(float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC))
+    assert f"groq({first}s)" in line and f"gemini({later}s)" in line, line
+    assert "gemini(90s)" not in line or later == 90, line
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -25743,6 +25846,9 @@ if __name__ == "__main__":
         test_275_v478_merge_memory_state_runs_from_the_scripts_dir_and_imports_core,
         test_276_v478_one_broken_file_is_skipped_and_the_rest_still_push,
         test_277_v478_a_package_published_on_the_platform_but_missing_locally_is_recorded_not_republished,
+        test_278_v478_a_groq_length_finish_is_a_token_cap_not_broken_json,
+        test_279_v478_groq_strict_schema_is_logged_on_every_call_in_every_path,
+        test_280_v478_the_budget_line_prints_the_slices_that_are_actually_used,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
