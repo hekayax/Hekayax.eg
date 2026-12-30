@@ -400,8 +400,11 @@ LLM_MAX_OUTPUT_TOKENS = env_int("LLM_MAX_OUTPUT_TOKENS", 8192, 512, 16384)
 # والقيم الافتراضية هي نفس أرقام 4.75 بالظبط (مفيش تغيير سلوك غير مقصود).
 # V4.78 (بند ٢١): الميزانية الكلية 300ث — التوليد الحقيقي بالموديلات المجانية بياخد 60–150ث،
 # و240 كانت بتخلص قبل ما السلسلة توصل لمزوّد بيرد كامل.
-LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 300.0, 30.0, 3600.0)
-LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 240.0, 20.0, 3600.0)
+# V4.78 (بند ١١٤): 300 → 720 عشان تسيب مجال للتوليد (600) وتحجز الباقي للصوت والفيديو.
+LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 720.0, 60.0, 3600.0)
+# V4.78 (بند ١١٤): ٢٤٠ث كانت قليلة لحزمة فيها ٧ مشاهد + تصحيح + مساعدات. ٦٠٠ث = نصيب
+# المزوّد الأول ٢٤٠ + ٤×٩٠ للباقي.
+LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 600.0, 60.0, 3600.0)
 LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 LLM_BUDGET_SHORT_REEL_SEC = env_float("LLM_BUDGET_SHORT_REEL_SEC", 45.0, 5.0, 600.0)
 LLM_PROVIDER_SLICE_MIN_SEC = env_float("LLM_PROVIDER_SLICE_MIN_SEC", 8.0, 1.0, 120.0)
@@ -413,7 +416,8 @@ LLM_RETRY_AFTER_MAX_SEC = 30.0
 LLM_PROVIDER_SLICE_MAX_SEC = env_float("LLM_PROVIDER_SLICE_MAX_SEC", 90.0, 5.0, 600.0)
 # V4.78 (بند ٢١): نصيب المزوّد لازم يشيل توليد حقيقي. النداء الحقيقي بالموديلات المجانية 60–150ث،
 # فالسقف القديم (12–20ث) كان بيقطع كل مزوّد قبل ما يخلّص: الأول 90ث، وكل اللي بعده 60ث.
-LLM_PROVIDER_SLICE_FIRST_SEC = env_float("LLM_PROVIDER_SLICE_FIRST_SEC", 90.0, 10.0, 600.0)
+# V4.78 (بند ١١٤): المزوّد الأول (groq — الوحيد المُثبت) بياخد نصيب أكبر ٢٤٠ث، والباقي ٩٠ث.
+LLM_PROVIDER_SLICE_FIRST_SEC = env_float("LLM_PROVIDER_SLICE_FIRST_SEC", 240.0, 10.0, 600.0)
 # V4.78 (بند ٧٧): 90ث لكل مزوّد — 60ث كانت بتقطع gemini قبل ما يخلّص (رد حقيقي 60–150ث).
 LLM_PROVIDER_SLICE_LATER_SEC = env_float("LLM_PROVIDER_SLICE_LATER_SEC", 90.0, 10.0, 600.0)
 # على نصيب ضيّق (مزوّد بطيء/متأخر في السلسلة) بنطلب مخرجات أصغر عشان الرد يخلص في الوقت —
@@ -422,7 +426,9 @@ LLM_MAX_OUTPUT_TOKENS_SMALL = env_int("LLM_MAX_OUTPUT_TOKENS_SMALL", 4096, 512, 
 LLM_SMALL_OUTPUT_SLICE_THRESHOLD_SEC = env_float("LLM_SMALL_OUTPUT_SLICE_THRESHOLD_SEC", 90.0, 5.0, 600.0)
 # V4.76 (بند ٣): سقف أقصر لمزوّد gemini تحديداً — نداء بطيء واحد (44.9ث) ماياكلش نصيب الباقي.
 LLM_GEMINI_CALL_TIMEOUT_SEC = env_float("LLM_GEMINI_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
-LLM_GROQ_CALL_TIMEOUT_SEC = env_float("LLM_GROQ_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
+# V4.78 (بند ١١٤): سقف groq (المزوّد الأول) 240ث = نصيبه الكامل. النصيب الفعلي = min(سقف, نصيب)
+# فلو السقف فضل 90 كان النصيب 240 بيتقص لـ90 ومش بيتنفذ.
+LLM_GROQ_CALL_TIMEOUT_SEC = env_float("LLM_GROQ_CALL_TIMEOUT_SEC", 240.0, 5.0, 600.0)
 LLM_OPENROUTER_CALL_TIMEOUT_SEC = env_float("LLM_OPENROUTER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 # V4.74 (بند ١+٣): سقف نداءات الـLLM لكل حزمة — «٣ نداءات بالكتير»: كتابة + مراجعة + إصلاح.
 # أي نداء اختياري (تشكيل إضافي/إعادة صياغة كلمة/فحص معنى) بيتخطى بهدوء لما السقف يخلص،
@@ -558,9 +564,12 @@ LLM_OPENAI_COMPATIBLE_PROVIDERS = [
     # V4.78 (بند ٨٥): مزوّدين إضافيين — الـbase_url والموديل متأكدين من توثيق المزوّد نفسه
     # (source في كل مدخل). لسه مش موصولين بالسلسلة: enabled=False لحد ما الجولة الجاية توصّلهم.
     {"name": "nvidia", "base_url": "https://integrate.api.nvidia.com/v1", "api_key_env": "NVIDIA_API_KEY",
-     "models": ["meta/llama-3.1-8b-instruct", "deepseek-ai/deepseek-v4-flash"],
+     # V4.78 (بند ١١٣): llama-3.1-8b-instruct مات (410 end of life 2026-08-26) وdeepseek-v4-flash
+     # مش في القايمة الحية. الموديلات دي من `GET https://integrate.api.nvidia.com/v1/models`
+     # (اتقرت فعلياً ٣٠ ديسمبر ٢٠٢٦): gemma-3-12b-it instruct ١٢b، وبعدها gemma-3-4b-it الأسرع.
+     "models": ["google/gemma-3-12b-it", "google/gemma-3-4b-it", "qwen/qwen4-35b-a3b"],
      "format": "json_object", "enabled": True,
-     "verified_from": "https://docs.api.nvidia.com/nim/reference/llm-apis"},
+     "verified_from": "https://integrate.api.nvidia.com/v1/models"},
     {"name": "zai", "base_url": "https://api.z.ai/api/paas/v4", "api_key_env": "ZAI_API_KEY",
      # V4.78 (بند ١٠٠): مجاني بس — glm-5.3-flash وglm-5.4 مدفوعين ($0.15/$0.50 لكل مليون).
      # المجاني على z.ai: glm-4.7-flash (أساسي) وglm-4.5-flash (بديل).

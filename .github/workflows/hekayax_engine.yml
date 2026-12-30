@@ -198,8 +198,9 @@ jobs:
           # المفاتيح دي بتستخدم في الوضع الأونلاين بس؛ الوضع الأوفلاين مش بيلمس الشبكة أصلاً.
           ONLINE_IN: ${{ github.event.client_payload.online || github.event.inputs.online || 'false' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -275,6 +276,7 @@ jobs:
 
       - name: Install Arabic fonts & shaping libs (Lightweight)
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.format != 'text_post' && steps.plan.outputs.needs_ffmpeg != 'true'
+        # V4.78 (بند ١٠٣): نفس منطق الفحص — مفيش apt-get غير محدود في أي خطوة.
         run: |
           set -e
           need=()
@@ -282,33 +284,22 @@ jobs:
           ldconfig -p | grep -q libfribidi   || need+=(libfribidi0)
           ldconfig -p | grep -q libharfbuzz  || need+=(libharfbuzz0b)
           ldconfig -p | grep -q libraqm      || need+=(libraqm0)
-          if [ ${#need[@]} -eq 0 ]; then
-            echo "DEPS_PRESENT_SKIPPED"
+          missing_fonts=()
+          for f in fonts-noto-core fonts-dejavu-core fonts-hosny-amiri; do
+            dpkg -s "$f" >/dev/null 2>&1 || missing_fonts+=("$f")
+          done
+          if [ ${#need[@]} -eq 0 ]; then echo "DEPS_PRESENT_SKIPPED"
           else
             echo "DEPS_MISSING: ${need[*]}"
-          fi
-          fonts_need=()
-          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'noto' ; } || fonts_need+=(fonts-noto-core)
-          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'dejavu' ; } || fonts_need+=(fonts-dejavu-core)
-          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'amiri' ; } || fonts_need+=(fonts-hosny-amiri)
-          if [ ${#fonts_need[@]} -eq 0 ]; then
-            echo "FONTS_PRESENT_SKIPPED"
-          else
-            echo "FONTS_MISSING: ${fonts_need[*]}"
-          fi
-          pkgs=("${need[@]}" "${fonts_need[@]}")
-          if [ ${#pkgs[@]} -gt 0 ]; then
-            echo "APT_INSTALL: ${pkgs[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${pkgs[@]}"
-            echo "FONTS_INSTALLED"
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
           fi
-          if command -v fc-list >/dev/null 2>&1; then
-            fc-list | grep -qi 'amiri'  && echo "FONT_VERIFY: amiri=ok"  || echo "FONT_VERIFY: amiri=missing"
-            fc-list | grep -qi 'noto'   && echo "FONT_VERIFY: noto=ok"   || echo "FONT_VERIFY: noto=missing"
-            fc-list | grep -qi 'dejavu' && echo "FONT_VERIFY: dejavu=ok" || echo "FONT_VERIFY: dejavu=missing"
+          if [ ${#missing_fonts[@]} -eq 0 ]; then echo "FONTS_PRESENT_SKIPPED"
           else
-            echo "FONT_VERIFY: fc-list=missing"
+            echo "FONTS_MISSING: ${missing_fonts[*]}"
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"
+            echo "FONTS_INSTALLED: ${missing_fonts[*]}"
           fi
           ffmpeg -version | head -1
 
@@ -372,8 +363,9 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || vars.TELEGRAM_CHANNEL_ID || '' }}
           AUTO_CROSSPOST_TG: ${{ vars.AUTO_CROSSPOST_TG || 'false' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -614,13 +606,10 @@ jobs:
         if: github.event_name == 'schedule' || github.event.inputs.mode == 'retry_pending'
         run: |
           if ! command -v ffprobe || ! command -v ffmpeg; then
-            echo "DEPS_MISSING: ffmpeg"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
             sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 ffmpeg
-          else
-            echo "DEPS_PRESENT_SKIPPED"
+            echo "FFMPEG_INSTALLED_FOR_PUBLISH"
           fi
-          ffmpeg -version | head -1
 
       - name: Execute Publish, Reject or Scheduled Retry
         id: pub
@@ -820,33 +809,22 @@ jobs:
           ldconfig -p | grep -q libfribidi   || need+=(libfribidi0)
           ldconfig -p | grep -q libharfbuzz  || need+=(libharfbuzz0b)
           ldconfig -p | grep -q libraqm      || need+=(libraqm0)
-          if [ ${#need[@]} -eq 0 ]; then
-            echo "DEPS_PRESENT_SKIPPED"
+          missing_fonts=()
+          for f in fonts-noto-core fonts-dejavu-core fonts-hosny-amiri; do
+            dpkg -s "$f" >/dev/null 2>&1 || missing_fonts+=("$f")
+          done
+          if [ ${#need[@]} -eq 0 ]; then echo "DEPS_PRESENT_SKIPPED"
           else
             echo "DEPS_MISSING: ${need[*]}"
-          fi
-          fonts_need=()
-          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'noto' ; } || fonts_need+=(fonts-noto-core)
-          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'dejavu' ; } || fonts_need+=(fonts-dejavu-core)
-          { command -v fc-list >/dev/null 2>&1 && fc-list | grep -qi 'amiri' ; } || fonts_need+=(fonts-hosny-amiri)
-          if [ ${#fonts_need[@]} -eq 0 ]; then
-            echo "FONTS_PRESENT_SKIPPED"
-          else
-            echo "FONTS_MISSING: ${fonts_need[*]}"
-          fi
-          pkgs=("${need[@]}" "${fonts_need[@]}")
-          if [ ${#pkgs[@]} -gt 0 ]; then
-            echo "APT_INSTALL: ${pkgs[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${pkgs[@]}"
-            echo "FONTS_INSTALLED"
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
           fi
-          if command -v fc-list >/dev/null 2>&1; then
-            fc-list | grep -qi 'amiri'  && echo "FONT_VERIFY: amiri=ok"  || echo "FONT_VERIFY: amiri=missing"
-            fc-list | grep -qi 'noto'   && echo "FONT_VERIFY: noto=ok"   || echo "FONT_VERIFY: noto=missing"
-            fc-list | grep -qi 'dejavu' && echo "FONT_VERIFY: dejavu=ok" || echo "FONT_VERIFY: dejavu=missing"
+          if [ ${#missing_fonts[@]} -eq 0 ]; then echo "FONTS_PRESENT_SKIPPED"
           else
-            echo "FONT_VERIFY: fc-list=missing"
+            echo "FONTS_MISSING: ${missing_fonts[*]}"
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
+            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"
+            echo "FONTS_INSTALLED: ${missing_fonts[*]}"
           fi
           ffmpeg -version | head -1
           pip install -r requirements.txt
@@ -865,8 +843,9 @@ jobs:
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
@@ -902,8 +881,9 @@ jobs:
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
@@ -982,8 +962,9 @@ jobs:
           VOICE_RETRY_MAX_ATTEMPTS: ${{ vars.VOICE_RETRY_MAX_ATTEMPTS || '3' }}
           VOICE_RETRY_BACKOFF_MIN: ${{ vars.VOICE_RETRY_BACKOFF_MIN || '30' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # V4.71 (بند ٢): --mode model_check بيعمل فحص الموديلات هنا، وكان بيقول «مش مضبوط»
           # لـOpenRouter وCloudflare لأن المفاتيح كانت بتوصل لجوب التوليد بس.

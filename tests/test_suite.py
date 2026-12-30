@@ -15425,7 +15425,16 @@ def test_129_v450_pause_brightness_alerts_harvest_media_and_workflow():
     # ===== (6) الوركفلو: ffmpeg + خطوتين =====
     import yaml as _yaml_v450
     yml_txt = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
-    assert "sudo apt-get install -y ffmpeg fonts-noto-core" in yml_txt, "ffmpeg لازم يبقى في سطر تثبيت الخطوط"
+    # V4.78 (بند ١٠٣): سطر التسطيب القديم (apt-get غير محدود) اتشال بأمر المالك — الخطوات بقت
+    # بتفحص الأول وتسطّب الناقص بمهلة. الادعاء اتحوّل لنفس المعنى: ffmpeg والخطوط لسه بيتسطّبوا
+    # من نفس الخطوة، بس بالمسار المحدود.
+    assert "sudo apt-get install -y ffmpeg fonts-noto-core" not in yml_txt, \
+        "التسطيب غير المحدود لازم يفضل مش موجود"
+    assert "command -v ffmpeg >/dev/null 2>&1 || need+=(ffmpeg)" in yml_txt, \
+        "ffmpeg لازم يتفحص ويتسطّب من خطوة الخطوط"
+    assert "fonts-noto-core fonts-dejavu-core fonts-hosny-amiri" in yml_txt, \
+        "قايمة الخطوط لازم تفضل زي ما هي"
+    assert "sudo timeout 300 apt-get install" in yml_txt, "التسطيب لازم يبقى بمهلة"
     parsed = _yaml_v450.safe_load(yml_txt)
     steps = parsed["jobs"]["smoke_test_job"]["steps"]
     unit = next((s for s in steps if s.get("name") == "Run Unit Tests"), None)
@@ -21582,6 +21591,8 @@ def test_183_v472_shared_llm_budget_one_slow_call_cannot_eat_everything():
         raised = exc
     assert raised is not None, "لازم يفشل بميزانية منتهية"
     assert isinstance(raised, TimeoutError), type(raised)
+    # V4.78 (بند ١١٤): محاولة الإنقاذ بتشتغل بس لما فيه ميزانية حزمة حقيقية (wall clock).
+    # الاختبار ده من غير ميزانية حزمة، فالسلوك الصحيح لسه: صفر نداءات وفشل فوري.
     assert provider_calls == [], f"اتنادى مزوّد رغم إن الميزانية خلصت: {provider_calls}"
     assert "نسخة أقصر" in str(raised), str(raised)
 
@@ -22582,11 +22593,12 @@ def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
     # V4.78 (بند ٢١): السقوف بقت متساوية (90ث) لأن الحد الفعلي هو **نصيب المزوّد**: الأول 90ث
     # واللي بعده 60ث. الشرط القديم (سقف 12ث لـgemini) كان بيقطع كل مزوّد قبل ما يخلّص.
     assert caps["gemini"] == float(_cfg.LLM_GEMINI_CALL_TIMEOUT_SEC) == 90.0, caps
-    # V4.78 (بند ٧٧): النصيب بقى 90ث لكل مزوّد — 60ث كانت بتقطع gemini قبل ما يخلّص.
-    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) == 90.0, _cfg.LLM_PROVIDER_SLICE_FIRST_SEC
+    # V4.78 (بند ١١٤): المزوّد الأول (groq، الوحيد المُثبت) بياخد نصيب أكبر 240ث والباقي 90ث —
+    # أمر المالك بعد ما 240ث إجمالي طلعت قليلة لحزمة ٧ مشاهد + تصحيح.
+    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) == 240.0, _cfg.LLM_PROVIDER_SLICE_FIRST_SEC
     assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) == 90.0, _cfg.LLM_PROVIDER_SLICE_LATER_SEC
     assert float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC) >= float(_cfg.LLM_PROVIDER_SLICE_MIN_SEC)
-    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) < float(_cfg.LLM_TOTAL_BUDGET_SEC) / 3.0
+    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) < float(_cfg.LLM_TOTAL_BUDGET_SEC)
     # الترتيب قابل للتغيير من نص env — أسماء معروفة بس، والباقي بيكمل السلسلة
     # V4.78 (بند ٩٩): السلسلة بقت سبعة — الترتيب المطلوب الأول وبعده الباقي بالترتيب المعتمد.
     assert _cfg.parse_provider_chain("openrouter,groq")[:2] == ["openrouter", "groq"]
@@ -22603,9 +22615,11 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
     import importlib
     import os as _os
 
-    assert config.LLM_TOTAL_BUDGET_SEC == 300.0 and config.LLM_GENERATION_BUDGET_SEC == 240.0
+    # V4.78 (بند ١١٤): ميزانية التوليد 600ث (كانت 240) ونصيب الأول 240ث (كان 90) — أمر المالك.
+    # V4.78 (بند ١١٤): الكلي 720 والتوليد 600 — التوليد لازم يفضل أقل من الكلي.
+    assert config.LLM_TOTAL_BUDGET_SEC == 720.0 and config.LLM_GENERATION_BUDGET_SEC == 600.0
     assert config.LLM_PER_CALL_TIMEOUT_SEC == 90.0 and config.LLM_BUDGET_SHORT_REEL_SEC == 45.0
-    assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 90.0 and config.LLM_PROVIDER_SLICE_LATER_SEC == 90.0
+    assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 240.0 and config.LLM_PROVIDER_SLICE_LATER_SEC == 90.0
     try:
         with patch.dict(_os.environ, {
             "LLM_PROVIDER_CHAIN": "openrouter,groq",
@@ -22634,7 +22648,7 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
     finally:
         importlib.reload(config)
     assert config.FIXED_PROVIDER_CHAIN[0] == "groq", config.FIXED_PROVIDER_CHAIN
-    assert config.LLM_TOTAL_BUDGET_SEC == 300.0 and config.LLM_GEMINI_CALL_TIMEOUT_SEC == 90.0
+    assert config.LLM_TOTAL_BUDGET_SEC == 720.0 and config.LLM_GEMINI_CALL_TIMEOUT_SEC == 90.0
 
 
 def test_199_v476_a_slow_provider_is_cut_at_its_cap_and_cannot_eat_the_budget():
@@ -25630,8 +25644,9 @@ def test_280_v478_the_budget_line_prints_the_slices_that_are_actually_used():
             _b.generate_json_from_llm("اكتب", "ok")
     line = next((ln for ln in buf.getvalue().splitlines() if ln.startswith("LLM_BUDGET:")), "")
     assert line, buf.getvalue()[-400:]
-    first = int(float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC))
-    later = int(float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC))
+    # V4.78 (بند ١١٤): النصيب المنفّذ = min(سقف المزوّد, نصيبه) — السلسلة في الاختبار سقوفها 90ث.
+    first = int(min(float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC), 90.0))
+    later = int(min(float(_cfg.LLM_PROVIDER_SLICE_LATER_SEC), 90.0))
     assert f"groq({first}s)" in line and f"gemini({later}s)" in line, line
     assert "gemini(90s)" not in line or later == 90, line
 
@@ -27045,6 +27060,75 @@ def test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so()
     assert rep["estimated_s"] >= _b.LIBRARY_FALLBACK_MIN_SEC, rep
     assert rep["status"] == "short", "المفروض يبقى أقصر من نطاق التوليد العادي فعلاً"
 
+
+def test_320_v479_an_exhausted_llm_scope_falls_back_to_the_package_wall_clock():
+    """V4.78 (بند ١١٠): نطاق الـLLM لو خلص (total=0s) وفيه وقت حزمة حقيقي، الكود **مايتخطاش**
+    المزوّدين — بيمدد من الـwall clock ويطبع LLM_BUDGET_FROM_WALL، وspent فيه كل مزوّد ولو بصفر."""
+    import io
+    from core import brain as _b
+
+    tried: list[str] = []
+
+    def _fake_ok(prompt, temperature=0.0, deadline_mono=None):
+        tried.append("ok")
+        return {"scenes": ["نص"] * 7}, "none"
+
+    buf = io.StringIO()
+    with patch.object(_b, "_provider_chain", return_value=(("fake", _fake_ok, 90.0),)), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "package_wall_left", return_value=540.0), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         contextlib.redirect_stdout(buf):
+        # نطاق LLM شبه منتهي: نص ثانية — وده اللي كان بيطبع total=0s ويقفل كل المزوّدين
+        with _b.llm_budget_scope(0.5):
+            _b.generate_json_from_llm("مشاهد", "scenes")
+    log = buf.getvalue()
+    assert tried == ["ok"], f"المزوّد مااتنداش خالص رغم إن فيه ٥٤٠ث: {tried}"
+    assert "LLM_BUDGET_FROM_WALL:" in log, log[-500:]
+    assert "total=0s" not in log, log[-500:]
+    # spent بيبقى dict فيه اسم المزوّد مش {}
+    assert "spent={}" not in log, log[-500:]
+
+
+def test_321_v479_nvidia_models_are_live_and_the_budget_never_prints_negative():
+    """V4.78 (بند ١١٣-١١٤): موديلات nvidia لازم تكون من القايمة الحية (llama-3.1-8b مات 410)،
+    وtotal في LLM_BUDGET ممنوع يبقى سالب، وفيه محاولة إنقاذ واحدة قبل المكتبة."""
+    import io
+    from core import brain as _b
+    from core import config as _cfg
+
+    entry = next(e for e in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS if e["name"] == "nvidia")
+    assert entry["models"], entry
+    assert "meta/llama-3.1-8b-instruct" not in entry["models"], \
+        "الموديل ده مات (410 end of life) وممنوع يفضل في السلسلة"
+    assert all("/" in m for m in entry["models"]), entry["models"]
+    assert "google/gemma-3-12b-it" in entry["models"], entry["models"]
+    assert int(_cfg.LLM_GENERATION_BUDGET_SEC) >= 600, _cfg.LLM_GENERATION_BUDGET_SEC
+    assert float(_cfg.LLM_PROVIDER_SLICE_FIRST_SEC) >= 240, _cfg.LLM_PROVIDER_SLICE_FIRST_SEC
+
+    calls: list[str] = []
+
+    def _fake(prompt, temperature=0.0, deadline_mono=None):
+        calls.append("x")
+        return {"scenes": ["نص"] * 7}, "none"
+
+    buf = io.StringIO()
+    with patch.object(_b, "_provider_chain", return_value=(("fake", _fake, 90.0),)), \
+         patch.object(_b, "provider_permanently_failed", return_value=False), \
+         patch.object(_b, "provider_penalty_active", return_value=False), \
+         patch.object(_b, "package_wall_left", return_value=540.0), \
+         patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
+         contextlib.redirect_stdout(buf):
+        with _b.llm_budget_scope(0.2):
+            _b.generate_json_from_llm("مشاهد", "scenes")
+    log = buf.getvalue()
+    for line in log.splitlines():
+        if line.startswith("LLM_BUDGET: total="):
+            val = float(line.split("total=")[1].split("s")[0])
+            assert val >= 0, f"total سالب: {line}"
+    assert "-0s" not in log and "total=-" not in log, log[-400:]
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27373,6 +27457,8 @@ if __name__ == "__main__":
         test_317_v479_a_short_script_is_corrected_with_exact_numbers_and_reaches_the_target,
         test_318_v479_helper_llm_calls_do_not_eat_the_generation_cap,
         test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so,
+        test_320_v479_an_exhausted_llm_scope_falls_back_to_the_package_wall_clock,
+        test_321_v479_nvidia_models_are_live_and_the_budget_never_prints_negative,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

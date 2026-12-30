@@ -538,14 +538,15 @@ def _quota_tick(label: str) -> tuple[int, int]:
 
 
 def _budget_room_to_extend(scope_left: float | None, wall_left: float | None) -> bool:
-    """V4.78 (بند ٤٢): هل فيه ميزانية حقيقية تسمح بتمديد الموعد؟
-    نطاق فيه وقت، أو ميزانية حزمة فوق الحد الأدنى. من غير الاثنين، موعد المتصل هو الميزانية الوحيدة
-    وبيتحترم زي ما هو (مفيش تمديد)."""
-    if wall_left is not None and wall_left < 240.0:
+    """V4.78 (بند ٤٢ + ١١٠): هل فيه ميزانية حقيقية تسمح بتمديد الموعد؟
+    الـwall clock هو الميزانية الحقيقية: لو فيه وقت حزمة كفاية، التمديد مسموح حتى لو نطاق
+    الـLLM نفسه خلص (ده اللي كان بيقفل السلسلة كلها على total=0s)."""
+    if wall_left is None:
+        return bool(scope_left is not None and scope_left > LLM_PROVIDER_SLICE_MIN_SEC)
+    if wall_left < 240.0:
         return False
-    if scope_left is not None:
-        return scope_left > LLM_PROVIDER_SLICE_MIN_SEC
-    return wall_left is not None and wall_left >= 240.0
+    # فيه وقت حزمة حقيقي — التمديد مسموح، وبنجيب أكتر من مجرد النصيب الأدنى
+    return True
 
 
 def set_package_wall_deadline(deadline_mono: float | None) -> None:
@@ -1783,7 +1784,9 @@ _LLM_CALL_LOG: list[str] = []
 # V4.78 (بند ١٠٧): نداءات مساعدة مش توليد — سقفها منفصل عن سقف الحزمة.
 LLM_HELPER_CALL_KEYS = frozenset({"words", "corrections", "issues", "text", "reason"})
 _LLM_HELPER_CALLS_USED = 0
-LLM_HELPER_CALL_CAP = 4
+# V4.78 (بند ١١١): ٤ → ١٢. الحزمة الواحدة بتحتاج ٧ نداءات مساعدة على الأقل (٧ مشاهد × تصحيح)
+# فالسقف القديم كان بيقفل التشكيل والإصلاح في نص الحزمة.
+LLM_HELPER_CALL_CAP = 12
 
 
 class LLMCallCapExceeded(PackageLevelError, TimeoutError):
@@ -2197,9 +2200,25 @@ def generate_json_from_llm(
         _slice_used = max(LLM_PROVIDER_SLICE_MIN_SEC,
                           min(_first_s if _i == 0 else _later_s, _cap_used))
         _slice_labels.append(f"{_n}({int(_slice_used)}s)")
+    # V4.78 (بند ١١٠): الميزانية الحقيقية = وقت الـwall clock المتبقي كمان، مش نطاق الـLLM لوحده.
+    # قبل كده كان نطاق الـLLM لو خلص بيطبع total=0s وبيتخطى **كل** المزوّدين مع إن فيه ٥٤٠ث
+    # في الحزمة — فالحزمة كانت بتنزل للمكتبة وهي لسه عندها وقت.
+    _scope_left0 = eff_deadline - time.monotonic()
+    _wall_left0 = package_wall_left()
+    if _scope_left0 <= LLM_PROVIDER_SLICE_MIN_SEC and _wall_left0 is not None \
+            and _wall_left0 > (LLM_PROVIDER_SLICE_MIN_SEC + 60.0):
+        _ext0 = max(LLM_PROVIDER_SLICE_MIN_SEC, min(float(LLM_GENERATION_BUDGET_SEC), _wall_left0 - 120.0))
+        eff_deadline = time.monotonic() + _ext0
+        print(f"LLM_BUDGET_FROM_WALL: scope_left={round(_scope_left0, 1)}s wall_left="
+              f"{round(_wall_left0, 1)}s → total={round(_ext0, 1)}s", flush=True)
     print("LLM_BUDGET: total={:.0f}s order={}".format(
-        eff_deadline - time.monotonic(), " ".join(_slice_labels)), flush=True)
-    spent_s: dict = {}
+        max(0.0, eff_deadline - time.monotonic()), " ".join(_slice_labels)), flush=True)
+    # V4.78 (بند ١١٤): لما الميزانية تخلص، محاولة إنقاذ واحدة بالمزوّد الأول بمهلة ٣٠ث
+    # قبل ما ننزل للمكتبة — «متنزلش للمكتبة على طول».
+    _emergency_retry_left = 1
+    # V4.78 (بند ١١٠): spent بيفضل فيه كل مزوّد اتجرّب — ولو بصفر — عشان اللوج مايقولش {}
+    # والحزمة بتتخطى من غير ما يبان مين اتنده.
+    spent_s: dict = {n: 0.0 for n, _f, _c in chain}
     for idx, (label, provider, cap_s) in enumerate(chain):
         if provider in already_called:
             continue
@@ -2217,11 +2236,29 @@ def generate_json_from_llm(
         if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
             _scope_left_step = (_LLM_SCOPE_DEADLINE - now_mono) if _LLM_SCOPE_DEADLINE is not None else None
             if _budget_room_to_extend(_scope_left_step, _wall_step):
-                _ext = max(LLM_PROVIDER_SLICE_MIN_SEC, min(60.0, _scope_left_step if _scope_left_step is not None else 60.0))
+                # V4.78 (بند ١١٠): التمديد من الـwall clock بيبقى نصيب كامل (٩٠ث للأول/٦٠ للباقي)
+                # مش ٦٠ث ثابتة — وإلا كل مزوّد بياخد ٥ث ويحرق الوقت على قطع فاضي.
+                _ext_cap = 60.0 if _scope_left_step is not None else float(LLM_PROVIDER_SLICE_FIRST_SEC)
+                if _wall_step is not None:
+                    _ext_cap = max(_ext_cap, min(float(LLM_PROVIDER_SLICE_FIRST_SEC), _wall_step - 120.0))
+                _ext = max(LLM_PROVIDER_SLICE_MIN_SEC,
+                           min(_ext_cap, _scope_left_step if (_scope_left_step is not None and _scope_left_step > LLM_PROVIDER_SLICE_MIN_SEC) else _ext_cap))
                 eff_deadline = now_mono + _ext
                 remaining = eff_deadline - now_mono
                 print(f"LLM_DEADLINE_EXTENDED: +{round(_ext, 1)}s at step {label} (wall_left="
                       f"{round(_wall_step, 1) if _wall_step is not None else 'none'}s)", flush=True)
+        if remaining <= LLM_PROVIDER_SLICE_MIN_SEC and _emergency_retry_left > 0 \
+                and _wall_step is not None and _wall_step > 90.0:
+            # المحاولة بتشتغل بس لما فيه وقت حزمة حقيقي نعتمد عليه. من غير ميزانية حزمة
+            # (wall=None) مفيش وقت معروف، فالسلوك القديم (فشل سريع) هو الصح.
+            # محاولة إنقاذ واحدة بالمزوّد الأول (اللي عنده أعلى فرصة) بمهلة قصيرة
+            _emergency_retry_left -= 1
+            _first_label = chain[0][0]
+            print(f"LLM_BUDGET_EMERGENCY_RETRY: provider={_first_label} slice=30s "
+                  f"remaining={round(remaining, 2)}s wall_left="
+                  f"{round(_wall_step, 1) if _wall_step is not None else 'none'}s", flush=True)
+            eff_deadline = now_mono + 30.0
+            remaining = 30.0
         if remaining <= LLM_PROVIDER_SLICE_MIN_SEC:
             print(f"LLM_BUDGET_OVERRUN: spent={spent_s} remaining={round(remaining, 2)}s "
                   f"skipped_degraded={[n for n, _f, _c in degraded_chain]}", flush=True)
