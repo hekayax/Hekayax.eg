@@ -28,7 +28,7 @@ on:
     #    لموديل بفلوس أو انتقال قبل نداء عربي سليم.
     - cron: "20 6 */2 * *"
   repository_dispatch:
-    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews, provider_check]
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews]
   workflow_dispatch:
     inputs:
       mode:
@@ -50,6 +50,7 @@ on:
           - check_tokens
           - deps_check
           - model_check
+          - provider_check
           - occasion_check
           - status_report
           - purge_masters
@@ -120,6 +121,40 @@ concurrency:
   queue: max
 
 jobs:
+  # V4.78 (بند ١١٩+١٢٨): فحص حقيقي لكل مزوّد بمفتاحه — تقرير مش اختبار نجاح/فشل.
+  # بيطبع PROVIDER_CHECK لكل مزوّد + PROVIDER_CHECK_SUMMARY، ومابيلمسش state ولا بيبعت تيليجرام.
+  provider_check_job:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'provider_check') ||
+      (github.event_name == 'repository_dispatch' && github.event.action == 'provider_check')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: hekayax-provider-check-${{ github.run_id }}
+      cancel-in-progress: false
+      queue: max
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Provider check (real call per provider)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+        run: python main.py --mode provider_check
+
   local_test_job:
     if: >-
       (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'local_test' || (github.event.inputs.mode == 'generate' && github.event.inputs.dry_run == 'true'))) ||
@@ -218,16 +253,6 @@ jobs:
             # V4.53 (بند 2): وضع الأوفلاين معلن في إعدادات المشروع نفسها — ممنوع أي نداء LLM/شبكة.
             HEKAYAX_OFFLINE=1 python main.py --mode local_test --format "${{ steps.route.outputs.format }}" --offline
           fi
-
-      - name: Upload isolated package artifact (mp4 + report)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: local-test-output
-          path: |
-            local_test_out/**
-          if-no-files-found: warn
-          retention-days: 2
 
   generate_job:
     if: >-
@@ -1085,33 +1110,3 @@ jobs:
         run: |
           git push origin "${GITHUB_REF_NAME}"
           python3 scripts/ci_helpers.py alert_failure "restore_backup_completed" || true
-
-  provider_check_job:
-    if: >-
-      (github.event_name == 'repository_dispatch' && github.event.action == 'provider_check') ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'provider_check')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository (read-only)
-        uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: "pip"
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-      - name: Run provider check (one real call per provider, no state, no telegram)
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
-          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python main.py --mode provider_check

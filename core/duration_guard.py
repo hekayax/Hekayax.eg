@@ -162,11 +162,21 @@ SCRIPT_BUDGET_SHRINK = 0.85          # كل محاولة إعادة توليد �
 SCRIPT_BUDGET_MIN_SEC = 44.0         # ممنوع ننزل تحت الحد الأدنى للريل
 
 
+# V4.78 (بند ١٢٦): السكريبت لازم يطلع بطول عناصر المكتبة (١١٢٠–١٢٢٠ حرف) ومدة ٥٠–٥٥ث.
+# المعدل المقاس ممكن يطلع منخفض من عيّنة فيها صمت، فالميزانية كانت بتنزل لـ٤٩٨ حرف والمدة
+# تفضل على الحد. الأرضية والسقف بيثبتوا الطول مهما كان المعدل.
+SCRIPT_MIN_CHARS = 1120
+SCRIPT_MAX_CHARS = 1220
+SCRIPT_TARGET_MID_SEC = 52.5
+
+
 def script_char_budget(target_sec: float | None = None, *, rate: float | None = None) -> int:
-    """ميزانية الحروف الكلية للسكريبت = ثواني الهدف × معدل النطق **المقاس**."""
-    sec = float(SCRIPT_TARGET_SEC if target_sec is None else target_sec)
+    """ميزانية الحروف الكلية للسكريبت = ثواني الهدف × معدل النطق **المقاس**، مثبتة بين
+    ١١٢٠ و١٢٢٠ حرف (طول المكتبة) عشان المدة تفضل في نص المدى مش على الحد."""
+    sec = float(SCRIPT_TARGET_MID_SEC if target_sec is None else target_sec)
     r = float(rate if rate is not None else effective_chars_per_sec())
-    return max(1, int(round(sec * r)))
+    chars = int(round(sec * r))
+    return int(max(SCRIPT_MIN_CHARS, min(SCRIPT_MAX_CHARS, chars)))
 
 
 def scene_char_cap(total_limit: int, scenes: int) -> int:

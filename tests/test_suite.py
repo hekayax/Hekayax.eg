@@ -280,9 +280,10 @@ def test_01_workflow_yaml_strict_queue_max_and_python_ast():
         jobs = parsed["jobs"]
         # V4.67 (بند ٥): sweep_job اتضاف عن قصد كمسار مستقل لضمانة «كل حزمة بدأت توصلها رسالة».
         # V4.78 (بند ٦٩): resend_preview_job مسار مستقل لإعادة إرسال معاينة بطلب المالك.
+        # V4.78 (بند ١٢٨): provider_check_job بأمر المالك — تقرير مزوّدين، مش مسار نشر.
         assert set(jobs.keys()) == {"local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job",
                                     "smoke_test_job", "control_and_check_job", "restore_backup_job",
-                                    "resend_preview_job"}
+                                    "resend_preview_job", "provider_check_job"}
         assert jobs["local_test_job"]["permissions"]["contents"] == "read"
         for jname, jcfg in jobs.items():
             assert jcfg["concurrency"]["queue"] == "max", f"Missing queue: max in {jname}"
@@ -12864,9 +12865,10 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
         # V4.67 (بند ٥): sweep_job اتضاف عن قصد — مسار مستقل بيضمن إن أي حزمة بدأت توصلها رسالة
         # حتى لو الـjob اتلغى. أي جوب تاني غير كده لسه ممنوع.
         # V4.78 (بند ٦٩): resend_preview_job مسار مستقل لإعادة إرسال معاينة بطلب المالك.
+        # V4.78 (بند ١٢٨): provider_check_job اتضاف بأمر المالك (تقرير مزوّدين حقيقي، مش مسار نشر).
         assert set(parsed_v442["jobs"].keys()) == {
             "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
-            "control_and_check_job", "restore_backup_job", "resend_preview_job",
+            "control_and_check_job", "restore_backup_job", "resend_preview_job", "provider_check_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         for _jn, _jc in parsed_v442["jobs"].items():
             assert _jc["concurrency"]["queue"] == "max", f"queue: max مفقود في {_jn}"
@@ -13146,9 +13148,10 @@ def test_101_v443_c_prep_cron_moved_to_minute_07_only():
         crons = [item["cron"] for item in parsed[True]["schedule"]]
         assert new_cron in crons and old_cron not in crons and eight_cron not in crons
         # V4.67 (بند ٥): sweep_job مسار مستقل لضمانة الرسالة الأخيرة.
+        # V4.78 (بند ١٢٨): provider_check_job بأمر المالك.
         assert set(parsed["jobs"].keys()) == {
             "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
-            "control_and_check_job", "restore_backup_job", "resend_preview_job",
+            "control_and_check_job", "restore_backup_job", "resend_preview_job", "provider_check_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         gen_if = parsed["jobs"]["generate_job"]["if"]
         assert new_cron in gen_if and old_cron not in gen_if and eight_cron not in gen_if
@@ -18792,6 +18795,12 @@ def _isolate_test_env() -> None:
         # V4.78 (بند ١٠٧): عدّاد النداءات المساعدة بقى منفصل — لازم يتصفّر بين الاختبارات.
         brain._LLM_HELPER_CALLS_USED = 0
         brain._LLM_DIACRITICS_CALLS_USED = 0
+        try:
+            from core import audio_studio as _as_t
+            _prev_qr = getattr(_cfg, "EDGE_TTS_QUICK_RETRY_SEC", 2.0)
+            patch.object(_cfg, "EDGE_TTS_QUICK_RETRY_SEC", 0.0).start()
+        except Exception:  # noqa: BLE001
+            pass
         brain._LIB_FALLBACK_MARK.clear()
         try:
             from core import sprint as _sprint_t
@@ -24215,6 +24224,10 @@ def test_234_v478_a_voice_that_fails_twice_is_skipped_and_narration_never_gaps()
         tmp = Path(td)
         _v443_patch_memory(tmp, stack)
         voice = "ar-EG-ShakirNeural"
+        # V4.78 (بند ١٢٧): العتبة الافتراضية بقت ٣ (فشل واحد ممكن يكون موجة 1006 مؤقتة).
+        # الاختبار بيقيس **السلوك** فعلى العتبة، فبيثبتها على ٢ صراحةً.
+        from core import config as _cfg_v234
+        stack.enter_context(patch.object(_cfg_v234, "VOICE_FAILURES_TO_SKIP", 2))
         assert _as.voice_skip_until(voice) == 0.0
         _as.note_voice_failure(voice)
         assert _as.voice_skip_until(voice) == 0.0, "صوت اتخطى بعد فشل واحد"
@@ -26591,8 +26604,11 @@ def test_307_v479_the_reel_prompt_demands_the_exact_scene_count_and_length():
     assert "7 مشاهد بالظبط" in first, first[:600]
     # V4.78 (بند ١٠٥): القاعدة بقت أرقام حروف صريحة (كانت «٩ إلى ١٢ كلمة / ٦٥ و٨٠ كلمة»)
     # لأن الموديل كتب ٣٥–٦٠ حرف للمشهد والتزمش بالكلمات. الادعاء أقوى: رقم مقيس بالحرف.
-    assert "من 160 إلى 170 حرف" in first, first[:900]
-    assert "من 1120 إلى" in first and "حرف" in first, first[:900]
+    # V4.78 (بند ١٢٦): الأرقام بقت مشتقة من ميزانية ١١٢٠–١٢٢٠ (طول المكتبة) مش ١١٦٠ ثابتة.
+    from core import duration_guard as _dgv
+    _cap_v = _dgv.scene_char_cap(_dgv.script_char_budget(), 7)
+    assert f"من {max(40, _cap_v - 5)} إلى {_cap_v + 5} حرف" in first, first[:900]
+    assert f"من {max(40, _cap_v - 5) * 7} إلى" in first and "حرف" in first, first[:900]
     assert "٣٠–٣٥ كلمة" in first, first[:900]
     # إعادة توليد برسالة تصحيحية صريحة بالعدد
     assert len(prompts) >= 2, prompts
@@ -26939,8 +26955,10 @@ def test_317_v479_a_short_script_is_corrected_with_exact_numbers_and_reaches_the
     # (١) الـprompt بيطلب الطول بالأرقام مش بكلمة «مفصّل»
     gen_prompt = seen_prompts[0]
     assert "حرف (٣٠–٣٥ كلمة" in gen_prompt, gen_prompt[-600:]
-    assert "من 160 إلى 170 حرف" in gen_prompt or "من 160 إلى" in gen_prompt, gen_prompt[-600:]
-    assert "من 1120 إلى" in gen_prompt, gen_prompt[-600:]
+    assert "حرف (٣٠–٣٥ كلمة" in gen_prompt, gen_prompt[-600:]
+    from core import duration_guard as _dgv2
+    _cap_g = _dgv2.scene_char_cap(_dgv2.script_char_budget(), 7)
+    assert f"من {max(40, _cap_g - 5) * 7} إلى" in gen_prompt, gen_prompt[-600:]
 
     # (٢) رسالة التصحيح فيها الرقم الحالي والمطلوب، وطلب مستقل كامل
     fix_prompt = [p for p in seen_prompts if "عندك" in p][0]
@@ -27369,6 +27387,41 @@ def test_327_v479_diacritics_have_their_own_cap_and_never_kill_the_package():
     except ValueError as _v:
         assert "غير مشكّل" in str(_v), str(_v)
 
+
+def test_328_v479_script_budget_is_floored_at_the_library_length_and_voices_skip_after_two_fails():
+    """V4.78 (بند ١٢٦-١٢٧): ميزانية السكريبت ممنوع تنزل تحت ١١٢٠ حرف مهما كان المعدل المقاس
+    (كانت بتنزل لـ٤٩٨ والمدة على الحد)، والراوي الفاشل بيتسجّل ويتخطى بعد مرتين."""
+    from core import audio_studio as _as
+    from core import duration_guard as _dg
+
+    assert _dg.script_char_budget(rate=8.0) == 1120, _dg.script_char_budget(rate=8.0)
+    assert _dg.script_char_budget(rate=40.0) == 1220
+    assert _dg.script_char_budget(rate=20.0) == 1120
+    assert _dg.SCRIPT_MIN_CHARS >= 1120 and _dg.SCRIPT_MAX_CHARS <= 1220
+    # المدة الهدف في نص المدى
+    assert 50.0 <= _dg.SCRIPT_TARGET_MID_SEC <= 55.0, _dg.SCRIPT_TARGET_MID_SEC
+    # البرومبت بيطلب نفس النطاق
+    from core import brain as _b
+    import inspect as _insp
+    assert "من {_scene_chars_lo} إلى {_scene_chars_hi} حرف" in _insp.getsource(_b)
+
+    # الراوي: فشل مرتين ⇒ متخطى لبقية اليوم (ساعات الإعداد)، ومابياخدش ٣ محاولات كل حزمة
+    td = Path(tempfile.mkdtemp())
+    from core import config as _cfg
+    with patch.object(_cfg, "MEMORY_DIR", td), patch.object(_cfg, "VOICE_FAILURES_TO_SKIP", 2):
+        _as.note_voice_success("ar-EG-ShakirNeural")
+        assert _as.voice_skip_until("ar-EG-ShakirNeural") == 0.0
+        _as.note_voice_failure("ar-EG-ShakirNeural")
+        assert _as.voice_skip_until("ar-EG-ShakirNeural") == 0.0, "مرة واحدة مش كفاية"
+        _as.note_voice_failure("ar-EG-ShakirNeural")
+        _until = _as.voice_skip_until("ar-EG-ShakirNeural")
+        assert _until > time.time() + 6 * 3600, f"مفروض يتخطى لبقية اليوم: {_until}"
+    # وإعادة سريعة قبل التحويل موجودة في الكود
+    _src = _insp.getsource(_as)
+    assert "note_voice_failure(voice_id)" in _src, "الصوت الفاشل مش بيتسجل"
+    # إعادة المحاولات القصيرة جوه synthesize_voice_with_timings (٣ محاولات + backoff)
+    assert "EDGE_TTS_ATTEMPTS" in _src and "backoff" in _src.lower(), "مفيش إعادة محاولات للصوت"
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -27705,6 +27758,7 @@ if __name__ == "__main__":
         test_325_v479_sprint_mode_starts_after_the_first_reel_and_stops_after_its_days,
         test_326_v479_word_verdicts_are_local_and_never_call_the_llm,
         test_327_v479_diacritics_have_their_own_cap_and_never_kill_the_package,
+        test_328_v479_script_budget_is_floored_at_the_library_length_and_voices_skip_after_two_fails,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

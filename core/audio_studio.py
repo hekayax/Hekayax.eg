@@ -1390,8 +1390,15 @@ async def synthesize_reel_scenes_single_voice(
                     try_paths.append(out_p)
                     timings_list.append(evs)
                 except NarratorVoiceUnavailableError as v_err:
+                    # V4.78 (بند ١٢٧): إعادة المحاولات القصيرة موجودة أصلاً جوه
+                    # synthesize_voice_with_timings (٣ محاولات + backoff 1.5/4/8ث). الجديد هنا:
+                    # الصوت المعطّل بيتسجّل، وبعد مرتين بيتخطى لبقية اليوم بدل ما يضيّع محاولات كل حزمة.
                     failed_scene = sc_idx + 1
                     fail_err = str(v_err)
+                    try:
+                        note_voice_failure(voice_id)
+                    except Exception:  # noqa: BLE001
+                        pass
                     break
 
             if failed_scene == -1 and len(try_paths) == len(prepared_texts):

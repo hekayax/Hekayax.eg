@@ -475,8 +475,13 @@ def package_timeout_plan() -> dict:
         "ok": headroom >= need,
     }
 # V4.78 (بند ٣٢): صوت بيفشل مرتين ورا بعض بيتخطى لساعات بدل ما يحرق كل محاولات الحزمة.
-VOICE_FAILURES_TO_SKIP = env_int("VOICE_FAILURES_TO_SKIP", 2, 1, 5)
-VOICE_FAILURE_SKIP_HOURS = env_int("VOICE_FAILURE_SKIP_HOURS", 6, 1, 72)
+# V4.78 (بند ١٢٧): ٣ فشل متتالي قبل التخطي — الفشل الواحد ممكن يكون موجة 1006 مؤقتة،
+# وبعد التخطي بيتسجل لبقية اليوم (١٦ ساعة) فمفيش محاولات ضايعة كل حزمة.
+VOICE_FAILURES_TO_SKIP = env_int("VOICE_FAILURES_TO_SKIP", 3, 1, 6)
+# V4.78 (بند ١٢٧): الراوي المعطّل بيتسجّل لبقية اليوم (١٦ ساعة) — بدل ما يضيّع ٣ محاولات كل حزمة.
+VOICE_FAILURE_SKIP_HOURS = env_int("VOICE_FAILURE_SKIP_HOURS", 16, 1, 72)
+# مهلة قصيرة قبل إعادة نفس الصوت مرة واحدة (close code 1006 موجة مؤقتة).
+EDGE_TTS_QUICK_RETRY_SEC = env_float("EDGE_TTS_QUICK_RETRY_SEC", 2.0, 0.0, 30.0)
 # V4.74 (بند ٢): مزوّد بيرجّع JSON مكسور مرتين متتاليتين بيتأجل **مؤقتاً** (مش قفل دائم).
 LLM_BAD_JSON_DEFER_THRESHOLD = env_int("LLM_BAD_JSON_DEFER_THRESHOLD", 2, 1, 10)
 LLM_BAD_JSON_DEFER_SEC = env_float("LLM_BAD_JSON_DEFER_SEC", 600.0, 30.0, 21600.0)
