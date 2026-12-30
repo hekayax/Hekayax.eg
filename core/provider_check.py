@@ -58,6 +58,11 @@ def run_provider_check() -> dict:
             except Exception as exc:  # noqa: BLE001
                 res, kind = None, f"exception:{type(exc).__name__}"
             elapsed = round(time.monotonic() - started, 2)
+            _body = ""
+            try:
+                _body = str(_b.LLM_LAST_BODY.get(name) or "")
+            except Exception:  # noqa: BLE001
+                _body = ""
             if kind == "skipped":
                 skipped += 1
                 print(f"PROVIDER_CHECK: name={name} model={model or '-'} status=skipped "
@@ -72,9 +77,11 @@ def run_provider_check() -> dict:
                 rows.append({"name": name, "model": model, "status": "ok", "latency_s": elapsed})
             else:
                 err += 1
+                # V4.78 (بند ١٢٥): جسم الرد كامل عشان السبب الحقيقي يبان مش kind بس.
                 print(f"PROVIDER_CHECK: name={name} model={model or '-'} status=error "
-                      f"kind={kind} latency={elapsed}s", flush=True)
-                rows.append({"name": name, "model": model, "status": "error", "kind": kind})
+                      f"kind={kind} latency={elapsed}s msg={_body or 'بدون جسم رد'}", flush=True)
+                rows.append({"name": name, "model": model, "status": "error", "kind": kind,
+                             "msg": _body})
     finally:
         _b.GENERIC_PROVIDERS_NETWORK = prev_network
     print(f"PROVIDER_CHECK_SUMMARY: ok={ok} error={err} skipped={skipped}", flush=True)

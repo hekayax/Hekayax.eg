@@ -975,7 +975,7 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
                 # ده JSON مكسور (format_error) مش عطل مزوّد — بيتعالج بإعادة «JSON بس» في الطبقة العليا.
                 if r.status_code == 400 and "validate json" in str(r.text or "").lower():
                     # V4.78 (بند ٧٨): جسم الرد كامل (من غير تنقية) عشان نعرف السكيما هي السبب ولا الـgeneration.
-                    print(f"LLM_ERROR_BODY: provider=groq status=400 body={str(r.text or '')[:800]}", flush=True)
+                    _log_error_body("groq", 400, str(r.text or ""))
                     # V4.78 (بند ٨١): failed_generation فاضية = الموديل مالوش أي مخرج (التفكير استهلك الميزانية)،
                     # ودي حالة مختلفة عن رفض السكيما — بنفرّقها بسطر صريح.
                     try:
@@ -1005,7 +1005,7 @@ def _call_groq(prompt: str, temperature: float = 0.78, deadline_mono: float | No
 
                 if r.status_code == 400 and _strict_on and str(_GROQ_SCHEMA_MODE.get("mode") or "") == "wide":
                     # V4.78 (بند ٧٨): الرفض على السكيما الواسعة كمان ⇒ آخر خطوة: json_object.
-                    print(f"LLM_ERROR_BODY: provider=groq status=400 body={str(r.text or '')[:800]}", flush=True)
+                    _log_error_body("groq", 400, str(r.text or ""))
                     _GROQ_SCHEMA_MODE["mode"] = "json_object"
                     print("GROQ_SCHEMA_FALLBACK: mode=json_object reason=HTTP 400 على السكيما الواسعة", flush=True)
                     continue
@@ -1210,8 +1210,7 @@ def _call_openai_compatible(entry: dict, prompt: str, temperature: float = 0.78,
                     last_kind = "format_error"
                     continue
             _body = str(getattr(r, "text", "") or "")
-            print(f"LLM_ERROR_BODY: provider={name} status={getattr(r, 'status_code', '?')} "
-                  f"body={_body[:800]}", flush=True)
+            _log_error_body(name, getattr(r, "status_code", "?"), _body)
             if getattr(r, "status_code", 0) == 404:
                 print(f"PROVIDER_HTTP_404: provider={name} model={model} elapsed=0.0s", flush=True)
                 continue   # اسم تاني (بحد ٢)
@@ -1726,6 +1725,18 @@ def _provider_chain(task: str = "") -> tuple:
     return alive or full
 # V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
 LLM_LAST_FAILURES: list[dict] = []
+# V4.78 (بند ١٢٥): جسم آخر رد فاشل لكل مزوّد — عشان provider_check يقول السبب الحقيقي
+# (موديل مش موجود / مفتاح غلط / حصة / rate limit) بدل kind=provider_error المبهم.
+LLM_LAST_BODY: dict = {}
+
+
+def _log_error_body(provider: str, status, body: str) -> None:
+    _txt = str(body or "")[:800]
+    try:
+        LLM_LAST_BODY[str(provider)] = f"status={status} body={_txt}"
+    except Exception:  # noqa: BLE001
+        pass
+    print(f"LLM_ERROR_BODY: provider={provider} status={status} body={_txt}", flush=True)
 _PROVIDER_FAILURE_HINTS = {
     "skipped": "المفتاح مش مضبوط في بيئة التشغيل",
     "provider_error": "المزوّد رجّع خطأ أو مهلة",

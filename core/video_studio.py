@@ -774,13 +774,23 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             try:
                 clean_spoken, p_info = prepare_narration_for_tts(
                     raw_spoken, require_diacritics=True, voice_id=f"scene_{idx_sc}")
-            except ValueError as _dia_exc:
-                # V4.78 (بند ١٢٣): ممنوع ValueError قاتل قبل النطق — بننطق بلا تشكيل كامل مع تحذير.
-                print(f"TTS_DIACRITICS_FALLBACK: scene={idx_sc} — {str(_dia_exc)[:120]}", flush=True)
-                clean_spoken, p_info = str(raw_spoken or ""), {"diacritics_ratio": 0.0,
-                                                              "fully_diacritized": False}
+            except Exception as _dia_exc:  # noqa: BLE001
+                # V4.78 (بند ١٢٣+١٢٤): ممنوع أي استثناء قاتل قبل النطق — بننطق بلا تشكيل كامل
+                # مع تحذير، والتقرير بياخد كل مفاتيحه عشان السطر اللي بعده مايقعش.
+                print(f"TTS_DIACRITICS_FALLBACK: scene={idx_sc} — {type(_dia_exc).__name__}: "
+                      f"{str(_dia_exc)[:120]}", flush=True)
+                clean_spoken = str(raw_spoken or "")
+                p_info = {"diacritics_ratio": 0.0, "fully_diacritized": False,
+                          "display_text": clean_spoken, "spoken": clean_spoken,
+                          "rephrased_changes": []}
             spoken_texts.append(clean_spoken)
-            display_narrations.append(p_info["display_text"])
+            # V4.78 (بند ١٢٤): قراءة دفاعية — أي مفتاح ناقص مايوقّعش الرن.
+            try:
+                _disp = (p_info.get("display_text") or p_info.get("spoken") or clean_spoken
+                         or str(sc.get("narration") or "") or raw_spoken)
+            except Exception:  # noqa: BLE001
+                _disp = str(raw_spoken or "")
+            display_narrations.append(str(_disp))
             moods_list.append(str(sc.get("mood") or "deep"))
 
         eff_candidates = list(candidate_voices) if candidate_voices is not None else get_eligible_voice_candidates()

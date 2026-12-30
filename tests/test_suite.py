@@ -27225,6 +27225,8 @@ def test_324_v479_provider_check_mode_reports_each_provider_without_failing():
 
     def _bad(prompt, temperature=0.0, deadline_mono=None):
         calls.append(prompt)
+        # V4.78 (بند ١٢٥): جسم الرد بيتسجل في brain.LLM_LAST_BODY وبيتطبع في سطر المزوّد
+        _b.LLM_LAST_BODY["nvidia"] = 'status=404 body={"detail":"Function not found for account"}'
         return None, "provider_error"
 
     fake = [("groq", "m1", _ok), ("zai", "glm-4.7-flash", _ok), ("nvidia", "gemma", _bad)]
@@ -27238,6 +27240,8 @@ def test_324_v479_provider_check_mode_reports_each_provider_without_failing():
     assert len(calls) == 3, calls
     assert "PROVIDER_CHECK: name=groq" in log and "status=ok" in log, log
     assert "PROVIDER_CHECK: name=nvidia" in log and "status=error" in log, log
+    # جسم الرد لازم يبان في السطر — السبب الحقيقي مش kind بس
+    assert "msg=status=404 body=" in log and "Function not found for account" in log, log
     assert "PROVIDER_CHECK_SUMMARY: ok=2 error=1 skipped=0" in log, log
     assert rep["ok"] == 2 and rep["error"] == 1 and rep["skipped"] == 0, rep
     # تقرير مش اختبار: مفيش raise ومفيش تيليجرام
@@ -27355,7 +27359,7 @@ def test_327_v479_diacritics_have_their_own_cap_and_never_kill_the_package():
     from core import video_studio as _vs
     for _mod in (_as, _vs):
         _src = _inspect.getsource(_mod)
-        _n_try = _src.count("except ValueError as _dia_exc")
+        _n_try = _src.count("except Exception as _dia_exc") + _src.count("except ValueError as _dia_exc")
         assert _n_try >= 1, f"{_mod.__name__}: مفيش التقاط لرفض التشكيل"
         assert "TTS_DIACRITICS_FALLBACK" in _src, f"{_mod.__name__}: مفيش سطر تحذير"
     # والدالة نفسها لسه بترفض (مفيش تخفيف للاختبار)
