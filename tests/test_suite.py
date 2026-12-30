@@ -24453,6 +24453,122 @@ def test_248_v478_regeneration_gets_a_fresh_budget_not_a_stale_deadline():
         assert dl is None or (float(dl) - time.monotonic()) > 30.0, call
 
 
+def test_249_v478_tts_rate_calibration_runs_from_a_real_call_path():
+    import io
+
+    """V4.78 (بند ٤٧): المعايرة بتتسجل وبتتطبع من مسار النداء الحقيقي — والـNameError المبلوع
+    (`dg` غير معرّف) ممنوع يرجع."""
+    from core import video_studio as _vs
+    from core import duration_guard as _dg
+
+    # (أ) الاستيراد على مستوى الموديول — مفيش استيراد محلي جوه دالة بيسيب `dg` غير معرّف في غيرها
+    assert hasattr(_vs, "dg") and _vs.dg is _dg, "video_studio.dg مش معرّف على مستوى الموديول"
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "    from core import duration_guard as dg" not in src, "لسه فيه استيراد محلي بيعمل NameError"
+
+    # (ب) مسار النداء الحقيقي: calibrate_tts_rate بتسجل وبتطبع، والرندر بيناديها
+    recorded: list = []
+    buf = io.StringIO()
+    with patch.object(_vs, "get_media_duration", return_value=8.0), \
+         patch.object(_dg, "record_measured_rate",
+                      side_effect=lambda chars, secs: recorded.append((chars, secs)) or 12.5), \
+         patch.object(_vs, "append_audit_log", side_effect=lambda d: None):
+        with contextlib.redirect_stdout(buf):
+            rate = _vs.calibrate_tts_rate(["كلمة تانية تلاتة"], [Path("/tmp/voice_00.wav")], [])
+    assert rate == 12.5 and recorded and recorded[0][1] == 8.0, (rate, recorded)
+    assert recorded[0][0] == len("كلمة تانية تلاتة".replace(" ", "")), recorded
+    assert "TTS_RATE_CALIBRATED" in buf.getvalue(), buf.getvalue()
+
+    # (ج) الرندر بينادي الدالة دي فعلاً (مش كود ميت)
+    i_call = src.find("calibrate_tts_rate(locals().get(\"spoken_texts\") or [], raw_voice_paths, scenes)")
+    i_render = src.find("async def _build_editorial_reel_once(")
+    assert i_call != -1 and i_render < i_call, (i_render, i_call)
+
+    # (د) الفشل بصوت عالي — مش بلع صامت
+    buf2 = io.StringIO()
+    with patch.object(_vs, "get_media_duration", side_effect=RuntimeError("ffprobe سقط")):
+        with contextlib.redirect_stdout(buf2):
+            rate_fail = _vs.calibrate_tts_rate(["نص"], [Path("/tmp/voice_00.wav")], [])
+    assert rate_fail is None
+    assert "TTS_RATE_CALIBRATION_FAILED" in buf2.getvalue(), buf2.getvalue()
+
+
+def test_250_v478_trim_drops_until_it_fits_and_rebuilds_the_clip_list():
+    import io
+
+    """V4.78 (بند ٤٨): القصّ بيفضل يشيل مشاهد وسطى لحد ما الصوت المقاس يدخل تحت السقف،
+    وقايمة الكليبات بتتبني من جديد بعد كل حذف (كانت بتفضل 8 كليبات لـ7 مشاهد)."""
+    from core import video_studio as _vs
+    from core import config as _cfg
+
+    scenes = [{"narration": f"مشهد {i}"} for i in range(1, 11)]
+    paths = [Path(f"/tmp/voice_{i}.mp3") for i in range(10)]
+    durs = [9.0] * 10
+
+    with patch.object(_vs, "get_media_duration", side_effect=lambda p: durs[int(str(p).split("_")[-1].split(".")[0])]):
+        keep, rep = _vs.trim_scenes_after_tts(scenes, paths)
+
+    assert rep["before_s"] == 90.0, rep
+    assert rep["in_range"] is True and rep["after_s"] <= _cfg.MAX_REEL_SEC, rep
+    assert len(rep["dropped_scenes"]) >= 2, rep          # أكتر من حذف واحد لحد ما دخل
+    assert len(keep) >= _cfg.MIN_REEL_SCENES, keep
+    assert 0 in keep and 9 in keep, keep
+
+    # (ب) قايمة الكليبات بتتبني من جديد: 8 كليبات → 7 مشاهد محفوظة = 7 كليبات وإحصائيات متسقة
+    media = [{"clip_id": f"clip_{i}", "source": f"pexels:{i}", "is_video": i % 2 == 0} for i in range(8)]
+    stats = {"clip_ids": [f"clip_{i}" for i in range(8)], "sources_sequence": [f"pexels:{i}" for i in range(8)],
+             "stock_clips_used": 8, "stock_videos_used": 8, "stock_photos_used": 0}
+    keep8 = [0, 1, 2, 4, 5, 6, 7]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rebuilt = _vs.rebuild_clip_lists_after_trim(stats, media, keep8)
+    assert len(rebuilt) == 7, rebuilt
+    assert stats["clip_ids"] == [f"clip_{i}" for i in keep8], stats["clip_ids"]
+    assert stats["stock_clips_used"] == 7, stats
+    assert stats["stock_videos_used"] == sum(1 for m in rebuilt if m.get("is_video")), stats
+    assert "POST_TTS_CLIPS_REBUILT" in buf.getvalue(), buf.getvalue()
+    # الرندر بيستخدم القايمة المبنية دي في بوابة الجودة
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "rebuild_clip_lists_after_trim(" in src and 'clip_ids=media_stats["clip_ids"]' in src
+
+
+def test_251_v478_a_script_that_cannot_fit_fails_with_the_measured_duration():
+    import io
+
+    """V4.78 (بند ٤٩): لو المدة المقاسة بعد القص والتسريع لسه فوق السقف، مفيش رندر —
+    فشل بالمدة المقاسة نفسها (واللي بعده بيعيد المحاولة بسكريبت أقصر)."""
+    from core import video_studio as _vs
+    from core import config as _cfg
+
+    # سيناريو التشغيل الحي: 8 مشاهد = 97.37ث، الحد 60.5ث، أرضية 7 مشاهد
+    scenes = [{"narration": f"مشهد {i}"} for i in range(8)]
+    paths = [Path(f"/tmp/live_{i}.mp3") for i in range(8)]
+    durs = [97.37 / 8] * 8
+    with patch.object(_vs, "get_media_duration", side_effect=lambda p: durs[int(str(p).split("_")[-1].split(".")[0])]):
+        keep, rep = _vs.trim_scenes_after_tts(scenes, paths)
+    assert rep["in_range"] is False, rep
+    assert float(rep["speedup"]) <= 1.08, rep
+    assert len(keep) == _cfg.MIN_REEL_SCENES, keep
+
+    buf = io.StringIO()
+    raised = None
+    with contextlib.redirect_stdout(buf), patch.object(_vs, "append_audit_log", side_effect=lambda d: None):
+        try:
+            _vs.enforce_measured_duration_fit(rep)
+        except _vs.DurationOutOfRangeError as exc:
+            raised = exc
+    assert raised is not None, "المدة الزايدة عدّت من غير فشل"
+    assert abs(float(raised.duration_s) - float(rep["after_s"])) < 0.01, (raised.duration_s, rep["after_s"])
+    assert f"{float(rep['after_s']):.2f}" in str(raised), str(raised)
+    assert "POST_TTS_STILL_LONG" in buf.getvalue(), buf.getvalue()
+
+    # والمسار الحقيقي بينادي الحارس ده قبل أي رندر
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    i_guard = src.find("enforce_measured_duration_fit(_tts_rep)")
+    i_render_tasks = src.find("render_tasks = ")
+    assert i_guard != -1 and i_guard < i_render_tasks, (i_guard, i_render_tasks)
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -24710,6 +24826,9 @@ if __name__ == "__main__":
         test_246_v478_a_stale_slice_deadline_cannot_hold_the_package,
         test_247_v478_the_hold_line_prints_the_remaining_budget,
         test_248_v478_regeneration_gets_a_fresh_budget_not_a_stale_deadline,
+        test_249_v478_tts_rate_calibration_runs_from_a_real_call_path,
+        test_250_v478_trim_drops_until_it_fits_and_rebuilds_the_clip_list,
+        test_251_v478_a_script_that_cannot_fit_fails_with_the_measured_duration,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

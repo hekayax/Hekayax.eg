@@ -8,6 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from core import brain  # V4.59: تطويل نص الريل عند خروجه من نطاق المدة
+# V4.78 (بند ٤٧): استيراد على مستوى الموديول — الاستيراد المحلي جوه دالة كان بيخلّي `dg`
+# غير معرّف في دالة تانية (NameError مبلوع)، فمعايرة معدل الحروف عمرها ما اشتغلت في التشغيل الحي.
+from core import duration_guard as dg
 from core.errors import QualityGateError  # V4.60: فشل بوابة جودة = مش عطل كود
 from core.audio_studio import (
     assemble_continuous_reel_audio,
@@ -389,8 +392,6 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     وبعدها الفشل برسالة فيها مدة كل محاولة. عدد المشاهد وطول كل مشهد بيتحددوا وقت التوليد نفسه
     (`core.duration_guard.generation_target_spec`) عشان الحالة دي متحصلش من الأصل.
     """
-    from core import duration_guard as dg
-
     cur_content = dict(content)
     cur_speed = voice_speed
     attempts: list[dict] = []
@@ -579,7 +580,9 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
         mids = [i for i in keep[1:-1]]
         if not mids:
             break
-        victim = min(mids, key=lambda i: durs[i] or 999.0)
+        # V4.78 (بند ٤٨): بنشيل **أطول** مشهد أوسط مش الأقصر — بندخل تحت السقف بأقل عدد حذف
+        # (مشاهد أقل ضايعة). الأول والسؤال الأخير محفوظين دايماً.
+        victim = max(mids, key=lambda i: durs[i] or 0.0)
         keep.remove(victim)
         dropped.append(victim)
         total -= durs[victim]
@@ -596,6 +599,69 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
         "scene_durs": [round(d, 2) for d in durs],
     }
     return keep, report
+
+
+def rebuild_clip_lists_after_trim(media_stats: dict, scene_media: list, keep: list[int]) -> list:
+    """V4.78 (بند ٤٨): بعد أي قصّ، قايمة الكليبات وإحصائيات الميديا بتتبني **من جديد** من المشاهد
+    المحفوظة — القايمة القديمة كانت بتفضل بطول ما قبل القص، فبوابة الجودة كانت بتقول
+    «clip counter 8 != scenes 7» ووقتها المدة الزايدة كانت بتعدّي."""
+    media = list(scene_media or [])
+    rebuilt = [media[i] for i in keep if 0 <= i < len(media)]
+    if isinstance(media_stats, dict):
+        media_stats["clip_ids"] = [str(m.get("clip_id") or "") for m in rebuilt]
+        media_stats["sources_sequence"] = [str(m.get("source") or "") for m in rebuilt]
+        media_stats["stock_clips_used"] = len(rebuilt)
+        media_stats["stock_videos_used"] = sum(1 for m in rebuilt if m.get("is_video"))
+        media_stats["stock_photos_used"] = sum(1 for m in rebuilt if not m.get("is_video"))
+    print(f"POST_TTS_CLIPS_REBUILT: clips={len(rebuilt)} scenes={len(keep)}", flush=True)
+    return rebuilt
+
+
+def enforce_measured_duration_fit(report: dict) -> None:
+    """V4.78 (بند ٤٩): الحلقة على الصوت **المقاس** — لو المدة المقاسة بعد القص والتسريع لسه فوق السقف،
+    مفيش رندر أصلاً: بنفشل بالمدة المقاسة (واللي بعدنا بيعيد المحاولة بسكريبت أقصر)."""
+    measured = float(report.get("after_s") or 0.0)
+    if measured <= float(MAX_REEL_SEC):
+        return
+    print(f"POST_TTS_STILL_LONG: measured={round(measured, 2)}s limit={MAX_REEL_SEC}s "
+          f"scenes={report.get('kept')} speedup=×{report.get('speedup')} — "
+          "مفيش رندر، بنعيد المحاولة بسكريبت أقصر", flush=True)
+    try:
+        append_audit_log({"action": "post_tts_still_long", "measured_s": round(measured, 2),
+                          "limit_s": float(MAX_REEL_SEC), "scenes": report.get("kept"),
+                          "speedup": report.get("speedup")})
+    except Exception:  # noqa: BLE001
+        pass
+    raise DurationOutOfRangeError(
+        measured, MIN_REEL_SEC, MAX_REEL_SEC,
+        [f"مدة الفيديو بعد القص على الصوت المقاس {measured:.2f}ث أكبر من الحد {MAX_REEL_SEC}ث"],
+    )
+
+
+def calibrate_tts_rate(spoken_texts: list, raw_voice_paths: list, scenes: list | None = None) -> float | None:
+    """V4.78 (بند ٤٧): معايرة معدل الحروف من **أول مشهد منطوق** (حروف/ثانية حقيقية) — وبتتطبع
+    دايماً: نجاح (`TTS_RATE_CALIBRATED`) أو فشل (`TTS_RATE_CALIBRATION_FAILED`) بصوت عالي."""
+    try:
+        _txt = ""
+        if spoken_texts:
+            _txt = str(spoken_texts[0] or "")
+        elif scenes:
+            _txt = str(scenes[0].get("narration") or "")
+        _chars = len(_txt.replace(" ", ""))
+        _first_dur = float(get_media_duration(Path(raw_voice_paths[0]))) if raw_voice_paths else 0.0
+        _rate = dg.record_measured_rate(_chars, _first_dur)
+        print(f"TTS_RATE_CALIBRATED: chars={_chars} seconds={round(_first_dur, 2)} "
+              f"chars_per_sec={_rate if _rate else 'none'}", flush=True)
+        try:
+            append_audit_log({"action": "tts_rate_calibrated", "chars": _chars,
+                              "seconds": round(_first_dur, 2), "chars_per_sec": _rate})
+        except Exception:  # noqa: BLE001
+            pass
+        return _rate
+    except Exception as _rate_exc:  # noqa: BLE001
+        print(f"TTS_RATE_CALIBRATION_FAILED: {type(_rate_exc).__name__}: {str(_rate_exc)[:200]}", flush=True)
+        log_warning("video_studio", "tts_rate_calibration_failed", _rate_exc)
+        return None
 
 
 async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
@@ -716,44 +782,47 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         eff_voice_speed = 1.0
     else:
         eff_voice_speed = get_voice_speed()
-    # V4.78 (بند ٣٧): لو الصوت الحقيقي أطول من السقف حتى بعد حذف المشاهد، بنسرّع شوية (≤8%) بدل إعادة توليد.
-    if float(locals().get("_post_tts_speedup", 1.0) or 1.0) > 1.0:
-        eff_voice_speed = float(eff_voice_speed) * float(_post_tts_speedup)
-        print(f"POST_TTS_SPEEDUP: ×{round(float(_post_tts_speedup), 3)} (الصوت أطول من السقف بعد القص)", flush=True)
-
     # V4.78 (بند ٣٧+٣٨): بعد النطق — قصّ على المدد الحقيقية + معايرة معدل الحروف من أول مشهد منطوق.
-    try:
-        _keep, _tts_rep = trim_scenes_after_tts(scenes, raw_voice_paths)
-        _post_tts_speedup = float(_tts_rep.get("speedup") or 1.0)
-        if _tts_rep["dropped_scenes"]:
-            print(f"POST_TTS_TRIM: {_tts_rep['before_s']}s → {_tts_rep['after_s']}s "
-                  f"(حد {_tts_rep['limit_s']}s، مشاهد محذوفة {_tts_rep['dropped_scenes']})", flush=True)
-            append_audit_log({"action": "post_tts_trim", **_tts_rep})
-            scenes = [scenes[i] for i in _keep]
-            raw_voice_paths = [raw_voice_paths[i] for i in _keep]
-            raw_timings_list = [raw_timings_list[i] for i in _keep]
+    # V4.78 (بند ٤٨): القصّ على الصوت المقاس — مش بلوك واحد بيبلع أي خطأ. أي فشل هنا بيتطبع بصوت
+    # عالي وبيوقف المحاولة (الحزمة بتتعاد)، لأن رندر بصوت أطول من السقف = حزمة مرفوضة في الآخر.
+    _keep, _tts_rep = trim_scenes_after_tts(scenes, raw_voice_paths)
+    _post_tts_speedup = float(_tts_rep.get("speedup") or 1.0)
+    _pre_trim_scenes = len(scenes)
+    if _tts_rep["dropped_scenes"]:
+        print(f"POST_TTS_TRIM: {_tts_rep['before_s']}s → {_tts_rep['after_s']}s "
+              f"(حد {_tts_rep['limit_s']}s، مشاهد محذوفة {_tts_rep['dropped_scenes']})", flush=True)
+        append_audit_log({"action": "post_tts_trim", **_tts_rep})
+        scenes = [scenes[i] for i in _keep]
+        raw_voice_paths = [raw_voice_paths[i] for i in _keep]
+        raw_timings_list = [raw_timings_list[i] for i in _keep]
+        # مسار الأوفلاين (fixtures) مابيعرّفش spoken_texts/moods_list — بنقص بس الموجود فعلاً.
+        if locals().get("spoken_texts"):
             spoken_texts = [spoken_texts[i] for i in _keep]
+        if locals().get("display_narrations"):
             display_narrations = [display_narrations[i] for i in _keep]
+        if locals().get("moods_list"):
             moods_list = [moods_list[i] for i in _keep]
-            if "scene_media" in locals() and isinstance(scene_media, list) and len(scene_media) >= max(_keep) + 1:
-                scene_media = [scene_media[i] for i in _keep]
-            if "trimmed_durs_s" in locals():
-                trimmed_durs_s = []
-        elif _tts_rep["short"]:
-            print(f"POST_TTS_SHORT: {_tts_rep['after_s']}s (الحد {_tts_rep['min_sec']}s) — "
-                  "بنكمّل بإعادة التوقيت مش بإعادة توليد نص", flush=True)
-        # معايرة معدل الحروف من أول مشهد منطوق (حروف / ثانية حقيقية)
-        try:
-            _chars = len(str(spoken_texts[0] if spoken_texts else scenes[0].get("narration") or "").replace(" ", ""))
-            _first_dur = float(get_media_duration(Path(raw_voice_paths[0]))) if raw_voice_paths else 0.0
-            _rate = dg.record_measured_rate(_chars, _first_dur)
-            if _rate:
-                append_audit_log({"action": "tts_rate_calibrated", "chars": _chars,
-                                  "seconds": round(_first_dur, 2), "chars_per_sec": _rate})
-        except Exception as _rate_exc:  # noqa: BLE001
-            log_warning("video_studio", "tts_rate_calibration_failed", _rate_exc)
-    except Exception as _post_exc:  # noqa: BLE001
-        log_warning("video_studio", "post_tts_trim_failed", _post_exc)
+        # V4.78 (بند ٤٨): قايمة الكليبات بتتبني من جديد بعد القص — القايمة القديمة كانت بتفضل
+        # بطول المشاهد قبل القص، فبوابة الجودة كانت بتقول «clip counter 8 != scenes 7».
+        if isinstance(locals().get("scene_media"), list):
+            if len(scene_media) != _pre_trim_scenes:
+                print(f"POST_TTS_CLIPS_MISMATCH: media={len(scene_media)} scenes_before={_pre_trim_scenes} "
+                      f"kept={len(_keep)} — بنعيد بناء القايمة من المشاهد المحفوظة", flush=True)
+            scene_media = rebuild_clip_lists_after_trim(
+                locals().get("media_stats") or {}, scene_media, _keep)
+    elif _tts_rep["short"]:
+        print(f"POST_TTS_SHORT: {_tts_rep['after_s']}s (الحد {_tts_rep['min_sec']}s) — "
+              "بنكمّل بإعادة التوقيت مش بإعادة توليد نص", flush=True)
+    # V4.78 (بند ٤٧-ب): التسريع بيتطبق **بعد** ما القصّ يقرره — قبل كده كان بيقرا قيمة قديمة
+    # من locals() فالتسريع ≤8% عمره ما اشتغل فعلاً في الرندر.
+    if _post_tts_speedup > 1.0:
+        eff_voice_speed = float(eff_voice_speed) * float(_post_tts_speedup)
+        print(f"POST_TTS_SPEEDUP: ×{round(float(_post_tts_speedup), 3)} (الصوت أطول من السقف بعد القص) — "
+              f"سرعة الصوت الفعلية {round(float(eff_voice_speed), 3)}", flush=True)
+    # V4.78 (بند ٤٩): الحلقة على الصوت **المقاس** — قبل أي رندر.
+    enforce_measured_duration_fit(_tts_rep)
+    # معايرة معدل الحروف من أول مشهد منطوق — بتتطبع دايماً (نجاح أو فشل).
+    calibrate_tts_rate(locals().get("spoken_texts") or [], raw_voice_paths, scenes)
 
     # V4.50 (بند 1): عتبة قص الصمت بتتظبط على مرجع الكلام المشترك لكل المشاهد قبل القص،
     # عشان الصمت المتبقي على أطراف أي مقطع مايتحسبش صمت زيادة في القياس النهائي على الريل المتصل.
@@ -894,8 +963,20 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
     )
     if not qa_ok:
         _dur_issues = [i for i in qa_issues if "مدة الفيديو" in i]
+        # V4.78 (بند ٥٠): المدة فوق السقف مسار مستقل — مش مشروطة إنها تكون المشكلة الوحيدة.
+        # قبل كده وجود أي مشكلة تانية (زي عدم تطابق عدد الكليبات) كان بيحوّل المسار لـRuntimeError
+        # ويسيب ريل ٧٣.٩ث يعدّي، مع إن الحد ٦٠.٥ث.
+        _measured_now = float(qa_metrics.get("duration_s") or 0.0) or get_media_duration(master_mp4)
+        if _measured_now > float(MAX_REEL_SEC):
+            print(f"POST_RENDER_TOO_LONG: measured={round(_measured_now, 2)}s limit={MAX_REEL_SEC}s "
+                  f"other_issues={len([i for i in qa_issues if 'مدة الفيديو' not in i])} — "
+                  "بنعيد المحاولة بمدة مقاسة", flush=True)
+            append_audit_log({"action": "post_render_too_long", "pkg_id": pkg_id,
+                              "measured_s": round(_measured_now, 2), "limit_s": float(MAX_REEL_SEC),
+                              "issues": qa_issues[:6]})
+            raise DurationOutOfRangeError(_measured_now, MIN_REEL_SEC, MAX_REEL_SEC, qa_issues)
         if _dur_issues and len(_dur_issues) == len(qa_issues):
-            _measured = float(qa_metrics.get("duration_s") or get_media_duration(master_mp4))
+            _measured = _measured_now
             # V4.70 (بند ب): العجز الصغير تحت الحد الأدنى بيتقبل بتحذير بدل إلغاء الريل — الملف موجود
             # والمشاهد عدّت بوابة الجودة؛ الفرق الصغير مش سبب كافٍ لرمي محتوى كامل.
             from core import duration_guard as _dg_dur
