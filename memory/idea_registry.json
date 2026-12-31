@@ -2322,5 +2322,32 @@
     "reason": "",
     "created_at": 1798730165,
     "updated_at": 1798730165
+  },
+  {
+    "pkg_id": "e8fdf8ca",
+    "title": "صحراء يشرب سكانها من الضباب",
+    "core_concept": "صحراء ناميب، حيث يصبح الضباب مصدر ماء للحيوانات والنباتات.",
+    "full_hash": "ecc329a428b4dd1b82bf69e6",
+    "title_hash": "5d961fdafe247dd48234609c",
+    "concept_hash": "170214744e8c5ca3be52565b",
+    "toks": [
+      "الضباب",
+      "حيث",
+      "سكانها",
+      "صحراء",
+      "للحيوانات",
+      "ماء",
+      "مصدر",
+      "ناميب،",
+      "والنباتات",
+      "يشرب",
+      "يصبح"
+    ],
+    "pillar": "geography",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798732783,
+    "updated_at": 1798732783
   }
 ]

@@ -10,17 +10,6 @@
     "updated_at": 1798729844,
     "last_reason": "KeyError: 'slides'"
   },
-  "72a922b9": {
-    "pkg_id": "72a922b9",
-    "attempts": 1,
-    "created_at": 1798709244,
-    "format": "",
-    "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
-    "reason": "unconfirmed_publish",
-    "next_at": 1798730744,
-    "updated_at": 1798729844,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
   "a7786f4f": {
     "pkg_id": "a7786f4f",
     "attempts": 1,
