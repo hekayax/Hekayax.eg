@@ -2071,5 +2071,31 @@
     "reason": "",
     "created_at": 1798710978,
     "updated_at": 1798710978
+  },
+  {
+    "pkg_id": "04e3bc63",
+    "title": "السؤال الجيد يوفّر عليك سنوات",
+    "core_concept": "قيمة السؤال المبكر بدل التخمين الطويل.",
+    "full_hash": "dde1651e963afd20929ae812",
+    "title_hash": "a6b33e71a64e45772906cc1b",
+    "concept_hash": "0687353ce6e6a0efe4912768",
+    "toks": [
+      "التخمين",
+      "الجيد",
+      "السؤال",
+      "الطويل",
+      "المبكر",
+      "بدل",
+      "سنوات",
+      "عليك",
+      "قيمه",
+      "يوفر"
+    ],
+    "pillar": "society",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798714938,
+    "updated_at": 1798714938
   }
 ]
