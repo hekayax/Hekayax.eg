@@ -2351,7 +2351,7 @@
     "updated_at": 1798732783
   },
   {
-    "pkg_id": "f5efa076",
+    "pkg_id": "bc152b10",
     "title": "العطاء الذي لا يتوقف يصبح ديناً على من تحب",
     "core_concept": "كيف يتحول العطاء المستمر إلى توقّع دائم يُثقل العلاقة بدل أن يقوّيها.",
     "full_hash": "e82f9eb321bc700e5cfa98e6",
@@ -2380,7 +2380,7 @@
     "format": "reel",
     "status": "pending_review",
     "reason": "",
-    "created_at": 1798734467,
-    "updated_at": 1798734467
+    "created_at": 1798736244,
+    "updated_at": 1798736244
   }
 ]
