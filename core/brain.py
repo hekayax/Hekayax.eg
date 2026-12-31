@@ -1405,6 +1405,15 @@ def _call_gemini(prompt: str, temperature: float = 0.78, deadline_mono: float | 
                     use_json_mode = False
                     continue
                 _LAST_PROVIDER_DETAIL["gemini"] = f"HTTP {r.status_code} {str(r.text or '')[:120]}".strip()
+                # V4.93 (بند ٢٤٠): `provider_error` من غير body تخمين مش تشخيص. بنطبع الحالة
+                # والجسم الخام لأي رد مش 200، وبنخزّنه في LLM_LAST_BODY للبروب.
+                try:
+                    _gbody = str(r.text or "")[:300]
+                    LLM_LAST_BODY["gemini"] = f"status={r.status_code} body={_gbody}"
+                    print(f"GEMINI_HTTP_FAIL: model={model_name} status={r.status_code} "
+                          f"elapsed={round(time.monotonic() - _t0_g, 2)}s body={_gbody}", flush=True)
+                except Exception:  # noqa: BLE001
+                    pass
                 if r.status_code == 404:
                     # V4.78 (بند ٩٦): 404 = الاسم مش بينادى على generateContent. صفر انتظار،
                     # وبنعدّي لاسم تاني (بحد ٣ أسماء) بدل ما نسيب الدورة من غير توليد.

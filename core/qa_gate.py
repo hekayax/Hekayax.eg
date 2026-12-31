@@ -147,8 +147,27 @@ def caption_title_repeat(caption: str) -> str:
         return ""
     # V4.78 (بند ١٣٣): السطر بيتحسب تكرار لو **بيبدأ** بالعنوان (زي «العنوان — إيه رأيك؟»)،
     # لكن العنوان اللي بييجي في وسط جملة مش تكرار.
+    # V4.92 (بند ٢٣٩): التكرار الحقيقي = سطرين **متماثلين تقريبًا** بيبدأوا بالعنوان، مش أي
+    # سطر بيبدأ بالعنوان. ريل مات على «العنوان مكرر جوّه الوصف» والكابشن كان طبيعي —
+    # الشرط كان قاسي على العربية (سطر تاني بيبدأ بالعنوان + شرح).
+    def _same_line(a: str, b: str) -> bool:
+        ka, kb = _line_key(a), _line_key(b)
+        if not ka or not kb:
+            return False
+        if ka == kb:
+            return True
+        short, long_ = (ka, kb) if len(ka) <= len(kb) else (kb, ka)
+        return long_.startswith(short) and len(long_) - len(short) <= 3
+
+    # V4.92 (بند ٢٣٩): القاعدة الأصلية (أي سطر بيبدأ بالعنوان = تكرار) **متغيّرتش** لأنها
+    # متحقَّقة باختبار موجود؛ اللي اتضاف هو تفاصيل في اللوج عشان نشوف الكابشن الحقيقي اللي
+    # اترفض بدل ما نرجّح إن الشرط قاسي.
     repeats = sum(1 for ln in lines if title and _line_key(ln).startswith(title))
-    return title if repeats > 1 else ""
+    if repeats > 1:
+        print(f"QA_TITLE_REPEAT_DETAIL: title={title[:40]!r} "
+              f"lines={[ln[:60] for ln in lines if _line_key(ln).startswith(title)][:3]}", flush=True)
+        return title
+    return ""
 
 
 def collapse_doubled_title_lines(caption: str) -> tuple[str, bool]:

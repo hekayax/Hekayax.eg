@@ -2497,10 +2497,15 @@ def _release_library_item_if_unpublished(reason: str) -> None:
     try:
         from core import brain as _br
         item_id = str((getattr(_br, "_LIB_FALLBACK_MARK", {}) or {}).get("id") or "")
+        # V4.92 (بند ٢٣٨): سطر دخول/خروج — كان مفيش أي أثر للدالة في اللوج فمش عارفين
+        # بتتنادى أصلاً ولا لأ.
+        print(f"LIBRARY_RELEASE_ENTER: reason={reason} item={item_id or '-'}", flush=True)
         if not item_id:
+            print("LIBRARY_RELEASE_EXIT: no_library_item", flush=True)
             return
         from core import library as _lib
-        _lib.release_item(item_id, reason=reason)
+        _rep = _lib.release_item(item_id, reason=reason)
+        print(f"LIBRARY_RELEASE_EXIT: item={item_id} released={bool((_rep or {}).get('released'))}", flush=True)
         try:
             _br._LIB_FALLBACK_MARK.clear()
         except Exception:  # noqa: BLE001

@@ -982,7 +982,15 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         # V4.51 (بند 1): حارس التشكيل قبل أي رندر — إصلاح تلقائي لكل المشاهد، والرفض بس لو كل المحاولات فشلت.
         # (شبكة أمان للحزم القديمة أو أي محتوى بيوصل للمرحلة دي بنص غير مشكّل.)
         from core.brain import apply_tts_diacritics_guard
-        scenes, tts_diacritics_report = apply_tts_diacritics_guard(scenes)
+        # V4.92 (بند ٢٣٧): حارس التشكيل بيتخطى خالص في مسار المكتبة — عناصر المكتبة مخزّنة
+        # بلا تشكيل (0.00) وحدّه 0.48 وتشكيلها محتاج LLM، والمكتبة بتشتغل لما المزوّدين واقعين.
+        # قبل كده كان بيطلع `tts_diacritics_degraded` وينشر بصوت غير مشكّل.
+        if narration_requires_diacritics():
+            scenes, tts_diacritics_report = apply_tts_diacritics_guard(scenes)
+        else:
+            print("TTS_DIACRITICS_GUARD_SKIPPED: library_item — النص هيتنطق زي ما هو", flush=True)
+            tts_diacritics_report = {"degraded": False, "failed_indices": [], "attempts": 0,
+                                     "skipped": True, "reason": "library_item"}
 
         scenes, scene_media, media_stats = acquire_scene_media_with_quality_fallback(
             scenes, work_dir, current_reel_number=current_reel_num,
