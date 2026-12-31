@@ -2678,6 +2678,16 @@ def generate_json_from_llm(
         print(f"LLM_NO_PROVIDER_SUCCEEDED: {_why} — الحزمة هترجع للطابور", flush=True)
         report_mix = describe_llm_provider_failures()
         print("LLM_PROVIDERS_EXHAUSTED:\n" + report_mix, flush=True)
+        # V4.89 (بند ٢٣١): لو السبب إن **الميزانية** خلصت (مش المزوّدين رفضوا)، لازم نقولها
+        # بالاسم: `providers_exhausted` كانت مضلّلة — جرّوب كان مستهلك ٢ من ١٠٠ والحزمة نزلت
+        # للمكتبة بالسبب ده. الرسالة الصح بتفرّق بين "مفيش وقت" و"كلهم رفضوا".
+        _rem_now = llm_budget_remaining()
+        if _rem_now is not None and float(_rem_now) < float(LLM_PROVIDER_SLICE_MIN_SEC) + 5.0:
+            print(f"LLM_EXHAUSTED_BECAUSE_OF_BUDGET: left={round(float(_rem_now), 1)}s "
+                  f"(مش رفض مزوّد)", flush=True)
+            raise LLMBudgetExhausted(
+                f"ميزانية نداءات الذكاء الاصطناعي خلصت قبل ما أي مزوّد يرد (المتبقي "
+                f"{round(float(_rem_now), 1)}ث) — السبب ميزانية، مش رفض مزوّد.\n" + report_mix)
         raise ProviderOutageError(
             "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (" + _why + ") — "
             "مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n" + report_mix
@@ -2689,6 +2699,13 @@ def generate_json_from_llm(
     # V4.62: مفيش أي مسودة محلية بديلة — الحزمة بتفشل برسالة عربية فيها مين وقع وليه.
     report = describe_llm_provider_failures()
     print("LLM_PROVIDERS_EXHAUSTED:\n" + report, flush=True)
+    _rem_now2 = llm_budget_remaining()
+    if _rem_now2 is not None and float(_rem_now2) < float(LLM_PROVIDER_SLICE_MIN_SEC) + 5.0:
+        print(f"LLM_EXHAUSTED_BECAUSE_OF_BUDGET: left={round(float(_rem_now2), 1)}s (مش رفض مزوّد)",
+              flush=True)
+        raise LLMBudgetExhausted(
+            f"ميزانية نداءات الذكاء الاصطناعي خلصت قبل ما أي مزوّد يرد (المتبقي "
+            f"{round(float(_rem_now2), 1)}ث) — السبب ميزانية، مش رفض مزوّد.\n" + report)
     raise ProviderOutageError(
         "تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n"
         + report
@@ -6160,6 +6177,10 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             # المكتبة شبكة أمان بس، فممنوع تتقاس ببوابة المدة العادية: ليها حد أدنى منفصل ٢٥ث
             # وسطر LIBRARY_FALLBACK_SHORT عشان الطول الأقصر يبان في اللوج.
             _LIB_FALLBACK_MARK["id"] = str(_pick["item"].get("id") or "")
+            # V4.88 (بند ٢٣٠): علامة "مقبول" بتتحط هنا **مش** بعد بوابة المدة. في Actions الحزمة
+            # بتمر بمسار مختلف (ميزانية/إعادة توليد) فبوابة المدة ما كانتش بتحط العلامة،
+            # وحقن الخطاف كان بيرجع يغيّر المشهد الأول (`test_319` في smoke 1344).
+            _LIB_FALLBACK_MARK["accepted"] = True
             print(f"LIBRARY_SCRIPT_USED: item={_pick['item'].get('id')} "
                   f"remaining={_pick.get('remaining')}", flush=True)
             append_audit_log({"action": "library_script_used", "item": _pick["item"].get("id"),
@@ -6518,7 +6539,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # V4.88 (بند ٢٢٩): نص المكتبة مايتلمسش — حقن الخطاف كان بيغيّر نص المشهد الأول في مسار
     # الـlibrary fallback (smoke على 4.87: `test_319` وقع لأن المشهد الأول اتغيّر). المشهد الأول
     # في نص المكتبة هو الخطاف اللي عبدالله وافق عليه، فممنوع إعادة صياغته.
-    if cleaned_scenes and winning_hook and win_score > 0 and not _LIB_FALLBACK_MARK.get("accepted"):
+    if cleaned_scenes and winning_hook and win_score > 0 and not _LIB_FALLBACK_MARK.get("id"):
         scene1_nar = cleaned_scenes[0]["narration"]
         scene1_score = score_hook_candidate(scene1_nar)["score"]
         if win_score > scene1_score and winning_hook not in scene1_nar:
