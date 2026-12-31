@@ -46,7 +46,8 @@
       "slot_12_reel",
       "slot_13_text",
       "slot_16_reel",
-      "slot_17_card"
+      "slot_17_card",
+      "slot_18_reel"
     ]
   },
   "last_paused_alert_date": "2026-12-29",
@@ -253,5 +254,5 @@
       "at": "2026-12-31 17:16"
     }
   ],
-  "last_slot_run_ts": 1798730165
+  "last_slot_run_ts": 1798733637
 }

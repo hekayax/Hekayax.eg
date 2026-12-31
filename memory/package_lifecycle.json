@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798732783,
+ "updated_at": 1798733637,
  "entries": [
   {
    "pkg_id": "6eaccb4d",
@@ -3070,35 +3070,35 @@
    "abandoned_at": 1798730836
   },
   {
-   "pkg_id": "29f6f0e2",
-   "started_at": 1798731961,
-   "started_at_cairo": "2026-12-31 17:46",
+   "pkg_id": "cc995cf6",
+   "started_at": 1798732839,
+   "started_at_cairo": "2026-12-31 18:00",
    "status": "failed",
    "fmt": "reel",
    "topic": "",
-   "title": "هل تساءلت يومًا لماذا يظلّ الناس يراقبونك في الصمت، كأنهم يحملون أسرارًا لا يعرفونها؟",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1798732489,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («الغش الصغير يكشف ما بعده») — ممنوع يتكتب مرتين في نفس الكابشن.\n• مدة الفيديو (39.07ث) خارج النطاق المعتمد (44.5–60.5ث)",
-   "alerted_at": 1798732490,
-   "finished_at_cairo": "2026-12-31 17:54",
+   "title": "الغش الصغير يكشف ما بعده",
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1798733369,
+   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («العين تتعود حتى لا ترى») — ممنوع يتكتب مرتين في نفس الكابشن.\n• مدة الفيديو (39.20ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "alerted_at": 1798733369,
+   "finished_at_cairo": "2026-12-31 18:09",
    "alert_sent": true
   },
   {
-   "pkg_id": "e8fdf8ca",
-   "started_at": 1798732490,
-   "started_at_cairo": "2026-12-31 17:54",
+   "pkg_id": "e895983f",
+   "started_at": 1798733369,
+   "started_at_cairo": "2026-12-31 18:09",
    "status": "preview_sent",
    "fmt": "reel",
    "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
    "title": "",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1798732783,
+   "mode": "scheduled",
+   "slot": "slot_18_reel",
+   "finished_at": 1798733637,
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-31 17:59"
+   "finished_at_cairo": "2026-12-31 18:13"
   }
  ]
 }
