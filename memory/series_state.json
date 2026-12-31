@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 56,
+  "reserved_episode_number": 57,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -54,7 +54,8 @@
     "2709b8d6": 53,
     "74b62810": 54,
     "0b124d47": 55,
-    "453093d8": 56
+    "453093d8": 56,
+    "242aa965": 57
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -321,10 +322,10 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "7eda9d1a",
-          "title": "حكم من التراث: أين تنفق ساعتك الإضافية؟",
+          "pkg_id": "242aa965",
+          "title": "أكبر رمال متصلة في شبه الجزيرة",
           "status": "reserved",
-          "reserved_at": 1798227986,
+          "reserved_at": 1798729514,
           "published_at": 0
         },
         "3": {
