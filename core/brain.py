@@ -1854,6 +1854,13 @@ def llm_call_scope(limit: int | None = None):
         _LLM_CALLS_USED, _LLM_CALL_LIMIT = prev
 
 
+def llm_calls_summary() -> dict:
+    """V4.81 (بند ١٩٠): ملخّص استهلاك النداءات — بيتطبع آخر كل حزمة عشان نعرف فين بتروح."""
+    return {"generation": int(_LLM_CALLS_USED), "helper": int(_LLM_HELPER_CALLS_USED),
+            "diacritics": int(_LLM_DIACRITICS_CALLS_USED), "limit": llm_call_limit(),
+            "consumed_by": list(_LLM_CALL_LOG or [])[-20:]}
+
+
 def llm_calls_used() -> int:
     return int(_LLM_CALLS_USED)
 
@@ -6193,9 +6200,10 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                   f"left={int(_regen_left) - 1}", flush=True)
             return _generate_reel_script(
                 pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx,
-                _length_hint=(f"النص السابق طلع {_actual_chars} حرف بس لـ{len(cleaned_scenes)} مشهد "
-                              f"(الحد الأدنى {_min_chars} حرف، و{int(_cfgmod.SCRIPT_MIN_CHARS_PER_SCENE)} "
-                              "حرف على الأقل لكل مشهد) — اكتب نصاً كاملاً، مش عناوين."),
+                _length_hint=(f"عندك {_actual_chars} حرف في {len(cleaned_scenes)} مشهد — "
+                              f"محتاج {_min_chars} حرف على الأقل "
+                              f"({int(_cfgmod.SCRIPT_MIN_CHARS_PER_SCENE)} حرف على الأقل لكل مشهد). "
+                              f"اكتب الـ{len(cleaned_scenes)} مشاهد من الأول بالكامل، مش عناوين."),
                 _regen_left=_regen_left - 1, _char_budget=_char_budget,
             )
         raise RuntimeError(
@@ -6219,7 +6227,6 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             _regen_left=_regen_left - 1, _char_budget=_next_budget,
         )
     cleaned_scenes = _budgeted
-
     # V4.60 (بند 1): تحقق من المدة **وقت التوليد** — سكربت بره النطاق بيتعاد توليده مرة واحدة بتعليمة تصحيحية
     # صريحة، والتطويل في video_studio يبقى احتياطي بس.
     _dur_report = _dg.duration_report(cleaned_scenes)
@@ -6346,9 +6353,10 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                 _nxt = cleaned_scenes[1]
                 _nxt_tts = str(_nxt.get("narration_tts") or "")
                 # بيتزود في آخر المشهد التالي (مش في أوله) عشان نص المشهد يفضل زي ما هو من الأول.
-                _nxt["narration"] = f"{_nxt['narration'].rstrip('. ')} — {_rest}".strip()
+                from core.duration_guard import ensure_terminal_punctuation as _ensure_end
+                _nxt["narration"] = _ensure_end(f"{_nxt['narration'].rstrip('. ')} — {_rest}".strip())
                 if _nxt_tts:
-                    _nxt["narration_tts"] = f"{_nxt_tts.rstrip('. ')} — {_rest}".strip()
+                    _nxt["narration_tts"] = _ensure_end(f"{_nxt_tts.rstrip('. ')} — {_rest}".strip())
                 print(f"HOOK_WINDOW_REMAINDER_MOVED: chars={len(_rest)} إلى المشهد ٢", flush=True)
             append_audit_log({"action": "hook_window_trimmed_opening",
                               "sec_before": _speech_sec(opening), "sec_after": opening_sec,
@@ -6379,6 +6387,20 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     full_caption = build_structured_caption(header_line, cap_idea, cap_evid or source_ref, cap_app, closing_q,
                                             hashtags, pillar, seo_line=seo_phrase,
                                             evidence_trusted=bool(_LIB_FALLBACK_MARK.get("id")))
+
+    # V4.81 (بند ١٨٧): مرور أخير — ممنوع مشهد بينتهي بلا علامة ترقيم.
+    try:
+        from core.duration_guard import ensure_terminal_punctuation as _ensure_end2
+        for _sc in cleaned_scenes:
+            if isinstance(_sc, dict) and str(_sc.get("narration") or "").strip():
+                _fixed = _ensure_end2(str(_sc["narration"]))
+                if _fixed != _sc["narration"]:
+                    print(f"SCENE_END_FIXED: {str(_sc['narration'])[-40:]!r} → {_fixed[-40:]!r}", flush=True)
+                    _sc["narration"] = _fixed
+                if str(_sc.get("narration_tts") or "").strip():
+                    _sc["narration_tts"] = _ensure_end2(str(_sc["narration_tts"]))
+    except Exception as _end_exc:  # noqa: BLE001
+        log_warning("brain", "ensure_terminal_punctuation_failed", _end_exc)
 
     return {
         "format": "reel",

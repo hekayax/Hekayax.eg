@@ -112,6 +112,42 @@ def apply_fixes(content: dict, findings: list[dict] | None = None) -> list[dict]
     return applied
 
 
+# V4.81 (بند ١٨٩): كاش لمراجعة المعنى — نفس النص مايتدفعش للموديل مرتين.
+# ٧٠ رسالة quota في تشغيلة واحدة كانت بتضيع على نداءات متكررة لنفس النص.
+_CACHE_FILE_NAME = "meaning_review_cache.json"
+_CACHE_MAX = 300
+
+
+def _cache_path():
+    from pathlib import Path
+    return Path(str(config.MEMORY_DIR)) / _CACHE_FILE_NAME
+
+
+def _cache_load() -> dict:
+    try:
+        import json
+        p = _cache_path()
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def _cache_save(data: dict) -> None:
+    try:
+        import json
+        p = _cache_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if len(data) > _CACHE_MAX:
+            for k in list(data)[: len(data) - _CACHE_MAX]:
+                data.pop(k, None)
+        p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def llm_meaning_review(content: dict) -> dict:
     """مراجعة معنى رخيصة قبل الإرسال/النشر: سؤال واحد قصير للموديل.
 
@@ -124,6 +160,14 @@ def llm_meaning_review(content: dict) -> dict:
     text = "\n".join(str(content.get(k) or "") for k in TEXT_FIELDS if content.get(k))
     if not text.strip():
         return out
+    import hashlib as _hashlib
+    _key = _hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
+    _cache = _cache_load()
+    if _key in _cache:
+        _hit = _cache[_key]
+        print("MEANING_REVIEW_CACHE_HIT: مش نداء جديد", flush=True)
+        return {"checked": bool(_hit.get("checked")), "issues": list(_hit.get("issues") or []),
+                "cached": True}
     try:
         from core import brain
 
@@ -145,6 +189,8 @@ def llm_meaning_review(content: dict) -> dict:
                     clean.append({"found": str(item.get("found"))[:60], "suggested": str(item.get("suggested"))[:60],
                                   "why": str(item.get("why") or "")[:160], "field": "caption", "kind": "meaning"})
             out.update(checked=True, issues=clean)
+            _cache[_key] = {"checked": True, "issues": clean}
+            _cache_save(_cache)
     except Exception:  # noqa: BLE001 - مفيش حكم، مش حجب
         return out
     return out

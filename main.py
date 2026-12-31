@@ -746,6 +746,12 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
     if bool(getattr(config, "MEANING_GUARD_ENABLED", True)):
         # V4.74 (بند ١): فحص المعنى بالـLLM بقى جوه النداء التحريري الموحّد (نوع issue = meaning)،
         # فالحارس هنا بيعمل الحتمي بس — مفيش لفة نداء رابعة.
+        try:
+            _csum = brain_mod.llm_calls_summary()
+            print(f"LLM_CALLS_SUMMARY: generation={_csum['generation']} helper={_csum['helper']} "
+                  f"diacritics={_csum['diacritics']} limit={_csum['limit']}", flush=True)
+        except Exception:  # noqa: BLE001
+            pass
         _mg = _meaning_guard.guard_content(content, allow_llm=False)
         content["meaning_guard"] = {
             "ok": bool(_mg.get("ok")),

@@ -334,6 +334,20 @@ SCENE_SPLIT_SOFT_ENDERS = ("؛", ";", "،", ",")
 SCENE_SPLIT_MIN_SHARE = 0.3
 
 
+SCENE_TERMINALS = ("؟", "!", "?", ".", "…", "؛", ";", "،", ",")
+
+
+def ensure_terminal_punctuation(text: str) -> str:
+    """V4.81 (بند ١٨٧): كل مشهد لازم ينتهي بعلامة. القسمة عند شرطة/فاصلة أو تحريك بقية الخطاف
+    كانت بتسيب مشهد بينتهي بـ«— عليها بعدها» بلا علامة (اتشافت في smoke_test)."""
+    t = str(text or "").rstrip()
+    if not t:
+        return t
+    if t.endswith(SCENE_TERMINALS):
+        return t
+    return t + "."
+
+
 def _split_index(text: str, enders: tuple, *, min_share: float = SCENE_SPLIT_MIN_SHARE) -> int:
     """أقرب موضع قطع بعد نهاية جملة لنص النص، بشرط إن النصين مش أقل من min_share من الطول."""
     n = len(text)
@@ -366,6 +380,9 @@ def split_scene_at_sentence(scene: dict, *, min_share: float = SCENE_SPLIT_MIN_S
     left, right = nar[:cut].strip(), nar[cut:].strip()
     if not left or not right:
         return None
+    # V4.81 (بند ١٨٧): القسمة عند فاصلة/شرطة ممنوعة تسيب نص بلا علامة نهاية (النصين مع بعض).
+    left = ensure_terminal_punctuation(left)
+    right = ensure_terminal_punctuation(right)
     tts = str(scene.get("narration_tts") or "")
     tts_left, tts_right = tts, ""
     if tts:

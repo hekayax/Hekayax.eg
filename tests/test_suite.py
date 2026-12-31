@@ -12222,7 +12222,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.81", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.82", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12914,7 +12914,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.81", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.82", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13507,7 +13507,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.81", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.82", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13898,7 +13898,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15093,7 +15093,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15715,7 +15715,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17405,7 +17405,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17705,7 +17705,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.81", config.APP_VERSION
+        assert config.APP_VERSION == "4.82", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17863,7 +17863,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17963,7 +17963,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18099,7 +18099,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19373,9 +19373,12 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
         except _ms.MediaRateLimitError:
             pass
 
-        # التوزيع الوزني 45/35/20
+        # التوزيع الوزني 45/35/20 — V4.81: Coverr مقفول افتراضياً، فبنفتحه هنا عشان
+        # نختبر منطق التوزيع التلاتي نفسه (مش الفلاج).
         stack.enter_context(patch.object(_ms, "PEXELS_API_KEY", "px"))
         stack.enter_context(patch.object(_ms, "PIXABAY_API_KEY", "pb"))
+        stack.enter_context(patch.object(_ms, "COVERR_API_KEY", "ck"))
+        stack.enter_context(patch.object(_ms, "COVERR_ENABLED", True, create=True))
         assert _ms._weighted_source_order("", {"pexels": 0, "pixabay": 0, "coverr": 0})[0] == "pexels"
         # pexels=90% من الاستهلاك ووزنه 45% → آخر واحد؛ الأقل استهلاكاً نسبياً بيجي الأول.
         skewed = _ms._weighted_source_order("", {"pexels": 90, "pixabay": 10, "coverr": 0})
@@ -19386,9 +19389,13 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
         cap = "كابشن الحزمة"
         # V4.80 (بند ١٨٣): عبدالله مش عايز إسناد في نص النشر — الكابشن مايتغيّرش، والإسناد
         # بيفضل بيانات في تقرير الحزمة (COVERR_ATTRIBUTION).
-        cap2 = _ms.ensure_coverr_credit(cap, ["pexels", "coverr"])
-        assert cap2 == cap and "coverr" not in cap2.lower(), cap2
-        assert _ms.ensure_coverr_credit(cap2, ["coverr"]) == cap2
+        # V4.81 (بند ١٨٦): Coverr مقفول افتراضياً فمفيش إسناد. لو اتفتح، الإسناد بيرجع مرة واحدة.
+        with patch.object(_ms, "COVERR_ENABLED", False, create=True):
+            assert _ms.ensure_coverr_credit(cap, ["pexels", "coverr"]) == cap
+        with patch.object(_ms, "COVERR_ENABLED", True, create=True):
+            cap2 = _ms.ensure_coverr_credit(cap, ["pexels", "coverr"])
+            assert cap2.endswith("Videos by Coverr (coverr.co)") and cap2.count("Videos by Coverr") == 1, cap2
+            assert _ms.ensure_coverr_credit(cap2, ["coverr"]) == cap2
         assert _ms.ensure_coverr_credit(cap, ["pexels", "pixabay"]) == cap
         assert _ms.reel_needs_coverr_attribution([{"source": "coverr"}]) is True
 
@@ -19898,7 +19905,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.81", config.APP_VERSION
+    assert config.APP_VERSION == "4.82", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -24351,9 +24358,14 @@ def test_236_v478_coverr_credit_lands_in_the_caption_and_a_missing_cover_falls_b
     """V4.78 (بند ٢٨): استيراد ensure_coverr_credit كان ناقص فالإسناد ماكانش بيتطبق؛ والغلاف
     الناقص بيرجع لـthumb_offset بسطر مسجّل، مش بصمت."""
     assert hasattr(app_main, "ensure_coverr_credit"), "ensure_coverr_credit مش مستورد في main"
-    # V4.80 (بند ١٨٣): مفيش إسناد في الكابشن (قرار عبدالله) — الدالة موجودة وبترجّع النص زي ما هو.
-    credited = app_main.ensure_coverr_credit("نص الكابشن", ["coverr"])
-    assert credited == "نص الكابشن" and "coverr" not in credited.lower(), credited
+    # V4.81 (بند ١٨٦): الدالة موجودة؛ الإسناد بيتطبق بس لو Coverr مفتوح (شرط الترخيص).
+    from core import media_studio as _ms236
+    with patch.object(_ms236, "COVERR_ENABLED", False, create=True):
+        credited = app_main.ensure_coverr_credit("نص الكابشن", ["coverr"])
+        assert credited == "نص الكابشن", credited
+    with patch.object(_ms236, "COVERR_ENABLED", True, create=True):
+        credited_on = app_main.ensure_coverr_credit("نص الكابشن", ["coverr"])
+        assert "coverr" in credited_on.lower() and credited_on != "نص الكابشن", credited_on
     assert app_main.ensure_coverr_credit("نص الكابشن", ["pexels"]) == "نص الكابشن"
 
     pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -29250,10 +29262,12 @@ def test_389_v480_no_credit_line_is_added_to_the_published_caption():
     """V4.80 (بند ١٨٣): كابشن ريلين طلع فيه «Videos by Coverr (coverr.co)» — عبدالله مش عايز
     أي إضافة من نوع ده في نص النشر. الإسناد يتسجل في تقرير الحزمة بس."""
     from core import media_studio as _ms
+    from core import config as _cfg389
     cap = "نص الكابشن الأصلي\n\n#HekayaX"
-    assert _ms.ensure_coverr_credit(cap, ["coverr", "pixabay"]) == cap
-    assert "coverr" not in _ms.ensure_coverr_credit(cap, ["coverr"]).lower()
-    # الإسناد لسه موجود كبيانات (للتقرير/الترخيص)
+    # V4.81 (بند ١٨٦): طالما Coverr مقفول، مفيش كليب منه ومفيش إسناد.
+    with patch.object(_cfg389, "COVERR_ENABLED", False):
+        assert _ms.ensure_coverr_credit(cap, ["coverr", "pixabay"]) == cap
+    # الإسناد لسه موجود كبيانات (شرط الترخيص لو الفلاج اتفتح)
     assert "coverr" in str(_ms.COVERR_ATTRIBUTION).lower()
 
 
@@ -29288,6 +29302,102 @@ def test_390_v480_a_plain_background_scene_is_rejected_especially_the_first():
     assert issubclass(_vs.PlainBackgroundError, RuntimeError)
     src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     assert "SCENE_PLAIN_BACKGROUND:" in src and "if 1 in _plain:" in src
+
+
+def test_391_v481_coverr_is_off_by_default_and_the_credit_comes_back_with_the_flag():
+    """V4.81 (بند ١٨٦): ترخيص Coverr للـAPI المجاني بيلزم إسناد في كابشن كل بوست. فالمصدر
+    مقفول افتراضياً (Pixabay/Pexels مش بيطلبوا إسناد)، ولو اتفتح الإسناد بيرجع تلقائياً."""
+    from core import media_studio as _ms
+    from core import config as _cfgmod
+
+    assert bool(_cfgmod.COVERR_ENABLED) is False, "Coverr لازم يكون مقفول افتراضياً"
+    with patch.object(_ms, "COVERR_API_KEY", "ck"), patch.object(_ms, "COVERR_ENABLED", False, create=True), \
+         patch.object(_ms, "PIXABAY_API_KEY", "pb"), patch.object(_ms, "PEXELS_API_KEY", ""):
+        assert "coverr" not in _ms.available_media_sources(), _ms.available_media_sources()
+        assert _ms.available_media_sources() == ["pixabay"]
+        cap = "كابشن نضيف\n\n#HekayaX"
+        assert _ms.ensure_coverr_credit(cap, ["coverr"]) == cap
+    with patch.object(_ms, "COVERR_API_KEY", "ck"), patch.object(_ms, "COVERR_ENABLED", True, create=True), \
+         patch.object(_ms, "PIXABAY_API_KEY", "pb"), patch.object(_ms, "PEXELS_API_KEY", ""):
+        assert "coverr" in _ms.available_media_sources(), _ms.available_media_sources()
+        credited = _ms.ensure_coverr_credit("كابشن نضيف", ["coverr"])
+        assert credited.endswith(_ms.COVERR_ATTRIBUTION), credited
+
+
+def test_392_v481_every_scene_ends_with_a_punctuation_mark_after_any_split():
+    """V4.81 (بند ١٨٧): مشهد طلع بينتهي بـ«— عليها بعدها» بلا علامة (smoke_test في Actions).
+    القسمة أو تحريك بقية الخطاف ممنوع يسيبوا مشهد بلا علامة نهاية."""
+    from core import duration_guard as _dg
+
+    assert _dg.ensure_terminal_punctuation("جملة كاملة") == "جملة كاملة."
+    assert _dg.ensure_terminal_punctuation("سؤال؟") == "سؤال؟"
+    assert _dg.ensure_terminal_punctuation("نص ينتهي بفاصلة،") == "نص ينتهي بفاصلة،"
+
+    # القسمة عند شرطة/فاصلة ما تسيبش نص بلا علامة
+    scene = {"narration": "الصمت يمنحك وقتاً لقراءة الموقف قبل أن تختار ردك — عليها بعدها",
+             "narration_tts": ""}
+    out = _dg.split_scene_at_sentence(scene)
+    if out is not None:
+        first, second = out
+        assert _dg.ensure_terminal_punctuation(first["narration"]) == first["narration"], first
+        assert _dg.ensure_terminal_punctuation(second["narration"]) == second["narration"], second
+
+    # وكل مشهد خارج من التقسيم لازم ينتهي بعلامة
+    long_scene = {"narration": "المشهد الأول طويل جداً ويشرح فكرة كاملة. المشهد التاني قصير",
+                  "narration_tts": ""}
+    pair = _dg.split_scene_at_sentence(long_scene)
+    assert pair is not None
+    for half in pair:
+        assert half["narration"].endswith(_dg.SCENE_TERMINALS), half["narration"]
+
+    brain_src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "SCENE_END_FIXED:" in brain_src
+    assert "ensure_terminal_punctuation" in brain_src
+
+
+def test_393_v481_the_failure_report_step_looks_in_every_possible_path():
+    """V4.81 (بند ١٨٨): الخطوة كانت بتقول «مفيش تقرير فشل» لأن الملف بيتكتب في MEMORY_DIR
+    اللي بيتغيّر في خطوة الاختبار. لازم تدوّر في كل المسارات المحتملة قبل ما تتراجع."""
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    steps = wf.split("\n      - name:")
+    rep = [st for st in steps if "last_test_failure.json" in st and "safe_git_push.sh" in st]
+    assert rep, "مفيش خطوة تقرير فشل"
+    body = rep[0]
+    assert 'MEMORY_DIR' in body, body[:600]
+    assert 'for cand in' in body, "لازم يدوّر على أكتر من مسار"
+    assert "git add -f memory/last_test_failure.json" in body
+
+
+def test_394_v481_meaning_review_is_cached_and_llm_usage_is_summarised():
+    """V4.81 (بند ١٨٩): تشغيلة حقيقية طلعت `LLM_QUOTA_EXHAUSTED ×70` و
+    `LLM_HELPER_CALL_CAP_REACHED: 12/12 key=issues` — مراجعة المعنى كانت بتتدفع للموديل
+    لنفس النص أكتر من مرة. الكاش بيوقف التكرار، والملخّص بيورّي النداءات راحت فين."""
+    import tempfile
+    from core import meaning_guard as _mg
+    from core import config as _cfgmod
+    from core import brain as _brain
+
+    td = Path(tempfile.mkdtemp())
+    orig_dir = _cfgmod.MEMORY_DIR
+    calls = {"n": 0}
+    try:
+        with patch.object(_cfgmod, "MEMORY_DIR", td):
+            def _fake_llm(prompt, required_key="", **kw):
+                calls["n"] += 1
+                return {"issues": []}
+            with patch.object(_brain, "generate_json_from_llm", side_effect=_fake_llm):
+                c1 = _mg.llm_meaning_review({"caption": "نص فيه كلمة ممكن تكون غلط في السياق"})
+                c2 = _mg.llm_meaning_review({"caption": "نص فيه كلمة ممكن تكون غلط في السياق"})
+            assert calls["n"] == 1, calls          # المرة التانية من الكاش
+            assert c1.get("checked") is True and c2.get("cached") is True, (c1, c2)
+            assert (td / "meaning_review_cache.json").exists()
+
+        # ملخّص النداءات موجود وبيرجّع الأرقام
+        summ = _brain.llm_calls_summary()
+        assert set(summ) >= {"generation", "helper", "diacritics", "limit"}, summ
+        assert "LLM_CALLS_SUMMARY" in (ROOT / "main.py").read_text(encoding="utf-8")
+    finally:
+        _cfgmod.MEMORY_DIR = orig_dir
 
 
 if __name__ == "__main__":
@@ -29688,6 +29798,10 @@ if __name__ == "__main__":
         test_388_v480_the_video_shows_through_and_scenes_are_never_solid,
         test_389_v480_no_credit_line_is_added_to_the_published_caption,
         test_390_v480_a_plain_background_scene_is_rejected_especially_the_first,
+        test_391_v481_coverr_is_off_by_default_and_the_credit_comes_back_with_the_flag,
+        test_392_v481_every_scene_ends_with_a_punctuation_mark_after_any_split,
+        test_393_v481_the_failure_report_step_looks_in_every_possible_path,
+        test_394_v481_meaning_review_is_cached_and_llm_usage_is_summarised,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

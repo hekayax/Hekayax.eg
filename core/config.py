@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.81"
+APP_VERSION = "4.82"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -799,6 +799,9 @@ PEXELS_API_KEY = env_str("PEXELS_API_KEY")
 PIXABAY_API_KEY = env_str("PIXABAY_API_KEY")
 # V4.64 (بند ١): مفتاح Coverr (بيتبعت في هيدر x-api-key — توثيق Coverr /docs/auth).
 COVERR_API_KEY = env_str("COVERR_API_KEY")
+# V4.81 (بند ١٨٦): ترخيص Coverr للـAPI المجاني بيلزم إسناد في كابشن كل بوست (راجعه صاحب
+# المشروع على coverr.co/license). فبنقفل المصدر افتراضياً، ولو اتفتح الإسناد بيرجع تلقائياً.
+COVERR_ENABLED = env_str("COVERR_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
 
 # V4.44 (بند 9): أقصى مدة انتظار inline لرد 429 من تليجرام قبل ما نسلّم الرد للمُجدوِل.
 # أي retry_after أطول من كده بيرجع للمتصل عشان يتحسم في retry_queue (منع تعليق تشغيل Actions لثواني طويلة).

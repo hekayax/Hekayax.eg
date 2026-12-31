@@ -37,6 +37,7 @@ from core.config import (
     MEDIA_FIRST_SCENE_MIN_HEIGHT,
     MEDIA_MIN_SOURCE_WIDTH,
     COVERR_ATTRIBUTION,
+    COVERR_ENABLED,
     MEDIA_SOURCE_CAPS,
     USED_CLIPS_FILE,
 )
@@ -617,9 +618,16 @@ def ensure_coverr_credit(caption: str, sources_sequence: list[str] | None = None
 
     الترخيص بيطلب Credit واحد لكل منشور — مش لكل كليب — و«Videos by Coverr (coverr.co)» بالنص.
     """
-    # V4.80 (بند ١٨٣): عبدالله مش عايز أي إسناد في نص النشر. الإسناد بيتسجل في تقرير الحزمة
-    # (`coverr_attribution` في الميتا) بدل الكابشن.
-    return str(caption or "")
+    # V4.81 (بند ١٨٦): الإسناد شرط ترخيص للـAPI المجاني. طالما Coverr مقفول مفيش كليب منه
+    # فأكيد مفيش إسناد. ولو الفلاج اتفتح، الإسناد بيرجع للكابشن تلقائياً.
+    cap = str(caption or "")
+    if not COVERR_ENABLED:
+        return cap
+    if "coverr" not in [str(x or "").lower() for x in (sources_sequence or [])]:
+        return cap
+    if COVERR_ATTRIBUTION.lower() in cap.lower():
+        return cap
+    return (cap.rstrip() + "\n\n" + COVERR_ATTRIBUTION).strip()
 
 
 def reel_needs_coverr_attribution(clips: list[dict]) -> bool:
@@ -796,7 +804,7 @@ def available_media_sources() -> list[str]:
         out.append("pexels")
     if PIXABAY_API_KEY:
         out.append("pixabay")
-    if COVERR_API_KEY:
+    if COVERR_ENABLED and COVERR_API_KEY:
         out.append("coverr")
     return out
 

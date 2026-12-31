@@ -921,12 +921,20 @@ jobs:
           # V4.80 (بند ١٨١): التقرير كان بيتكتب في config.MEMORY_DIR اللي ممكن يكون مسار تاني
           # في الرنر، والخطوة كانت بتطلع success من غير أي كوميت. بنجيب المسار الفعلي، ننسخه
           # على memory/ في الريبو، ونجبر الإضافة (git add -f) قبل الـpush.
-          REP=$(python3 -c "from core import config; print(config.MEMORY_DIR / 'last_test_failure.json')" 2>/dev/null || echo "memory/last_test_failure.json")
-          echo "failure report path: $REP"
-          if [ ! -f "$REP" ]; then
-            echo "::warning::لا يوجد تقرير فشل مكتوب ($REP) — مفيش حاجة تتكوميت."
+          # V4.81 (بند ١٨٨): الملف بيتكتب في config.MEMORY_DIR اللي ممكن يتغيّر بـMEMORY_DIR
+          # في خطوة الاختبار، فبنلف على كل المسارات المحتملة قبل ما نقول «مفيش تقرير».
+          echo "pwd=$(pwd) MEMORY_DIR=${MEMORY_DIR:-<unset>}"
+          REP=""
+          for cand in "${MEMORY_DIR:-}/last_test_failure.json" "memory/last_test_failure.json" \
+                      "$(python3 -c "from core import config; print(config.MEMORY_DIR / 'last_test_failure.json')" 2>/dev/null)"; do
+            if [ -n "$cand" ] && [ -f "$cand" ]; then REP="$cand"; break; fi
+          done
+          if [ -z "$REP" ]; then
+            echo "::warning::لا يوجد تقرير فشل في أي مسار محتمل — محتوى memory/ دلوقتي:"
+            ls -la memory/ 2>/dev/null | head -20 || true
             exit 0
           fi
+          echo "failure report path: $REP"
           mkdir -p memory
           cp -f "$REP" memory/last_test_failure.json
           git config user.name "HekayaX CI" || true
