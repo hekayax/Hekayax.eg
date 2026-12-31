@@ -2060,6 +2060,23 @@ def llm_budget_allows(seconds: float) -> bool:
     return remaining is None or remaining >= float(seconds)
 
 
+def llm_optional_time_allowed(seconds: float = 0.0) -> bool:
+    """V4.88 (بند ٢٢٨): نداء **اختياري** لازم يسيب وقت محجوز للتوليد.
+
+    من غير ده، المساعدون (تشكيل/مراجعة معنى/مراجعة نحو) بياكلوا الميزانية كلها، ومسار كتابة
+    السكريبت بيبدأ بـ`LLM_BUDGET: total=20s` — يعني مالوش فرصة أصلاً والحزمة بتنزل للمكتبة.
+    """
+    remaining = llm_budget_remaining()
+    if remaining is None:
+        return True
+    reserve = float(getattr(_cfgmod, "LLM_GENERATION_TIME_RESERVE_SEC", 120.0))
+    if remaining < float(seconds) + reserve:
+        print(f"LLM_TIME_RESERVED_FOR_GENERATION: left={round(remaining, 1)}s "
+              f"need={float(seconds):g}s reserve={reserve:g}s — النداء الاختياري اتخطى", flush=True)
+        return False
+    return True
+
+
 # V4.74 (بند ٢): تعليمة الإعادة عند JSON مكسور — بتتحسب **نفس** النداء مش نداء جديد.
 JSON_ONLY_SUFFIX = (
     "\n\nمهم: أعد الرد **JSON صالح فقط** — بلا أي شرح ولا نص قبل أو بعد، وبلا علامات ```، "
@@ -4306,7 +4323,7 @@ def _diacritize_hook_once(hook: str) -> str:
     try:
         if _diacritics_ratio(raw) >= float(TTS_DIACRITICS_MIN_RATIO):
             return raw
-        if not llm_optional_call_allowed():
+        if not llm_optional_call_allowed() or not llm_optional_time_allowed():
             # V4.74 (بند ١): نداء اختياري والتشكيل مش أساسي — بننشر الخطاف زي ما هو بتشكيل أقل.
             log_warning("brain", "hook_diacritics_skipped_no_budget", "مفيش نداء متاح — الخطاف اتنشر زي ما هو")
             return raw
@@ -6498,7 +6515,10 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 
     # حقن الخطاف الفائز أولاً ثم تطبيق دالة القصّ الموحّدة _cap_scenes_preserving_ending مرة واحدة لجميع الأوضاع (short/standard/long)!
     hook_window: dict = {"hook": "", "sec": 0.0, "limit": float(_cfgmod.HOOK_MAX_SEC), "action": "none"}
-    if cleaned_scenes and winning_hook and win_score > 0:
+    # V4.88 (بند ٢٢٩): نص المكتبة مايتلمسش — حقن الخطاف كان بيغيّر نص المشهد الأول في مسار
+    # الـlibrary fallback (smoke على 4.87: `test_319` وقع لأن المشهد الأول اتغيّر). المشهد الأول
+    # في نص المكتبة هو الخطاف اللي عبدالله وافق عليه، فممنوع إعادة صياغته.
+    if cleaned_scenes and winning_hook and win_score > 0 and not _LIB_FALLBACK_MARK.get("accepted"):
         scene1_nar = cleaned_scenes[0]["narration"]
         scene1_score = score_hook_candidate(scene1_nar)["score"]
         if win_score > scene1_score and winning_hook not in scene1_nar:

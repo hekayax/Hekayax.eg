@@ -157,6 +157,14 @@ def llm_meaning_review(content: dict) -> dict:
     out: dict = {"checked": False, "issues": []}
     if not bool(getattr(config, "MEANING_LLM_REVIEW_ENABLED", True)):
         return out
+    # V4.88 (بند ٢٢٨): مراجعة المعنى اختيارية — ممنوعة تلمس الوقت المحجوز للتوليد.
+    try:
+        from core import brain as _brain
+        if not _brain.llm_optional_time_allowed():
+            out["reason"] = "time_reserved_for_generation"
+            return out
+    except Exception:  # noqa: BLE001
+        pass
     text = "\n".join(str(content.get(k) or "") for k in TEXT_FIELDS if content.get(k))
     if not text.strip():
         return out

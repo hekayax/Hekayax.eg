@@ -343,6 +343,14 @@ def _llm_review(items: list[dict]) -> dict:
         return {"status": "unchanged", "corrections": [], "unsure": [],
                 "reason": "النص ما اتغيّرش غير حرف واحد على الأكثر"}
 
+    # V4.88 (بند ٢٢٨): مراجعة النحو اختيارية — ممنوعة تلمس الوقت المحجوز للتوليد.
+    try:
+        from core import brain as _brain_g
+        if not _brain_g.llm_optional_time_allowed():
+            return {"status": "time_reserved", "corrections": [], "unsure": [],
+                    "reason": "الوقت محجوز للتوليد"}
+    except Exception:  # noqa: BLE001
+        pass
     if not config.GRAMMAR_GUARD_LLM_ENABLED:
         return {"status": "disabled", "corrections": [], "unsure": [],
                 "reason": "GRAMMAR_GUARD_LLM_ENABLED=false"}
