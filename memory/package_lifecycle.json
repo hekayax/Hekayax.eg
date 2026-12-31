@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798717646,
+ "updated_at": 1798718485,
  "entries": [
   {
    "pkg_id": "d6fcf5d1",
@@ -2699,14 +2699,14 @@
    "pkg_id": "7376d3a6",
    "started_at": 1798631168,
    "started_at_cairo": "2026-12-30 13:46",
-   "status": "skipped",
+   "status": "archived",
    "fmt": "text_post",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_13_text",
    "finished_at": 1798631257,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (6/6) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-30 13:47"
   },
