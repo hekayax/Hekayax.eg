@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 62,
+  "reserved_episode_number": 63,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -60,7 +60,8 @@
     "bc152b10": 59,
     "b3564743": 60,
     "c17f2878": 61,
-    "fa6374f7": 62
+    "fa6374f7": 62,
+    "f309c69f": 63
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -96,7 +97,7 @@
   "series_parts": {
     "arc:الهيبة والوعي الاجتماعي": {
       "name": "الهيبة والوعي الاجتماعي",
-      "pillar": "geography",
+      "pillar": "society",
       "created_at": 1797691592,
       "parts": {
         "1": {
@@ -114,10 +115,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "32ae6c33",
-          "title": "كيف ترد على من يتجاوز حدوده معك دون صراخ؟",
+          "pkg_id": "f309c69f",
+          "title": "مكان مجاني للجميع",
           "status": "reserved",
-          "reserved_at": 1798361456,
+          "reserved_at": 1798749911,
           "published_at": 0
         },
         "4": {
