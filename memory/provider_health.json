@@ -7,45 +7,45 @@
     "date": "2026-12-30",
     "key_fp": "e745e665c1b60b93"
   },
-  "gemini": {
-    "until": 1798678077.4749963,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798663677,
-    "kind": "degraded",
-    "date": "2026-12-30"
-  },
-  "zai": {
-    "until": 1798678077.2790565,
-    "reason": "skipped: ",
-    "at": 1798663677,
-    "kind": "degraded",
-    "date": "2026-12-30"
-  },
-  "nvidia": {
-    "until": 1798678077.3863895,
-    "reason": "provider_error: ",
-    "at": 1798663677,
-    "kind": "degraded",
-    "date": "2026-12-30"
-  },
-  "pollinations": {
-    "until": 1798675200.1021774,
-    "reason": "http 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"you exceeded your current quota, please check your plan and bil",
-    "at": 1798639586,
-    "kind": "quota",
-    "date": "2026-12-30"
-  },
   "groq": {
-    "until": 1798761600.7872784,
+    "until": 1798761600.2142818,
     "reason": "http 429 {\"error\":{\"message\":\"rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798707497,
+    "at": 1798709330,
     "kind": "quota",
     "date": "2026-12-31"
   },
+  "zai": {
+    "until": 1798723921.3948555,
+    "reason": "skipped: ",
+    "at": 1798709521,
+    "kind": "degraded",
+    "date": "2026-12-31"
+  },
+  "nvidia": {
+    "until": 1798723921.5108232,
+    "reason": "provider_error: ",
+    "at": 1798709521,
+    "kind": "degraded",
+    "date": "2026-12-31"
+  },
+  "gemini": {
+    "until": 1798724094.5404217,
+    "reason": "timeout: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
+    "at": 1798709694,
+    "kind": "degraded",
+    "date": "2026-12-31"
+  },
   "openrouter": {
-    "until": 1798761600.9800694,
+    "until": 1798761600.0541036,
+    "reason": "http 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"you exceeded your current quota, please check your plan and bil",
+    "at": 1798709741,
+    "kind": "quota",
+    "date": "2026-12-31"
+  },
+  "pollinations": {
+    "until": 1798761600.3848283,
     "reason": "http 429 {\"error\":{\"message\":\"provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798707881,
+    "at": 1798709521,
     "kind": "quota",
     "date": "2026-12-31"
   }
