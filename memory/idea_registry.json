@@ -2324,7 +2324,7 @@
     "updated_at": 1798730165
   },
   {
-    "pkg_id": "e895983f",
+    "pkg_id": "e8fdf8ca",
     "title": "صحراء يشرب سكانها من الضباب",
     "core_concept": "صحراء ناميب، حيث يصبح الضباب مصدر ماء للحيوانات والنباتات.",
     "full_hash": "ecc329a428b4dd1b82bf69e6",
@@ -2347,7 +2347,40 @@
     "format": "reel",
     "status": "pending_review",
     "reason": "",
-    "created_at": 1798733637,
-    "updated_at": 1798733637
+    "created_at": 1798732783,
+    "updated_at": 1798732783
+  },
+  {
+    "pkg_id": "f5efa076",
+    "title": "العطاء الذي لا يتوقف يصبح ديناً على من تحب",
+    "core_concept": "كيف يتحول العطاء المستمر إلى توقّع دائم يُثقل العلاقة بدل أن يقوّيها.",
+    "full_hash": "e82f9eb321bc700e5cfa98e6",
+    "title_hash": "7a380d6ece3aacd02e52e100",
+    "concept_hash": "054887cc4b739b6c5d60d0ff",
+    "toks": [
+      "الذي",
+      "العطاء",
+      "العلاقه",
+      "المستمر",
+      "الي",
+      "بدل",
+      "تحب",
+      "توقع",
+      "دائم",
+      "دينا",
+      "علي",
+      "كيف",
+      "يتحول",
+      "يتوقف",
+      "يثقل",
+      "يصبح",
+      "يقويها"
+    ],
+    "pillar": "society",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798734467,
+    "updated_at": 1798734467
   }
 ]
