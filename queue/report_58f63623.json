@@ -1,0 +1,13 @@
+{
+  "pkg_id": "58f63623",
+  "app_version": "4.81",
+  "mode": "production",
+  "status": "failed",
+  "stage": "telegram_preview",
+  "format": "text_post",
+  "title": "لماذا صار الحجز كله على الهاتف",
+  "source_reference": "",
+  "error_type": "KeyError",
+  "error": "'post_body'",
+  "generated_at": 1798721666
+}

@@ -1,0 +1,553 @@
+{
+  "pkg_id": "aef54eb4",
+  "is_scheduled": false,
+  "scheduled_slot": "",
+  "format": "card",
+  "required_platforms": [
+    "ig",
+    "fb"
+  ],
+  "voice_name": "",
+  "voice_speed": 0.0,
+  "voice_provider": "",
+  "duration_variant": "standard",
+  "pillar": "society",
+  "badge_ar": "",
+  "episode_number": 0,
+  "closing_question": "هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟",
+  "hook_style": "library",
+  "evo_tag": "library_fallback",
+  "theme": "ivory",
+  "title": "العمل الحر بين الحرية وعدم الاستقرار",
+  "core_concept": "واقع العمل المستقل ومخاطره.",
+  "quote": "واقع العمل المستقل ومخاطره.",
+  "reflection": "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.",
+  "post_body": "",
+  "scenes": [
+    {
+      "narration": "العمل الحر يعني أن تعمل لحسابك، وتختار من تعمل معه، ولا يحتاج إلى إذن، فالقرار لك، والاختيار بيدك.",
+      "narration_tts": "الْعَمَلُ الْحُرُّ يَعْنِي أَنْ تَعْمَلَ لِحِسَابِكَ، وَتَخْتَارَ مَنْ تَعْمَلُ مَعَهُ، وَلَا يَحْتَاجُ إِلَى إِذْنٍ، فَالْقَرَارُ لَكَ، وَالِاخْتِيَارُ بِيَدِكَ.",
+      "stock_query": "work decision",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "ويعني أيضا أن تحدد وقتك بنفسك وأن ترفض ما لا يناسبك، ولا يحتاج أحد إلى توقيع، فالوقت ملك لك، والرفض حق.",
+      "narration_tts": "وَيَعْنِي أَيْضًا أَنْ تُحَدِّدَ وَقْتَكَ بِنَفْسِكَ وَأَنْ تَرْفُضَ مَا لَا يُنَاسِبُكَ، وَلَا يَحْتَاجُ أَحَدٌ إِلَى تَوْقِيعٍ، فَالْوَقْتُ مِلْكٌ لَكَ، وَالرَّفْضُ حَقٌّ.",
+      "stock_query": "king right",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "هذا يبدو حرية كاملة، وهو فعلا حرية في اختيار العمل، ولا ينظر أحد إلى ساعتك، فالعمل يسير كما تريد.",
+      "narration_tts": "هَذَا يَبْدُو حُرِّيَّةً كَامِلَةً، وَهُوَ فِعْلًا حُرِّيَّةٌ فِي اخْتِيَارِ الْعَمَلِ، وَلَا يَنْظُرُ أَحَدٌ إِلَى سَاعَتِكَ، فَالْعَمَلُ يَسِيرُ كَمَا تُرِيدُ.",
+      "stock_query": "choice cinematic dark portrait",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "لكن الدخل لا يكون ثابتا، فيأتي شهر بعمل كثير وشهر بلا شيء، ولا يعرف ما سيأتي، فالعقد ينتهي، والعمل يتوقف.",
+      "narration_tts": "لَكِنَّ الدَّخْلَ لَا يَكُونُ ثَابِتًا، فَيَأْتِي شَهْرٌ بِعَمَلٍ كَثِيرٍ وَشَهْرٌ بِلَا شَيْءٍ، وَلَا يَعْرِفُ مَا سَيَأْتِي، فَالْعَقْدُ يَنْتَهِي، وَالْعَمَلُ يَتَوَقَّفُ.",
+      "stock_query": "month cinematic dark portrait",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "والمصاريف لا تتوقف، فالإيجار والطعام والفواتير تحتاج مالا في كل شهر، ولا ينتظر أحد، فالإيجار يطلب في وقته.",
+      "narration_tts": "وَالْمَصَارِيفُ لَا تَتَوَقَّفُ، فَالْإِيجَارُ وَالطَّعَامُ وَالْفَوَاتِيرُ تَحْتَاجُ مَالًا فِي كُلِّ شَهْرٍ، وَلَا يَنْتَظِرُ أَحَدٌ، فَالْإِيجَارُ يُطْلَبُ فِي وَقْتِهِ.",
+      "stock_query": "cinematic dark portrait",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "ويتحمل المستقل ما لا يتحمله الموظف، مثل التأمين والضرائب والمرض، ولا يتقاضى عنه أحد، فإذا مرض توقف.",
+      "narration_tts": "وَيَتَحَمَّلُ الْمُسْتَقِلُّ مَا لَا يَتَحَمَّلُهُ الْمُوَظَّفُ، مِثْلَ التَّأْمِينِ وَالضَّرَائِبِ وَالْمَرَضِ، وَلَا يَتَقَاضَى عَنْهُ أَحَدٌ، فَإِذَا مَرِضَ تَوَقَّفَ.",
+      "stock_query": "cinematic dark portrait",
+      "mood": "deep",
+      "sfx": "none"
+    },
+    {
+      "narration": "العمل الحر يعني أن تعمل لحسابك وتختار من تعمل معه، ويعني أيضا. هل تجربت العمل الحر؟ وما أصعب شيء فيه؟",
+      "narration_tts": "الْعَمَلُ الْحُرُّ يَعْنِي أَنْ تَعْمَلَ لِحِسَابِكَ وَتَخْتَارَ مَنْ تَعْمَلُ مَعَهُ، وَيَعْنِي أَيْضًا. هَلْ تَجَرَّبْتَ الْعَمَلَ الْحُرَّ؟ وَمَا أَصْعَبُ شَيْءٍ فِيهِ؟",
+      "stock_query": "work cinematic dark portrait",
+      "mood": "deep",
+      "sfx": "none"
+    }
+  ],
+  "slides": [],
+  "source_reference": "",
+  "source_url": "",
+  "source_grounding": {
+    "status": "no_factual_claim",
+    "checked": true,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
+    "at": 1798721868,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — مفيش ادعاء واقعي محتاج مصدر."
+  },
+  "source_grounding_manual_review": false,
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 34,
+    "corrections": [
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "🎬",
+        "after": "",
+        "position": 0,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "💬",
+        "after": "",
+        "position": 167,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "ℹ",
+        "after": "",
+        "position": 259,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "️",
+        "after": "",
+        "position": 260,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      }
+    ],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "العملالحر"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 34,
+      "corrections": [
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "🎬",
+          "after": "",
+          "position": 0,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "💬",
+          "after": "",
+          "position": 167,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "ℹ",
+          "after": "",
+          "position": 259,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "️",
+          "after": "",
+          "position": 260,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        }
+      ],
+      "issues": [],
+      "unverified": [
+        "العملالحر"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 34,
+          "corrections": [
+            {
+              "index": 0,
+              "char": "🎬",
+              "codepoint": "U+1F3AC",
+              "replacement": "",
+              "word": "🎬",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 167,
+              "char": "💬",
+              "codepoint": "U+1F4AC",
+              "replacement": "",
+              "word": "💬",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 259,
+              "char": "ℹ",
+              "codepoint": "U+2139",
+              "replacement": "",
+              "word": "ℹ️",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 260,
+              "char": "️",
+              "codepoint": "U+FE0F",
+              "replacement": "",
+              "word": "ℹ️",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            }
+          ],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 31,
+          "words_checked": 390,
+          "unknown_words": 2,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "العملالحر"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "caption",
+              "word": "العملالحر",
+              "start": 230,
+              "context": "مستقل ومخاطره.  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟  #fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 30,
+          "chars_checked": 2652,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 24,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "العملالحر"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 34,
+      "corrections": [
+        {
+          "index": 0,
+          "char": "🎬",
+          "codepoint": "U+1F3AC",
+          "replacement": "",
+          "word": "🎬",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 167,
+          "char": "💬",
+          "codepoint": "U+1F4AC",
+          "replacement": "",
+          "word": "💬",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 259,
+          "char": "ℹ",
+          "codepoint": "U+2139",
+          "replacement": "",
+          "word": "ℹ️",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 260,
+          "char": "️",
+          "codepoint": "U+FE0F",
+          "replacement": "",
+          "word": "ℹ️",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        }
+      ],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 31,
+      "words_checked": 390,
+      "unknown_words": 2,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "العملالحر"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "caption",
+          "word": "العملالحر",
+          "start": 230,
+          "context": "مستقل ومخاطره.  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟  #fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 30,
+      "chars_checked": 2652,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 34 | تصحيحات: 4 («🎬» ← «»، «💬» ← «»، «ℹ» ← «») | غير متحقق منه: 1 | المراجعة التحريرية: local_only",
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "text_integrity": {
+    "fields_checked": 34,
+    "corrections": [
+      {
+        "index": 0,
+        "char": "🎬",
+        "codepoint": "U+1F3AC",
+        "replacement": "",
+        "word": "🎬",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 167,
+        "char": "💬",
+        "codepoint": "U+1F4AC",
+        "replacement": "",
+        "word": "💬",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 259,
+        "char": "ℹ",
+        "codepoint": "U+2139",
+        "replacement": "",
+        "word": "ℹ️",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 260,
+        "char": "️",
+        "codepoint": "U+FE0F",
+        "replacement": "",
+        "word": "ℹ️",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      }
+    ],
+    "errors": [],
+    "ok": true
+  },
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "",
+  "source_verification": {},
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_integrity_corrections": 4,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 31,
+    "words_checked": 390,
+    "unknown_words": 2,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "العملالحر"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "caption",
+        "word": "العملالحر",
+        "start": 230,
+        "context": "مستقل ومخاطره.  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟  #fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 390 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 1 («العملالحر») | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 30,
+    "chars_checked": 2652,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 30 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "evidence_url": "",
+  "evidence_excerpt": "",
+  "review_warning_shown": true,
+  "publish_blocked": false,
+  "publish_block_reason": "",
+  "manual_approval": null,
+  "has_fyp": true,
+  "idea_embedding": null,
+  "embedding_model": "",
+  "embedding_dim": 0,
+  "body_excerpt": "العمل الحر يعني أن تعمل لحسابك وتختار وقتك، وهذا حرية حقيقية في اختيار العمل ورفض ما لا يناسبك.",
+  "caption": " العمل الحر بين الحرية وعدم الاستقرار (مجتمع)\n\n• الفكرة: واقع العمل المستقل ومخاطره.\n\n• التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.\n\n هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟\n\n#fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي\n\n محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+  "preview_caption": " العمل الحر بين الحرية وعدم الاستقرار (مجتمع)\n\n• الفكرة: واقع العمل المستقل ومخاطره.\n\n• التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.\n\n هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟\n\n#fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي\n\n محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+  "hashtags_list": [
+    "#fyp",
+    "#HekayaX",
+    "#مجتمع",
+    "#العملالحر",
+    "#اجتماعيات_ووعي"
+  ],
+  "clip_ids": [],
+  "media_sha256": "6203aa838f4f3dbc519bc69e",
+  "master_gdrive_id": "",
+  "master_storage": "",
+  "master_url": "",
+  "master_upload_failed": false,
+  "safety_flags": [],
+  "chat_id": "5419294097",
+  "control_message_id": 2713,
+  "preview_sent_at": 1798721869,
+  "file_ids": [
+    "AgACAgQAAxkDAAIKmWs2UU3uNwABBoTutGrWYd20gyXUDAACCxRrG0zFsVGX9qPrOxznOgEAAwIAA3cAAz0E"
+  ],
+  "audio_file_id": "",
+  "cover_file_id": "",
+  "published_state": "",
+  "ig_media_id": "",
+  "fb_post_id": "",
+  "generated_content_hash": "186e3b1d02fdce8dc85ac815",
+  "reviewed_content_hash": "186e3b1d02fdce8dc85ac815",
+  "content_version_hash": "186e3b1d02fdce8dc85ac815",
+  "content_modified_since_generation": false,
+  "evidence_bound_hash": "",
+  "created_at": 1798721869
+}

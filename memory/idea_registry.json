@@ -2179,5 +2179,57 @@
     "reason": "",
     "created_at": 1798717646,
     "updated_at": 1798717646
+  },
+  {
+    "pkg_id": "74b62810",
+    "title": "هل تساءلت يوماً لماذا يختار البعض أن يضحي بساعات النوم من أجل عملٍ لا يُقدَّر؟",
+    "core_concept": "",
+    "full_hash": "8c30959c31e8a95b0ce0c109",
+    "title_hash": "54f2440e627df13503be9970",
+    "concept_hash": "",
+    "toks": [
+      "اجل",
+      "البعض",
+      "النوم",
+      "بساعات",
+      "تساءلت",
+      "عمل",
+      "لماذا",
+      "يختار",
+      "يضحي",
+      "يقدر؟",
+      "يوما"
+    ],
+    "pillar": "society",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798721556,
+    "updated_at": 1798721556
+  },
+  {
+    "pkg_id": "aef54eb4",
+    "title": "العمل الحر بين الحرية وعدم الاستقرار",
+    "core_concept": "واقع العمل المستقل ومخاطره.",
+    "full_hash": "8496ee06b961ef0bf322704b",
+    "title_hash": "9040919defcb42ebf852bd58",
+    "concept_hash": "ce0d5eabf90e4b58cca7a599",
+    "toks": [
+      "الاستقرار",
+      "الحر",
+      "الحريه",
+      "العمل",
+      "المستقل",
+      "بين",
+      "واقع",
+      "وعدم",
+      "ومخاطره"
+    ],
+    "pillar": "society",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798721869,
+    "updated_at": 1798721869
   }
 ]

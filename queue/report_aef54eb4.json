@@ -1,0 +1,473 @@
+{
+  "app_version": "4.81",
+  "status": "ok",
+  "mode": "production",
+  "format": "card",
+  "pillar": "society",
+  "title": "العمل الحر بين الحرية وعدم الاستقرار",
+  "source_reference": "",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "غير متحقق منها",
+  "source_verification": {},
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 34,
+    "corrections": [
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "🎬",
+        "after": "",
+        "position": 0,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "💬",
+        "after": "",
+        "position": 167,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "ℹ",
+        "after": "",
+        "position": 259,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "️",
+        "after": "",
+        "position": 260,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      }
+    ],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "العملالحر"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 34,
+      "corrections": [
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "🎬",
+          "after": "",
+          "position": 0,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "💬",
+          "after": "",
+          "position": 167,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "ℹ",
+          "after": "",
+          "position": 259,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "️",
+          "after": "",
+          "position": 260,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        }
+      ],
+      "issues": [],
+      "unverified": [
+        "العملالحر"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 34,
+          "corrections": [
+            {
+              "index": 0,
+              "char": "🎬",
+              "codepoint": "U+1F3AC",
+              "replacement": "",
+              "word": "🎬",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 167,
+              "char": "💬",
+              "codepoint": "U+1F4AC",
+              "replacement": "",
+              "word": "💬",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 259,
+              "char": "ℹ",
+              "codepoint": "U+2139",
+              "replacement": "",
+              "word": "ℹ️",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 260,
+              "char": "️",
+              "codepoint": "U+FE0F",
+              "replacement": "",
+              "word": "ℹ️",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            }
+          ],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 31,
+          "words_checked": 390,
+          "unknown_words": 2,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "العملالحر"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "caption",
+              "word": "العملالحر",
+              "start": 230,
+              "context": "مستقل ومخاطره.  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟  #fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 30,
+          "chars_checked": 2652,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 24,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "العملالحر"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 34,
+      "corrections": [
+        {
+          "index": 0,
+          "char": "🎬",
+          "codepoint": "U+1F3AC",
+          "replacement": "",
+          "word": "🎬",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 167,
+          "char": "💬",
+          "codepoint": "U+1F4AC",
+          "replacement": "",
+          "word": "💬",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 259,
+          "char": "ℹ",
+          "codepoint": "U+2139",
+          "replacement": "",
+          "word": "ℹ️",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 260,
+          "char": "️",
+          "codepoint": "U+FE0F",
+          "replacement": "",
+          "word": "ℹ️",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        }
+      ],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 31,
+      "words_checked": 390,
+      "unknown_words": 2,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "العملالحر"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "caption",
+          "word": "العملالحر",
+          "start": 230,
+          "context": "مستقل ومخاطره.  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟  #fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 30,
+      "chars_checked": 2652,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 34 | تصحيحات: 4 («🎬» ← «»، «💬» ← «»، «ℹ» ← «») | غير متحقق منه: 1 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "no_factual_claim",
+    "checked": true,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
+    "at": 1798721868,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — مفيش ادعاء واقعي محتاج مصدر."
+  },
+  "source_grounding_line": "🔎 المصدر: مفيش ادعاء واقعي (تأمل/نصيحة) — مش محتاج مصدر",
+  "text_integrity": {
+    "fields_checked": 34,
+    "corrections": [
+      {
+        "index": 0,
+        "char": "🎬",
+        "codepoint": "U+1F3AC",
+        "replacement": "",
+        "word": "🎬",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 167,
+        "char": "💬",
+        "codepoint": "U+1F4AC",
+        "replacement": "",
+        "word": "💬",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 259,
+        "char": "ℹ",
+        "codepoint": "U+2139",
+        "replacement": "",
+        "word": "ℹ️",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 260,
+        "char": "️",
+        "codepoint": "U+FE0F",
+        "replacement": "",
+        "word": "ℹ️",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      }
+    ],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 4,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 31,
+    "words_checked": 390,
+    "unknown_words": 2,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "العملالحر"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "caption",
+        "word": "العملالحر",
+        "start": 230,
+        "context": "مستقل ومخاطره.  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   هل تجرّبت العمل الحر؟ وما أصعب شيء فيه؟  #fyp #HekayaX #مجتمع #العملالحر #اجتماعيات_ووعي   محتوى توعوي عام — وليس استشارة نفسية متخصصة.",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 390 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 1 («العملالحر») | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 30,
+    "chars_checked": 2652,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 30 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 13,
+      "remaining_hour": 107,
+      "used_day": 122,
+      "remaining_day": 478,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {},
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "186e3b1d02fdce8dc85ac815",
+  "reviewed_content_hash": "186e3b1d02fdce8dc85ac815",
+  "content_version_hash": "186e3b1d02fdce8dc85ac815",
+  "media_sha256": "6203aa838f4f3dbc519bc69e",
+  "pkg_id": "aef54eb4",
+  "generated_at": 1798721869
+}

@@ -1,0 +1,13 @@
+{
+  "pkg_id": "25f2dcc7",
+  "app_version": "4.81",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_carousel",
+  "format": "carousel",
+  "title": "الفلاتر تغيّر ما تراه في المرآة",
+  "source_reference": "",
+  "error_type": "KeyError",
+  "error": "'slides'",
+  "generated_at": 1798721867
+}

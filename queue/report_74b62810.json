@@ -1,0 +1,646 @@
+{
+  "app_version": "4.81",
+  "status": "ok",
+  "mode": "production",
+  "format": "reel",
+  "pillar": "society",
+  "title": "هل تساءلت يوماً لماذا يختار البعض أن يضحي بساعات النوم من أجل عملٍ لا يُقدَّر؟",
+  "source_reference": "",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 12,
+    "advice_skipped": [
+      "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "هل تساءلت يوما لماذا يختار البعض أن يضحي بساعات…",
+      "تخيل أنك تستيقظ فجرا وتجد نفسك أمام مشروع ينتظر خطوة حاسمة",
+      "ثلاثة قرارات سريعة تظهر شجاعتك، ثم يتبعها تأمل عميق في هدفك الحقيقي — النوم من أجل عمل لا يقدر",
+      "فالمفتاح يكمن في إدراك قيمة الوقت قبل أن يسرقنا الروتين",
+      "في لحظة صمت داخل مكتب مزدحم، يهمس أحد الزملاء بعبارة تغير مسار اليوم",
+      "كلمات قليلة تثير فضولا، ثم تتسع الفكرة لتشمل رؤى أوسع حول التواصل",
+      "تتراكم المهام كأحجار على الطريق",
+      "ثلاث خطوات سريعة لتفكيكها، ثم تتوقف لتفكر في كيف يمكن للتركيز أن يفتح بابا جديدا للإنجاز المستدام",
+      "عند مواجهة رفض غير متوقع، يختار البعض الصمت كدرع",
+      "ثلاثة جمل حادة تظهر القوة، ثم يطول التأمل في معنى الصبر كقوة داخلية",
+      "تذكر لحظة عندما كان عليك اتخاذ قرار صعب بين المال والضمير",
+      "ثلاث خيارات سريعة تظهر الصراع، ثم يتبعها سؤال عميق عن قيمتنا الحقيقية"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق).",
+    "source_check": {}
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 32,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "ستستثمرها",
+      "المستدام"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 32,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "ستستثمرها",
+        "المستدام"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 32,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 27,
+          "words_checked": 471,
+          "unknown_words": 4,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "ستستثمرها",
+            "المستدام"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "caption",
+              "word": "ستستثمرها",
+              "start": 226,
+              "context": "ٍ لا يُقدَّر؟ (قصة وعبرة)  • الفكرة:  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   إذا كان لديك ساعة إضافية، ماذا ستفعل؟ هل ستستثمرها في تعلم مهارةٍ جديدة أم ستقضيها في التفكير؟  #fyp #HekayaX #اجتماعيات_ووعي #تطوير_الذات #إنتاجية",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "scenes[3].narration",
+              "word": "المستدام",
+              "start": 122,
+              "context": "تتراكم المهام كأحجار على الطريق؛ ثلاث خطوات سريعة لتفكيكها، ثم تتوقف لتفكر في كيف يمكن للتركيز أن يفتح بابا جديدا للإنجاز المستدام.",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 26,
+          "chars_checked": 3251,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 16,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "ستستثمرها",
+        "المستدام"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 32,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 27,
+      "words_checked": 471,
+      "unknown_words": 4,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "ستستثمرها",
+        "المستدام"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "caption",
+          "word": "ستستثمرها",
+          "start": 226,
+          "context": "ٍ لا يُقدَّر؟ (قصة وعبرة)  • الفكرة:  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   إذا كان لديك ساعة إضافية، ماذا ستفعل؟ هل ستستثمرها في تعلم مهارةٍ جديدة أم ستقضيها في التفكير؟  #fyp #HekayaX #اجتماعيات_ووعي #تطوير_الذات #إنتاجية",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "scenes[3].narration",
+          "word": "المستدام",
+          "start": 122,
+          "context": "تتراكم المهام كأحجار على الطريق؛ ثلاث خطوات سريعة لتفكيكها، ثم تتوقف لتفكر في كيف يمكن للتركيز أن يفتح بابا جديدا للإنجاز المستدام.",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 26,
+      "chars_checked": 3251,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 32 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798721214,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
+  },
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
+  "text_integrity": {
+    "fields_checked": 32,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 27,
+    "words_checked": 471,
+    "unknown_words": 4,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "ستستثمرها",
+      "المستدام"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "caption",
+        "word": "ستستثمرها",
+        "start": 226,
+        "context": "ٍ لا يُقدَّر؟ (قصة وعبرة)  • الفكرة:  • التطبيق العملي: جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق.   إذا كان لديك ساعة إضافية، ماذا ستفعل؟ هل ستستثمرها في تعلم مهارةٍ جديدة أم ستقضيها في التفكير؟  #fyp #HekayaX #اجتماعيات_ووعي #تطوير_الذات #إنتاجية",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "scenes[3].narration",
+        "word": "المستدام",
+        "start": 122,
+        "context": "تتراكم المهام كأحجار على الطريق؛ ثلاث خطوات سريعة لتفكيكها، ثم تتوقف لتفكر في كيف يمكن للتركيز أن يفتح بابا جديدا للإنجاز المستدام.",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 471 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 2 («ستستثمرها»، «المستدام») | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 26,
+    "chars_checked": 3251,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 26 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [
+    "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق"
+  ],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 109,
+      "remaining_day": 491,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8354,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "video_qa": true
+  },
+  "duration_s": 47.7,
+  "measured_lufs": -15.94,
+  "pause_stats": {
+    "leading_silence_ms": 0.0,
+    "trailing_silence_ms": 0.0,
+    "max_internal_pause_ms": 120.0,
+    "pause_variance_ms": 30.3,
+    "peak_linear": 0.3719,
+    "peak_dbfs": -8.59,
+    "pure_noise_or_silent": false,
+    "shared_speech_ref_db": -21.14,
+    "internal_pause_caps": [
+      {
+        "capped_pauses": 3,
+        "max_pause_before_ms": 128.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 18.0,
+        "scene": 2,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 3,
+        "max_pause_before_ms": 126.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 14.0,
+        "scene": 3,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 2,
+        "max_pause_before_ms": 170.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 60.0,
+        "scene": 4,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 3,
+        "max_pause_before_ms": 162.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 60.0,
+        "scene": 5,
+        "attempt": 1
+      }
+    ],
+    "boundary_adjustments": [
+      {
+        "boundary": 1,
+        "trail_silence_ms": 8.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 112.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 2,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 3,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 4,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      }
+    ],
+    "max_boundary_pause_ms": 120.0,
+    "boundary_pause_tolerance_ms": 6.0
+  },
+  "qa_metrics": {
+    "duration_s": 47.7,
+    "nb_frames": 1431,
+    "video_profile": "Main",
+    "pix_fmt": "yuv420p",
+    "start_drift_ms": 0.0,
+    "end_diff_ms": 8.0,
+    "measured_lufs": -15.97,
+    "max_keyframe_interval_s": 2.0,
+    "delivered_audio": {
+      "leading_silence_ms": 2.0,
+      "trailing_silence_ms": 8.0,
+      "max_internal_pause_ms": 120.0,
+      "pause_variance_ms": 30.1,
+      "peak_linear": 0.7934,
+      "peak_dbfs": -2.01,
+      "pure_noise_or_silent": false
+    },
+    "size_mb": 24.5,
+    "passed": true,
+    "issues": [],
+    "preview_qa": {
+      "duration_s": 47.7,
+      "nb_frames": 1431,
+      "video_profile": "Main",
+      "pix_fmt": "yuv420p",
+      "start_drift_ms": 0.0,
+      "end_diff_ms": 8.0,
+      "measured_lufs": -15.99,
+      "max_keyframe_interval_s": 2.0,
+      "delivered_audio": {
+        "leading_silence_ms": 2.0,
+        "trailing_silence_ms": 8.0,
+        "max_internal_pause_ms": 120.0,
+        "pause_variance_ms": 30.4,
+        "peak_linear": 0.7959,
+        "peak_dbfs": -1.98,
+        "pure_noise_or_silent": false
+      },
+      "size_mb": 11.79,
+      "passed": true,
+      "issues": []
+    }
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "clip_id": "pixabay:v:218013",
+      "source": "pixabay",
+      "query": "work key time",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 0.0,
+      "audio_end_s": 3.94,
+      "audio_dur_s": 3.94,
+      "trimmed_audio_dur_s": 3.94,
+      "trim_rel_silence_db": 27.82,
+      "video_frames": 123,
+      "video_dur_s": 4.1,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 16.833,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.0,
+      "subtitle_window_end_s": 3.913,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 2,
+      "clip_id": "pixabay:v:217850",
+      "source": "pixabay",
+      "query": "cinematic calm arabic interior",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 4.052,
+      "audio_end_s": 15.288,
+      "audio_dur_s": 11.236,
+      "trimmed_audio_dur_s": 11.266,
+      "trim_rel_silence_db": 27.81,
+      "video_frames": 345,
+      "video_dur_s": 11.5,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 40.667,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 11.313,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 3,
+      "clip_id": "pixabay:v:382463",
+      "source": "pixabay",
+      "query": "silence camel patience",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 15.408,
+      "audio_end_s": 25.5,
+      "audio_dur_s": 10.092,
+      "trimmed_audio_dur_s": 10.106,
+      "trim_rel_silence_db": 27.5,
+      "video_frames": 311,
+      "video_dur_s": 10.367,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 13.292,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 10.18,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 4,
+      "clip_id": "pixabay:v:169589",
+      "source": "pixabay",
+      "query": "moment decision money question",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 25.62,
+      "audio_end_s": 36.818,
+      "audio_dur_s": 11.198,
+      "trimmed_audio_dur_s": 11.264,
+      "trim_rel_silence_db": 27.47,
+      "video_frames": 345,
+      "video_dur_s": 11.5,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 20.133,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 11.313,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 5,
+      "clip_id": "pixabay:v:354038",
+      "source": "pixabay",
+      "query": "clock new mother",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 36.938,
+      "audio_end_s": 47.692,
+      "audio_dur_s": 10.754,
+      "trimmed_audio_dur_s": 10.814,
+      "trim_rel_silence_db": 28.0,
+      "video_frames": 327,
+      "video_dur_s": 10.9,
+      "xfade_overlap_frames": 0,
+      "source_clip_dur_s": 9.3,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "smooth_slowmo",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 10.9,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    }
+  ],
+  "media_api_requests": 13,
+  "stock_clips_used": 5,
+  "voice_name": "ar-SA-HamedNeural",
+  "voice_speed": 1.0,
+  "voice_attempts": [
+    {
+      "voice": "ar-SA-HamedNeural",
+      "status": "ok",
+      "scenes_completed": 7
+    }
+  ],
+  "voice_provider": "edge-tts:ar-SA-HamedNeural",
+  "tts_providers": [
+    "edge-tts:ar-SA-HamedNeural"
+  ],
+  "karaoke_estimated_warning": false,
+  "master_gdrive_id": "",
+  "master_storage": "",
+  "master_url": "",
+  "master_upload_failed": false,
+  "sources_sequence": [
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay"
+  ],
+  "clip_ids": [
+    "pixabay:v:218013",
+    "pixabay:v:217850",
+    "pixabay:v:382463",
+    "pixabay:v:169589",
+    "pixabay:v:354038"
+  ],
+  "generated_content_hash": "f6d3fa06f39b6b0b5bea1ae2",
+  "reviewed_content_hash": "f6d3fa06f39b6b0b5bea1ae2",
+  "content_version_hash": "f6d3fa06f39b6b0b5bea1ae2",
+  "media_sha256": "b998970b10f08a8a8e08418b",
+  "pkg_id": "74b62810",
+  "generated_at": 1798721556
+}
