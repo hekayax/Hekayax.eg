@@ -1,14 +1,25 @@
 {
   "4efb4932": {
     "pkg_id": "4efb4932",
-    "attempts": 2,
+    "attempts": 1,
     "created_at": 1798709244,
     "format": "carousel",
     "topic": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
     "reason": "unconfirmed_publish",
-    "next_at": 1798723667,
-    "updated_at": 1798721867,
-    "last_reason": "KeyError: 'slides'"
+    "next_at": 1798711878,
+    "updated_at": 1798710978,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+  },
+  "5efd298a": {
+    "pkg_id": "5efd298a",
+    "attempts": 1,
+    "created_at": 1798709244,
+    "format": "card",
+    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+    "reason": "unconfirmed_publish",
+    "next_at": 1798715838,
+    "updated_at": 1798714938,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "72a922b9": {
     "pkg_id": "72a922b9",
@@ -28,8 +39,8 @@
     "format": "text_post",
     "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
     "reason": "unconfirmed_publish",
-    "next_at": 1798722566,
-    "updated_at": 1798721666,
-    "last_reason": "KeyError: 'post_body'"
+    "next_at": 1798723065,
+    "updated_at": 1798722165,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   }
 }

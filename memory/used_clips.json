@@ -759,46 +759,6 @@
       "media_kind": "video",
       "topic": "مواقف تغيّر الحياة",
       "ts": 1798715984
-    },
-    {
-      "clip_id": "pixabay:v:218013",
-      "reel_number": 54,
-      "source": "pixabay",
-      "media_kind": "video",
-      "topic": "مواقف تغيّر الحياة",
-      "ts": 1798721552
-    },
-    {
-      "clip_id": "pixabay:v:217850",
-      "reel_number": 54,
-      "source": "pixabay",
-      "media_kind": "video",
-      "topic": "مواقف تغيّر الحياة",
-      "ts": 1798721552
-    },
-    {
-      "clip_id": "pixabay:v:382463",
-      "reel_number": 54,
-      "source": "pixabay",
-      "media_kind": "video",
-      "topic": "مواقف تغيّر الحياة",
-      "ts": 1798721552
-    },
-    {
-      "clip_id": "pixabay:v:169589",
-      "reel_number": 54,
-      "source": "pixabay",
-      "media_kind": "video",
-      "topic": "مواقف تغيّر الحياة",
-      "ts": 1798721552
-    },
-    {
-      "clip_id": "pixabay:v:354038",
-      "reel_number": 54,
-      "source": "pixabay",
-      "media_kind": "video",
-      "topic": "مواقف تغيّر الحياة",
-      "ts": 1798721552
     }
   ],
   "recent_ids": [
@@ -896,12 +856,7 @@
     "pixabay:v:40205",
     "pixabay:v:237249",
     "pixabay:v:335443",
-    "pixabay:v:39972",
-    "pixabay:v:218013",
-    "pixabay:v:217850",
-    "pixabay:v:382463",
-    "pixabay:v:169589",
-    "pixabay:v:354038"
+    "pixabay:v:39972"
   ],
   "by_topic": {
     "الهيبة والوعي الاجتماعي": [
@@ -967,12 +922,7 @@
       "pixabay:v:40205",
       "pixabay:v:237249",
       "pixabay:v:335443",
-      "pixabay:v:39972",
-      "pixabay:v:218013",
-      "pixabay:v:217850",
-      "pixabay:v:382463",
-      "pixabay:v:169589",
-      "pixabay:v:354038"
+      "pixabay:v:39972"
     ]
   }
 }
