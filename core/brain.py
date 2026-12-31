@@ -4886,6 +4886,28 @@ def build_structured_caption(
         parts.append(f"💬 {closing_question.strip()}")
     elif closing_question.strip():
         print(f"CAPTION_FIELD_DROPPED: closing_question يساوي العنوان — اتشال من الكابشن", flush=True)
+    # V4.94 (بند ٢٤٣): العنوان مرة واحدة **بس** — القالب كان بيحط سطر «العنوان» وسطر
+    # «🎬 العنوان (قصة وعبرة)» في نفس الكابشن، والبوابة ترفضه كتكرار. بنسيب السطر الأغنى
+    # (اللي فيه الإيموجي/التصنيف) ونشيل التاني.
+    try:
+        if _title_plain:
+            # العنوان الأساسي بلا تصنيف بين قوسين: «العنوان (قصة وعبرة)» ⇒ «العنوان»
+            _bare = re.sub(r"\s*[\(\[].*?[\)\]]\s*$", "", _title_plain).strip() or _title_plain
+            _nt = _norm(_bare)
+            _hits = [i for i, p in enumerate(parts) if _norm(_plain_title(p)).startswith(_nt)]
+            if len(_hits) > 1:
+                def _richness(idx: int) -> tuple:
+                    ln = parts[idx]
+                    return (1 if re.match(r"^[^\w\u0600-\u06FF]", ln.strip()) else 0,
+                            1 if re.search(r"[()\u0600-\u06FF]{0,1}\(", ln) else 0, len(ln))
+                _keep = max(_hits, key=_richness)
+                for i in reversed(_hits):
+                    if i != _keep:
+                        print(f"CAPTION_TITLE_DEDUPED: {parts[i][:60]!r} — اتشال (العنوان مرة واحدة)",
+                              flush=True)
+                        parts.pop(i)
+    except Exception as _dedup_exc:  # noqa: BLE001 - التنظيف مش حرج
+        log_warning("brain", "caption_title_dedup_failed", _dedup_exc)
     parts.append(hashtags.strip())
     # V4.78 (بند ١٤١): أي إيموجي بيتشال بيسيب مسافة بادئة — بنظّف بداية كل سطر.
     from core.safety import tidy_line_spacing as _tidy

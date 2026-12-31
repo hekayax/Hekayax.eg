@@ -1143,6 +1143,7 @@ async def _run_generate_one_impl(
                 except Exception:  # noqa: BLE001
                     pass
                 if not isolated_local:
+                    _release_library_item_if_unpublished("cap_skipped")
                     finish_package_lifecycle(pkg_id, "skipped", reason=_cap_reason, fmt=fmt)
                     notify(
                         "⚠️ الحزمة اتخطت: سقف نداءات الذكاء الاصطناعي (٣) خلص في خطوة اختيارية — "
@@ -1215,6 +1216,7 @@ async def _run_generate_one_impl(
                         log_warning("main", "generation_retry_enqueue_failed", retry_exc)
                         _delay_min = 0
                     if not isolated_local:
+                        _release_library_item_if_unpublished("all_providers_down_retry")
                         finish_package_lifecycle(pkg_id, "retry", reason=_down_reason, fmt=fmt)
                         if alert_once_lifecycle(pkg_id, "retry_saved_all_down"):
                             notify(
