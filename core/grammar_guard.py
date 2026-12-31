@@ -302,10 +302,47 @@ def _providers_configured() -> bool:
     return bool(config.GROQ_API_KEY or config.GEMINI_API_KEY or config.OPENROUTER_API_KEY)
 
 
+# V4.83 (بند ١٩٩): مراجعة النحو نداء واحد لكل الحزمة — لكن الحزمة بتتراجع أكتر من مرة في
+# التشغيل الواحد (بعد التصحيح، وبعد إعادة التوليد) والنص ساعتها بيبقى زي ما هو أو اتغيّر حرف
+# واحد. النداء التاني على نفس النص (أو فرق حرف) = حرق نداء من الـ١٥ على نفس السبب.
+_LAST_REVIEWED: dict = {}
+
+
+def _diff_at_most_one_char(a: str, b: str) -> bool:
+    """True لو الفرق بين النصين حرف واحد بس (إضافة/حذف/استبدال) — مقارنة بسيطة بلا مكتبات."""
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1:
+        return False
+    if la > lb:
+        a, b, la, lb = b, a, lb, la
+    i = 0
+    while i < la and a[i] == b[i]:
+        i += 1
+    if la == lb:
+        return a[i + 1:] == b[i + 1:]
+    return a[i:] == b[i + 1:]
+
+
 def _llm_review(items: list[dict]) -> dict:
     """نداء واحد لكل الحقول النصية في الحزمة. بيرجع {"status","corrections","unsure","reason"}."""
     if not items:
         return {"status": "not_needed", "corrections": [], "unsure": [], "reason": "مفيش نص للفحص"}
+    # V4.83 (بند ١٩٩): نفس النص (أو فرق حرف واحد) اتراجع قبل كده في نفس التشغيلة ⇒ مفيش نداء.
+    try:
+        _same = all(
+            it.get("field") in _LAST_REVIEWED
+            and _diff_at_most_one_char(str(it.get("text") or ""), str(_LAST_REVIEWED.get(it.get("field")) or ""))
+            for it in items
+        )
+    except Exception:  # noqa: BLE001 - الكاش مش حرج
+        _same = False
+    if _same:
+        print("GRAMMAR_REVIEW_CACHE_HIT: الفرق حرف واحد أو صفر — مفيش نداء", flush=True)
+        return {"status": "unchanged", "corrections": [], "unsure": [],
+                "reason": "النص ما اتغيّرش غير حرف واحد على الأكثر"}
+
     if not config.GRAMMAR_GUARD_LLM_ENABLED:
         return {"status": "disabled", "corrections": [], "unsure": [],
                 "reason": "GRAMMAR_GUARD_LLM_ENABLED=false"}
@@ -332,6 +369,12 @@ def _llm_review(items: list[dict]) -> dict:
         return {"status": "bad_format", "corrections": [], "unsure": [], "reason": "الرد مش JSON"}
     corr = raw.get("corrections") if isinstance(raw.get("corrections"), list) else []
     unsure = raw.get("unsure") if isinstance(raw.get("unsure"), list) else []
+    # V4.83 (بند ١٩٩): بنسجّل آخر نص اتراجع لكل حقل — النداء الجاي على نفس النص بيتخطى.
+    try:
+        for it in items:
+            _LAST_REVIEWED[str(it.get("field"))] = str(it.get("text") or "")
+    except Exception:  # noqa: BLE001
+        pass
     return {"status": "ok", "corrections": corr, "unsure": unsure, "reason": ""}
 
 

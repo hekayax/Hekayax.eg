@@ -1726,6 +1726,22 @@ def _provider_chain(task: str = "") -> tuple:
     full = tuple(sorted(full, key=lambda p: _rank.get(p[0], 99)))
     # V4.68 (بند ١): مزوّد بلا أي موديل شغال بيتشال من السلسلة (طول ما فيه مزوّد تاني).
     alive = tuple(p for p in full if provider_has_usable_models(p[0]))
+    # V4.83 (بند ١٩٥): سطر جهوزية لكل مزوّد — الترتيب مابيفيدش لو المفتاح ناقص في الـsecrets،
+    # وساعتها "أكبر حوض" مش موجود أصلاً. بنطبع وجود المفتاح بس، ممنوع نطبع المفتاح نفسه.
+    try:
+        for _p in (alive or full):
+            _entry = provider_registry_entry(_p[0]) or {}
+            _key_env = str(_entry.get("api_key_env") or "")
+            if not _key_env:
+                _ready = "no-key-needed"
+            else:
+                _have = bool(str(os.environ.get(_key_env, "")).strip())
+                if _have and _entry.get("extra_env"):
+                    _have = all(bool(str(os.environ.get(_e, "")).strip()) for _e in _entry["extra_env"])
+                _ready = "yes" if _have else "no"
+            print(f"LLM_PROVIDER_READY: name={_p[0]} key={_ready}", flush=True)
+    except Exception as _ready_exc:  # noqa: BLE001 - سطر لوج مش حرج
+        log_warning("brain", "provider_ready_line_failed", _ready_exc)
     return alive or full
 # V4.62: سبب فشل كل مزوّد في آخر نداء — بيتطبع في لوج الـActions وبيتبعت في رسالة الفشل للمالك.
 LLM_LAST_FAILURES: list[dict] = []
@@ -1825,11 +1841,11 @@ LLM_HELPER_CALL_KEYS = frozenset({"words", "corrections", "issues", "text", "rea
 _LLM_HELPER_CALLS_USED = 0
 # V4.78 (بند ١١١): ٤ → ١٢. الحزمة الواحدة بتحتاج ٧ نداءات مساعدة على الأقل (٧ مشاهد × تصحيح)
 # فالسقف القديم كان بيقفل التشكيل والإصلاح في نص الحزمة.
-LLM_HELPER_CALL_CAP = 12
+LLM_HELPER_CALL_CAP = 3   # V4.83 (بند ١٩٨): 12 → 3 (الهدف ١٥ نداء للحزمة)
 # V4.78 (بند ١٢٢): التشكيل شرط نطق — مش رفاهية. ليه سقفه المنفصل (٢٤) ومابيتزاحمش مع
 # باقي النداءات المساعدة، فمستحيل يتقفل قبل النطق بسبب نداء helper تاني.
 LLM_DIACRITICS_CALL_KEYS = frozenset({"text"})
-LLM_DIACRITICS_CALL_CAP = 24
+LLM_DIACRITICS_CALL_CAP = 4   # V4.83 (بند ١٩٧): 24 → 4 (نداء مجمّع + احتياطي فردي محدود)
 _LLM_DIACRITICS_CALLS_USED = 0
 
 
@@ -1858,6 +1874,9 @@ def llm_calls_summary() -> dict:
     """V4.81 (بند ١٩٠): ملخّص استهلاك النداءات — بيتطبع آخر كل حزمة عشان نعرف فين بتروح."""
     return {"generation": int(_LLM_CALLS_USED), "helper": int(_LLM_HELPER_CALLS_USED),
             "diacritics": int(_LLM_DIACRITICS_CALLS_USED), "limit": llm_call_limit(),
+            # V4.83 (بند ١٩٨): هدف عبدالله الصريح — الحزمة الواحدة ≤ ١٥ نداء LLM.
+            "target": 15,
+            "total": int(_LLM_CALLS_USED) + int(_LLM_HELPER_CALLS_USED) + int(_LLM_DIACRITICS_CALLS_USED),
             "consumed_by": list(_LLM_CALL_LOG or [])[-20:]}
 
 
@@ -2406,6 +2425,18 @@ def generate_json_from_llm(
                 # V4.78 (بند ٥٥): الإعادة بـbackoff للحالات المؤقتة بس (429/503/مهلة الشبكة).
                 # خطأ دائم (401/400/JSON) مالوش فايدة من إعادته — بنعدّي للمزوّد اللي بعده فوراً.
                 _detail = str((_LAST_PROVIDER_DETAIL or {}).get(label) or "").lower()
+                # V4.83 (بند ٢٠١): خطأ **حصة يومية** مش مؤقت — الإعادة عليه فورًا على نفس المزوّد
+                # = حرق محاولة من غير أي فرصة نجاح. بنقفله ونسجّله مستنفد لليوم ونعدّي للتالي.
+                _quota_hard = any(_q in _detail for _q in (
+                    "quota", "insufficient_quota", "exceeded your current", "daily limit",
+                    "per day", "tokens per day", "requests per day", "1113"))
+                if _quota_hard:
+                    print(f"LLM_QUOTA_HARD_SKIP: {label} — خطأ حصة يومية، مفيش إعادة", flush=True)
+                    try:
+                        mark_provider_quota_exhausted(label, str(_detail)[:120])
+                    except Exception:  # noqa: BLE001
+                        pass
+                    break
                 _transient = any(_t in _detail for _t in ("429", "503", "502", "504", "rate limit",
                                                           "timeout", "timed out", "temporarily",
                                                           "unavailable", "connection"))
@@ -4026,12 +4057,47 @@ def _llm_rediacritize_text(text: str) -> str:
     return str(res.get("text") or "").strip()
 
 
+def build_diacritics_batch_prompt(texts: list[str]) -> str:
+    """V4.83 (بند ١٩٧): نداء تشكيل واحد لكل المشاهد الناقصة بدل نداء لكل مشهد.
+
+    الواقع: سقف التشكيل كان ٢٤ نداء للحزمة، وحزمة ب٧ مشاهد ناقصة كانت بتاكل ٧–١٤ نداء
+    على نفس السبب. النداء المجمّع بيرجّع مصفوفة بنفس الترتيب، والتحقق (النسبة + إن الكلام
+    نفسه ما اتغيّرش) بيتعمل لكل نص على حدة زي الأول بالظبط.
+    """
+    numbered = "\n".join(f"[{i}] {t}" for i, t in enumerate(texts, 1))
+    return f"""أنت مدقّق تشكيل عربي. عندك {len(texts)} نص، كل واحد مكتوب بلا تشكيل أو بتشكيل ناقص.
+
+قواعد صارمة (أي مخالفة تُرفض نتيجتها):
+1. لكل نص: أعد **نفس الكلمات ونفس الترتيب ونفس الترقيم والأرقام** مشكّلة بالكامل.
+2. ممنوع إضافة أو حذف أي كلمة، وممنوع أي شرح.
+3. عدد العناصر في المصفوفة لازم يكون {len(texts)} بنفس الترتيب.
+
+أعد JSON صالحاً فقط بالشكل:
+{{"texts": ["النص الأول مشكّلاً", "النص التاني مشكّلاً"]}}
+
+النصوص:
+{numbered}
+"""
+
+
+def _llm_rediacritize_batch(texts: list[str]) -> list[str]:
+    """نداء واحد لكل النصوص الناقصة (دالة قابلة للاستبدال في الاختبارات)."""
+    if not texts:
+        return []
+    res = generate_json_from_llm(build_diacritics_batch_prompt(texts), "texts", temperature=0.0)
+    arr = res.get("texts")
+    if not isinstance(arr, list):
+        return []
+    return [str(x or "").strip() for x in arr]
+
+
 def repair_tts_diacritization(
     texts: list[str],
     *,
     llm_fn=None,
     max_attempts: int | None = None,
     min_ratio: float | None = None,
+    batch_llm_fn=None,
 ) -> tuple[list[str], dict]:
     """
     V4.51 (بند 1): يحاول إصلاح التشكيل لكل نص تحت الحد، ويرجع (النصوص النهائية، تقرير).
@@ -4041,12 +4107,42 @@ def repair_tts_diacritization(
     - بعد استنفاد المحاولات النص بيرجع زي ما هو ومكانه بيتسجل في failed_indices (الرفض قرار المستدعي).
     """
     eff_llm = llm_fn or _llm_rediacritize_text
+    # لو المستدعي حقن llm_fn (اختبار/مسار بديل)، الدفعة بتتبني منه — عشان السلوك والعدد
+    # ما يتغيّروش في المسارات المحقونة. المسار الحقيقي بياخد النداء المجمّع.
+    if batch_llm_fn is not None:
+        eff_batch_llm = batch_llm_fn
+    elif llm_fn is not None:
+        # مسار محقون (اختبار/بديل): مفيش دفعة — السلوك القديم بالظبط (نداء لكل نص عند الحاجة).
+        eff_batch_llm = lambda texts: []  # noqa: E731
+    else:
+        eff_batch_llm = _llm_rediacritize_batch
     eff_attempts = int(max_attempts if max_attempts is not None else TTS_DIACRITICS_REPAIR_ATTEMPTS)
     eff_min = float(min_ratio if min_ratio is not None else TTS_DIACRITICS_MIN_RATIO)
     out: list[str] = []
     scenes_report: list[dict] = []
     failed_indices: list[int] = []
     repaired_scenes: list[int] = []
+    batch_calls = 0
+
+    # V4.83 (بند ١٩٧): لو أكتر من مشهد محتاج تشكيل، نداء واحد مجمّع الأول — وبعدها
+    # المحاولات الفردية للحاجات اللي لسه تحت الحد بس. النداء المجمّع مش بيتحسب مرتين.
+    _need = [i for i, t in enumerate(texts, 1) if _diacritics_ratio(str(t or "").strip()) < eff_min]
+    _batch_fixed: dict[int, str] = {}
+    # الدفعة في المسار الحقيقي بس (أو لو المستدعي حَقن batch_llm_fn بنفسه).
+    _use_batch = (batch_llm_fn is not None) or (llm_fn is None)
+    if len(_need) >= 2 and _use_batch:
+        try:
+            batch_calls = 1
+            _batch = eff_batch_llm([str(texts[i - 1] or "").strip() for i in _need])
+            if len(_batch) == len(_need):
+                for _pos, _i in enumerate(_need):
+                    _cand = str(_batch[_pos] or "").strip()
+                    _orig = str(texts[_i - 1] or "").strip()
+                    if _diacritics_ratio(_cand) >= eff_min and _diacritics_plain(_cand) == _diacritics_plain(_orig):
+                        _batch_fixed[_i] = _cand
+            print(f"DIACRITICS_BATCH: texts={len(_need)} fixed={len(_batch_fixed)} calls={batch_calls}", flush=True)
+        except Exception as _batch_exc:  # noqa: BLE001 - فشل النداء المجمّع بيرجع للمحاولات الفردية
+            log_warning("brain", "diacritics_batch_failed", _batch_exc)
 
     for idx, raw in enumerate(texts, 1):
         original = str(raw or "").strip()
@@ -4061,6 +4157,15 @@ def repair_tts_diacritization(
         }
         if before >= eff_min:
             out.append(original)
+            scenes_report.append(entry)
+            continue
+
+        if idx in _batch_fixed:
+            entry["ratio_after"] = _diacritics_ratio(_batch_fixed[idx])
+            entry["repaired"] = True
+            entry["via"] = "batch"
+            repaired_scenes.append(idx)
+            out.append(_batch_fixed[idx])
             scenes_report.append(entry)
             continue
 
@@ -4099,7 +4204,8 @@ def repair_tts_diacritization(
         "failed_indices": failed_indices,
         "scenes": scenes_report,
         # V4.72: عدد نداءات الإصلاح الفعلية (لسه نداء لكل مشهد — دمج النداءات معروض على عبدالله ومستني قراره).
-        "llm_calls": sum(int(sc.get("attempts") or 0) for sc in scenes_report),
+        "llm_calls": batch_calls + sum(int(sc.get("attempts") or 0) for sc in scenes_report),
+        "batch_calls": batch_calls,
     }
     return out, report
 

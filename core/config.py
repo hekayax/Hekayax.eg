@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.82"
+APP_VERSION = "4.83"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -600,6 +600,12 @@ LLM_OPENAI_COMPATIBLE_PROVIDERS = [
 # V4.78 (بند ٨٦): ترتيب السلسلة المعتمد من الأقوى للأضعف — التنفيذ بيقرأ من هنا.
 # V4.78 (بند ٩٩): الترتيب المعتمد — groq شغال فعلاً فالأول، وبعده zai/cloudflare/nvidia،
 # وبعدهم gemini/openrouter، وpollinations آخر خط دفاع (بلا مفتاح).
+# V4.83 (بند ٢٠٢): **الجودة قبل الحصة**. الحصص الرسمية بتقول إن Groq أصغر حوض (١٠٠ طلب/يوم،
+# console.groq.com/docs/rate-limits) مقابل NVIDIA (10,000/يوم) وCloudflare (10,000 Neuron/يوم)،
+# لكن Groq هو **الوحيد اللي عندنا دليل حقيقي إنه بيكتب عربي سليم** — كل الريلز اللي عدّت جاية منه،
+# والبروب على pollinations طلّع تشكيل ٠.١١ بس. فمينفعش ننزّله لآخر الطابور قبل ما البروب يثبت
+# إن مزوّد تاني بنفس الجودة — وإلا نكون بدّلنا مشكلة حصة بمشكلة محتوى أسوأ.
+# إعادة الترتيب (NVIDIA/Cloudflare الأول) مستنية نتيجة `scripts/provider_arabic_probe.py` في Actions.
 LLM_PROVIDER_ORDER = ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"]
 
 

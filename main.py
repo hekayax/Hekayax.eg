@@ -748,8 +748,10 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
         # فالحارس هنا بيعمل الحتمي بس — مفيش لفة نداء رابعة.
         try:
             _csum = brain_mod.llm_calls_summary()
+            # V4.83 (بند ١٩٨): الهدف (١٥) جنب الفعلي — أول تشغيل حقيقي يقولنا وصلنا لكام.
             print(f"LLM_CALLS_SUMMARY: generation={_csum['generation']} helper={_csum['helper']} "
-                  f"diacritics={_csum['diacritics']} limit={_csum['limit']}", flush=True)
+                  f"diacritics={_csum['diacritics']} total={_csum.get('total')} "
+                  f"target={_csum.get('target')} limit={_csum['limit']}", flush=True)
         except Exception:  # noqa: BLE001
             pass
         _mg = _meaning_guard.guard_content(content, allow_llm=False)

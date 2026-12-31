@@ -281,9 +281,11 @@ def test_01_workflow_yaml_strict_queue_max_and_python_ast():
         # V4.67 (بند ٥): sweep_job اتضاف عن قصد كمسار مستقل لضمانة «كل حزمة بدأت توصلها رسالة».
         # V4.78 (بند ٦٩): resend_preview_job مسار مستقل لإعادة إرسال معاينة بطلب المالك.
         # V4.78 (بند ١٢٨): provider_check_job بأمر المالك — تقرير مزوّدين، مش مسار نشر.
+        # V4.83 (بند ٢٠٣): provider_arabic_probe_job — قراءة فقط، بيقيس عربي المزوّدين.
         assert set(jobs.keys()) == {"local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job",
                                     "smoke_test_job", "control_and_check_job", "restore_backup_job",
-                                    "resend_preview_job", "provider_check_job"}
+                                    "resend_preview_job", "provider_check_job", "provider_arabic_probe_job"}
+        assert jobs["provider_arabic_probe_job"]["permissions"]["contents"] == "read"
         assert jobs["local_test_job"]["permissions"]["contents"] == "read"
         for jname, jcfg in jobs.items():
             assert jcfg["concurrency"]["queue"] == "max", f"Missing queue: max in {jname}"
@@ -605,6 +607,7 @@ def test_06_content_integrity_all_3_modes_scene_cap_source_and_multiplier():
         with patch.object(brain, "pick_reel_duration_variant", return_value=mode_name), \
              patch.object(brain, "generate_json_from_llm", return_value=fake_llm_reel), \
              patch.object(brain, "_llm_rediacritize_text", side_effect=_fake_diacritize_text), \
+         patch.object(brain, "_llm_rediacritize_batch", side_effect=lambda ts: [_fake_diacritize_text(t) for t in ts]), \
              patch.object(brain, "select_best_hook", return_value=(long_winning_hook, [{"hook": long_winning_hook, "score": 95}])):
             res_reel = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "value_70", "موضوع", "دستور", None)
         assert len(res_reel["scenes"]) == expected_max
@@ -622,6 +625,7 @@ def test_06_content_integrity_all_3_modes_scene_cap_source_and_multiplier():
     with patch.object(brain, "pick_reel_duration_variant", return_value="standard"), \
          patch.object(brain, "generate_json_from_llm", return_value=fake_empty_reel), \
          patch.object(brain, "_llm_rediacritize_text", side_effect=_fake_diacritize_text), \
+         patch.object(brain, "_llm_rediacritize_batch", side_effect=lambda ts: [_fake_diacritize_text(t) for t in ts]), \
          patch.object(brain, "select_best_hook", return_value=("", [])):
         raised_emp = False
         try:
@@ -12222,7 +12226,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.82", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.83", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12901,6 +12905,8 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
         assert set(parsed_v442["jobs"].keys()) == {
             "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
             "control_and_check_job", "restore_backup_job", "resend_preview_job", "provider_check_job",
+            # V4.83 (بند ٢٠٣): بروب العربي — قراءة فقط بأمر المالك.
+            "provider_arabic_probe_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         for _jn, _jc in parsed_v442["jobs"].items():
             assert _jc["concurrency"]["queue"] == "max", f"queue: max مفقود في {_jn}"
@@ -12914,7 +12920,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.82", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.83", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13208,6 +13214,8 @@ def test_101_v443_c_prep_cron_moved_to_minute_07_only():
         assert set(parsed["jobs"].keys()) == {
             "local_test_job", "generate_job", "sweep_job", "publish_job", "evolve_job", "smoke_test_job",
             "control_and_check_job", "restore_backup_job", "resend_preview_job", "provider_check_job",
+            # V4.83 (بند ٢٠٣): بروب العربي — قراءة فقط بأمر المالك.
+            "provider_arabic_probe_job",
         }, "ممنوع إضافة وظيفة جديدة للـworkflow"
         gen_if = parsed["jobs"]["generate_job"]["if"]
         assert new_cron in gen_if and old_cron not in gen_if and eight_cron not in gen_if
@@ -13507,7 +13515,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.82", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.83", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13898,7 +13906,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15093,7 +15101,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15715,7 +15723,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17405,7 +17413,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17705,7 +17713,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.82", config.APP_VERSION
+        assert config.APP_VERSION == "4.83", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17863,7 +17871,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17963,7 +17971,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18099,7 +18107,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19905,7 +19913,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.82", config.APP_VERSION
+    assert config.APP_VERSION == "4.83", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -21860,7 +21868,11 @@ def test_185_v472_reel_regeneration_capped_and_short_reel_instead_of_death():
         ["نص أول بلا تشكيل", "نص تاني بلا تشكيل"], llm_fn=_one)
     assert len(calls) == 2, calls
     assert rep["failed_indices"] == [], rep
-    assert "batch_calls" not in rep, "مسار النداء المجمّع اتشال (قرار عبدالله لسه معلّق)"
+    # V4.83 (بند ١٩٧): عبدالله وافق على دمج التشكيل في نداء واحد. الدفعة بتشتغل في **المسار الحقيقي**
+    # (test_396 بيغطيها: نداء واحد لكل النصوص). هنا llm_fn محقون، فبنسيب السلوك القديم بالظبط
+    # — نداء لكل نص، مفيش دفعة — عشان القياس يفضل على نفس الأساس.
+    assert rep["batch_calls"] == 0, rep
+    assert rep["failed_indices"] == [], rep
     print("[PASS] 185. V4.72 reel text budget: script regeneration is one shared attempt for shape+duration, a tight "
           "budget degrades to a shorter reel inside the renderer's scene range, and the per-scene call count is left "
           "untouched (review merging is still awaiting a decision)")
@@ -22968,6 +22980,7 @@ def test_203_v477_reel_scenes_are_split_before_any_regeneration_call():
          patch.object(brain, "generate_json_from_llm",
                       side_effect=lambda p, k, **kw: (calls_a.append(p), json.loads(json.dumps(_script(splittable))))[1]), \
          patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _fake_diacritize_text(t)), \
+         patch.object(brain, "_llm_rediacritize_batch", side_effect=lambda ts: [_fake_diacritize_text(t) for t in ts]), \
          patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
         content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_77_a", "", "", None)
         rows_a = json.loads((Path(td) / "audit.json").read_text(encoding="utf-8")) \
@@ -22994,6 +23007,7 @@ def test_203_v477_reel_scenes_are_split_before_any_regeneration_call():
          patch.object(brain, "generate_json_from_llm",
                       side_effect=lambda p, k, **kw: (calls_b.append(p), json.loads(json.dumps(_script(unsplittable))))[1]), \
          patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _fake_diacritize_text(t)), \
+         patch.object(brain, "_llm_rediacritize_batch", side_effect=lambda ts: [_fake_diacritize_text(t) for t in ts]), \
          patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
         try:
             brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_77_b", "", "", None)
@@ -23016,6 +23030,7 @@ def test_203_v477_reel_scenes_are_split_before_any_regeneration_call():
     with tempfile.TemporaryDirectory() as td, \
          patch.object(brain, "generate_json_from_llm", side_effect=_llm_seq), \
          patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _fake_diacritize_text(t)), \
+         patch.object(brain, "_llm_rediacritize_batch", side_effect=lambda ts: [_fake_diacritize_text(t) for t in ts]), \
          patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
         content_c = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_77_c", "", "", None)
         rows_c = json.loads((Path(td) / "audit.json").read_text(encoding="utf-8")) \
@@ -23227,6 +23242,7 @@ def test_207_v477_facts_hashtag_claims_verification_only_with_a_real_source():
              patch.object(brain, "generate_json_from_llm",
                           side_effect=lambda p, k, **kw: json.loads(json.dumps(_script(evidence, source_ref)))), \
              patch.object(brain, "_llm_rediacritize_text", side_effect=lambda t: _fake_diacritize_text(t)), \
+         patch.object(brain, "_llm_rediacritize_batch", side_effect=lambda ts: [_fake_diacritize_text(t) for t in ts]), \
              patch.object(memory, "AUDIT_LOG_FILE", Path(td) / "audit.json"):
             return brain._generate_reel_script("facts", "معلومة موثّقة", "paradox", "v4_77_facts", "", "", None)
 
@@ -29400,6 +29416,142 @@ def test_394_v481_meaning_review_is_cached_and_llm_usage_is_summarised():
         _cfgmod.MEMORY_DIR = orig_dir
 
 
+def test_395_v483_the_provider_order_follows_quota_and_readiness_is_logged():
+    """V4.83 (بند ١٩٥-١٩٦): الترتيب القديم كان بيبدأ بـGroq وأصغر حصة (١٠٠ طلب/يوم من
+    console.groq.com/docs/rate-limits) — فالحزمة كانت بتحرق أكبر مزوّد أول حاجة.
+    الترتيب الجديد على أساس الحصة من صفحات المزوّدين الرسمية، وسطر `LLM_PROVIDER_READY`
+    بيقول مين مفتاحه متظبط فعلاً في الـsecrets (بدون طباعة المفتاح)."""
+    import io
+    from contextlib import redirect_stdout
+    from core import config as _cfg
+    from core import brain as _b
+
+    order = list(_cfg.LLM_PROVIDER_ORDER)
+    # V4.83 (بند ٢٠٢): الجودة قبل الحصة — Groq الأول لأنه الوحيد اللي عربيته متأكدة بدليل حقيقي،
+    # وإعادة الترتيب على أساس الحصة مستنية نتيجة بروب العربي على المزوّدين التانيين.
+    assert order[0] == "groq", order
+    assert order[-1] == "pollinations", order     # آخر خط دفاع بلا مفتاح
+    # سبب تعليق إعادة الترتيب لازم يفضل مكتوب جنب القايمة — مش في دماغ حد.
+    _cfg_src = (ROOT / "core" / "config.py").read_text(encoding="utf-8")
+    assert "console.groq.com/docs/rate-limits" in _cfg_src, "سبب الترتيب (حصص المزوّدين) اتشال من الإعداد"
+    assert "provider_arabic_probe" in _cfg_src, "شرط إعادة الترتيب (نتيجة البروب) مش مذكور"
+    assert len(order) == 7 and set(order) == {"groq", "zai", "cloudflare", "nvidia",
+                                              "gemini", "openrouter", "pollinations"}, order
+
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        chain = _b._provider_chain()
+    out = buf.getvalue()
+    assert "LLM_PROVIDER_READY:" in out, out
+    for name in [p[0] for p in chain]:
+        assert f"name={name} key=" in out, (name, out)
+    # ممنوع أي مفتاح حقيقي يتطبع: القيم المسموحة بس
+    for line in out.splitlines():
+        if line.startswith("LLM_PROVIDER_READY:"):
+            val = line.rsplit("key=", 1)[1].strip()
+            assert val in {"yes", "no", "no-key-needed"}, line
+
+
+def test_396_v483_diacritics_are_repaired_in_one_batched_call():
+    """V4.83 (بند ١٩٧): التشكيل كان نداء لكل مشهد (سقف ٢٤ للحزمة). النداء المجمّع بيخلّي
+    ٧ مشاهد ناقصة = نداء واحد، والتحقق زي الأول: النسبة عدّت الحد **و** الكلام نفسه ما اتغيّرش."""
+    from core import brain as _b
+
+    texts = [
+        "وقف الرجل عند باب المحكمة وسأل عن حقه",
+        "قال له القاضي ان الحقوق لا تموت بالصمت",
+        "خرج من المحكمة وهو يحمل ورقة واحدة",
+    ]
+    calls = {"batch": 0, "single": 0}
+
+    def _batch(items):
+        calls["batch"] += 1
+        # تشكيل كامل لكل حرف: نضيف حركة بعد كل حرف عربي
+        out = []
+        for t in items:
+            out.append("".join(ch + "\u064e" if "\u0600" <= ch <= "\u06ff" and ch not in "\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652" else ch for ch in t))
+        return out
+
+    def _single(t):
+        calls["single"] += 1
+        return "".join(ch + "\u064e" if "\u0600" <= ch <= "\u06ff" else ch for ch in t)
+
+    fixed, rep = _b.repair_tts_diacritization(
+        texts, llm_fn=_single, batch_llm_fn=_batch, max_attempts=2, min_ratio=0.35)
+    assert calls["batch"] == 1, calls                  # نداء مجمّع واحد
+    assert calls["single"] == 0, calls                 # صفر نداءات فردية
+    assert rep["llm_calls"] == 1, rep                  # التقرير بيعدّ النداء مرة واحدة
+    assert rep["batch_calls"] == 1, rep
+    assert rep["failed_indices"] == [], rep
+    assert rep["repaired_scenes"] == [1, 2, 3], rep
+    assert [sc.get("via") for sc in rep["scenes"]] == ["batch", "batch", "batch"], rep
+    assert all(_b._diacritics_plain(f) == _b._diacritics_plain(t) for f, t in zip(fixed, texts))
+
+    # نداء مجمّع بيرجّع نص متغيّر ⇒ مرفوض، والمحاولة الفردية بتشتغل كاحتياطي
+    calls.update(batch=0, single=0)
+
+    def _bad_batch(items):
+        calls["batch"] += 1
+        return ["كلام مختلف تماماً"] * len(items)
+
+    fixed2, rep2 = _b.repair_tts_diacritization(
+        texts[:2], llm_fn=_single, batch_llm_fn=_bad_batch, max_attempts=2, min_ratio=0.35)
+    assert calls["batch"] == 1 and calls["single"] >= 1, calls
+    assert rep2["repaired_scenes"] == [1, 2], rep2     # الاحتياطي الفردي نجّحهم
+
+
+def test_397_v483_grammar_review_is_skipped_when_only_one_char_changed():
+    """V4.83 (بند ١٩٩): مراجعة النحو نداء واحد لكل حزمة، بس الحزمة بتتراجع أكتر من مرة في نفس
+    التشغيل (بعد التصحيح/إعادة التوليد) والنص ساعتها زي ما هو أو اتغيّر حرف. النداء التاني
+    على نفس النص = حرق نداء على نفس السبب، فبيتخطى."""
+    from core import grammar_guard as _gg
+
+    _gg._LAST_REVIEWED.clear()
+    items = [{"field": "caption", "text": "الألوان البارد في اللوحة"}]
+    _gg._LAST_REVIEWED["caption"] = "الألوان البارد في اللوحة"
+    res = _gg._llm_review(items)
+    assert res["status"] == "unchanged", res          # نفس النص ⇒ مفيش نداء
+    assert res["corrections"] == []
+
+    # فرق حرف واحد (استبدال) ⇒ برضه مفيش نداء
+    _gg._LAST_REVIEWED["caption"] = "الألوان البارد في اللوحة"
+    res2 = _gg._llm_review([{"field": "caption", "text": "الألوان البارد في اللوحه"}])
+    assert res2["status"] == "unchanged", res2
+
+    # فرق أكبر من حرف ⇒ لازم يروح للمراجعة (مش "unchanged")
+    _gg._LAST_REVIEWED["caption"] = "الألوان البارد في اللوحة"
+    res3 = _gg._llm_review([{"field": "caption", "text": "الألوان الباردة في اللوحة الكبيرة"}])
+    assert res3["status"] != "unchanged", res3
+    _gg._LAST_REVIEWED.clear()
+
+    # المقارنة نفسها: صفر/حرف = True، اتنين = False
+    assert _gg._diff_at_most_one_char("كتاب", "كتاب") is True
+    assert _gg._diff_at_most_one_char("كتاب", "كتابه") is True
+    assert _gg._diff_at_most_one_char("كتاب", "كتوب") is True
+    assert _gg._diff_at_most_one_char("كتاب", "كتابين") is False
+
+
+def test_398_v483_the_arabic_probe_has_a_read_only_dispatch_path():
+    """V4.83 (بند ٢٠٣): سكربت البروب ميفيدش لو مفيش طريقة تشغيله في Actions. الحدث لازم يكون
+    في `repository_dispatch.types` (وإلا الـdispatch بيترجع ٢٠٤ ومابيبدأش حاجة)، والـjob لازم
+    يقرأ بس — ممنوع commit أو push أو نشر، عشان يفضل أداة قياس مش جزء من خط النشر."""
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "provider_arabic_probe" in wf
+    types_line = [ln for ln in wf.splitlines() if ln.strip().startswith("types:")]
+    assert types_line and "provider_arabic_probe" in types_line[0], types_line[:1]
+    assert "provider_arabic_probe_job:" in wf
+    job = wf.split("provider_arabic_probe_job:", 1)[1].split("\n  local_test_job:", 1)[0]
+    assert "python scripts/provider_arabic_probe.py" in job, job[:400]
+    assert "contents: read" in job, job[:400]
+    for forbidden in ("git commit", "git push", "git add", "--mode publish", "main.py --mode generate"):
+        assert forbidden not in job, f"الـjob بيلمس النشر: {forbidden}"
+    # السكربت نفسه موجود ومش بيكتب أي ملف
+    script = (ROOT / "scripts" / "provider_arabic_probe.py").read_text(encoding="utf-8")
+    for forbidden in ("open(", "write_text(", "json.dump("):
+        assert forbidden not in script, f"السكربت بيكتب ملفات: {forbidden}"
+    assert "PROBE_RESULT" in script and "PROBE_PROVIDER_READY" in script
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -29802,6 +29954,10 @@ if __name__ == "__main__":
         test_392_v481_every_scene_ends_with_a_punctuation_mark_after_any_split,
         test_393_v481_the_failure_report_step_looks_in_every_possible_path,
         test_394_v481_meaning_review_is_cached_and_llm_usage_is_summarised,
+        test_395_v483_the_provider_order_follows_quota_and_readiness_is_logged,
+        test_396_v483_diacritics_are_repaired_in_one_batched_call,
+        test_397_v483_grammar_review_is_skipped_when_only_one_char_changed,
+        test_398_v483_the_arabic_probe_has_a_read_only_dispatch_path,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
