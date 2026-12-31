@@ -1,0 +1,13 @@
+{
+  "pkg_id": "3de9af25",
+  "app_version": "4.84",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "الوعد الصغير الذي لا يُنفَّذ",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• صيغة ألوان الفيديو (yuvj420p) ليست yuv420p المتوافقة مع الموبايل.\n• مدة الفيديو (37.80ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1798729039
+}

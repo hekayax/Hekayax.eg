@@ -1,0 +1,13 @@
+{
+  "pkg_id": "0fcc395f",
+  "app_version": "4.84",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "أهوار العراق ومياهها التي تتغير",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (44.43ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1798729513
+}

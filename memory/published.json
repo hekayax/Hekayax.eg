@@ -449,34 +449,74 @@
     "title": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
     "published_at": 1798615509,
     "backfilled": true,
-    "ids_missing": true
+    "ids_missing": true,
+    "ig_media_id": "18124447159785791",
+    "ig_published_at": 1798615509,
+    "id_repair": {
+      "ig": {
+        "matched_by": "caption",
+        "score": 1.0
+      }
+    }
   },
   {
     "pkg_id": "5efd298a",
     "title": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
     "published_at": 1798615512,
     "backfilled": true,
-    "ids_missing": true
+    "ids_missing": true,
+    "ig_media_id": "18009151001927574",
+    "ig_published_at": 1798615512,
+    "id_repair": {
+      "ig": {
+        "matched_by": "caption",
+        "score": 1.0
+      }
+    }
   },
   {
     "pkg_id": "70c96c2f",
     "title": "لماذا تصغّر الخريطة التقليدية قارات بأكملها؟",
     "published_at": 1798615520,
     "backfilled": true,
-    "ids_missing": true
+    "ids_missing": true,
+    "ig_media_id": "18113841911225334",
+    "ig_published_at": 1798615520,
+    "id_repair": {
+      "ig": {
+        "matched_by": "caption",
+        "score": 0.667
+      }
+    }
   },
   {
     "pkg_id": "72a922b9",
     "title": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
     "published_at": 1798615525,
     "backfilled": true,
-    "ids_missing": true
+    "ids_missing": true,
+    "ig_media_id": "17871619917679973",
+    "ig_published_at": 1798615525,
+    "id_repair": {
+      "ig": {
+        "matched_by": "caption",
+        "score": 1.0
+      }
+    }
   },
   {
     "pkg_id": "a7786f4f",
     "title": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
     "published_at": 1798615534,
     "backfilled": true,
-    "ids_missing": true
+    "ids_missing": true,
+    "ig_media_id": "18124447159785791",
+    "ig_published_at": 1798615534,
+    "id_repair": {
+      "ig": {
+        "matched_by": "time",
+        "score": 0.0
+      }
+    }
   }
 ]
