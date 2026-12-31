@@ -1,0 +1,445 @@
+{
+  "pkg_id": "1953b62b",
+  "is_scheduled": true,
+  "scheduled_slot": "slot_10_card",
+  "format": "card",
+  "required_platforms": [
+    "ig",
+    "fb"
+  ],
+  "voice_name": "",
+  "voice_speed": 0.0,
+  "voice_provider": "",
+  "duration_variant": "",
+  "pillar": "story_moral",
+  "badge_ar": "حكاية وعبرة",
+  "episode_number": 0,
+  "closing_question": "",
+  "hook_style": "paradox",
+  "evo_tag": "value_70",
+  "theme": "navy",
+  "title": "كيف يخسر الإنسان سوقه من ميزانٍ واحد؟",
+  "core_concept": "الغشّ مكسب لحظي يخصم من رصيد الثقة، والأمانة تجارة بطيئة لكنها لا تفلس.",
+  "quote": "الغشّ ربحٌ صغير يُدفع ثمنه من رصيد الثقة، والأمانة تجارةٌ بطيئة لا تفلس أبدًا.",
+  "reflection": "الميزان الذي تخفي عيبه اليوم، سيكشفه المشتري غدًا أمام الناس جميعًا.",
+  "post_body": "",
+  "scenes": [],
+  "slides": [],
+  "source_reference": "",
+  "source_url": "",
+  "source_grounding": {
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798707882,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
+  },
+  "source_grounding_manual_review": false,
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 14,
+    "corrections": [
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "✨",
+        "after": "",
+        "position": 46,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      },
+      {
+        "type": "foreign_char",
+        "field": "caption",
+        "before": "💬",
+        "after": "",
+        "position": 692,
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+        "method": "confusable_map"
+      }
+    ],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "بصياغتنا"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 14,
+      "corrections": [
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "✨",
+          "after": "",
+          "position": 46,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        },
+        {
+          "type": "foreign_char",
+          "field": "caption",
+          "before": "💬",
+          "after": "",
+          "position": 692,
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
+          "method": "confusable_map"
+        }
+      ],
+      "issues": [],
+      "unverified": [
+        "بصياغتنا"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 14,
+          "corrections": [
+            {
+              "index": 46,
+              "char": "✨",
+              "codepoint": "U+2728",
+              "replacement": "",
+              "word": "✨",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            },
+            {
+              "index": 692,
+              "char": "💬",
+              "codepoint": "U+1F4AC",
+              "replacement": "",
+              "word": "💬",
+              "field": "caption",
+              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+            }
+          ],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 12,
+          "words_checked": 218,
+          "unknown_words": 1,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "بصياغتنا"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "caption",
+              "word": "بصياغتنا",
+              "start": 492,
+              "context": "الكيل والميزان يهدم الثقة التي يقوم عليها السوق، وقد حذّرت منه النصوص التراثية والأمثال الشعبية على اختلاف ألفاظها. لم نتحقق من لفظ نص بعينه، لذلك كتبنا الفكرة بصياغتنا دون نسبة لأي قائل أو كتاب.  • التطبيق العملي: في يومك: لا تبع عيبًا مخفيًا ولا تبالغ في وصف سلعة، واذكر النقص قبل أن يكتشفه الطرف الآخر؛ فالثقة التي تبنيها الي",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 12,
+          "chars_checked": 1270,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 12,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "بصياغتنا"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 14,
+      "corrections": [
+        {
+          "index": 46,
+          "char": "✨",
+          "codepoint": "U+2728",
+          "replacement": "",
+          "word": "✨",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        },
+        {
+          "index": 692,
+          "char": "💬",
+          "codepoint": "U+1F4AC",
+          "replacement": "",
+          "word": "💬",
+          "field": "caption",
+          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+        }
+      ],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 12,
+      "words_checked": 218,
+      "unknown_words": 1,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "بصياغتنا"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "caption",
+          "word": "بصياغتنا",
+          "start": 492,
+          "context": "الكيل والميزان يهدم الثقة التي يقوم عليها السوق، وقد حذّرت منه النصوص التراثية والأمثال الشعبية على اختلاف ألفاظها. لم نتحقق من لفظ نص بعينه، لذلك كتبنا الفكرة بصياغتنا دون نسبة لأي قائل أو كتاب.  • التطبيق العملي: في يومك: لا تبع عيبًا مخفيًا ولا تبالغ في وصف سلعة، واذكر النقص قبل أن يكتشفه الطرف الآخر؛ فالثقة التي تبنيها الي",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 12,
+      "chars_checked": 1270,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 2 («✨» ← «»، «💬» ← «») | غير متحقق منه: 1 | المراجعة التحريرية: local_only",
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "text_integrity": {
+    "fields_checked": 14,
+    "corrections": [
+      {
+        "index": 46,
+        "char": "✨",
+        "codepoint": "U+2728",
+        "replacement": "",
+        "word": "✨",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      },
+      {
+        "index": 692,
+        "char": "💬",
+        "codepoint": "U+1F4AC",
+        "replacement": "",
+        "word": "💬",
+        "field": "caption",
+        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
+      }
+    ],
+    "errors": [],
+    "ok": true
+  },
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 13,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "كيف يخسر الإنسان سوقه من ميزانٍ واحد؟. الغشّ مكسب لحظي يخصم من رصيد الثقة، والأمانة تجارة بطيئة لكنها لا تفلس",
+      "الغشّ ربحٌ صغير يُدفع ثمنه من رصيد الثقة، والأمانة تجارةٌ بطيئة لا تفلس أبدًا",
+      "الميزان الذي تخفي عيبه اليوم، سيكشفه المشتري غدًا أمام الناس جميعًا",
+      "حكمة عن الأمانة وعاقبة الغش في البيع والشراء",
+      "✨ كيف يخسر الإنسان سوقه من ميزانٍ واحد",
+      "الغشّ يبدو في أوله مكسبًا سريعًا، لكنه في الحقيقة سحبٌ من رصيد اسمك في السوق",
+      "أما الأمانة فهي استثمار بطيء يتراكم يومًا بعد يوم، ولا يُشترى بالمال حين يضيع",
+      "المعنى متداول في التراث العربي والإسلامي منذ قرون: الغشّ في الكيل والميزان يهدم الثقة التي يقوم عليها السوق، وقد حذّرت منه النصوص التراثية والأمثال الشعبية على اختلاف ألفاظها",
+      "لم نتحقق من لفظ نص بعينه، لذلك كتبنا الفكرة بصياغتنا دون نسبة لأي قائل أو كتاب",
+      "في يومك: لا تبع عيبًا مخفيًا ولا تبالغ في وصف سلعة، واذكر النقص قبل أن يكتشفه الطرف الآخر",
+      "فالثقة التي تبنيها اليوم هي رأس مالك في صفقات الغد",
+      "💬 الغشّ يعطيك ربحًا في يدك، ويأخذ منك اسمك في السوق",
+      "هل خسرت يومًا صفقة بسبب ثقة مفقودة"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق)."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_integrity_corrections": 2,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 12,
+    "words_checked": 218,
+    "unknown_words": 1,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "بصياغتنا"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "caption",
+        "word": "بصياغتنا",
+        "start": 492,
+        "context": "الكيل والميزان يهدم الثقة التي يقوم عليها السوق، وقد حذّرت منه النصوص التراثية والأمثال الشعبية على اختلاف ألفاظها. لم نتحقق من لفظ نص بعينه، لذلك كتبنا الفكرة بصياغتنا دون نسبة لأي قائل أو كتاب.  • التطبيق العملي: في يومك: لا تبع عيبًا مخفيًا ولا تبالغ في وصف سلعة، واذكر النقص قبل أن يكتشفه الطرف الآخر؛ فالثقة التي تبنيها الي",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 218 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 1 («بصياغتنا») | غير متحقق منها: 1 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 12,
+    "chars_checked": 1270,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "evidence_url": "",
+  "evidence_excerpt": "",
+  "review_warning_shown": false,
+  "publish_blocked": false,
+  "publish_block_reason": "",
+  "manual_approval": null,
+  "has_fyp": true,
+  "idea_embedding": null,
+  "embedding_model": "",
+  "embedding_dim": 0,
+  "body_excerpt": "الغشّ ربحٌ صغير يُدفع ثمنه من رصيد الثقة، والأمانة تجارةٌ بطيئة لا تفلس أبدًا. الميزان الذي تخفي عيبه اليوم، سيكشفه المشتري غدًا أمام الناس جميعًا.",
+  "caption": "حكمة عن الأمانة وعاقبة الغش في البيع والشراء\n\n كيف يخسر الإنسان سوقه من ميزانٍ واحد؟\n\n• الفكرة: الغشّ يبدو في أوله مكسبًا سريعًا، لكنه في الحقيقة سحبٌ من رصيد اسمك في السوق؛ أما الأمانة فهي استثمار بطيء يتراكم يومًا بعد يوم، ولا يُشترى بالمال حين يضيع.\n\n• الدليل والمصدر: المعنى متداول في التراث العربي والإسلامي منذ قرون: الغشّ في الكيل والميزان يهدم الثقة التي يقوم عليها السوق، وقد حذّرت منه النصوص التراثية والأمثال الشعبية على اختلاف ألفاظها. لم نتحقق من لفظ نص بعينه، لذلك كتبنا الفكرة بصياغتنا دون نسبة لأي قائل أو كتاب.\n\n• التطبيق العملي: في يومك: لا تبع عيبًا مخفيًا ولا تبالغ في وصف سلعة، واذكر النقص قبل أن يكتشفه الطرف الآخر؛ فالثقة التي تبنيها اليوم هي رأس مالك في صفقات الغد.\n\n الغشّ يعطيك ربحًا في يدك، ويأخذ منك اسمك في السوق. هل خسرت يومًا صفقة بسبب ثقة مفقودة؟\n\n#fyp #HekayaX #الأمانة #الغش #حكاية_وعبرة",
+  "preview_caption": "حكمة عن الأمانة وعاقبة الغش في البيع والشراء\n\n كيف يخسر الإنسان سوقه من ميزانٍ واحد؟\n\n• الفكرة: الغشّ يبدو في أوله مكسبًا سريعًا، لكنه في الحقيقة سحبٌ من رصيد اسمك في السوق؛ أما الأمانة فهي استثمار بطيء يتراكم يومًا بعد يوم، ولا يُشترى بالمال حين يضيع.\n\n• الدليل والمصدر: المعنى متداول في التراث العربي والإسلامي منذ قرون: الغشّ في الكيل والميزان يهدم الثقة التي يقوم عليها السوق، وقد حذّرت منه النصوص التراثية والأمثال الشعبية على اختلاف ألفاظها. لم نتحقق من لفظ نص بعينه، لذلك كتبنا الفكرة بصياغتنا دون نسبة لأي قائل أو كتاب.\n\n• التطبيق العملي: في يومك: لا تبع عيبًا مخفيًا ولا تبالغ في وصف سلعة، واذكر النقص قبل أن يكتشفه الطرف الآخر؛ فالثقة التي تبنيها اليوم هي رأس مالك في صفقات الغد.\n\n الغشّ يعطيك ربحًا في يدك، ويأخذ منك اسمك في السوق. هل خسرت يومًا صفقة بسبب ثقة مفقودة؟\n\n#fyp #HekayaX #الأمانة #الغش #حكاية_وعبرة",
+  "hashtags_list": [
+    "#fyp",
+    "#HekayaX",
+    "#الأمانة",
+    "#الغش",
+    "#حكاية_وعبرة"
+  ],
+  "clip_ids": [],
+  "media_sha256": "49b38d43ce0a531adceae2ce",
+  "master_gdrive_id": "",
+  "master_storage": "",
+  "master_url": "",
+  "master_upload_failed": false,
+  "safety_flags": [],
+  "chat_id": "5419294097",
+  "control_message_id": 2660,
+  "preview_sent_at": 1798707883,
+  "file_ids": [
+    "AgACAgQAAxkDAAIKZGs2Gqsio1ulAjLYqhXw0a9HCXHTAAJ8E2sbTMWxUfbP60mAwMbGAQADAgADdwADPQQ"
+  ],
+  "audio_file_id": "",
+  "cover_file_id": "",
+  "published_state": "",
+  "ig_media_id": "",
+  "fb_post_id": "",
+  "generated_content_hash": "f04b6084c5b341f2b41102e5",
+  "reviewed_content_hash": "f04b6084c5b341f2b41102e5",
+  "content_version_hash": "f04b6084c5b341f2b41102e5",
+  "content_modified_since_generation": false,
+  "evidence_bound_hash": "f04b6084c5b341f2b41102e5",
+  "created_at": 1798707883
+}
