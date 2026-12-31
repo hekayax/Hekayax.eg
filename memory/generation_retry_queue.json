@@ -6,8 +6,8 @@
     "format": "",
     "topic": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
     "reason": "unconfirmed_publish",
-    "next_at": 1798727506,
-    "updated_at": 1798725706,
+    "next_at": 1798728166,
+    "updated_at": 1798726366,
     "last_reason": "KeyError: 'slides'"
   },
   "72a922b9": {
@@ -17,8 +17,8 @@
     "format": "",
     "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
     "reason": "unconfirmed_publish",
-    "next_at": 1798726606,
-    "updated_at": 1798725706,
+    "next_at": 1798727266,
+    "updated_at": 1798726366,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "a7786f4f": {
@@ -28,8 +28,8 @@
     "format": "",
     "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
     "reason": "unconfirmed_publish",
-    "next_at": 1798726606,
-    "updated_at": 1798725706,
+    "next_at": 1798727266,
+    "updated_at": 1798726366,
     "last_reason": "KeyError: 'post_body'"
   },
   "5efd298a": {
@@ -39,18 +39,8 @@
     "format": "",
     "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
     "reason": "unconfirmed_publish",
-    "next_at": 1798727086,
-    "updated_at": 1798726186,
+    "next_at": 1798727266,
+    "updated_at": 1798726366,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
-  "70c96c2f": {
-    "pkg_id": "70c96c2f",
-    "attempts": 0,
-    "created_at": 1798725706,
-    "format": "",
-    "topic": "لماذا تصغّر الخريطة التقليدية قارات بأكملها؟",
-    "reason": "unconfirmed_publish",
-    "next_at": 1798726006,
-    "updated_at": 1798725706
   }
 }
