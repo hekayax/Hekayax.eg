@@ -1,0 +1,99 @@
+"""V4.93 (بند ٢٤١): بوابة جودة للنص العربي **المولّد** قبل النطق.
+
+المشكلة الحقيقية: جرّوب `openai/gpt-oss-120b` طلّع جُمل عربية بلا معنى
+(«يسنخرج سقراط خطوة قديمة لتأخير العدو…»). البوابة بتمسك النص ده قبل ما يتنطق.
+
+الطريقة: معجم مرجعي مبني من نصوص **المكتبة** (١١٩٦ عنصر مكتوبين ومتحقَّق منهم) + قايمة
+كلمات وظيفية عربية. النص المكسور بيطلع نسبة كلمات غريبة عالية جدًا، وبتكرر كلمات بلا سبب.
+مفيش أي نداء LLM هنا — الفحص محلي وحتمي.
+"""
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+
+AR_LETTERS = re.compile(r"[\u0621-\u064A]")
+_TOKEN = re.compile(r"[\u0621-\u064A]{2,}")
+_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+
+# كلمات وظيفية شائعة — لو النص ما فيهاش أغلبها يبقى مش عربي طبيعي
+FUNCTION_WORDS = {
+    "من", "في", "على", "إلى", "عن", "أن", "إن", "كان", "كانت", "هو", "هي", "ما", "لا",
+    "لم", "لن", "قد", "كل", "بعد", "قبل", "بين", "هذا", "هذه", "ذلك", "التي", "الذي",
+    "مع", "أو", "ثم", "لكن", "حتى", "إذا", "كما", "بها", "به", "له", "لها", "نحن",
+}
+
+# حدود عملية (مبنية على قياس على المكتبة نفسها)
+OOV_MAX_RATIO = 0.35        # أكتر من كده = نص مش عربي سليم
+REPEAT_MAX = 4              # نفس الكلمة (غير الوظيفية) أكتر من كده في مشهد = حشو/توليد مكسور
+MIN_ARABIC_RATIO = 0.75
+
+
+def _norm(word: str) -> str:
+    w = _DIACRITICS.sub("", str(word or ""))
+    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ى", "ي"), ("ة", "ه")):
+        w = w.replace(a, b)
+    return w.strip()
+
+
+@lru_cache(maxsize=1)
+def reference_vocab() -> frozenset:
+    """معجم من نصوص المكتبة — corpus عربي متحقَّق منه ومتاح دايمًا."""
+    words: set[str] = set(FUNCTION_WORDS)
+    try:
+        from core import library
+        for it in library.items("items") or []:
+            # المشاهد في المكتبة نصوص مباشرة (str) مش dicts
+            for sc in it.get("scenes") or []:
+                text = sc.get("narration") if isinstance(sc, dict) else sc
+                for tok in _TOKEN.findall(_DIACRITICS.sub("", str(text or ""))):
+                    words.add(_norm(tok))
+            for key in ("title", "angle", "hook", "body", "closing_question", "source_note"):
+                for tok in _TOKEN.findall(_DIACRITICS.sub("", str(it.get(key) or ""))):
+                    words.add(_norm(tok))
+    except Exception:  # noqa: BLE001 - لو المكتبة مش متاحة، المعجم بيقلّ للكلمات الوظيفية
+        pass
+    return frozenset(words)
+
+
+def scene_quality(text: str) -> dict:
+    raw = str(text or "")
+    plain = _DIACRITICS.sub("", raw)
+    toks = [_norm(t) for t in _TOKEN.findall(plain)]
+    letters = len(AR_LETTERS.findall(plain))
+    total_chars = max(1, len(plain.replace(" ", "")))
+    arabic_ratio = letters / float(total_chars)
+    vocab = reference_vocab()
+    # V4.93: لو المعجم صغير (المكتبة مش متاحة) مفيش دليل ⇒ ممنوع نرفض نص سليم.
+    _vocab_usable = len(vocab) >= 2000
+    oov = [t for t in toks if t not in vocab] if _vocab_usable else []
+    oov_ratio = (len(oov) / float(len(toks))) if toks else 0.0
+    counts: dict[str, int] = {}
+    for t in toks:
+        if t in FUNCTION_WORDS:
+            continue
+        counts[t] = counts.get(t, 0) + 1
+    worst_word, worst_n = ("", 0)
+    if counts:
+        worst_word, worst_n = max(counts.items(), key=lambda kv: kv[1])
+    reasons: list[str] = []
+    if arabic_ratio < MIN_ARABIC_RATIO:
+        reasons.append(f"نسبة الحروف العربية {arabic_ratio:.2f} < {MIN_ARABIC_RATIO}")
+    if len(toks) >= 6 and oov_ratio > OOV_MAX_RATIO:
+        reasons.append(f"كلمات خارج المعجم {oov_ratio:.2f} > {OOV_MAX_RATIO}")
+    if worst_n > REPEAT_MAX:
+        reasons.append(f"تكرار «{worst_word}» {worst_n} مرات")
+    return {"ok": not reasons, "reasons": reasons, "oov_ratio": round(oov_ratio, 3),
+            "arabic_ratio": round(arabic_ratio, 3), "tokens": len(toks),
+            "worst_word": worst_word, "worst_count": worst_n,
+            "sample_oov": oov[:6]}
+
+
+def script_quality(scenes: list[dict]) -> dict:
+    """فحص كل مشاهد السكريبت — أي مشهد مكسور = السكريبت مكسور."""
+    bad: list[dict] = []
+    for i, sc in enumerate(scenes or [], 1):
+        rep = scene_quality(str((sc or {}).get("narration") or ""))
+        if not rep["ok"]:
+            bad.append({"scene": i, **rep})
+    return {"ok": not bad, "bad_scenes": bad, "count": len(bad)}

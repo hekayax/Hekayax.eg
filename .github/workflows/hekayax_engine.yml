@@ -30,7 +30,7 @@ on:
   repository_dispatch:
     # V4.78 (بند ١٤٢): provider_check وlocal_test كانوا jobs بأحداث مش في اللستة — الـdispatch
     # كان بيترجع ٢٠٤ ومابيبدأش تشغيلة خالص. أي حدث بيستخدمه job لازم يبقى هنا.
-    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews, provider_check, local_test, provider_arabic_probe]
+    types: [generate_content, resume_voice_reel, rephrase_package, plan_content, preflight_check, publish_package, package_status, resolve_uncertain, reject_package, run_evolve, sync_analytics, check_tokens, status_report, toggle_pause, smoke_test, monthly_harvest, occasion_cancel, approve_version, resend_preview, pending_previews, provider_check, local_test, provider_arabic_probe, script_arabic_probe]
   workflow_dispatch:
     inputs:
       mode:
@@ -191,6 +191,40 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python scripts/provider_arabic_probe.py
+
+  # V4.93 (بند ٢٤٢): نفس موجز الريل على كل مزوّد — نصوص خام للمقارنة اليدوية.
+  # قراءة فقط: مفيش commit ولا نشر.
+  script_arabic_probe_job:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'script_arabic_probe') ||
+      (github.event_name == 'repository_dispatch' && github.event.action == 'script_arabic_probe')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: hekayax-script-probe-${{ github.run_id }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Script brief on every available provider (read-only)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python scripts/script_arabic_probe.py
 
   local_test_job:
     if: >-
