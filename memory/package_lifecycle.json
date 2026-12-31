@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798736244,
+ "updated_at": 1798739653,
  "entries": [
-  {
-   "pkg_id": "49658b73",
-   "started_at": 1798364854,
-   "started_at_cairo": "2026-12-27 11:47",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_11_carousel",
-   "finished_at": 1798364907,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 11:48"
-  },
-  {
-   "pkg_id": "da6b46ea",
-   "started_at": 1798364907,
-   "started_at_cairo": "2026-12-27 11:48",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_11_carousel",
-   "finished_at": 1798365073,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 11:51"
-  },
   {
    "pkg_id": "833175cd",
    "started_at": 1798365073,
@@ -2398,14 +2368,14 @@
    "pkg_id": "81db0088",
    "started_at": 1798649519,
    "started_at_cairo": "2026-12-30 18:51",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "الميكروبات في جسمك أكثر من خلاياه",
    "mode": "scheduled",
    "slot": "slot_18_reel",
    "finished_at": 1798649651,
-   "reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• الكابشن قصير جداً أو من سطرين فقط (2 أسطر، 471 حرفاً) — مرفوض.\n• عدد الهاشتاجات تجاوز الحد الأقصى (10 > 5).",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798649651,
    "finished_at_cairo": "2026-12-30 18:54",
    "alert_sent": true
@@ -2414,14 +2384,14 @@
    "pkg_id": "f1734328",
    "started_at": 1798649651,
    "started_at_cairo": "2026-12-30 18:54",
-   "status": "failed",
+   "status": "archived",
    "fmt": "card",
    "topic": "",
    "title": "الفيل يتواصل بترددات لا نسمعها",
    "mode": "scheduled",
    "slot": "slot_18_reel",
    "finished_at": 1798649652,
-   "reason": "KeyError: 'quote'",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798649652,
    "alerted_reasons": [
     "library_fallback_used"
@@ -3099,6 +3069,36 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-31 18:57"
+  },
+  {
+   "pkg_id": "1235f369",
+   "started_at": 1798739053,
+   "started_at_cairo": "2026-12-31 19:44",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "إذا كان الوقت هديةً ثمينةً، لماذا نُهدرها في الانتظار بلا هدف، حين يمكننا استثمار كل دقيقة في تعلم مهارةٍ تُغيّر مستقبلنا.",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798739653,
+   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («العمل عن بعد غير شكل المدن والمكاتب») — ممنوع يتكتب مرتين في نفس الكابشن.\n• مدة الفيديو (39.23ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "alerted_at": 1798739653,
+   "finished_at_cairo": "2026-12-31 19:54",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "b3564743",
+   "started_at": 1798739653,
+   "started_at_cairo": "2026-12-31 19:54",
+   "status": "started",
+   "fmt": "reel",
+   "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 0,
+   "reason": "",
+   "alerted_at": 0
   }
  ]
 }

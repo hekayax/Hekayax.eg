@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 59,
+  "reserved_episode_number": 60,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -57,7 +57,8 @@
     "453093d8": 56,
     "242aa965": 57,
     "e8fdf8ca": 58,
-    "bc152b10": 59
+    "bc152b10": 59,
+    "b3564743": 60
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -345,10 +346,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "4fe90822",
-          "title": "لماذا يهرب الوقت من بين يديك كل يوم؟",
+          "pkg_id": "b3564743",
+          "title": "سقراط وأول طلب للمعرفة الحقيقية",
           "status": "reserved",
-          "reserved_at": 1798306632,
+          "reserved_at": 1798739684,
           "published_at": 0
         }
       },
