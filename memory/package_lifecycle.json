@@ -1,69 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798717646,
+ "updated_at": 1798721869,
  "entries": [
-  {
-   "pkg_id": "d6fcf5d1",
-   "started_at": 1798306666,
-   "started_at_cairo": "2026-12-26 19:37",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_19_carousel",
-   "finished_at": 1798306689,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798306689,
-   "finished_at_cairo": "2026-12-26 19:38",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "e573673f",
-   "started_at": 1798306689,
-   "started_at_cairo": "2026-12-26 19:38",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_19_carousel",
-   "finished_at": 1798306745,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 19:39"
-  },
-  {
-   "pkg_id": "7c815b5e",
-   "started_at": 1798306745,
-   "started_at_cairo": "2026-12-26 19:39",
-   "status": "archived",
-   "fmt": "carousel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_19_carousel",
-   "finished_at": 1798306749,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798306749,
-   "finished_at_cairo": "2026-12-26 19:39",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "1748eb3d",
-   "started_at": 1798310796,
-   "started_at_cairo": "2026-12-26 20:46",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_20_reel",
-   "finished_at": 1798310846,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-26 20:47"
-  },
   {
    "pkg_id": "fa780ace",
    "started_at": 1798310846,
@@ -2699,14 +2637,14 @@
    "pkg_id": "7376d3a6",
    "started_at": 1798631168,
    "started_at_cairo": "2026-12-30 13:46",
-   "status": "skipped",
+   "status": "archived",
    "fmt": "text_post",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_13_text",
    "finished_at": 1798631257,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (6/6) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-30 13:47"
   },
@@ -3082,6 +3020,77 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-31 13:47"
+  },
+  {
+   "pkg_id": "74b62810",
+   "started_at": 1798721158,
+   "started_at_cairo": "2026-12-31 14:45",
+   "status": "preview_sent",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798721556,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-31 14:52"
+  },
+  {
+   "pkg_id": "58f63623",
+   "started_at": 1798721556,
+   "started_at_cairo": "2026-12-31 14:52",
+   "status": "failed",
+   "fmt": "text_post",
+   "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
+   "title": "لماذا صار الحجز كله على الهاتف",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798721666,
+   "reason": "KeyError: 'post_body'",
+   "alerted_at": 1798721666,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-31 14:54",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "25f2dcc7",
+   "started_at": 1798721666,
+   "started_at_cairo": "2026-12-31 14:54",
+   "status": "failed",
+   "fmt": "carousel",
+   "topic": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
+   "title": "الفلاتر تغيّر ما تراه في المرآة",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798721867,
+   "reason": "KeyError: 'slides'",
+   "alerted_at": 1798721867,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-31 14:57",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "aef54eb4",
+   "started_at": 1798721867,
+   "started_at_cairo": "2026-12-31 14:57",
+   "status": "preview_sent",
+   "fmt": "card",
+   "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798721869,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "alerted_reasons": [
+    "library_fallback_used"
+   ],
+   "finished_at_cairo": "2026-12-31 14:57"
   }
  ]
 }
