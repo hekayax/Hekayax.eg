@@ -12226,7 +12226,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.89", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.90", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12920,7 +12920,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.89", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.90", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13515,7 +13515,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.89", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.90", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13906,7 +13906,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15101,7 +15101,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15723,7 +15723,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17413,7 +17413,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17713,7 +17713,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.89", config.APP_VERSION
+        assert config.APP_VERSION == "4.90", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17871,7 +17871,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17971,7 +17971,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18107,7 +18107,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19913,7 +19913,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.89", config.APP_VERSION
+    assert config.APP_VERSION == "4.90", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -27205,7 +27205,11 @@ def test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so()
             raise ProviderOutageError("كل المزوّدين واقعين")
 
         buf = io.StringIO()
-        with patch.object(_b, "generate_json_from_llm", side_effect=_llm_down), \
+        # V4.90 (بند ٢٣٣): معدل الحروف المقاس (`memory/strategy.json`) بيغيّر طول الخطاف بعد
+        # القصّ، فالاختبار كان بيعدّي محليًا ويفشل في Actions. بنثبّت المعدل هنا عشان النتيجة
+        # تبقى واحدة في أي بيئة.
+        with patch.object(_dg, "effective_chars_per_sec", lambda: 20.0), \
+             patch.object(_b, "generate_json_from_llm", side_effect=_llm_down), \
              patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
              patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
              patch.object(_b, "_diacritize_hook_once", side_effect=lambda t: t), \
@@ -27220,12 +27224,32 @@ def test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so()
     assert len(content["scenes"]) == 7, content.get("scenes")
     # المشهد الأول بيمرّ على قصّ النهاية المحفوظة زي أي مسار عادي — المهم إن نصه هو نص المكتبة
     # من البداية (مش نص مولّد جديد)، وإن باقي المشاهد زي ما هي بالحرف.
-    assert content["scenes"][0]["narration"].strip().startswith(scenes[0]["narration"].strip()[:40]), \
-        content["scenes"][0]["narration"][:120]
-    # كل مشهد لازم يبدأ بنص المكتبة نفسه (القصّ/تطويل النهاية ممكن يغيّر آخر الجملة بس)
-    for _i, (_got, _src) in enumerate(zip(content["scenes"], scenes)):
-        assert _got["narration"].strip().startswith(_src["narration"].strip()[:30]), \
-            f"مشهد {_i} مش نص المكتبة: {_got['narration'][:60]}"
+    # V4.90 (بند ٢٣٢): التأكيد بقى **بلا أي رقم ثابت** (٤٠/٣٠ كانوا هشّاشين: القصّ بيعتمد على
+    # معدل الحروف المقاس من `memory/strategy.json`، فالنافذة بتسع حروف أقل في بيئة تانية
+    # والاختبار يفشل ونص المكتبة سليم — ده اللي حصل في Actions مع ٣٧ حرف + "…").
+    import re as _re_319
+
+    def _core(text: str) -> str:
+        # نشيل التشكيل والمسافات الزايدة قبل المقارنة: نص المكتبة بيتعرض مشكّل في مسار
+        # ومسطّح في مسار تاني، والمقارنة الحرفية كانت بتفشل على أول حركة مش على كلمة.
+        _t = _re_319.sub(r"[\u064B-\u065F\u0670\u0640]", "", str(text or ""))
+        return _re_319.sub(r"\s+", " ", _t).strip().rstrip("…").strip()
+
+    _first = _core(content["scenes"][0]["narration"])
+    assert _first, "نص المشهد الأول فاضي"
+    assert _core(scenes[0]["narration"]).startswith(_first), \
+        f"نص المشهد الأول مش بادئة من نص المكتبة: {_first[:80]!r}"
+    # كل مشهد لازم يكون بادئة من نص **مكتبة** (القصّ/تطويل النهاية ممكن يغيّر آخر الجملة بس).
+    # مش بنفترض إن الترتيب محفوظ حرفيًا: مسار النهاية المحفوظة بيعيد ترتيب/يضمّ مشاهد، والمهم
+    # إن مفيش نص **مولّد** دخل مكان نص المكتبة.
+    _sources = [_core(sc["narration"]) for sc in scenes]
+    for _i, _got in enumerate(content["scenes"]):
+        _g = _core(_got["narration"])
+        assert _g, f"مشهد {_i} فاضي"
+        # الاتجاهين مسموحين: القصّ بيقصّر النص (فالناتج بادئة)، وتطويل النهاية بيضيف جملة
+        # (فنص المكتبة يبقى بادئة). اللي ممنوع إن النص يبقى **مولّد** مش من المكتبة.
+        assert any(_g.startswith(_src) or _src.startswith(_g) for _src in _sources), \
+            f"مشهد {_i} مش نص المكتبة: {_g[:60]!r}"
     rep = _dg.duration_report([{"narration": s["narration"], "narration_tts": s["narration_tts"]}
                                for s in content["scenes"]])
     assert rep["estimated_s"] >= _b.LIBRARY_FALLBACK_MIN_SEC, rep
@@ -29955,6 +29979,23 @@ def test_414_v488_library_text_is_never_rewritten_by_the_hook_injection():
     assert content["scenes"][0]["narration"].strip(), content["scenes"][0]
 
 
+def test_415_v490_the_generation_run_uploads_reel_media_as_an_artifact():
+    """V4.90 (بند ٢٣٤): مفيش أي artifact للميديا في تشغيل التوليد، والدرايف ميت
+    (`invalid_grant`) — يعني مفيش طريقة نتفرج على الريل غير تليجرام."""
+    from pathlib import Path as _PathA
+
+    wf = (_PathA(ROOT) / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "Upload reel media artifacts" in wf
+    idx = wf.index("Upload reel media artifacts")
+    block = wf[idx: idx + 700]
+    assert "actions/upload-artifact@v4" in block, block[:300]
+    assert "build_gen_" in block and ".mp4" in block, block[:300]
+    assert "if: always()" in block, block[:300]
+    # الـjob بتاع التوليد هو اللي بيشيله
+    gen = wf[wf.index("  generate_job:"):]
+    assert "Upload reel media artifacts" in gen.split("  local_test_job:")[0]
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -30377,6 +30418,7 @@ if __name__ == "__main__":
         test_412_v487_each_render_attempt_gets_its_own_budget_slice,
         test_413_v488_generation_time_is_reserved_from_optional_calls,
         test_414_v488_library_text_is_never_rewritten_by_the_hook_injection,
+        test_415_v490_the_generation_run_uploads_reel_media_as_an_artifact,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

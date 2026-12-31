@@ -525,6 +525,20 @@ jobs:
             if [ "$VOICE_RC" -eq 3 ]; then exit "$VOICE_RC"; fi
           fi
 
+      # V4.90 (بند ٢٣٤): أرشيف للميديا — الدرايف ميت والتوكن محتاج إعادة ربط، فمفيش طريقة
+      # نشوف الريل غير تليجرام. الـartifact بيحل ده: mp4 + تقرير الحزمة، وبيتاح برابط مباشر.
+      - name: Upload reel media artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-media-${{ github.run_id }}
+          path: |
+            build_gen_*/**/*.mp4
+            build_gen_*/**/*.json
+            build_resume_*/**/*.mp4
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Commit & Push Queue, Reports & Memory (Safe Rebase-Abort Retry)
         # V4.86 (بند ٢٢١): سقف زمني للخطوة نفسها — تشغيل متعلّق هنا بيوقف كل الكرونات.
         timeout-minutes: 8
