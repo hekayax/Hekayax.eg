@@ -1,1 +1,7 @@
-{"file":"audit_log_archive.jsonl.gz","entries":3652,"bytes":168889,"clean":true,"updated_ts":1798746389}
+{
+  "file": "audit_log_archive.jsonl.gz",
+  "entries": 3652,
+  "bytes": 168889,
+  "clean": true,
+  "updated_ts": 1798746389
+}
