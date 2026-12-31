@@ -2097,5 +2097,60 @@
     "reason": "",
     "created_at": 1798714938,
     "updated_at": 1798714938
+  },
+  {
+    "pkg_id": "2709b8d6",
+    "title": "المكتب المفتوح ليس هادئاً دائماً",
+    "core_concept": "أثر الضوضاء في المكاتب المفتوحة على التركيز.",
+    "full_hash": "e235499cdaf62959c1cc22b8",
+    "title_hash": "b7bfba582a03fdb12de8b657",
+    "concept_hash": "19d00497f90a4a42d6aaa4f4",
+    "toks": [
+      "اثر",
+      "التركيز",
+      "الضوضاء",
+      "المفتوح",
+      "المفتوحه",
+      "المكاتب",
+      "المكتب",
+      "دائما",
+      "علي",
+      "ليس",
+      "هادئا"
+    ],
+    "pillar": "wisdom",
+    "format": "reel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798715988,
+    "updated_at": 1798715988
+  },
+  {
+    "pkg_id": "bd8a8d45",
+    "title": "كيف تُصغّر الخريطة التقليدية قارات بأكملها؟",
+    "core_concept": "تأثير إسقاط القارات على الفهم الجغرافي",
+    "full_hash": "8b4bfd7538b9094cd3c93783",
+    "title_hash": "6b42ccefedb2b049255ad60f",
+    "concept_hash": "cf00410a1ad116362c2437b9",
+    "toks": [
+      "اسقاط",
+      "التقليديه",
+      "الجغرافي",
+      "الخريطه",
+      "الفهم",
+      "القارات",
+      "باكملها؟",
+      "تاثير",
+      "تصغر",
+      "علي",
+      "قارات",
+      "كيف"
+    ],
+    "pillar": "geography",
+    "format": "story_photo",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798716011,
+    "updated_at": 1798716011
   }
 ]
