@@ -1,38 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798742155,
+ "updated_at": 1798743652,
  "entries": [
-  {
-   "pkg_id": "0c0e7314",
-   "started_at": 1798368409,
-   "started_at_cairo": "2026-12-27 12:46",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_12_reel",
-   "finished_at": 1798368513,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 12:48"
-  },
-  {
-   "pkg_id": "bca42876",
-   "started_at": 1798371860,
-   "started_at_cairo": "2026-12-27 13:44",
-   "status": "abandoned",
-   "fmt": "text_post",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_13_text",
-   "finished_at": 1798371887,
-   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 13:44",
-   "abandoned_at": 1798458717
-  },
   {
    "pkg_id": "e8057d62",
    "started_at": 1798375986,
@@ -3108,6 +3077,36 @@
    "alerted_at": 1798741667,
    "alerted_day": "2026-12-31",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "ef0a0621",
+   "started_at": 1798743001,
+   "started_at_cairo": "2026-12-31 20:50",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "مترو يعمل أربعًا وعشرين ساعة",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798743651,
+   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («سلسلة جبال تقطع قارة كاملة») — ممنوع يتكتب مرتين في نفس الكابشن.",
+   "alerted_at": 1798743652,
+   "finished_at_cairo": "2026-12-31 21:00",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "c17f2878",
+   "started_at": 1798743652,
+   "started_at_cairo": "2026-12-31 21:00",
+   "status": "started",
+   "fmt": "reel",
+   "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 0,
+   "reason": "",
+   "alerted_at": 0
   }
  ]
 }
