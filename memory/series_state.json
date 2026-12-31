@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 55,
+  "reserved_episode_number": 56,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -53,7 +53,8 @@
     "04e3bc63": 52,
     "2709b8d6": 53,
     "74b62810": 54,
-    "0b124d47": 55
+    "0b124d47": 55,
+    "453093d8": 56
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -309,14 +310,14 @@
     },
     "arc:حكم من التراث": {
       "name": "حكم من التراث",
-      "pillar": "wisdom",
+      "pillar": "geography",
       "created_at": 1798227962,
       "parts": {
         "1": {
-          "pkg_id": "506b7777",
-          "title": "كيف تسترد حقك بالصمت والهدوء دون صراخ؟",
+          "pkg_id": "453093d8",
+          "title": "نهر يعيش عليه شريط ضيق من الأرض",
           "status": "reserved",
-          "reserved_at": 1798227962,
+          "reserved_at": 1798726801,
           "published_at": 0
         },
         "2": {

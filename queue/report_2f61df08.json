@@ -1,0 +1,13 @@
+{
+  "pkg_id": "2f61df08",
+  "app_version": "4.83",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "الفرق بين أن تشكو وأن تطلب",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.60ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1798726710
+}
