@@ -48,13 +48,14 @@
       "slot_16_reel",
       "slot_17_card",
       "slot_18_reel",
-      "slot_21_story"
+      "slot_21_story",
+      "slot_22_reel"
     ]
   },
   "last_paused_alert_date": "2026-12-29",
-  "last_skipped_slot": "٩:٠٠ ستوري",
-  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا تنسى فكرتك بمجرد عبور الباب؟)",
-  "last_skipped_at": "2026-12-31 21:49",
+  "last_skipped_slot": "١٠:٠٠ ريل",
+  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:مكان مجاني للجميع)",
+  "last_skipped_at": "2026-12-31 22:49",
   "skipped_slots_log": [
     {
       "ts": 1797923670,
@@ -265,7 +266,13 @@
       "slot": "٩:٠٠ ستوري",
       "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:لماذا تنسى فكرتك بمجرد عبور الباب؟)",
       "at": "2026-12-31 21:49"
+    },
+    {
+      "ts": 1798750165,
+      "slot": "١٠:٠٠ ريل",
+      "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:مكان مجاني للجميع)",
+      "at": "2026-12-31 22:49"
     }
   ],
-  "last_slot_run_ts": 1798746562
+  "last_slot_run_ts": 1798750165
 }

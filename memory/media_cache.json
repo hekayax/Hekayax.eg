@@ -88340,5 +88340,1215 @@
         "tags": "beach, sea, coast, sand, shoreline, ocean, sky, cloud, summer, sunlight, tourism, vacation, relaxation, tourist, umbrella, turquoise, horizon, seascape, calm, wide-shot"
       }
     ]
+  },
+  "pixabay:video:office book": {
+    "cached_at": 1798749925,
+    "items": [
+      {
+        "clip_id": "pixabay:v:215188",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 52.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/03/215188_medium.mp4",
+        "tags": "computer, monitor, man, working, office, glasses, reading, book, desk, concentration, thinking, technology, professional, research, study, typing, document, programming, workplace, home office, male person, book reading, eyeglass frame"
+      },
+      {
+        "clip_id": "pixabay:v:39890",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/23/39890-423345734_medium.mp4",
+        "tags": "office, teamwork, collaboration, corridor, conversation, business, walking, planning, project, indoors, corporate, casual, meeting, discussion, team, book, hallway, young, workplace, communication"
+      },
+      {
+        "clip_id": "pixabay:v:1335",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 32.0,
+        "url": "https://cdn.pixabay.com/video/2015/11/12/1335-145564309_medium.mp4",
+        "tags": "typewriter, typing, writing, author, book, journalism, journalist, letters, pages, type, machine, font, print, printing, printmaking, vintage, composing, keys, mechanical, office"
+      },
+      {
+        "clip_id": "pixabay:v:198901",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/198901-909564558_medium.mp4",
+        "tags": "attorney, lawyer, law, court, justice, legal, contract, agreement, discussion, consultation, gavel, books, scale, document, meeting, professional, office, business, advice"
+      },
+      {
+        "clip_id": "pixabay:v:42305",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2020/06/16/42305-431511171_medium.mp4",
+        "tags": "man, computer, home-office, desk, laptop, monitor, work, remote-work, office, workspace, technology, screen, book, stationery, indoors, back-view, concentration, computer-work, wooden-desk, modern, study-room"
+      },
+      {
+        "clip_id": "pixabay:v:215189",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 51.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/03/215189_medium.mp4",
+        "tags": "computer, laptop, programmer, software developer, man, eyeglasses, typing, coding, work, concentration, thinking, coffee, coffee cup, desk, home office, book, monitor, technology, break, plaid shirt, fatigue"
+      },
+      {
+        "clip_id": "pixabay:v:38919",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/12/38919-418897639_medium.mp4",
+        "tags": "library, office, woman, employee, laptop, computer, typing, work, coworker, research, study, book, bookshelf, desk, printer, interior, education, business, service, teamwork, water-cooler"
+      },
+      {
+        "clip_id": "pixabay:v:60668",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 44.0,
+        "url": "https://cdn.pixabay.com/video/2020/12/29/60668-495673974_medium.mp4",
+        "tags": "desktop computer, monitor, green screen, wooden desk, workspace, home office, keyboard, computer mouse, smartphone, tablet, notebook, book, houseplant, white flower, snow globe, drinking glass, stationery, interior, study, chroma key"
+      },
+      {
+        "clip_id": "pixabay:v:270442",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2025/04/07/270442_medium.mp4",
+        "tags": "office, clutter, paper, document, archive, filing-cabinet, bookshelf, cardboard-box, paperwork, chaos, disorganized, workspace, administration, storage, book, window, sunlight, anime, illustration, slow-camera-pan, interior, green, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:226940",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/17/226940_medium.mp4",
+        "tags": "office, workspace, desk, computer, monitor, keyboard, book, bookshelf, window, cityscape, skyscraper, daylight, interior, chair, coffee, mug, stationery, urban, leaf, modern"
+      },
+      {
+        "clip_id": "pixabay:v:226934",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/17/226934_medium.mp4",
+        "tags": "rain, window, cityscape, city-light, dusk, home-office, laptop, coffee, desk, book, notebook, camera, desk-lamp, houseplant, workspace, urban, skyline, reflection, evening, cozy"
+      },
+      {
+        "clip_id": "pixabay:v:226937",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/17/226937_medium.mp4",
+        "tags": "rainy night, cityscape, window, raindrop, home office, laptop, camera, coffee, desk, book, workspace, remote work, night, bokeh, neon light, reflection, urban, creativity, technology, cozy"
+      },
+      {
+        "clip_id": "pixabay:v:251222",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 37.0,
+        "url": "https://cdn.pixabay.com/video/2025/01/07/251222_medium.mp4",
+        "tags": "rush, business, work, professional, background, hurry, person, office, woman, street, corridor, speed, workday, job, employee, workplace, female, time"
+      },
+      {
+        "clip_id": "pixabay:v:17586",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2018/07/31/17586-282611682_medium.mp4",
+        "tags": "animation, 3d-animation, man, male, laptop, blue-screen, chroma-key, kitchen, presenter, seated, computer, cabinet, coffee-maker, beverage-can, countertop, appliance, cartoon, digital-character, indoors, simulated-setting"
+      },
+      {
+        "clip_id": "pixabay:v:1336",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 23.0,
+        "url": "https://cdn.pixabay.com/video/2015/11/12/1336-145564324_medium.mp4",
+        "tags": "typewriter, typing, paper, writing, vintage, manual, text, writer, machine, keyboard, typebar, keystroke, typewriting, close-up, mechanical, letter, manuscript, fiction, creativity, carriage"
+      },
+      {
+        "clip_id": "pixabay:v:198894",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/02/198894-909564537_medium.mp4",
+        "tags": "lawyer, legal-advice, consultation, client, law, legal, office, library, book, guidebook, meeting, advice, solicitor, counselor, man, suit, professional, document, business, discussion, legal-consultation"
+      },
+      {
+        "clip_id": "pixabay:v:251223",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 39.0,
+        "url": "https://cdn.pixabay.com/video/2025/01/07/251223_medium.mp4",
+        "tags": "rush, business, work, professional, background, hurry, person, office, woman, street, corridor, speed, workday, job, employee, workplace, female, time"
+      },
+      {
+        "clip_id": "pixabay:v:226936",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/17/226936_medium.mp4",
+        "tags": "home-office, desk, coffee, coffee-cup, book, notebook, desk-lamp, laptop, window, cityscape, skyline, city-light, dusk, evening, workspace, remote-work, relaxation, cozy, bokeh, urban"
+      },
+      {
+        "clip_id": "pixabay:v:19685",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2018/12/01/19685-304076066_medium.mp4",
+        "tags": "historic office, victorian, antique, vintage, typewriter, desk, accounting, ledger, document, receipt, book, archive, museum, wooden, furniture, interior, lamp, chair, paper, writing, heritage, camera pan"
+      },
+      {
+        "clip_id": "pixabay:v:124255",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/15/124255-730503324_medium.mp4",
+        "tags": "woman, stress, headache, tablet, book, reading, home-office, remote-work, work, technology, fatigue, concentration, desk, houseplant, indoors, freelance, digital-device, studying, burnout, frustration"
+      },
+      {
+        "clip_id": "pixabay:v:124254",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/15/124254-730503319_medium.mp4",
+        "tags": "woman, writing, handwriting, desk, home-office, studying, notebook, book, chair, window, curtain, interior, daylight, minimalism, workspace, concentration, remote-work, plant, shelf, sitting, white, calm"
+      },
+      {
+        "clip_id": "pixabay:v:226931",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2024/08/17/226931_medium.mp4",
+        "tags": "home office, desk, laptop, bookshelf, book, window, cloud, sky, potted plant, flower, white flower, mug, steam, workspace, interior, nature, daylight, blue sky, cloudscape, animation, peaceful, remote work, ai-generated"
+      },
+      {
+        "clip_id": "pixabay:v:265247",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2730,
+        "height": 1439,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2025/03/16/265247_medium.mp4",
+        "tags": "writing, note-taking, notebook, pen, laptop, desk, workspace, home-office, study, work, education, learning, concentration, productivity, hand, man, indoor, technology, planning, close-up"
+      },
+      {
+        "clip_id": "pixabay:v:357249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 57.0,
+        "url": "https://cdn.pixabay.com/video/2026/06/08/357249_medium.mp4",
+        "tags": "calendar, green screen, counting, date, time, animation, office, days, numbers, schedule, event, month, planner, reminder, task, organization, chroma key, time management, week, date book"
+      },
+      {
+        "clip_id": "pixabay:v:40037",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/24/40037-424911895_medium.mp4",
+        "tags": "typewriter, vintage, writing, paper, keyboard, key, letter, office, desk, book, antique, retro, mechanical, ink-ribbon, close-up, nostalgia, writer, communication, technology, typing, brown"
+      },
+      {
+        "clip_id": "pixabay:v:96614",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2021/11/13/96614-656478939_medium.mp4",
+        "tags": "paper, sheet, stack, page, blank, document, horizontal, line, texture, stationery, office, writing, notebook, book, education, school, pile, cream, animation, isolated, black-background, vanishing"
+      },
+      {
+        "clip_id": "pixabay:v:323200",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2025/12/20/323200_medium.mp4",
+        "tags": "animation, workspace, home office, digital, lamp, desk, green, purple, tablet, creative, computer, clock, books, speaker, artwork, study, organization, technology, modern, design"
+      },
+      {
+        "clip_id": "pixabay:v:142537",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 6.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/11/142537-780232233_medium.mp4",
+        "tags": "pediatric-clinic, medical-office, playroom, toy, coloring-book, drawing, table, shelf, book, puzzle, child-friendly, healthcare, interior, waiting-room, examination-room, empty-room, overhead-view, pastel-color, comfort, play"
+      },
+      {
+        "clip_id": "pixabay:v:175414",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1366,
+        "height": 569,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2023/08/10/175414-853577029_medium.mp4",
+        "tags": "notebook, blank page, spiral notebook, pencil, stationery, writing, copy space, top view, open book, paper, sketchbook, journal, notepad, office supply, education, minimalism, isolated, black background, template, mockup"
+      },
+      {
+        "clip_id": "pixabay:v:185092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185092-874643408_medium.mp4",
+        "tags": "book, wind, sand, literature, sunlight, pages, beach, reading, nature, calm, serene, sunrise, relaxation, outdoors, tranquility, breezy, open-book, quiet, peaceful, environment"
+      },
+      {
+        "clip_id": "pixabay:v:27230",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2019/09/25/27230-362518559_medium.mp4",
+        "tags": "coffee, cup, morning, breakfast, reading, book, cafe, caffeine, espresso, table, relax, study, mug, drink, relaxing, open-book, warm, cozy, blanket, soft-light"
+      },
+      {
+        "clip_id": "pixabay:v:3188",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 14.0,
+        "url": "https://cdn.pixabay.com/video/2016/05/12/3188-166339073_medium.mp4",
+        "tags": "typing, white keyboard, office, technology, computer, work, internet, hands, fingers, business, digital communication, fast, key typing, message, text input, electronic, office work, typing speed, modern office, computer input"
+      },
+      {
+        "clip_id": "pixabay:v:185096",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185096-874643413_medium.mp4",
+        "tags": "book, pages, literature, beach, ocean, reading, study, education, learning, sunlight, sand, waves, relaxation, vacation, nature, outdoors, holiday, novel, breeze"
+      },
+      {
+        "clip_id": "pixabay:v:43459",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2020/06/30/43459-436106182_medium.mp4",
+        "tags": "girl, writing, student, female, book, school, person, woman, bedroom, reading, pencil, note-taking, indoor, daylight, curtains, pajamas, relaxation, focus, learning, calm"
+      },
+      {
+        "clip_id": "pixabay:v:277042",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 6.0,
+        "url": "https://cdn.pixabay.com/video/2025/05/06/277042_medium.mp4",
+        "tags": "book, lilac, garden, literature, education, reading, story, study, relax, romantic, paper, novel, nature, comfort, writing, writer, author, inspiration, idea, creativity"
+      },
+      {
+        "clip_id": "pixabay:v:43238",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2020/06/27/43238-435970498_medium.mp4",
+        "tags": "tea, reading, traditional, book, teapot, bamboo, table, garment, culture, literature, relaxation, zen, pottery, ritual, cups, elegant, serene, focused, historical, calm"
+      },
+      {
+        "clip_id": "pixabay:v:91744",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2021/10/12/91744-636709154_medium.mp4",
+        "tags": "skyscrapers, cityscape, urban, aerial, architecture, buildings, modern, city, skyline, glassy, tall, metropolitan, business, financial, contemporary, tower, development, office, scenery, sunset"
+      },
+      {
+        "clip_id": "pixabay:v:1046",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2015/10/16/1046-142621379_medium.mp4",
+        "tags": "keyboard, hands, typing, computer, mouse, writing, notes, workspace, office, technology, desk, study, coffee, work, design, business, project, notebook, focus, productivity"
+      },
+      {
+        "clip_id": "pixabay:v:188807",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1296,
+        "height": 720,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/12/188807-883827737_medium.mp4",
+        "tags": "book, reading, magic, literature, fantasy, glow, mystical, paper, page, story, imagination, study, poetry, open-book, enchantment, spellbinding, mythical, dark, luminescent, mystery"
+      },
+      {
+        "clip_id": "pixabay:v:10822",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2017/07/23/10822-226624975_medium.mp4",
+        "tags": "keyboard, typing, writing, laptop, technology, computer, work, office, internet, hand, communication, workspace, working, business, pc, web, notebook, connection, desktop, fingers"
+      },
+      {
+        "clip_id": "pixabay:v:3174",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2016/05/12/3174-166338976_medium.mp4",
+        "tags": "computer keyboard, typing, hand, finger, woman, manicure, black nail polish, ring, white, computer, technology, office, business, work, data entry, communication, internet, close-up, keyboard key, desk"
+      },
+      {
+        "clip_id": "pixabay:v:2340",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 44.0,
+        "url": "https://cdn.pixabay.com/video/2016/02/29/2340-157269921_medium.mp4",
+        "tags": "meeting, planning, business, team, office, teamwork, discussion, group, corporate, notebook, camera, pen, strategy, workspace, notepad, brainstorming, writing, idea, organization, potted plant"
+      },
+      {
+        "clip_id": "pixabay:v:39888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/23/39888-423345719_medium.mp4",
+        "tags": "bookstore, browsing, reading, literature, shopping, books, customers, shelves, book-buyers, market, book-fair, tables, booth, book-stands, paperbacks, hardcovers, people, authors, book-sale, buying"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:106885",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/06/106885-674268702_medium.mp4",
+        "tags": "open-book, antique-book, old-book, candle, candlestick, book-holder, wooden-table, still-life, literature, beautiful wallpaper, reading, history, vintage, parchment, page, warm-light, shadow, rustic, medieval, library, background, candle-flame"
+      },
+      {
+        "clip_id": "pixabay:v:180",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 6.0,
+        "url": "https://cdn.pixabay.com/video/2015/08/09/180-135788610_medium.mp4",
+        "tags": "conversation, talk, discussion, coffee, colleagues, indoors, beard, casual, cup, interaction, relaxing, friendly, casual, warm, gathering, office, break, meeting, cafe, beverage"
+      },
+      {
+        "clip_id": "pixabay:v:7128",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2017/01/07/7128-198606859_medium.mp4",
+        "tags": "architecture, building, skyscraper, street, city, urban, modern, apartment, facade, window, balcony, monochrome, grayscale, black, white, 3d-render, animation, perspective, sidewalk, empty"
+      },
+      {
+        "clip_id": "pixabay:v:232538",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2024/09/21/232538_medium.mp4",
+        "tags": "typing, hand, keyboard, computer, technology, work, office, writing, digital, hardware, electronics, close-up, white, manicure, fingernail, ring, productivity, data-entry, desk, finger, keyboard-typing"
+      },
+      {
+        "clip_id": "pixabay:v:106883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/06/106883-674268697_medium.mp4",
+        "tags": "background, texture, book, table, outdoor, cafe, tea, kettle, wood, rustic, relaxation, open book, steam, cozy, natural light, simple, peaceful, tranquil, leisure, serene"
+      },
+      {
+        "clip_id": "pixabay:v:84006",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/05/84006-584870923_medium.mp4",
+        "tags": "book, reading, literature, pages, text, learning, knowledge, information, history, vintage, hand, paper, open-book, story, education, fingers, words, novel, reading-material, close-up"
+      },
+      {
+        "clip_id": "pixabay:v:143683",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/20/143683-784129669_medium.mp4",
+        "tags": "book, page, page-turning, reading, printed-text, paper, hand, close-up, stacked-book, novel, literature, chapter, education, study, knowledge, storytelling, print, book-stack, text, leafing"
+      },
+      {
+        "clip_id": "pixabay:v:136081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/22/136081-764371377_medium.mp4",
+        "tags": "book, reading, tea, candle, candlelight, cozy, relaxation, literature, open book, cup, flowers, macarons, flat lay, 4k, aesthetic, vintage, romantic, meditation, comfort, hygge"
+      },
+      {
+        "clip_id": "pixabay:v:4953",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4953-181545195_medium.mp4",
+        "tags": "reading, book, child, education, literature, development, culture, classic, read, study, indoors, glasses, focus, concentration, learning, book-stack, young-student, hobby, intellectual, curiosity"
+      },
+      {
+        "clip_id": "pixabay:v:38917",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/12/38917-418897621_medium.mp4",
+        "tags": "book, bookshelf, library, literature, reading, education, knowledge, study, book-collection, shelf, book-spine, aisle, alphabetical, catalog, cyrillic, letter, interior, close-up, bokeh, shallow-depth-of-field, reference-book, research, organization, colorful"
+      },
+      {
+        "clip_id": "pixabay:v:9883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2017/06/13/9883-221747487_medium.mp4",
+        "tags": "book, study, education, learning, book-cover, reading, brain, animation, video, illustration, colorful, dots, graphic, design, cartoon, creativity, knowledge, concept, art, literature"
+      },
+      {
+        "clip_id": "pixabay:v:156659",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/29/156659-813016151_medium.mp4",
+        "tags": "woman, reading, book, open-book, candle, candlelight, coffee, mug, night, starry-sky, dark-background, cozy, relaxation, study, literature, fantasy, illustration, long-hair, sweater, screensaver"
+      },
+      {
+        "clip_id": "pixabay:v:122232",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/27/122232-724743707_medium.mp4",
+        "tags": "reading list at library, library, book, man, young, literary, read the book, read, learn, the student"
+      },
+      {
+        "clip_id": "pixabay:v:215751",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1920,
+        "height": 1080,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/07/215751_medium.mp4",
+        "tags": "man, office, business, work, late night, laptop, computer, tired, professional, desk, keyboard, typing, papers, lamp, concentration, paperwork, formal attire, office lighting, cup, focus"
+      },
+      {
+        "clip_id": "pixabay:v:135898",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/21/135898-764370839_medium.mp4",
+        "tags": "open book, book, page, page-turning, reading, literature, sea, coastline, sunset, twilight, breeze, wind, tree, wooden surface, outdoors, tranquility, relaxation, solitude, nature, shallow depth of field"
+      },
+      {
+        "clip_id": "pixabay:v:2988",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2016/05/03/2988-165221419_medium.mp4",
+        "tags": "office, keyboard, computer, workspace, typing, technology, monitor, desk, work, digital, electronics, screen, internet, hand, device, business, professional, office-space, user, workplace"
+      }
+    ]
+  },
+  "pixabay:video:book cinematic calm arabic": {
+    "cached_at": 1798749930,
+    "items": [
+      {
+        "clip_id": "pixabay:v:185092",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 19.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185092-874643408_medium.mp4",
+        "tags": "book, wind, sand, literature, sunlight, pages, beach, reading, nature, calm, serene, sunrise, relaxation, outdoors, tranquility, breezy, open-book, quiet, peaceful, environment"
+      },
+      {
+        "clip_id": "pixabay:v:43459",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 9.0,
+        "url": "https://cdn.pixabay.com/video/2020/06/30/43459-436106182_medium.mp4",
+        "tags": "girl, writing, student, female, book, school, person, woman, bedroom, reading, pencil, note-taking, indoor, daylight, curtains, pajamas, relaxation, focus, learning, calm"
+      },
+      {
+        "clip_id": "pixabay:v:43238",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 46.0,
+        "url": "https://cdn.pixabay.com/video/2020/06/27/43238-435970498_medium.mp4",
+        "tags": "tea, reading, traditional, book, teapot, bamboo, table, garment, culture, literature, relaxation, zen, pottery, ritual, cups, elegant, serene, focused, historical, calm"
+      },
+      {
+        "clip_id": "pixabay:v:124062",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 30.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/13/124062-729835809_medium.mp4",
+        "tags": "islam, quran, islamic, arabic, koran, reading, prayer, holy-book, religion, religious, mosque, spirituality, devotion, scripture, text, worship, faith, tradition, ritual, holy"
+      },
+      {
+        "clip_id": "pixabay:v:146169",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 56.0,
+        "url": "https://cdn.pixabay.com/video/2023/01/11/146169-788789382_medium.mp4",
+        "tags": "clouds, sunlight, drone, nature, calm, 4k, landscape, sky, tranquil, serene, overcast, cloudscape, aerial, atmospheric, scenic, soft, pastel, horizon, cinematic, dreamy"
+      },
+      {
+        "clip_id": "pixabay:v:27230",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2019/09/25/27230-362518559_medium.mp4",
+        "tags": "coffee, cup, morning, breakfast, reading, book, cafe, caffeine, espresso, table, relax, study, mug, drink, relaxing, open-book, warm, cozy, blanket, soft-light"
+      },
+      {
+        "clip_id": "pixabay:v:261978",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 720,
+        "height": 1280,
+        "duration": 27.0,
+        "url": "https://cdn.pixabay.com/video/2025/03/02/261978_medium.mp4",
+        "tags": "quran, reading, islam, woman, arabic, holy-book, religion, spirituality, tradition, prayer, devotion, faith, concentration, peaceful, hijab, white-dress, wooden-bookstand, mosque, serene, culture"
+      },
+      {
+        "clip_id": "pixabay:v:215407",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/05/215407_medium.mp4",
+        "tags": "girl, study, lamp, rain, window, relax, anime, calm, alone, solitude, night, desk, computer, interior, book, urban, home, cozy, lighting, curtain"
+      },
+      {
+        "clip_id": "pixabay:v:200756",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/02/16/200756-913810352_medium.mp4",
+        "tags": "lantern, candle, flame, ramadan, iftar, date-fruit, bowl, cloth, still-life, islamic, tradition, celebration, warm-light, shadow, ornate, metal, home, decoration, fasting, black"
+      },
+      {
+        "clip_id": "pixabay:v:141519",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 15.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/03/141519-777930387_medium.mp4",
+        "tags": "book, open-book, reading, page, literature, education, knowledge, sea, coast, shoreline, wave, sky, cloudy, cloud, sunset, wood, outdoors, close-up, shallow-focus, calm, nature, view, solitude"
+      },
+      {
+        "clip_id": "pixabay:v:124105",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 52.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/14/124105-730195435_medium.mp4",
+        "tags": "bible, candle, religious, book, meditation, prayer, flame, relaxing, background, peaceful, spiritual, holy, scripture, light, serene, calm, devotion, reflection, spirituality, worship"
+      },
+      {
+        "clip_id": "pixabay:v:78735",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 37.0,
+        "url": "https://cdn.pixabay.com/video/2021/06/24/78735-567321527_medium.mp4",
+        "tags": "woman, mug, hot drink, coffee, portrait, close-up, thoughtful, looking away, indoor, bookshelf, book, warm light, short hair, brown hair, black top, hand, holding, cafe, calm, cinematic, shallow focus, lifestyle, beverage"
+      },
+      {
+        "clip_id": "pixabay:v:213814",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2024/05/26/213814_medium.mp4",
+        "tags": "spacecraft, spaceship, science fiction, outer space, alien planet, ocean, sunset, twilight, horizon, planetary ring, reflection, flight, flying, futuristic, 3d animation, digital art, cinematic, sky, space travel, calm sea"
+      },
+      {
+        "clip_id": "pixabay:v:185096",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 13.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/15/185096-874643413_medium.mp4",
+        "tags": "book, pages, literature, beach, ocean, reading, study, education, learning, sunlight, sand, waves, relaxation, vacation, nature, outdoors, holiday, novel, breeze"
+      },
+      {
+        "clip_id": "pixabay:v:93017",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2021/10/23/93017-638414221_medium.mp4",
+        "tags": "coffee, book, roses, steam, christianity, bible, religion, relaxing, peaceful, devotion, meditation, calm, serenity, tranquility, bliss, morning, quiet, reflection, spirituality"
+      },
+      {
+        "clip_id": "pixabay:v:135877",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1440,
+        "height": 2560,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/21/135877-764362178_medium.mp4",
+        "tags": "book, pages, wind, sunset, literature, viewpoint, bench, nature, reading, calm, serenity, evening, relaxation, outdoors, peaceful, forest, quiet, breeze, tranquil, wooden"
+      },
+      {
+        "clip_id": "pixabay:v:107143",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/08/107143-675298848_medium.mp4",
+        "tags": "background, book, bible, candle, lamp, oil, flame, shadows, light, effects, relaxing, dark, peaceful, quill, antique, literature, wooden, atmosphere, calm"
+      },
+      {
+        "clip_id": "pixabay:v:141525",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 24.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/03/141525-777930401_medium.mp4",
+        "tags": "book, reading, literature, poetry, prose, novel, wind, pages, writing, seaside, shoreline, coastal, sea, ocean, open, relaxation, meditation, calm, breeze, cloudy"
+      },
+      {
+        "clip_id": "pixabay:v:98036",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2021/11/16/98036-646668850_medium.mp4",
+        "tags": "bible, background, texture, table, chair, cup, tea, steam, religion, christianity, meditate, prayer, reading, text, book, calm, warm, beverage, reflection, quiet"
+      },
+      {
+        "clip_id": "pixabay:v:27445",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2019/10/01/27445-363961143_medium.mp4",
+        "tags": "book, bookshelf, library, literature, book collection, reading, knowledge, education, interior, sunlight, window, garden, tree, lawn, panning, camera movement, vintage, colorful, calm, shelf, outdoor view"
+      },
+      {
+        "clip_id": "pixabay:v:277042",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 6.0,
+        "url": "https://cdn.pixabay.com/video/2025/05/06/277042_medium.mp4",
+        "tags": "book, lilac, garden, literature, education, reading, story, study, relax, romantic, paper, novel, nature, comfort, writing, writer, author, inspiration, idea, creativity"
+      },
+      {
+        "clip_id": "pixabay:v:34474",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2020/03/28/34474-402606890_medium.mp4",
+        "tags": "woman, reading, book, bed, bedroom, lying, relaxation, leisure, home, indoors, lifestyle, page-turning, casual clothing, pillow, comfort, rest, solitude, ponytail, cozy, domestic, literature"
+      },
+      {
+        "clip_id": "pixabay:v:13647",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 21.0,
+        "url": "https://cdn.pixabay.com/video/2017/12/31/13647-250153953_medium.mp4",
+        "tags": "beach, woman, relaxation, chair, ocean, coast, basket, wicker, towel, colorful, summer, vacation, leisure, reading, sand, serenity, travel, back-view, outdoors, sea, beach-life, woven"
+      },
+      {
+        "clip_id": "pixabay:v:188807",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1296,
+        "height": 720,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/12/188807-883827737_medium.mp4",
+        "tags": "book, reading, magic, literature, fantasy, glow, mystical, paper, page, story, imagination, study, poetry, open-book, enchantment, spellbinding, mythical, dark, luminescent, mystery"
+      },
+      {
+        "clip_id": "pixabay:v:188710",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2592,
+        "height": 1440,
+        "duration": 8.0,
+        "url": "https://cdn.pixabay.com/video/2023/11/11/188710-883612324_medium.mp4",
+        "tags": "book, literature, education, reading, candlelight, study, knowledge, pages, antique, desk, magical, warm, words, wisdom, open book, vintage, library, learning, cozy, ambient"
+      },
+      {
+        "clip_id": "pixabay:v:39888",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/23/39888-423345719_medium.mp4",
+        "tags": "bookstore, browsing, reading, literature, shopping, books, customers, shelves, book-buyers, market, book-fair, tables, booth, book-stands, paperbacks, hardcovers, people, authors, book-sale, buying"
+      },
+      {
+        "clip_id": "pixabay:v:184131",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 20.0,
+        "url": "https://cdn.pixabay.com/video/2023/10/08/184131-872701391_medium.mp4",
+        "tags": "coffee, mug, cup, open-book, blanket, reading, cozy, relaxation, warm-drink, home, window, close-up, still-life, soft-light, comfort, page, lifestyle, calm, morning, natural-light"
+      },
+      {
+        "clip_id": "pixabay:v:106885",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/06/106885-674268702_medium.mp4",
+        "tags": "open-book, antique-book, old-book, candle, candlestick, book-holder, wooden-table, still-life, literature, beautiful wallpaper, reading, history, vintage, parchment, page, warm-light, shadow, rustic, medieval, library, background, candle-flame"
+      },
+      {
+        "clip_id": "pixabay:v:30844",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 77.0,
+        "url": "https://cdn.pixabay.com/video/2020/01/03/30844-382770805_medium.mp4",
+        "tags": "sun, cinematic, nature, plants, calm, water, birds, sunset, mediation"
+      },
+      {
+        "clip_id": "pixabay:v:106883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/06/106883-674268697_medium.mp4",
+        "tags": "background, texture, book, table, outdoor, cafe, tea, kettle, wood, rustic, relaxation, open book, steam, cozy, natural light, simple, peaceful, tranquil, leisure, serene"
+      },
+      {
+        "clip_id": "pixabay:v:143683",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/12/20/143683-784129669_medium.mp4",
+        "tags": "book, page, page-turning, reading, printed-text, paper, hand, close-up, stacked-book, novel, literature, chapter, education, study, knowledge, storytelling, print, book-stack, text, leafing"
+      },
+      {
+        "clip_id": "pixabay:v:78733",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 54.0,
+        "url": "https://cdn.pixabay.com/video/2021/06/24/78733-567321511_medium.mp4",
+        "tags": "woman, portrait, face, smile, hand, gesture, movement, dance, book, bookshelf, interior, black tank top, short hair, brown hair, calm, thoughtful, gaze, lifestyle, warm light, natural, female portrait"
+      },
+      {
+        "clip_id": "pixabay:v:84006",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2021/08/05/84006-584870923_medium.mp4",
+        "tags": "book, reading, literature, pages, text, learning, knowledge, information, history, vintage, hand, paper, open-book, story, education, fingers, words, novel, reading-material, close-up"
+      },
+      {
+        "clip_id": "pixabay:v:136081",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/22/136081-764371377_medium.mp4",
+        "tags": "book, reading, tea, candle, candlelight, cozy, relaxation, literature, open book, cup, flowers, macarons, flat lay, 4k, aesthetic, vintage, romantic, meditation, comfort, hygge"
+      },
+      {
+        "clip_id": "pixabay:v:4953",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 11.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/05/4953-181545195_medium.mp4",
+        "tags": "reading, book, child, education, literature, development, culture, classic, read, study, indoors, glasses, focus, concentration, learning, book-stack, young-student, hobby, intellectual, curiosity"
+      },
+      {
+        "clip_id": "pixabay:v:38917",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2020/05/12/38917-418897621_medium.mp4",
+        "tags": "book, bookshelf, library, literature, reading, education, knowledge, study, book-collection, shelf, book-spine, aisle, alphabetical, catalog, cyrillic, letter, interior, close-up, bokeh, shallow-depth-of-field, reference-book, research, organization, colorful"
+      },
+      {
+        "clip_id": "pixabay:v:9883",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2017/06/13/9883-221747487_medium.mp4",
+        "tags": "book, study, education, learning, book-cover, reading, brain, animation, video, illustration, colorful, dots, graphic, design, cartoon, creativity, knowledge, concept, art, literature"
+      },
+      {
+        "clip_id": "pixabay:v:156659",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 59.0,
+        "url": "https://cdn.pixabay.com/video/2023/03/29/156659-813016151_medium.mp4",
+        "tags": "woman, reading, book, open-book, candle, candlelight, coffee, mug, night, starry-sky, dark-background, cozy, relaxation, study, literature, fantasy, illustration, long-hair, sweater, screensaver"
+      },
+      {
+        "clip_id": "pixabay:v:217850",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2024/06/23/217850_medium.mp4",
+        "tags": "rock, stone, sunset, water, calm, summer, sea, silhouette, ocean, coast, pebble, calmness, coastline, sunrise, coastal, shore, reflection, tranquility, golden, horizon"
+      },
+      {
+        "clip_id": "pixabay:v:122232",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 12.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/27/122232-724743707_medium.mp4",
+        "tags": "reading list at library, library, book, man, young, literary, read the book, read, learn, the student"
+      },
+      {
+        "clip_id": "pixabay:v:237249",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2024/10/20/237249_medium.mp4",
+        "tags": "ship, vessel, sea, boat, ocean, water, port, transport, sunset, calm, silence, evening, bay, calmness, nature, landscape, drone, sky, horizon, tranquil"
+      },
+      {
+        "clip_id": "pixabay:v:135898",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 16.0,
+        "url": "https://cdn.pixabay.com/video/2022/10/21/135898-764370839_medium.mp4",
+        "tags": "open book, book, page, page-turning, reading, literature, sea, coastline, sunset, twilight, breeze, wind, tree, wooden surface, outdoors, tranquility, relaxation, solitude, nature, shallow depth of field"
+      },
+      {
+        "clip_id": "pixabay:v:122235",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 18.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/27/122235-724743717_medium.mp4",
+        "tags": "man, reading, book, library, bookshelf, student, study, learning, education, literature, knowledge, concentration, indoor, red book, open book, academic, research, close-up, portrait, casual clothing"
+      },
+      {
+        "clip_id": "pixabay:v:122234",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/27/122234-724743714_medium.mp4",
+        "tags": "young man, man, reading, book, library, bookshelf, student, education, study, literature, knowledge, indoors, standing, concentration, casual clothing, printed book, page, reading room, learning, colorful book"
+      },
+      {
+        "clip_id": "pixabay:v:110937",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1920,
+        "height": 1080,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2022/03/16/110937-689949681_medium.mp4",
+        "tags": "tower, building, development, emirate, arab, arabian, dubai, luxury, middle, united, arabic, scene, business, east, modern, urban, sky, water, aerial, architecture, city, view, downtown"
+      },
+      {
+        "clip_id": "pixabay:v:5266",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2016/09/14/5266-183786929_medium.mp4",
+        "tags": "bible, open book, scripture, christian, christianity, religion, faith, worship, sacred text, holy book, prayer, gospel, red ribbon, bookmark, page, printed text, 3d animation, rotation, close-up, spirituality"
+      },
+      {
+        "clip_id": "pixabay:v:139047",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 80.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/15/139047-771365739_medium.mp4",
+        "tags": "book, open-book, oil-lamp, flame, flickering, religion, spirituality, prayer, scripture, reading, light, glow, peaceful, contemplation, ancient, dark-background, black, still-life, dramatic-lighting, copy-space, isolated"
+      },
+      {
+        "clip_id": "pixabay:v:312345",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1920,
+        "height": 1080,
+        "duration": 64.0,
+        "url": "https://cdn.pixabay.com/video/2025/10/27/312345_medium.mp4",
+        "tags": "anime, lofi, cat, cozy, rain, rainy night, coffee, lamp, warm light, ambience, calm, peaceful, dreamy, relaxation, study, background, cozy room, book, desk, cinematic"
+      },
+      {
+        "clip_id": "pixabay:v:335443",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 52.0,
+        "url": "https://cdn.pixabay.com/video/2026/02/19/335443_medium.mp4",
+        "tags": "ocean, sunset, water, sea, rock, peaceful, calm, seascape, sunrise, sunlight, tranquil, golden hour, stone, cinematic, flowing, orange, movement, glowing, gentle, shining"
+      },
+      {
+        "clip_id": "pixabay:v:140593",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/26/140593-775389291_medium.mp4",
+        "tags": "book, bookstore, library, reading, woman, bookshelf, bookcase, aisle, literature, education, knowledge, learning, study, seated, interior, quiet, red book, used bookstore, shelf, reading room"
+      },
+      {
+        "clip_id": "pixabay:v:169475",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 10.0,
+        "url": "https://cdn.pixabay.com/video/2023/06/30/169475-841382884_medium.mp4",
+        "tags": "islamic design, arabesque, ornamental medallion, geometric pattern, gold ornament, navy background, decorative border, mandala, symmetry, intricate, islamic art, luxury, elegance, digital animation, motion graphic, template, beautiful wallpaper, background, cultural motif, floral motif, ornament"
+      },
+      {
+        "clip_id": "pixabay:v:44571",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 29.0,
+        "url": "https://cdn.pixabay.com/video/2020/07/13/44571-439924966_medium.mp4",
+        "tags": "book, reading, page-turning, traditional-robe, chinese-robe, tea-ceremony, tea-culture, teapot, clay-teapot, tea-cup, bonsai, branch, bamboo-screen, tea-table, calm, meditation, traditional-clothing, chinese-culture, red, close-up, hand"
+      },
+      {
+        "clip_id": "pixabay:v:105673",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 44.0,
+        "url": "https://cdn.pixabay.com/video/2022/01/26/105673-670934801_medium.mp4",
+        "tags": "bible, books, candle, religion, christian, faith, spiritual, church, dark, shadows, light, meditation, texture, background, spirituality, peaceful, calm, reflection, vintage, classic"
+      },
+      {
+        "clip_id": "pixabay:v:137656",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 33.0,
+        "url": "https://cdn.pixabay.com/video/2022/11/04/137656-767484479_medium.mp4",
+        "tags": "open book, book, reading, literature, autumn, leaf, fallen leaf, nature, outdoors, stone, sunlight, golden hour, warm light, fabric, still life, peaceful, relaxation, education, knowledge, close-up"
+      },
+      {
+        "clip_id": "pixabay:v:30087",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 17.0,
+        "url": "https://cdn.pixabay.com/video/2019/12/11/30087-379047811_medium.mp4",
+        "tags": "arabia, middle east, desert, map, geography, antique, travel, city, jordan, saudi arabia, egypt, africa, arabic, gulf, old map, history, islamic culture, vintage, exploration, cartography"
+      },
+      {
+        "clip_id": "pixabay:v:192471",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 40.0,
+        "url": "https://cdn.pixabay.com/video/2023/12/08/192471-892727282_medium.mp4",
+        "tags": "book, open book, lantern, oil lamp, flame, christmas, evergreen, ornament, bauble, glowing, warm light, dark background, copy space, festive, holiday, still life, christmas decoration, gold, red, green"
+      },
+      {
+        "clip_id": "pixabay:v:122229",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 7.0,
+        "url": "https://cdn.pixabay.com/video/2022/06/27/122229-724743685_medium.mp4",
+        "tags": "reading list at library, library, book, man, young, literary, read the book, read, learn, the student"
+      },
+      {
+        "clip_id": "pixabay:v:191894",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 2560,
+        "height": 1440,
+        "duration": 43.0,
+        "url": "https://cdn.pixabay.com/video/2023/12/04/191894-891324194_medium.mp4",
+        "tags": "elf, sleeping, book, open-book, snowman, snow, snowfall, snowflake, winter, christmas, holiday, fantasy, illustration, animation, cozy, night, dark-background, storybook, magical, festive"
+      },
+      {
+        "clip_id": "pixabay:v:106363",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 60.0,
+        "url": "https://cdn.pixabay.com/video/2022/02/01/106363-673007935_medium.mp4",
+        "tags": "bible, scripture, christianity, faith, religion, prayer, devotional, reading, open-book, book, coffee, cup, steam, hot-drink, still-life, pinecone, evergreen, red-berry, wood, dark-background, warm-light, shadow, contemplation"
+      },
+      {
+        "clip_id": "pixabay:v:124061",
+        "source": "pixabay",
+        "media_kind": "video",
+        "width": 1280,
+        "height": 720,
+        "duration": 64.0,
+        "url": "https://cdn.pixabay.com/video/2022/07/13/124061-729835805_medium.mp4",
+        "tags": "quran, islam, arabic, holy-book, reading, page-turning, hand, scripture, religion, faith, worship, prayer, devotion, spirituality, calligraphy, arabic-script, book, close-up, indoors, sacred-text"
+      }
+    ]
   }
 }

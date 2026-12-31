@@ -1,14 +1,14 @@
 {
   "4efb4932": {
     "pkg_id": "4efb4932",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798709244,
     "format": "",
     "topic": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
     "reason": "unconfirmed_publish",
-    "next_at": 1798731644,
-    "updated_at": 1798729844,
-    "last_reason": "KeyError: 'slides'"
+    "next_at": 1798751965,
+    "updated_at": 1798750165,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "a7786f4f": {
     "pkg_id": "a7786f4f",
