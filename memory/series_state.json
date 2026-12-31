@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 48,
+  "reserved_episode_number": 51,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -47,7 +47,9 @@
     "f5380f67": 43,
     "66c32e4d": 44,
     "46f902a7": 45,
-    "d4378e26": 48
+    "d4378e26": 48,
+    "ea038cd4": 49,
+    "6db0819f": 51
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -240,17 +242,17 @@
           "published_at": 0
         },
         "4": {
-          "pkg_id": "9580fc03",
-          "title": "والآن،",
+          "pkg_id": "ea038cd4",
+          "title": "هل تذكرت يومًا حين وجد رجلٌ في حديقةٍ هادئةً شجرةً تتحدث إليه، وترددت أصواته كأنها لحنٍ قديم، وبدأ يفتح بابًا جديدًا في نفسه؟",
           "status": "reserved",
-          "reserved_at": 1798706934,
+          "reserved_at": 1798709741,
           "published_at": 0
         },
         "5": {
-          "pkg_id": "23985852",
-          "title": "لو كان لديك ساعة إضافية.. أين تضعها؟",
+          "pkg_id": "6db0819f",
+          "title": "النمل يتنفس من ثقوب في جسمه",
           "status": "reserved",
-          "reserved_at": 1798210317,
+          "reserved_at": 1798709991,
           "published_at": 0
         }
       },
@@ -259,14 +261,14 @@
     },
     "arc:مواقف تغيّر الحياة": {
       "name": "مواقف تغيّر الحياة",
-      "pillar": "story_moral",
+      "pillar": "facts",
       "created_at": 1798210430,
       "parts": {
         "1": {
-          "pkg_id": "3c170a63",
-          "title": "كيف تسترد حقك دون أن ترفع صوتك؟",
+          "pkg_id": "6db0819f",
+          "title": "رواد الفضاء يطولون قليلاً في المدار",
           "status": "reserved",
-          "reserved_at": 1798210430,
+          "reserved_at": 1798709995,
           "published_at": 0
         },
         "2": {

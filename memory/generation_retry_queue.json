@@ -1,12 +1,52 @@
 {
-  "retry_1798707374_1": {
-    "pkg_id": "retry_1798707374_1",
+  "4efb4932": {
+    "pkg_id": "4efb4932",
     "attempts": 0,
-    "created_at": 1798707374,
-    "format": "reel",
-    "topic": "",
-    "reason": "QualityGateError: فشل الريل بعد 3 محاولات: محاولة 1: 10.4ث، محاولة 2: 41.0ث، محاولة 3: 32.97ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
-    "next_at": 1798707674,
-    "updated_at": 1798707374
+    "created_at": 1798709244,
+    "format": "carousel",
+    "topic": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
+    "reason": "unconfirmed_publish",
+    "next_at": 1798709544,
+    "updated_at": 1798709244
+  },
+  "5efd298a": {
+    "pkg_id": "5efd298a",
+    "attempts": 0,
+    "created_at": 1798709244,
+    "format": "card",
+    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+    "reason": "unconfirmed_publish",
+    "next_at": 1798709544,
+    "updated_at": 1798709244
+  },
+  "70c96c2f": {
+    "pkg_id": "70c96c2f",
+    "attempts": 0,
+    "created_at": 1798709244,
+    "format": "story_photo",
+    "topic": "لماذا تصغّر الخريطة التقليدية قارات بأكملها؟",
+    "reason": "unconfirmed_publish",
+    "next_at": 1798709544,
+    "updated_at": 1798709244
+  },
+  "72a922b9": {
+    "pkg_id": "72a922b9",
+    "attempts": 0,
+    "created_at": 1798709244,
+    "format": "card",
+    "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
+    "reason": "unconfirmed_publish",
+    "next_at": 1798709544,
+    "updated_at": 1798709244
+  },
+  "a7786f4f": {
+    "pkg_id": "a7786f4f",
+    "attempts": 0,
+    "created_at": 1798709244,
+    "format": "text_post",
+    "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
+    "reason": "unconfirmed_publish",
+    "next_at": 1798709544,
+    "updated_at": 1798709244
   }
 }
