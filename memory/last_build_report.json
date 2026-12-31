@@ -1,16 +1,51 @@
 {
-  "app_version": "4.81",
+  "app_version": "4.83",
   "status": "ok",
   "mode": "production",
-  "format": "card",
-  "pillar": "society",
-  "title": "لماذا صار الحجز كله على الهاتف",
+  "format": "reel",
+  "pillar": "history",
+  "title": "عالم غيّر مكان الأرض في الكون",
   "source_reference": "",
   "source_exists": false,
   "claim_supported": false,
-  "source_verified": false,
-  "source_verification_label": "غير متحقق منها",
-  "source_verification": {},
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 13,
+    "advice_skipped": [
+      "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "عالم غيّر مكان الأرض في الكون. قصة كوبرنيكوس، وتكلفة فكرة تخالف الجميع",
+      "عَالِمٌ فَلَكِيٌّ عَاشَ فِي قَرْنٍ كَانَ فِيهِ الِاعْتِقَادُ…",
+      "عالم فلكي عاش في قرن كان فيه الاعتقاد السائد أن الأرض ساكنة في المركز، وأن الشمس تدور حولها كل يوم",
+      "درس حركة الكواكب والشمس بحسابات طويلة دامت سنوات، وكان يرصد المواقع ويقارنها بما كتبه القدماء في جداولهم",
+      "وجد أن تفسير الحركات أبسط إذا كانت الشمس في المركز، فتقل الحلقات التي يضعونها لتفسير الانحرافات كلها",
+      "لم ينشر فكرته فورا، بل أخر الكتاب سنوات، ثم أخرجه وهو يعلم أنه سيغضب أهل العلم في زمانه وفي مكان آخر",
+      "الكتاب لم ينتشر بسرعة، ومات صاحبه في السنة التي طبع فيها، لكنه صار بداية لطريق طويل مشى فيه من جاء بعده",
+      "الفكرة الجديدة لا تحتاج إلى صوت عال، بل إلى حساب يمكن مراجعته، فإن صح الحساب وجد من يحمله بعد صاحبه",
+      "علم نعرفه اليوم كان يوما رأيا يخالف الجميع: ما الفكرة التي تخالف ما يعرفه الجميع وتعتقد أنها صحيحة",
+      "عالم غيّر مكان الأرض في الكون",
+      "عالم غيّر مكان الأرض في الكون (قصة وعبرة)",
+      "قصة كوبرنيكوس، وتكلفة فكرة تخالف الجميع",
+      "ما الفكرة التي تخالف ما يعرفه الجميع وتعتقد أنها صحيحة"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق).",
+    "source_check": {}
+  },
   "quote_verification": {
     "ok": true,
     "status": "no_quote",
@@ -29,47 +64,12 @@
     "pass_count": 2,
     "offline": true,
     "fields_checked": 34,
-    "corrections": [
-      {
-        "type": "foreign_char",
-        "field": "caption",
-        "before": "🎬",
-        "after": "",
-        "position": 0,
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-        "method": "confusable_map"
-      },
-      {
-        "type": "foreign_char",
-        "field": "caption",
-        "before": "💬",
-        "after": "",
-        "position": 174,
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-        "method": "confusable_map"
-      },
-      {
-        "type": "foreign_char",
-        "field": "caption",
-        "before": "ℹ",
-        "after": "",
-        "position": 277,
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-        "method": "confusable_map"
-      },
-      {
-        "type": "foreign_char",
-        "field": "caption",
-        "before": "️",
-        "after": "",
-        "position": 278,
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-        "method": "confusable_map"
-      }
-    ],
+    "corrections": [],
     "issues": [],
     "claims_flagged": [],
-    "unverified": [],
+    "unverified": [
+      "يرص"
+    ],
     "llm": {
       "status": "local_only",
       "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
@@ -81,95 +81,21 @@
       "ok": true,
       "offline": true,
       "fields_checked": 34,
-      "corrections": [
-        {
-          "type": "foreign_char",
-          "field": "caption",
-          "before": "🎬",
-          "after": "",
-          "position": 0,
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-          "method": "confusable_map"
-        },
-        {
-          "type": "foreign_char",
-          "field": "caption",
-          "before": "💬",
-          "after": "",
-          "position": 174,
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-          "method": "confusable_map"
-        },
-        {
-          "type": "foreign_char",
-          "field": "caption",
-          "before": "ℹ",
-          "after": "",
-          "position": 277,
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-          "method": "confusable_map"
-        },
-        {
-          "type": "foreign_char",
-          "field": "caption",
-          "before": "️",
-          "after": "",
-          "position": 278,
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص",
-          "method": "confusable_map"
-        }
-      ],
+      "corrections": [],
       "issues": [],
       "unverified": [],
       "engines": {
         "chars": {
           "fields_checked": 34,
-          "corrections": [
-            {
-              "index": 0,
-              "char": "🎬",
-              "codepoint": "U+1F3AC",
-              "replacement": "",
-              "word": "🎬",
-              "field": "caption",
-              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-            },
-            {
-              "index": 174,
-              "char": "💬",
-              "codepoint": "U+1F4AC",
-              "replacement": "",
-              "word": "💬",
-              "field": "caption",
-              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-            },
-            {
-              "index": 277,
-              "char": "ℹ",
-              "codepoint": "U+2139",
-              "replacement": "",
-              "word": "ℹ️",
-              "field": "caption",
-              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-            },
-            {
-              "index": 278,
-              "char": "️",
-              "codepoint": "U+FE0F",
-              "replacement": "",
-              "word": "ℹ️",
-              "field": "caption",
-              "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-            }
-          ],
+          "corrections": [],
           "errors": [],
           "ok": true
         },
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 31,
-          "words_checked": 391,
+          "fields_checked": 32,
+          "words_checked": 435,
           "unknown_words": 0,
           "corrections": [],
           "unresolved": [],
@@ -189,8 +115,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 30,
-          "chars_checked": 2745,
+          "fields_checked": 31,
+          "chars_checked": 2971,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -205,10 +131,12 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 23,
+      "fields_checked": 22,
       "issues": [],
       "corrections": [],
-      "unverified": [],
+      "unverified": [
+        "يرص"
+      ],
       "claims_flagged": [],
       "llm": {
         "status": "local_only",
@@ -219,52 +147,15 @@
     },
     "text_integrity": {
       "fields_checked": 34,
-      "corrections": [
-        {
-          "index": 0,
-          "char": "🎬",
-          "codepoint": "U+1F3AC",
-          "replacement": "",
-          "word": "🎬",
-          "field": "caption",
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-        },
-        {
-          "index": 174,
-          "char": "💬",
-          "codepoint": "U+1F4AC",
-          "replacement": "",
-          "word": "💬",
-          "field": "caption",
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-        },
-        {
-          "index": 277,
-          "char": "ℹ",
-          "codepoint": "U+2139",
-          "replacement": "",
-          "word": "ℹ️",
-          "field": "caption",
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-        },
-        {
-          "index": 278,
-          "char": "️",
-          "codepoint": "U+FE0F",
-          "replacement": "",
-          "word": "ℹ️",
-          "field": "caption",
-          "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-        }
-      ],
+      "corrections": [],
       "errors": [],
       "ok": true
     },
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 31,
-      "words_checked": 391,
+      "fields_checked": 32,
+      "words_checked": 435,
       "unknown_words": 0,
       "corrections": [],
       "unresolved": [],
@@ -284,8 +175,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 30,
-      "chars_checked": 2745,
+      "fields_checked": 31,
+      "chars_checked": 2971,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -296,10 +187,10 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 34 | تصحيحات: 4 («🎬» ← «»، «💬» ← «»، «ℹ» ← «») | المراجعة التحريرية: local_only",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 34 | تصحيحات: 0 | غير متحقق منه: 1 | المراجعة التحريرية: local_only",
   "source_grounding": {
-    "status": "no_factual_claim",
-    "checked": true,
+    "status": "editorial_internal",
+    "checked": false,
     "claims": [],
     "supported": [],
     "unsupported": [],
@@ -307,62 +198,25 @@
     "source_url": "",
     "provider": "",
     "network_errors": 0,
-    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
-    "at": 1798722163,
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798725808,
     "accepted": true,
     "review_required": false,
-    "accepted_reason": "مقبول — مفيش ادعاء واقعي محتاج مصدر."
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
-  "source_grounding_line": "🔎 المصدر: مفيش ادعاء واقعي (تأمل/نصيحة) — مش محتاج مصدر",
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
     "fields_checked": 34,
-    "corrections": [
-      {
-        "index": 0,
-        "char": "🎬",
-        "codepoint": "U+1F3AC",
-        "replacement": "",
-        "word": "🎬",
-        "field": "caption",
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-      },
-      {
-        "index": 174,
-        "char": "💬",
-        "codepoint": "U+1F4AC",
-        "replacement": "",
-        "word": "💬",
-        "field": "caption",
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-      },
-      {
-        "index": 277,
-        "char": "ℹ",
-        "codepoint": "U+2139",
-        "replacement": "",
-        "word": "ℹ️",
-        "field": "caption",
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-      },
-      {
-        "index": 278,
-        "char": "️",
-        "codepoint": "U+FE0F",
-        "replacement": "",
-        "word": "ℹ️",
-        "field": "caption",
-        "reason": "رمز زخرفي/إيموجي أو حرف غير مرئي — اتشال من النص"
-      }
-    ],
+    "corrections": [],
     "errors": [],
     "ok": true
   },
-  "text_integrity_corrections": 4,
+  "text_integrity_corrections": 0,
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 31,
-    "words_checked": 391,
+    "fields_checked": 32,
+    "words_checked": 435,
     "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
@@ -380,12 +234,12 @@
     "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 391 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 435 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 30,
-    "chars_checked": 2745,
+    "fields_checked": 31,
+    "chars_checked": 2971,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -396,13 +250,15 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 30 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 31 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
-  "advice_skipped": [],
+  "advice_skipped": [
+    "جرّب تطبيق هذه القاعدة في أول موقف يواجهك اليوم ولاحظ الفرق"
+  ],
   "ambiguous_arabic_review_needed": false,
-  "requires_manual_review": true,
+  "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_14_card",
+  "scheduled_slot": "slot_16_reel",
   "approval_gate_forced": false,
   "preflight": {
     "fonts": {
@@ -417,21 +273,396 @@
       "has_coverr": true,
       "used_hour": 0,
       "remaining_hour": 120,
-      "used_day": 109,
-      "remaining_day": 491,
+      "used_day": 122,
+      "remaining_day": 478,
       "blocked_sources_sec": {},
       "ok": true
     }
   },
-  "dedup_meta": {},
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8216,
+    "calibrated": false
+  },
   "checks": {
     "caption_qa": true,
-    "image_qa": true
+    "video_qa": true
   },
-  "generated_content_hash": "1ac0d5d3416012857430b77b",
-  "reviewed_content_hash": "1ac0d5d3416012857430b77b",
-  "content_version_hash": "1ac0d5d3416012857430b77b",
-  "media_sha256": "b3aa296b6b6d6a5d6a5c00e3",
-  "pkg_id": "ca9a15bd",
-  "generated_at": 1798722165
+  "duration_s": 48.0,
+  "measured_lufs": -15.99,
+  "pause_stats": {
+    "leading_silence_ms": 0.0,
+    "trailing_silence_ms": 0.0,
+    "max_internal_pause_ms": 120.0,
+    "pause_variance_ms": 34.8,
+    "peak_linear": 0.3545,
+    "peak_dbfs": -9.01,
+    "pure_noise_or_silent": false,
+    "shared_speech_ref_db": -20.31,
+    "internal_pause_caps": [
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 124.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 4.0,
+        "scene": 2,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 144.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 24.0,
+        "scene": 3,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 2,
+        "max_pause_before_ms": 132.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 18.0,
+        "scene": 4,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 2,
+        "max_pause_before_ms": 130.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 16.0,
+        "scene": 6,
+        "attempt": 1
+      },
+      {
+        "capped_pauses": 1,
+        "max_pause_before_ms": 128.0,
+        "max_pause_after_ms": 120.0,
+        "removed_ms": 8.0,
+        "scene": 7,
+        "attempt": 1
+      }
+    ],
+    "boundary_adjustments": [
+      {
+        "boundary": 1,
+        "trail_silence_ms": 12.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 108.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 2,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 3,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 4,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 5,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      },
+      {
+        "boundary": 6,
+        "trail_silence_ms": 0.0,
+        "lead_silence_ms": 0.0,
+        "inserted_gap_ms": 120.0,
+        "trimmed_tail_ms": 0.0,
+        "measured_pause_ms": 120.0,
+        "attempt": 1
+      }
+    ],
+    "max_boundary_pause_ms": 120.0,
+    "boundary_pause_tolerance_ms": 6.0
+  },
+  "qa_metrics": {
+    "duration_s": 48.0,
+    "nb_frames": 1440,
+    "video_profile": "Main",
+    "pix_fmt": "yuv420p",
+    "start_drift_ms": 0.0,
+    "end_diff_ms": 32.0,
+    "measured_lufs": -16.01,
+    "max_keyframe_interval_s": 2.0,
+    "delivered_audio": {
+      "leading_silence_ms": 0.0,
+      "trailing_silence_ms": 10.0,
+      "max_internal_pause_ms": 120.0,
+      "pause_variance_ms": 34.8,
+      "peak_linear": 0.762,
+      "peak_dbfs": -2.36,
+      "pure_noise_or_silent": false
+    },
+    "size_mb": 31.07,
+    "passed": true,
+    "issues": [],
+    "preview_qa": {
+      "duration_s": 48.0,
+      "nb_frames": 1440,
+      "video_profile": "Main",
+      "pix_fmt": "yuv420p",
+      "start_drift_ms": 0.0,
+      "end_diff_ms": 32.0,
+      "measured_lufs": -16.03,
+      "max_keyframe_interval_s": 2.0,
+      "delivered_audio": {
+        "leading_silence_ms": 0.0,
+        "trailing_silence_ms": 10.0,
+        "max_internal_pause_ms": 120.0,
+        "pause_variance_ms": 34.8,
+        "peak_linear": 0.7596,
+        "peak_dbfs": -2.39,
+        "pure_noise_or_silent": false
+      },
+      "size_mb": 12.63,
+      "passed": true,
+      "issues": []
+    }
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "clip_id": "pixabay:v:71122",
+      "source": "pixabay",
+      "query": "scientist earth sun day",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 0.0,
+      "audio_end_s": 2.868,
+      "audio_dur_s": 2.868,
+      "trimmed_audio_dur_s": 2.868,
+      "trim_rel_silence_db": 27.43,
+      "video_frames": 90,
+      "video_dur_s": 3.0,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 18.75,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.0,
+      "subtitle_window_end_s": 2.813,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 2,
+      "clip_id": "pixabay:v:204283",
+      "source": "pixabay",
+      "query": "scientist earth sun day",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 2.976,
+      "audio_end_s": 10.2,
+      "audio_dur_s": 7.224,
+      "trimmed_audio_dur_s": 7.234,
+      "trim_rel_silence_db": 27.32,
+      "video_frames": 225,
+      "video_dur_s": 7.5,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 49.258,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.313,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 3,
+      "clip_id": "pixabay:v:203511",
+      "source": "pixabay",
+      "query": "sun cinematic calm arabic",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 10.32,
+      "audio_end_s": 17.584,
+      "audio_dur_s": 7.264,
+      "trimmed_audio_dur_s": 7.296,
+      "trim_rel_silence_db": 27.68,
+      "video_frames": 227,
+      "video_dur_s": 7.567,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 18.153,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.38,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 4,
+      "clip_id": "pixabay:v:135877",
+      "source": "pixabay",
+      "query": "last book knowledge",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 17.704,
+      "audio_end_s": 25.43,
+      "audio_dur_s": 7.726,
+      "trimmed_audio_dur_s": 7.75,
+      "trim_rel_silence_db": 27.85,
+      "video_frames": 240,
+      "video_dur_s": 8.0,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 12.948,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.813,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 5,
+      "clip_id": "pixabay:v:215474",
+      "source": "pixabay",
+      "query": "book year beginning road",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 25.55,
+      "audio_end_s": 33.284,
+      "audio_dur_s": 7.734,
+      "trimmed_audio_dur_s": 7.734,
+      "trim_rel_silence_db": 27.69,
+      "video_frames": 241,
+      "video_dur_s": 8.033,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 10.01,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.847,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 6,
+      "clip_id": "pixabay:v:330930",
+      "source": "pixabay",
+      "query": "idea new voice",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 33.404,
+      "audio_end_s": 40.734,
+      "audio_dur_s": 7.33,
+      "trimmed_audio_dur_s": 7.346,
+      "trim_rel_silence_db": 28.0,
+      "video_frames": 228,
+      "video_dur_s": 7.6,
+      "xfade_overlap_frames": 5,
+      "source_clip_dur_s": 7.5,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "smooth_slowmo",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.413,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    },
+    {
+      "scene": 7,
+      "clip_id": "pixabay:v:161949",
+      "source": "pixabay",
+      "query": "knowledge day idea",
+      "visual_family": "cinematic calm",
+      "media_kind": "video",
+      "audio_start_s": 40.854,
+      "audio_end_s": 47.968,
+      "audio_dur_s": 7.114,
+      "trimmed_audio_dur_s": 7.126,
+      "trim_rel_silence_db": 27.56,
+      "video_frames": 219,
+      "video_dur_s": 7.3,
+      "xfade_overlap_frames": 0,
+      "source_clip_dur_s": 12.0,
+      "illustration_prompt": "",
+      "illustration_url": "",
+      "illustration_source": "disabled",
+      "short_clip_mode": "direct",
+      "subtitle_window_start_s": 0.187,
+      "subtitle_window_end_s": 7.3,
+      "subtitle_timing_estimated": false,
+      "subtitle_timing_source": "word_boundary"
+    }
+  ],
+  "media_api_requests": 6,
+  "stock_clips_used": 7,
+  "voice_name": "ar-BH-AliNeural",
+  "voice_speed": 1.0,
+  "voice_attempts": [
+    {
+      "voice": "ar-BH-AliNeural",
+      "status": "ok",
+      "scenes_completed": 8
+    }
+  ],
+  "voice_provider": "edge-tts:ar-BH-AliNeural",
+  "tts_providers": [
+    "edge-tts:ar-BH-AliNeural"
+  ],
+  "karaoke_estimated_warning": false,
+  "master_gdrive_id": "",
+  "master_storage": "",
+  "master_url": "",
+  "master_upload_failed": false,
+  "sources_sequence": [
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay",
+    "pixabay"
+  ],
+  "clip_ids": [
+    "pixabay:v:71122",
+    "pixabay:v:204283",
+    "pixabay:v:203511",
+    "pixabay:v:135877",
+    "pixabay:v:215474",
+    "pixabay:v:330930",
+    "pixabay:v:161949"
+  ],
+  "generated_content_hash": "9093910c874b776fb00de378",
+  "reviewed_content_hash": "9093910c874b776fb00de378",
+  "content_version_hash": "9093910c874b776fb00de378",
+  "media_sha256": "d9e3f0868d7a956600deed09",
+  "pkg_id": "0b124d47",
+  "generated_at": 1798726186
 }
