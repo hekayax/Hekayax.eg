@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 57,
+  "reserved_episode_number": 58,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -55,7 +55,8 @@
     "74b62810": 54,
     "0b124d47": 55,
     "453093d8": 56,
-    "242aa965": 57
+    "242aa965": 57,
+    "e8fdf8ca": 58
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -329,10 +330,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "2ec40e37",
-          "title": "كيف تسترد ساعتك الضائعة بحكمة الأجداد؟",
+          "pkg_id": "e8fdf8ca",
+          "title": "صحراء يشرب سكانها من الضباب",
           "status": "reserved",
-          "reserved_at": 1798231370,
+          "reserved_at": 1798732520,
           "published_at": 0
         },
         "4": {
