@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798736244,
+ "updated_at": 1798736485,
  "entries": [
   {
    "pkg_id": "49658b73",
@@ -2398,14 +2398,14 @@
    "pkg_id": "81db0088",
    "started_at": 1798649519,
    "started_at_cairo": "2026-12-30 18:51",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "الميكروبات في جسمك أكثر من خلاياه",
    "mode": "scheduled",
    "slot": "slot_18_reel",
    "finished_at": 1798649651,
-   "reason": "RuntimeError: فشل بوابة جودة الكابشن قبل التسليم:\n• الكابشن قصير جداً أو من سطرين فقط (2 أسطر، 471 حرفاً) — مرفوض.\n• عدد الهاشتاجات تجاوز الحد الأقصى (10 > 5).",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798649651,
    "finished_at_cairo": "2026-12-30 18:54",
    "alert_sent": true
@@ -2414,14 +2414,14 @@
    "pkg_id": "f1734328",
    "started_at": 1798649651,
    "started_at_cairo": "2026-12-30 18:54",
-   "status": "failed",
+   "status": "archived",
    "fmt": "card",
    "topic": "",
    "title": "الفيل يتواصل بترددات لا نسمعها",
    "mode": "scheduled",
    "slot": "slot_18_reel",
    "finished_at": 1798649652,
-   "reason": "KeyError: 'quote'",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798649652,
    "alerted_reasons": [
     "library_fallback_used"
