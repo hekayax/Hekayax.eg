@@ -6,6 +6,20 @@ export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
 
 COMMIT_MSG="${1:-chore(studio): update state [skip ci]}"
+
+# V4.86 (بند ٢٢٠): سقف زمني صارم — التشغيل كان بيعلّق ٢٠+ دقيقة في خطوة الـcommit/push
+# (fetch/rebase/push بلا timeout)، وبما إن الوركفلو كله على مجموعة concurrency واحدة،
+# تشغيل متعلّق واحد بيوقف الكرونات والـdispatches كلها. كل أمر شبكة بقى له timeout،
+# وفيه ميزانية كلية للسكربت كله.
+SAFE_PUSH_BUDGET_SEC="${SAFE_PUSH_BUDGET_SEC:-240}"
+SAFE_PUSH_CMD_TIMEOUT="${SAFE_PUSH_CMD_TIMEOUT:-90}"
+_START_TS=$(date +%s)
+push_budget_left() {
+  echo $(( SAFE_PUSH_BUDGET_SEC - ( $(date +%s) - _START_TS ) ))
+}
+budget_ok() {
+  [ "$(push_budget_left)" -gt 15 ]
+}
 BRANCH="${GITHUB_REF_NAME:-main}"
 
 # V4.64 (بند ٣): لو التوكن الأساسي رجّع 401/403 (انتهى/اتشال) بنجرّب GH_PAT_BACKUP تلقائياً.
@@ -50,13 +64,17 @@ git commit -m "$COMMIT_MSG"
 
 PUSH_OK=0
 for i in 1 2 3; do
+  if ! budget_ok; then
+    echo "SAFE_PUSH_TIMEOUT: خلصت ميزانية الدفع (${SAFE_PUSH_BUDGET_SEC}ث) — خروج بفشل واضح بدل تعليق" >&2
+    exit 1
+  fi
   git rebase --abort 2>/dev/null || true
-  git fetch origin "$BRANCH"
-  if git rebase "origin/$BRANCH"; then
-    PUSH_OUT=$(git push origin "$BRANCH" 2>&1) && { PUSH_OK=1; break; }
+  timeout "$SAFE_PUSH_CMD_TIMEOUT" git fetch origin "$BRANCH" || { echo "SAFE_PUSH_FETCH_TIMEOUT" >&2; break; }
+  if timeout "$SAFE_PUSH_CMD_TIMEOUT" git rebase "origin/$BRANCH"; then
+    PUSH_OUT=$(timeout "$SAFE_PUSH_CMD_TIMEOUT" git push origin "$BRANCH" 2>&1) && { PUSH_OK=1; break; }
     echo "$PUSH_OUT" >&2
     if echo "$PUSH_OUT" | grep -qiE "401|403|authentication failed|bad credentials"; then
-      if use_backup_token && git push origin "$BRANCH"; then
+      if use_backup_token && timeout "$SAFE_PUSH_CMD_TIMEOUT" git push origin "$BRANCH"; then
         PUSH_OK=1
         break
       fi
@@ -94,11 +112,11 @@ for i in 1 2 3; do
       git rebase --abort 2>/dev/null || true
       exit 1
     fi
-    if GIT_EDITOR=true git rebase --continue; then
-      PUSH_OUT2=$(git push origin "$BRANCH" 2>&1) && { PUSH_OK=1; break; }
+    if GIT_EDITOR=true timeout "$SAFE_PUSH_CMD_TIMEOUT" git rebase --continue; then
+      PUSH_OUT2=$(timeout "$SAFE_PUSH_CMD_TIMEOUT" git push origin "$BRANCH" 2>&1) && { PUSH_OK=1; break; }
       echo "$PUSH_OUT2" >&2
       if echo "$PUSH_OUT2" | grep -qiE "401|403|authentication failed|bad credentials"; then
-        if use_backup_token && git push origin "$BRANCH"; then
+        if use_backup_token && timeout "$SAFE_PUSH_CMD_TIMEOUT" git push origin "$BRANCH"; then
           PUSH_OK=1
           break
         fi

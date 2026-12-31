@@ -526,12 +526,16 @@ jobs:
           fi
 
       - name: Commit & Push Queue, Reports & Memory (Safe Rebase-Abort Retry)
+        # V4.86 (بند ٢٢١): سقف زمني للخطوة نفسها — تشغيل متعلّق هنا بيوقف كل الكرونات.
+        timeout-minutes: 8
         if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
         run: |
-          bash scripts/safe_git_push.sh "chore(studio): save package, build report and state [skip ci]"
+          timeout 300 bash scripts/safe_git_push.sh "chore(studio): save package, build report and state [skip ci]"
 
       # V4.62 (بند 3): نسخة memory-backup بتتحدّث من كل تشغيل (حتى الفاشل) — مش من evolve بس.
       - name: Refresh memory-backup snapshot (always)
+        # V4.86 (بند ٢٢١): سقف زمني لخطوة الدفع — ممنوع تعليق يوقف الكرونات.
+        timeout-minutes: 8
         if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
         run: |
           bash scripts/snapshot_memory_backup.sh || echo "WARN memory backup refresh failed — main still has the audit log"
@@ -665,7 +669,7 @@ jobs:
         run: |
           # V4.71 (بند ١+٨): الحجر والترميج بيغيّروا queue/ كمان، مش memory/ بس.
           if [ -n "$(git status --porcelain memory/ queue/ || true)" ]; then
-            bash scripts/safe_git_push.sh "chore(lifecycle): sweep dead packages [skip ci]" || true
+            timeout 300 bash scripts/safe_git_push.sh "chore(lifecycle): sweep dead packages [skip ci]" || true
           fi
 
   publish_job:
@@ -763,7 +767,7 @@ jobs:
       - name: Persist State & Audit Log (Safe Rebase-Abort Retry)
         if: always()
         run: |
-          bash scripts/safe_git_push.sh "chore(publish): update state and queue [skip ci]"
+          timeout 300 bash scripts/safe_git_push.sh "chore(publish): update state and queue [skip ci]"
 
       - name: Alert Telegram on Failure
         if: failure() || cancelled()
@@ -828,8 +832,10 @@ jobs:
           fi
 
       - name: Save Evolved Strategy & Update Lean memory-backup Branch
+        # V4.86 (بند ٢٢١): سقف زمني لخطوة الدفع — ممنوع تعليق يوقف الكرونات.
+        timeout-minutes: 8
         run: |
-          bash scripts/safe_git_push.sh "chore(evolve): analytics and strategy update [skip ci]"
+          timeout 300 bash scripts/safe_git_push.sh "chore(evolve): analytics and strategy update [skip ci]"
           mkdir -p /tmp/mem_snapshot
           cp -r memory/. /tmp/mem_snapshot/
           if git ls-remote --exit-code --heads origin memory-backup >/dev/null 2>&1; then
@@ -856,7 +862,7 @@ jobs:
           # V4.45 (بند 3): تسجيل الحجم على الفرع الأساسي عشان check_tokens يحذّر من main
           # من غير ما يعتمد على وجود ملف الـtar هناك. فشل التسجيل مايفشّلش وظيفة النسخ.
           python3 scripts/ci_helpers.py record_backup_size "${TAR_MB}" || echo "WARN: record_backup_size failed"
-          bash scripts/safe_git_push.sh "chore(state): record memory backup size [skip ci]" || echo "WARN: backup size state push failed"
+          timeout 300 bash scripts/safe_git_push.sh "chore(state): record memory backup size [skip ci]" || echo "WARN: backup size state push failed"
           git gc --auto || true
 
       - name: Alert Telegram on Failure
@@ -948,6 +954,8 @@ jobs:
           python tests/test_suite.py
 
       - name: Commit Test Failure Report (V4.68)
+        # V4.86 (بند ٢٢١): سقف زمني لخطوة الدفع — ممنوع تعليق يوقف الكرونات.
+        timeout-minutes: 8
         # الفشل لازم يبان في الريبو: commit لملف التقرير اللي كتبته السويت، حتى لو الخطوة فشلت.
         if: always()
         env:
@@ -980,7 +988,7 @@ jobs:
           else
             git commit -m "chore(ci): record failing test [skip ci]" || true
           fi
-          bash scripts/safe_git_push.sh "chore(ci): record failing test [skip ci]" || true
+          timeout 300 bash scripts/safe_git_push.sh "chore(ci): record failing test [skip ci]" || true
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             echo "### تقرير الفشل: \`memory/last_test_failure.json\`" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -1167,7 +1175,7 @@ jobs:
       - name: Persist Control State (Safe Rebase-Abort Retry)
         if: github.event.action != 'package_status' && github.event.action != 'status_report'
         run: |
-          bash scripts/safe_git_push.sh "chore(control): update health and pause state [skip ci]"
+          timeout 300 bash scripts/safe_git_push.sh "chore(control): update health and pause state [skip ci]"
 
   restore_backup_job:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'restore_backup'
@@ -1189,6 +1197,8 @@ jobs:
         run: bash scripts/restore_memory.sh
 
       - name: Push Restored Memory & Notify Telegram
+        # V4.86 (بند ٢٢١): سقف زمني لخطوة الدفع — ممنوع تعليق يوقف الكرونات.
+        timeout-minutes: 8
         env:
           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
