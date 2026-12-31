@@ -388,6 +388,35 @@ def _load_state() -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def release_item(item_id: str, reason: str = "package_failed") -> dict:
+    """V4.91 (بند ٢٣٥): ترجيع عنصر المكتبة لو الحزمة ما اتنشرتش.
+
+    العيب: `take_next` بيزوّد `used_count` وبيحرّك `last_id` وقت **الاختيار** — يعني فشل واحد
+    بعد الاختيار بيحرق العنصر نهائيًا (تشغيل واحد حرق ٩ عناصر). العنصر مينفعش يتحرق إلا لو
+    الحزمة اتنشرت فعلاً.
+    """
+    st = _load_state()
+    out = {"id": str(item_id or ""), "released": False, "used_count_before": int(st.get("used_count") or 0)}
+    if not item_id:
+        return out
+    used = int(st.get("used_count") or 0)
+    if used > 0:
+        st["used_count"] = used - 1
+    # لو العنصر ده هو آخر واحد اتاخد، نرجّع المؤشر للعنصر اللي قبله عشان يتاخد تاني.
+    if str(st.get("last_id") or "") == str(item_id):
+        full = items(PRIMARY_STAGE)
+        ids = [str(it.get("id")) for it in full]
+        if str(item_id) in ids:
+            prev = ids[(ids.index(str(item_id)) - 1) % len(ids)]
+            st["last_id"] = prev
+    _atomic_write(_state_path(), st)
+    out["released"] = True
+    out["used_count_after"] = int(st.get("used_count") or 0)
+    print(f"LIBRARY_ITEM_RELEASED: id={item_id} reason={reason} "
+          f"used_count={out['used_count_before']}→{out['used_count_after']}", flush=True)
+    return out
+
+
 def library_health() -> dict:
     """فحص تحميل عند البدء: العنصر لازم يكون موجود والعدد ≥ ١٠٠٠، وإلا LIBRARY_INVALID."""
     full = items(PRIMARY_STAGE)

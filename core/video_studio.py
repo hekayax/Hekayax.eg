@@ -595,6 +595,24 @@ def ensure_scene_text_present(scenes: list[dict], display_narrations: list[str])
     return out
 
 
+def narration_requires_diacritics() -> bool:
+    """V4.91 (بند ٢٣٦): هل نُلزم التشكيل الكامل قبل النطق؟
+
+    عناصر المكتبة مخزّنة **بلا تشكيل** (نسبة 0.00)، وحد التشكيل 0.48، وتشكيلها محتاج LLM —
+    والمكتبة بتشتغل أصلاً لما المزوّدين واقعين. يعني المكتبة كانت بتفشل في اللحظة اللي
+    اتعملت عشانها. فمسار المكتبة بينطق بلا إلزام تشكيل (مع تحذير مسجّل)، ومسار التوليد
+    العادي بيفضل بإلزامه زي ما هو.
+    """
+    try:
+        from core import brain as _br
+        if str((getattr(_br, "_LIB_FALLBACK_MARK", {}) or {}).get("id") or ""):
+            print("TTS_DIACRITICS_NOT_REQUIRED: library_item — نطق بلا إلزام تشكيل", flush=True)
+            return False
+    except Exception:  # noqa: BLE001
+        pass
+    return True
+
+
 def acquire_scene_media_with_quality_fallback(
     scenes: list[dict],
     work_dir: Path,
@@ -978,7 +996,8 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             raw_spoken = str(sc.get("narration_tts") or sc.get("narration") or "").strip()
             try:
                 clean_spoken, p_info = prepare_narration_for_tts(
-                    raw_spoken, require_diacritics=True, voice_id=f"scene_{idx_sc}")
+                    raw_spoken, require_diacritics=narration_requires_diacritics(),
+                    voice_id=f"scene_{idx_sc}")
             except Exception as _dia_exc:  # noqa: BLE001
                 # V4.78 (بند ١٢٣+١٢٤): ممنوع أي استثناء قاتل قبل النطق — بننطق بلا تشكيل كامل
                 # مع تحذير، والتقرير بياخد كل مفاتيحه عشان السطر اللي بعده مايقعش.

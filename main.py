@@ -1254,6 +1254,8 @@ async def _run_generate_one_impl(
                             now_cairo().strftime("%Y-%m-%d %H:%M"),
                         )
                 print(f"GENERATOR_FAULT_SLOT_SKIPPED: {str(gf_err)[:200]}")
+                # V4.91 (بند ٢٣٥): الحزمة فشلت ⇒ عنصر المكتبة يرجع، مش يتحرق.
+                _release_library_item_if_unpublished("generator_fault")
                 if not isolated_local:
                     finish_package_lifecycle(pkg_id, "skipped", reason=f"مولد الأفكار فشل: {str(gf_err)[:300]}", fmt=fmt)
                 return ""
@@ -1404,6 +1406,7 @@ async def _run_generate_one_impl(
                             f"• هيُستكمل تلقائياً لحد {VOICE_HOLD_MAX_HOURS} ساعة، وبعدها الفكرة ترجع للمخزون.",
                             chat_id=CHAT_ID, silent=True,
                         )
+                        _release_library_item_if_unpublished("pending_media")
                         finish_package_lifecycle(pkg_id, "pending_media", reason="بانتظار توفّر مصادر الميديا", fmt="reel")
                         return pkg_id
                     raise
@@ -1436,6 +1439,7 @@ async def _run_generate_one_impl(
                         )
                         saved_successfully = True
                         _notify_pending_voice_status(entry, just_exhausted=just_exhausted, chat_id=CHAT_ID)
+                        _release_library_item_if_unpublished("pending_voice")
                         finish_package_lifecycle(pkg_id, "pending_voice", reason="بانتظار توفّر صوت مؤهّل", fmt="reel")
                         return pkg_id
                     raise
@@ -2482,6 +2486,27 @@ def format_online_dryrun_report(pkg: dict, build_report: dict, wall_s: float) ->
         lines.append("  qa_metrics=<unserializable>")
     lines.append(f"  side_effects_refused={ONLINE_DRYRUN_REFUSALS}")
     return "\n".join(lines)
+
+
+def _release_library_item_if_unpublished(reason: str) -> None:
+    """V4.91 (بند ٢٣٥): ترجيع عنصر المكتبة لو الحزمة فشلت قبل النشر.
+
+    `take_next` بيحرق العنصر وقت الاختيار؛ فشل واحد بعد كده كان بيخسره نهائيًا
+    (تشغيل واحد حرق ٩ عناصر). العنصر مينفعش يتحرق إلا لو الحزمة اتنشرت.
+    """
+    try:
+        from core import brain as _br
+        item_id = str((getattr(_br, "_LIB_FALLBACK_MARK", {}) or {}).get("id") or "")
+        if not item_id:
+            return
+        from core import library as _lib
+        _lib.release_item(item_id, reason=reason)
+        try:
+            _br._LIB_FALLBACK_MARK.clear()
+        except Exception:  # noqa: BLE001
+            pass
+    except Exception as _rel_exc:  # noqa: BLE001 - الترجيع مش حرج للنشر
+        log_warning("main", "library_release_failed", _rel_exc)
 
 
 async def main():

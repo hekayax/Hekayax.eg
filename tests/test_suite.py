@@ -12226,7 +12226,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.90", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.91", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12920,7 +12920,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.90", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.91", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13515,7 +13515,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.90", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.91", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13906,7 +13906,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15101,7 +15101,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15723,7 +15723,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17413,7 +17413,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17713,7 +17713,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.90", config.APP_VERSION
+        assert config.APP_VERSION == "4.91", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17871,7 +17871,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17971,7 +17971,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18107,7 +18107,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19913,7 +19913,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.90", config.APP_VERSION
+    assert config.APP_VERSION == "4.91", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -29996,6 +29996,59 @@ def test_415_v490_the_generation_run_uploads_reel_media_as_an_artifact():
     assert "Upload reel media artifacts" in gen.split("  local_test_job:")[0]
 
 
+def test_416_v491_a_library_item_is_released_when_the_package_never_publishes():
+    """V4.91 (بند ٢٣٥): تشغيل واحد حرق ٩ عناصر مكتبة لأن `take_next` بيسجّل الاستخدام وقت
+    الاختيار. العنصر مينفعش يتحرق إلا لو الحزمة اتنشرت فعلاً."""
+    import tempfile
+    from pathlib import Path as _PathR
+    from core import library as _lib
+
+    td = _PathR(tempfile.mkdtemp())
+    with patch.object(_lib, "_root", lambda: td):
+        (td / "state.json").write_text("{}", encoding="utf-8")
+        pick = _lib.take_next(reason="test")
+        assert pick and pick.get("item"), pick
+        after_take = _lib._load_state()
+        assert int(after_take.get("used_count") or 0) == 1, after_take
+        used_id = str(after_take.get("last_id") or "")
+        assert used_id, after_take
+
+        rep = _lib.release_item(used_id, reason="package_failed")
+        assert rep["released"] is True, rep
+        st = _lib._load_state()
+        assert int(st.get("used_count") or 0) == 0, st
+        assert str(st.get("last_id") or "") != used_id, st      # المؤشر رجع لورا
+
+        # ترجيع عنصر مش موجود مايكسرش حاجة
+        assert _lib.release_item("", reason="x")["released"] is False
+        assert _lib.release_item("lib-999999", reason="x")["released"] is True
+
+    # المسار في main بيستخدم الدالة دي فعلاً في مسارات الفشل
+    main_src = (_PathR(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "LIBRARY_ITEM_RELEASED" in (_PathR(ROOT) / "core" / "library.py").read_text(encoding="utf-8")
+    assert main_src.count("_release_library_item_if_unpublished(") >= 3
+
+
+def test_417_v491_library_fallback_narrates_without_diacritics_requirement():
+    """V4.91 (بند ٢٣٦): عناصر المكتبة مخزّنة بلا تشكيل (0.00) وحد التشكيل 0.48، وتشكيلها محتاج
+    LLM — والمكتبة بتشتغل لما المزوّدين واقعين. يعني كانت بتفشل في اللحظة اللي اتعملت عشانها
+    (`TTS_DIACRITICS_FALLBACK ... 0.00 < 0.48` × ٩ في تشغيل واحد)."""
+    from core import brain as _b
+    from core import video_studio as _vs
+
+    _b._LIB_FALLBACK_MARK.clear()
+    assert _vs.narration_requires_diacritics() is True, "مسار التوليد لازم يفضل بإلزام التشكيل"
+
+    _b._LIB_FALLBACK_MARK["id"] = "lib-0600"
+    _b._LIB_FALLBACK_MARK["accepted"] = True
+    assert _vs.narration_requires_diacritics() is False, "مسار المكتبة لازم ينطق بلا إلزام"
+    _b._LIB_FALLBACK_MARK.clear()
+
+    src = (__import__("pathlib").Path(ROOT) / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "require_diacritics=narration_requires_diacritics()" in src
+    assert "TTS_DIACRITICS_NOT_REQUIRED: library_item" in src
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -30419,6 +30472,8 @@ if __name__ == "__main__":
         test_413_v488_generation_time_is_reserved_from_optional_calls,
         test_414_v488_library_text_is_never_rewritten_by_the_hook_injection,
         test_415_v490_the_generation_run_uploads_reel_media_as_an_artifact,
+        test_416_v491_a_library_item_is_released_when_the_package_never_publishes,
+        test_417_v491_library_fallback_narrates_without_diacritics_requirement,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
