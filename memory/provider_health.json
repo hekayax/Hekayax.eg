@@ -8,16 +8,16 @@
     "key_fp": "e745e665c1b60b93"
   },
   "zai": {
-    "until": 1798736088.0777223,
+    "until": 1798740179.6497824,
     "reason": "skipped: ",
-    "at": 1798721688,
+    "at": 1798725779,
     "kind": "degraded",
     "date": "2026-12-31"
   },
   "nvidia": {
-    "until": 1798736088.170667,
+    "until": 1798740179.901753,
     "reason": "provider_error: ",
-    "at": 1798721688,
+    "at": 1798725779,
     "kind": "degraded",
     "date": "2026-12-31"
   },
@@ -28,24 +28,24 @@
     "kind": "quota",
     "date": "2026-12-31"
   },
-  "groq": {
-    "until": 1798736088.072413,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798721688,
+  "gemini": {
+    "until": 1798740206.6438258,
+    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
+    "at": 1798725806,
     "kind": "degraded",
     "date": "2026-12-31"
   },
-  "gemini": {
-    "until": 1798736177.3650386,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798721777,
+  "groq": {
+    "until": 1798740127.1456666,
+    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
+    "at": 1798725727,
     "kind": "degraded",
     "date": "2026-12-31"
   },
   "openrouter": {
-    "until": 1798736267.378423,
-    "reason": "timeout: ",
-    "at": 1798721867,
+    "until": 1798740179.6435242,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
+    "at": 1798725779,
     "kind": "degraded",
     "date": "2026-12-31"
   }

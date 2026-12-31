@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 54,
+  "reserved_episode_number": 55,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -52,7 +52,8 @@
     "6db0819f": 51,
     "04e3bc63": 52,
     "2709b8d6": 53,
-    "74b62810": 54
+    "74b62810": 54,
+    "0b124d47": 55
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -296,10 +297,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "2d450b7d",
-          "title": "كيف تستعيد ساعتك الضائعة في زحام اليوم الصاخب؟",
+          "pkg_id": "0b124d47",
+          "title": "عالم غيّر مكان الأرض في الكون",
           "status": "reserved",
-          "reserved_at": 1798224851,
+          "reserved_at": 1798725807,
           "published_at": 0
         }
       },
