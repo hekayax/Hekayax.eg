@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1798741601,
+  "updated_at": 1798741636,
   "entries": [
     {
       "pkg_id": "833175cd",
@@ -3166,6 +3166,22 @@
         "library_fallback_used"
       ],
       "finished_at_cairo": "2026-12-30 19:47",
+      "alert_sent": true
+    },
+    {
+      "pkg_id": "b3564743",
+      "started_at": 1798739653,
+      "started_at_cairo": "2026-12-31 19:54",
+      "status": "died_alerted",
+      "fmt": "reel",
+      "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+      "title": "",
+      "mode": "manual",
+      "slot": "",
+      "finished_at": 0,
+      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+      "alerted_at": 1798741636,
+      "alerted_day": "2026-12-31",
       "alert_sent": true
     }
   ]
