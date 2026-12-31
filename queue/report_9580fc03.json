@@ -1,0 +1,13 @@
+{
+  "pkg_id": "9580fc03",
+  "app_version": "4.79",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "والآن،",
+  "source_reference": "",
+  "error_type": "QualityGateError",
+  "error": "فشل الريل بعد 3 محاولات: محاولة 1: 10.4ث، محاولة 2: 41.0ث، محاولة 3: 32.97ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+  "generated_at": 1798707374
+}

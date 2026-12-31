@@ -34,19 +34,5 @@
     "at": 1798639586,
     "kind": "quota",
     "date": "2026-12-30"
-  },
-  "openrouter": {
-    "until": 1798678083.8216548,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
-    "at": 1798663683,
-    "kind": "degraded",
-    "date": "2026-12-30"
-  },
-  "groq": {
-    "until": 1798678077.2730398,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798663677,
-    "kind": "degraded",
-    "date": "2026-12-30"
   }
 }
