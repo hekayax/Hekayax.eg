@@ -32,15 +32,14 @@
     "updated_at": 1798746562,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
-  "70c96c2f": {
-    "pkg_id": "70c96c2f",
-    "attempts": 1,
-    "created_at": 1798729844,
-    "format": "",
-    "topic": "لماذا تصغّر الخريطة التقليدية قارات بأكملها؟",
-    "reason": "unconfirmed_publish",
-    "next_at": 1798731065,
-    "updated_at": 1798730165,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+  "retry_1798748330_1": {
+    "pkg_id": "retry_1798748330_1",
+    "attempts": 0,
+    "created_at": 1798748330,
+    "format": "reel",
+    "topic": "",
+    "reason": "PackageLevelError: ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي 235.6ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+    "next_at": 1798748630,
+    "updated_at": 1798748330
   }
 }

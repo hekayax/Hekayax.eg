@@ -1,0 +1,13 @@
+{
+  "pkg_id": "76b1d936",
+  "app_version": "4.94",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "أول خط قطار تحت الأرض",
+  "source_reference": "",
+  "error_type": "PackageLevelError",
+  "error": "ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي 235.6ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+  "generated_at": 1798748329
+}

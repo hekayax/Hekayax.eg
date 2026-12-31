@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 61,
+  "reserved_episode_number": 62,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -59,7 +59,8 @@
     "e8fdf8ca": 58,
     "bc152b10": 59,
     "b3564743": 60,
-    "c17f2878": 61
+    "c17f2878": 61,
+    "fa6374f7": 62
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -106,10 +107,10 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "f3fb3dc9",
-          "title": "كيف ترد على من يتجاوز حدوده معك دون أن تنطق بكلمة جارحة؟",
+          "pkg_id": "fa6374f7",
+          "title": "بحر ضحل يغرق الساحل",
           "status": "reserved",
-          "reserved_at": 1798317644,
+          "reserved_at": 1798748479,
           "published_at": 0
         },
         "3": {
