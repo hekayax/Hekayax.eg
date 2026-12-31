@@ -12,14 +12,14 @@
   },
   "a7786f4f": {
     "pkg_id": "a7786f4f",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798709244,
     "format": "",
     "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
     "reason": "unconfirmed_publish",
-    "next_at": 1798730744,
-    "updated_at": 1798729844,
-    "last_reason": "KeyError: 'post_body'"
+    "next_at": 1798738044,
+    "updated_at": 1798736244,
+    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "5efd298a": {
     "pkg_id": "5efd298a",
