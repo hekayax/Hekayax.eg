@@ -2046,5 +2046,30 @@
     "reason": "",
     "created_at": 1798710207,
     "updated_at": 1798710207
+  },
+  {
+    "pkg_id": "a5bc07ce",
+    "title": "كيف ينعكس الوعي الاجتماعي في الأسرة",
+    "core_concept": "تأثير الوعي الاجتماعي على العلاقات الأسرية",
+    "full_hash": "8fa8c5d6c550d8e37311f5cd",
+    "title_hash": "13545da7350a8038d997bac2",
+    "concept_hash": "ee3a77b23278983ec5d88e1c",
+    "toks": [
+      "الاجتماعي",
+      "الاسره",
+      "الاسريه",
+      "العلاقات",
+      "الوعي",
+      "تاثير",
+      "علي",
+      "كيف",
+      "ينعكس"
+    ],
+    "pillar": "society",
+    "format": "carousel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798710978,
+    "updated_at": 1798710978
   }
 ]
