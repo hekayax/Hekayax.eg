@@ -477,6 +477,51 @@ class PlainBackgroundError(RuntimeError):
     """V4.80 (بند ١٨٤): مشهد خلفيته شبه سادة — مرفوض قبل الرندر."""
 
 
+def karaoke_visible_counts(k_steps: list, total_words: int, *, first_scene_full: bool = False) -> list[int]:
+    """V4.83 (بند ٢٠٨): عدد الكلمات الظاهرة في كل خطوة — عدّاد تراكمي على الجملة كلها.
+
+    قبل كده كان `len(g_words)` (كلمات المجموعة الحالية، ٤ بحد أقصى)، والرسم بيقص على
+    `words[:visible]` من أول الجملة — فالتظليل كان بيقف عند أول كام كلمة والباقي ثابت.
+    """
+    counts: list[int] = []
+    seen = 0
+    for step in k_steps or []:
+        g_words, active_idx = step[0], int(step[1])
+        counts.append(min(int(total_words), seen + active_idx + 1))
+        if active_idx >= len(g_words) - 1:
+            seen += len(g_words)
+    if first_scene_full and counts:
+        return [int(total_words)] * len(counts)
+    return counts
+
+
+class SceneTextEmptyError(RuntimeError):
+    """V4.83 (بند ٢٠٧): مشهد فيه صوت ومفيش نص على الشاشة — عبدالله شافه في ريلز منشورة."""
+
+
+def ensure_scene_text_present(scenes: list[dict], display_narrations: list[str]) -> list[str]:
+    """بوابة: أي مشهد ليه narration لازم يطلع عليه نص فعلي.
+
+    لو نص العرض فاضي والنطق موجود، بنملأه من النطق من غير تشكيل (المعروض بيتكتب بلا حركات)
+    وبنطبع `SCENE_TEXT_FILLED`. لو الاتنين فاضيين، المشهد مرفوض — ممنوع ريل بصوت بلا كلام مكتوب.
+    """
+    from core.audio_studio import strip_arabic_diacritics
+
+    out = list(display_narrations or [])
+    for i, sc in enumerate(scenes or []):
+        spoken = str(sc.get("narration_tts") or sc.get("narration") or "").strip()
+        shown = str(out[i] if i < len(out) else "").strip()
+        if shown:
+            continue
+        if spoken:
+            out[i] = strip_arabic_diacritics(spoken).strip()
+            print(f"SCENE_TEXT_FILLED: scene={i + 1} من النطق ({len(out[i])} حرف)", flush=True)
+            continue
+        raise SceneTextEmptyError(
+            f"المشهد {i + 1} فيه صوت بس مفيش نص على الشاشة (نص العرض فاضي والنطق فاضي)")
+    return out
+
+
 def acquire_scene_media_with_quality_fallback(
     scenes: list[dict],
     work_dir: Path,
@@ -857,6 +902,8 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 _disp = str(raw_spoken or "")
             display_narrations.append(str(_disp))
             moods_list.append(str(sc.get("mood") or "deep"))
+        # V4.83 (بند ٢٠٧): بوابة «صوت بلا نص» — قبل أي رندر، مش بعده.
+        display_narrations = ensure_scene_text_present(scenes, display_narrations)
 
         eff_candidates = list(candidate_voices) if candidate_voices is not None else get_eligible_voice_candidates()
         raw_voice_paths, raw_timings_list, selected_voice, voice_attempts_log = await synthesize_reel_scenes_single_voice(
@@ -994,6 +1041,12 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         ovl_segs = []
         if _bg_png is not None:
             ovl_segs.append((_bg_png, 0.0, v_dur))
+        # V4.83 (بند ٢٠٨): التظليل كان بيقف عند أول كام كلمة. السبب: `spoken_count` كان
+        # `len(g_words)` — عدد كلمات **المجموعة الحالية** (٤ بحد أقصى) — و`render_designed_overlay`
+        # بيقص على `words[:visible]` من أول الجملة، فالنص بيفضل واقف على نفس البادئة.
+        # الحل: عدّاد تراكمي لعدد الكلمات المنطوقة لحد اللحظة دي في الجملة كلها.
+        _visible_counts = karaoke_visible_counts(
+            k_steps, len(str(display_narrations[idx]).split()), first_scene_full=(idx == 0))
         for s_i, (g_words, active_idx, st, en) in enumerate(k_steps):
             st_clamped = max(sub_start_s, min(st, sub_end_s - 0.02))
             en_clamped = max(st_clamped + 0.02, min(en, sub_end_s))
@@ -1015,7 +1068,7 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 from core.text_design import render_designed_overlay as _designed
                 ovl_p = _designed(
                     display_narrations[idx], work_dir / f"ovl_{idx}_{s_i}.png",
-                    spoken_count=(len(str(display_narrations[idx]).split()) if idx == 0 else len(g_words)),
+                    spoken_count=_visible_counts[s_i],
                     style=_style, bg_luma=_bg_luma,
                     label=ep_label or badge_ar,
                 )
@@ -1033,6 +1086,7 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                 if not ok_sz:
                     raise RuntimeError(f"فشل فحص المنطقة الآمنة للترجمة في المشهد {idx + 1}: {sz_msg}")
             ovl_segs.append((ovl_p, st_clamped, en_clamped))
+
 
         # V4.46 (بند 1): مصدر التوقيت لكل مشهد — WordBoundary من edge-tts، أو قياس silencedetect
         # على صوت المزوّد البديل، أو تقدير بالحروف لو القياس فشل.

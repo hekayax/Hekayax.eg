@@ -12226,7 +12226,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.83", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.84", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12920,7 +12920,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.83", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.84", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13515,7 +13515,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.83", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.84", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13906,7 +13906,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15101,7 +15101,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15723,7 +15723,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17413,7 +17413,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17713,7 +17713,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.83", config.APP_VERSION
+        assert config.APP_VERSION == "4.84", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17871,7 +17871,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17971,7 +17971,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18107,7 +18107,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19913,7 +19913,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.83", config.APP_VERSION
+    assert config.APP_VERSION == "4.84", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -28817,7 +28817,10 @@ def test_372_v479_first_scene_hook_is_on_screen_from_frame_zero():
     """V4.78 (بند ١٦٩): أول ثانيتين بتقرر — الهوك والنص الأساسي من أول فريم، مش بعد مقدمة."""
     src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     assert 'sub_start_s = 0.0 if idx == 0 else' in src
-    assert 'spoken_count=(len(str(display_narrations[idx]).split()) if idx == 0 else len(g_words))' in src
+    # V4.83 (بند ٢٠٨): التعبير القديم اتغيّر عن قصد — المشهد الأول لسه بيبان كامل من أول فريم،
+    # بس العدّاد بقى تراكمي على الجملة كلها بدل عدد كلمات المجموعة (كان بيوقف التظليل).
+    assert "first_scene_full=(idx == 0)" in src
+    assert "spoken_count=_visible_counts[s_i]" in src
     assert "dark_bg=True" in src
 
 
@@ -29547,9 +29550,225 @@ def test_398_v483_the_arabic_probe_has_a_read_only_dispatch_path():
         assert forbidden not in job, f"الـjob بيلمس النشر: {forbidden}"
     # السكربت نفسه موجود ومش بيكتب أي ملف
     script = (ROOT / "scripts" / "provider_arabic_probe.py").read_text(encoding="utf-8")
-    for forbidden in ("open(", "write_text(", "json.dump("):
-        assert forbidden not in script, f"السكربت بيكتب ملفات: {forbidden}"
+    # ممنوع أي كتابة ملفات — `urlopen` مش كتابة، فبيتشال قبل الفحص.
+    _no_url = script.replace("urlopen(", "")
+    for forbidden in ("open(", "write_text(", "json.dump(", ".write("):
+        assert forbidden not in _no_url, f"السكربت بيكتب ملفات: {forbidden}"
     assert "PROBE_RESULT" in script and "PROBE_PROVIDER_READY" in script
+
+
+def test_399_v483_the_arabic_probe_classifies_failures_and_includes_gemini():
+    """V4.83 (بند ٢٠٤): أول تشغيل للبروب في Actions خلط بين الأعطال: 400 بتاع Groq كان عيب في
+    البروب نفسه (response_format=json_object بلا كلمة json)، و401/404 لمزوّدين إعداداتهم غلط
+    كانوا بيتقروا كـ"فاضي". لازم التصنيف يفرّق، وجيميني لازم يدخل البروب (مسار خاص بيه)."""
+    sys_path = str(ROOT / "scripts")
+    if sys_path not in sys.path:
+        sys.path.insert(0, sys_path)
+    import provider_arabic_probe as probe
+
+    assert probe._classify_http(400, "messages must contain the word json") == "provider_misconfigured:json_format"
+    assert probe._classify_http(401, "Authentication error") == "provider_misconfigured:auth"
+    assert probe._classify_http(404, "Function 'x': Not found for account 'y'") == "provider_misconfigured:model_not_found"
+    assert probe._classify_http(402, '{"error":{"code":"FREE_LIMIT"}}') == "rate_limited:daily_free_limit"
+    assert probe._classify_http(429, "rate limit exceeded") == "rate_limited"
+    assert probe._classify_http(500, "boom") == "provider_error:5xx"
+
+    names = [p["name"] for p in probe._providers(set())]
+    assert "gemini" in names, names
+    assert len(names) == 7, names                      # الستة المتوافقين + جيميني
+    # البروب مابيبعتش response_format خالص (ده اللي كسر Groq)
+    src = (ROOT / "scripts" / "provider_arabic_probe.py").read_text(encoding="utf-8")
+    assert '"response_format"' not in src, "البروب لسه بيبعت response_format في الـpayload"
+
+
+def test_400_v483_the_same_asset_never_repeats_inside_one_reel():
+    """V4.83 (بند ٢٠٥): عبدالله شاف نفس المقطع مرتين في نفس الريل (مشهد الشجرتين، ومشهد الفصل).
+    التتبّع كان بالـclip_id كامل، ونفس الأصل بيرجع كـ`pexels:v:123` (فيديو) و`pexels:p:123`
+    (صورة) أو من مصدر تاني — فالتكرار بيفلت. المطلوب: الأصل نفسه يتحسب واحد داخل الريل."""
+    from core import media_studio as _ms
+
+    assert _ms.clip_asset_key("pexels:v:123") == "pexels:123"
+    assert _ms.clip_asset_key("pexels:p:123") == "pexels:123"
+    assert _ms.clip_asset_key("pixabay:v:77") == "pixabay:77"
+    assert _ms.clip_asset_key("") == ""
+
+    def _cand(cid, w=1920, h=1080, kind="video", dur=6.0, tags="tree nature"):
+        return {"clip_id": cid, "width": w, "height": h, "media_kind": kind, "duration": dur,
+                "tags": tags, "url": f"https://example.invalid/{cid}.mp4", "source": cid.split(":")[0]}
+
+    # نفس الأصل بصيغتين: التانية لازم تترفض
+    used = {"pexels:v:123", "pexels:123"}
+    out = _ms.apply_local_cache_filters(
+        [_cand("pexels:p:123"), _cand("pexels:v:456")],
+        query="tree", visual_family="nature", used_in_reel=used,
+        last_reel_map={}, current_reel_number=1)
+    ids = [c["clip_id"] for c in out]
+    assert ids == ["pexels:v:456"], ids
+
+    # ومفتاح الأصل لوحده كفاية لو اتحط في used_in_reel
+    out2 = _ms.apply_local_cache_filters(
+        [_cand("pexels:p:999")], query="tree", visual_family="nature",
+        used_in_reel={"pexels:999"}, last_reel_map={}, current_reel_number=1)
+    assert out2 == [], out2
+
+
+def test_401_v483_the_package_report_records_the_real_query_per_scene():
+    """V4.83 (بند ٢٠٦): بند مفتوح من ٢٩ ديسمبر — إحنا بنخمّن ليه الفوتيج مش متعلق بالجملة،
+    لأن تقرير الحزمة مكنش بيقول الكويري الفعلي ولا المصدر ولا الأصل. دلوقتي كل مشهد بيتسجّل
+    بكويريه ومرحلته (raw/broad/cached/photo/dark_fallback) وأصله ومصدره."""
+    from core import media_studio as _ms
+
+    src = (ROOT / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert '"media_plan"' in src
+    for field in ('"query": raw_q', '"query_stage": _stage', '"scene_index": idx + 1'):
+        assert field in src, field
+    for stage in ("raw", "broad", "cached", "photo", "dark_fallback"):
+        assert f'_stage = "{stage}"' in src, stage
+    # الخطة بتتبني من المشاهد المتحصّلة، وبتشيل الكويري والمرحلة والأصل والمصدر
+    stats_src = src.split('"media_plan": [', 1)[1].split("]", 1)[0]
+    for key in ('"scene"', '"query"', '"stage"', '"clip_id"', '"source"', '"kind"'):
+        assert key in stats_src, key
+
+
+def test_402_v483_a_scene_with_audio_but_no_on_screen_text_is_rejected():
+    """V4.83 (بند ٢٠٧): عبدالله شاف مشاهد بيتقرأ فيها كلام ومفيش نص على الشاشة. المطلوب بوابة:
+    نص عرض فاضي + نطق موجود ⇒ يتملا من النطق بلا تشكيل؛ الاتنين فاضيين ⇒ المشهد مرفوض."""
+    from core import video_studio as _vs
+
+    scenes = [
+        {"narration": "الكلمة الهادئة تصل أعمق", "narration_tts": "الْكَلِمَةُ الْهَادِئَةُ تَصِلُ أَعْمَقَ"},
+        {"narration": "الصمت يمنحك وقتا للقراءة", "narration_tts": "الصَّمْتُ يَمْنَحُكَ وَقْتًا لِلْقِرَاءَةِ"},
+    ]
+    out = _vs.ensure_scene_text_present(scenes, ["", ""])
+    assert out[0].strip() and "الْ" not in out[0], out        # اتشال التشكيل من المعروض
+    assert len(out) == 2 and all(o.strip() for o in out), out
+
+    # نص عرض موجود ⇒ مايتغيّرش
+    keep = _vs.ensure_scene_text_present(scenes[:1], ["نص معروض جاهز"])
+    assert keep == ["نص معروض جاهز"], keep
+
+    # صوت بلا نص ولا نطق ⇒ رفض صريح
+    try:
+        _vs.ensure_scene_text_present([{"narration": "", "narration_tts": ""}], [""])
+        raise AssertionError("المشهد الفاضي لازم يترفض")
+    except _vs.SceneTextEmptyError as exc:
+        assert "مفيش نص على الشاشة" in str(exc), exc
+
+
+def test_403_v483_karaoke_highlight_walks_the_whole_sentence():
+    """V4.83 (بند ٢٠٨): عبدالله شاف كلمة واحدة بس بتتظلل والباقي ثابت. السبب إن `spoken_count`
+    كان عدد كلمات المجموعة الحالية (٤ بحد أقصى) والرسم بيقص على أول الجملة — فالنص بيقف على
+    نفس البادئة. المطلوب: عدّاد تراكمي بيوصل لآخر كلمة مع آخر صوت."""
+    from core import audio_studio as _as
+    from core import video_studio as _vs
+
+    sentence = "الكلمة الهادئة تصل أعمق من الصوت العالي جدا"
+    words = sentence.split()
+    events = [{"text": w, "start": round(i * 0.3, 2)} for i, w in enumerate(words)]
+    steps = _as.build_karaoke_subtitle_steps(sentence, events, 0.0, 5.0)[0]
+    counts = _vs.karaoke_visible_counts(steps, len(words))
+    assert counts == sorted(counts), counts                       # مش بيقف ولا بيرجع لورا
+    assert counts[0] == 1, counts
+    assert counts[-1] == len(words), counts                        # آخر صوت = الجملة كلها ظاهرة
+    assert len(set(counts)) > 3, counts                            # مفيش تجمّد على كلمة واحدة
+
+    # المشهد الأول: الجملة كلها ظاهرة من الأول (سلوك مقصود، الخطاف)
+    full = _vs.karaoke_visible_counts(steps, len(words), first_scene_full=True)
+    assert set(full) == {len(words)}, full
+
+
+def test_404_v483_the_scene_query_carries_a_visual_hint():
+    """V4.83 (بند ٢٠٩): «مشهد الكلام عن شجرة والفيديو شريحة كمبيوتر» — الكويري كان مفهوم
+    مجرد واحد والمكتبة بترجّع أقرب حاجة للمفهوم. الوصف البصري (nature/wide shot/silhouette…)
+    بيضيّق النتيجة على لقطة حقيقية. لسه إنجليزي بالتصميم (stock_query إنجليزي)."""
+    from core import stock_keywords as _sk
+
+    assert _sk.visual_hints_for("وقف الرجل تحت الشجرة في الغابة")[:1] == ["nature"]
+    assert "silhouette" in _sk.visual_hints_for("الهدوء في الليل يعلمك الصبر")
+    assert "close up" in _sk.visual_hints_for("دمعة في عينه قبل أن يتكلم")
+    assert _sk.visual_hints_for("") == []
+
+    q = _sk.scene_query_from_narration("وقف الرجل تحت الشجرة في الغابة", "nature")
+    assert "tree" in q and any(h in q for h in ("nature", "wide shot")), q
+    assert not any(ch.isdigit() for ch in q) and "scene" not in q.lower(), q
+
+
+def test_405_v483_plain_background_gate_samples_several_frames():
+    """V4.83 (بند ٢١٠): عبدالله شاف «أول فريم رمادي شبه فاضي». القياس كان إطار واحد عند ٠.٥ث،
+    فكليب فيه fade-in بيفلت، ولو الاستخراج فشل كان بيرجع measured=False ويمرّ بصمت.
+    المطلوب: عيّنات متعددة (٠/٠.٥/١.٥ث) والحكم على **أغنى** عيّنة، وسطر واضح لو مفيش قياس."""
+    import inspect
+    from pathlib import Path as _P
+    from core import media_studio as _ms
+
+    sig = inspect.signature(_ms.scene_frame_richness)
+    assert "samples" in sig.parameters, sig
+    assert sig.parameters["samples"].default == (0.0, 0.5, 1.5), sig
+
+    src = (_P(ROOT) / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert "SCENE_RICHNESS_UNMEASURED" in src
+    assert 'best = max(measured, key=lambda m: (m["std"], m["edges"]))' in src
+
+    # ملف مش موجود ⇒ مفيش قياس، ومش بيتحسب "سادة" (مايوقفش النشر بلا دليل) لكن بيطبع السطر
+    rep = _ms.scene_frame_richness(_P("/tmp/definitely_missing_media.mp4"), True)
+    assert rep["measured"] is False and rep["plain"] is False, rep
+    assert rep.get("samples") == [], rep
+
+
+def test_406_v484_publish_ids_accepts_a_session_and_the_repair_queue_gives_up():
+    """V4.84 (بند ٢١١-٢١٢): اللوج الحقيقي كرر ١٠ مرات
+    `[publish_ids] recent_posts_failed: 'Session' object is not callable` — يعني ولا طلب واحد
+    راح لميتا. `core.evolver.HTTP_GET` كائن Session، والسطر القديم كان بيحطّه في `get` وبيتادى
+    كدالة. وكمان الحزمة كانت بترجع للطابور للأبد بلا توقف."""
+    import tempfile
+    from pathlib import Path as _P
+    from core import publish_ids as _pi
+
+    calls: list[str] = []
+
+    class _Resp:
+        status_code = 200
+        ok = True
+
+        def json(self):
+            return {"data": []}
+
+    class _Session:
+        def get(self, url, **kw):
+            calls.append(url)
+            return _Resp()
+
+    td = _P(tempfile.mkdtemp())
+    with patch.object(_pi, "NEEDS_ID_REPAIR_FILE", td / "needs.json"), \
+         patch.object(_pi._cfg, "FB_PAGE_ID", "123", create=True), \
+         patch.object(_pi._cfg, "FB_PAGE_TOKEN", "tok", create=True):
+        # كائن فيه .get (زي requests.Session) — مايقعش وبيتادى صح
+        out = _pi.recent_posts("fb", http_get=_Session())
+        assert out == [] and calls, (out, calls)
+        assert calls[0].startswith("https://graph.facebook.com/"), calls[0]
+
+        # الحلقة بتتوقف بعد NEEDS_ID_REPAIR_MAX_ATTEMPTS
+        assert int(_pi.NEEDS_ID_REPAIR_MAX_ATTEMPTS) == 5
+        for i in range(5):
+            _pi.enqueue_needs_id_repair("pkg_loop", reason="no_match")
+        assert "pkg_loop" in _pi.needs_id_repair_queue(), _pi.needs_id_repair_queue()
+        assert _pi.enqueue_needs_id_repair("pkg_loop", reason="no_match") is False
+        q = _pi.needs_id_repair_queue()
+        assert "pkg_loop" not in q, q                      # اتشالت من الطابور
+        assert "pkg_loop" in (q.get("_gave_up") or []), q
+        assert _pi.enqueue_needs_id_repair("pkg_loop", reason="no_match") is False   # مش هترجع تاني
+
+
+def test_407_v484_the_script_source_is_printed_for_llm_and_library():
+    """V4.84 (بند ٢١٣): `generation=0` في التشغيل الحقيقي كانت شكلها زي التوليد وهي محتوى
+    مكتبة (`LIBRARY_FALLBACK_USED ... reason=providers_exhausted`). لازم `SCRIPT_SOURCE`
+    يطبع llm أو library مع السبب."""
+    from pathlib import Path as _P
+
+    lib = (_P(ROOT) / "core" / "library.py").read_text(encoding="utf-8")
+    br = (_P(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert 'SCRIPT_SOURCE: library id=' in lib
+    assert 'SCRIPT_SOURCE: llm scenes=' in br
 
 
 if __name__ == "__main__":
@@ -29958,6 +30177,15 @@ if __name__ == "__main__":
         test_396_v483_diacritics_are_repaired_in_one_batched_call,
         test_397_v483_grammar_review_is_skipped_when_only_one_char_changed,
         test_398_v483_the_arabic_probe_has_a_read_only_dispatch_path,
+        test_399_v483_the_arabic_probe_classifies_failures_and_includes_gemini,
+        test_400_v483_the_same_asset_never_repeats_inside_one_reel,
+        test_401_v483_the_package_report_records_the_real_query_per_scene,
+        test_402_v483_a_scene_with_audio_but_no_on_screen_text_is_rejected,
+        test_403_v483_karaoke_highlight_walks_the_whole_sentence,
+        test_404_v483_the_scene_query_carries_a_visual_hint,
+        test_405_v483_plain_background_gate_samples_several_frames,
+        test_406_v484_publish_ids_accepts_a_session_and_the_repair_queue_gives_up,
+        test_407_v484_the_script_source_is_printed_for_llm_and_library,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

@@ -6508,6 +6508,9 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     except Exception as _end_exc:  # noqa: BLE001
         log_warning("brain", "ensure_terminal_punctuation_failed", _end_exc)
 
+    # V4.84 (بند ٢١٣): مصدر السكريبت صريح في اللوج — llm لما التوليد اشتغل فعلاً.
+    print(f"SCRIPT_SOURCE: llm scenes={len(cleaned_scenes)} chars="
+          f"{sum(len(str(sc.get('narration') or '')) for sc in cleaned_scenes)}", flush=True)
     return {
         "format": "reel",
         "duration_variant": duration_variant,

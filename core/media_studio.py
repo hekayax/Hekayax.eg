@@ -221,51 +221,76 @@ _ILLUSTRATION_MARKERS = (
 )
 
 
-def scene_frame_richness(media_path: Path, is_video: bool = True) -> dict:
+def scene_frame_richness(media_path: Path, is_video: bool = True,
+                         samples: tuple[float, ...] = (0.0, 0.5, 1.5)) -> dict:
     """V4.80 (بند ١٨٤): هل خلفية المشهد شبه سادة؟ (قاعدة عبدالله ١٢ ديسمبر: ممنوع فريم فاضي
     أو خلفية سادة بين المشاهد.)
 
-    بيقيس انحراف سطوع الإطار (std) وكثافة الحواف على أول إطار متاح. الاتنين واطيين = سادة.
+    V4.83 (بند ٢١٠): كان بيقيس إطار واحد عند ٠.٥ث. عبدالله شاف «أول فريم رمادي شبه فاضي» في
+    ريل الفضاء — وده بيفلت من القياس لو الكليب فيه fade-in (أول ثانية سادة والباقي مليان)،
+    وكمان لو استخراج الإطار فشل كان بيرجع `measured=False` ويمرّ بصمت. دلوقتي: بناخد **أغنى**
+    إطار من عيّنات (٠.٠ / ٠.٥ / ١.٥ث)، ولو مفيش عيّنة اتقاست بنطبع `SCENE_RICHNESS_UNMEASURED`.
     """
     try:
         from PIL import Image as _Img
         import subprocess as _sp
         src_path = Path(str(media_path))
-        tmp = None
-        if is_video:
-            tmp = Path(str(src_path) + ".rich.png")
-            _sp.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", str(src_path),
-                     "-frames:v", "1", str(tmp)], capture_output=True, timeout=30, check=False)
-            if not tmp.exists():
-                return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False}
-            open_path = tmp
-        else:
-            open_path = src_path
-        with _Img.open(open_path) as im:
-            g = im.convert("L").resize((160, 284))
-            px = list(g.getdata())
-            mean = sum(px) / float(len(px))
-            std = (sum((v - mean) ** 2 for v in px) / float(len(px))) ** 0.5
-            # كثافة الحواف: نسبة البكسلات اللي بتفرق عن جارها أكتر من ١٢
-            w, h = g.size
-            edges = 0
-            for y in range(0, h - 1, 2):
-                row = y * w
-                for x in range(0, w - 1, 2):
-                    if abs(px[row + x] - px[row + x + 1]) > 12 or abs(px[row + x] - px[row + x + w]) > 12:
-                        edges += 1
-            total = float(((h // 2) * (w // 2)) or 1)
-            edge_ratio = edges / total
-        if tmp is not None:
+        measured: list[dict] = []
+        _used: list[float] = []
+
+        def _measure(open_path: Path) -> dict | None:
             try:
-                tmp.unlink(missing_ok=True)
+                with _Img.open(open_path) as im:
+                    g = im.convert("L").resize((160, 284))
+                    px = list(g.getdata())
+                    mean = sum(px) / float(len(px))
+                    std = (sum((v - mean) ** 2 for v in px) / float(len(px))) ** 0.5
+                    w, h = g.size
+                    edges = 0
+                    for y in range(0, h - 1, 2):
+                        row = y * w
+                        for x in range(0, w - 1, 2):
+                            if abs(px[row + x] - px[row + x + 1]) > 12 or abs(px[row + x] - px[row + x + w]) > 12:
+                                edges += 1
+                    total = float(((h // 2) * (w // 2)) or 1)
+                    return {"std": round(std, 2), "edges": round(edges / total, 3)}
             except Exception:  # noqa: BLE001
-                pass
-        plain = (std < 12.0 and edge_ratio < 0.06)
-        return {"plain": bool(plain), "std": round(std, 2), "edges": round(edge_ratio, 3), "measured": True}
+                return None
+
+        if is_video:
+            for _t in samples:
+                tmp = Path(str(src_path) + f".rich_{str(_t).replace('.', '_')}.png")
+                try:
+                    _sp.run(["ffmpeg", "-y", "-v", "error", "-ss", str(_t), "-i", str(src_path),
+                             "-frames:v", "1", str(tmp)], capture_output=True, timeout=30, check=False)
+                    if tmp.exists() and tmp.stat().st_size > 0:
+                        _m = _measure(tmp)
+                        if _m:
+                            measured.append(_m)
+                            _used.append(_t)
+                finally:
+                    try:
+                        tmp.unlink(missing_ok=True)
+                    except Exception:  # noqa: BLE001
+                        pass
+        else:
+            _m = _measure(src_path)
+            if _m:
+                measured.append(_m)
+                _used.append(0.0)
+
+        if not measured:
+            print(f"SCENE_RICHNESS_UNMEASURED: path={src_path.name} — مفيش إطار اتقاس", flush=True)
+            return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False, "samples": []}
+
+        # أغنى عيّنة هي الحكم: fade-in مش معناه خلفية سادة، لكن كليب سادة في كل العيّنات سادة.
+        best = max(measured, key=lambda m: (m["std"], m["edges"]))
+        plain = (best["std"] < 12.0 and best["edges"] < 0.06)
+        return {"plain": bool(plain), "std": best["std"], "edges": best["edges"],
+                "measured": True, "samples": _used}
     except Exception as exc:  # noqa: BLE001
         log_warning("media_studio", "scene_frame_richness_failed", exc)
-        return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False}
+        return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False, "samples": []}
 
 
 def probe_band_luma(media_path: Path, is_video: bool = True, band=(1150, 1400)) -> float | None:
@@ -638,6 +663,23 @@ def reel_needs_coverr_attribution(clips: list[dict]) -> bool:
     return False
 
 
+def clip_asset_key(clip_id: str) -> str:
+    """V4.83 (بند ٢٠٥): مفتاح الأصل نفسه بغض النظر عن نوع الملف.
+
+    عبدالله شاف نفس المقطع مرتين في نفس الريل (مشهد الشجرتين، ومشهد الفصل). السبب إن
+    التتبّع كان بالـ`clip_id` كامل، ونفس الأصل بيرجع أحياناً كـ`pexels:v:123` (فيديو)
+    وأحياناً كـ`pexels:p:123` (صورة) أو بمصدر تاني — فالتكرار بيفلت. المفتاح هنا
+    (المصدر + رقم الأصل) عشان أي شكل لنفس الأصل يتحسب واحد.
+    """
+    raw = str(clip_id or "").strip()
+    if not raw:
+        return ""
+    parts = raw.split(":")
+    if len(parts) >= 3 and parts[1] in ("v", "p", "video", "photo", "img"):
+        return f"{parts[0]}:{parts[2]}"
+    return raw
+
+
 def apply_local_cache_filters(
     candidates: list[dict],
     *,
@@ -656,7 +698,7 @@ def apply_local_cache_filters(
     filtered = []
     for c in candidates:
         cid = c.get("clip_id") or ""
-        if not cid or cid in used_in_reel:
+        if not cid or cid in used_in_reel or (clip_asset_key(cid) and clip_asset_key(cid) in used_in_reel):
             continue
         # V4.64 (بند ١): المشهد الأول لازم 1080p على الأقل — الكليب الأصغر بيتخطى هناك بس.
         if int(min_height or 0) > 0 and int(c.get("height") or 0) < int(min_height):
@@ -995,6 +1037,9 @@ def acquire_reel_media_assets(
             return None, None
 
         chosen, out_path = None, None
+        # V4.83 (بند ٢٠٦): بنسجّل **المرحلة** اللي جابت الكليب (raw/broad/cached/photo/generated)
+        # عشان تقرير الحزمة يقول الحقيقة: الكويري الضيق ولا الموسّع ولا المكتبة.
+        _stage = "raw"
 
         for s_pos, src in enumerate(src_order):
             use_cache_only = (s_pos > 0 and not can_spend_extra)
@@ -1006,6 +1051,7 @@ def acquire_reel_media_assets(
                 break
 
         if chosen is None and broad_q != raw_q:
+            _stage = "broad"
             for src in src_order:
                 pool = _safe_search(src, "video", broad_q, cache_only=(not can_spend_extra))
                 ranked = apply_local_cache_filters(pool, query=broad_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0), min_width=MEDIA_MIN_SOURCE_WIDTH)
@@ -1015,12 +1061,14 @@ def acquire_reel_media_assets(
                     break
 
         if chosen is None:
+            _stage = "cached"
             cached_vids = _collect_all_cached_candidates(cache, src_order, "video")
             ranked = apply_local_cache_filters(cached_vids, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
             _enqueue(ranked[:6])
             chosen, out_path = _try_download_from_queue()
 
         if chosen is None and not is_first_scene:
+            _stage = "photo"
             for src in src_order:
                 photo_pool = _safe_search(src, "photo", raw_q, cache_only=(not can_spend_extra))
                 ranked_p = apply_local_cache_filters(photo_pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=True, min_width=MEDIA_MIN_SOURCE_WIDTH)
@@ -1054,6 +1102,7 @@ def acquire_reel_media_assets(
         dark_rejected = [d for d in dark_rejected
                          if str((d.get("cand") or {}).get("clip_id") or "") not in used_in_reel]
         if chosen is None and dark_rejected:
+            _stage = "dark_fallback"
             best = min(dark_rejected, key=lambda d: float((d.get("probe") or {}).get("min_brightness") or 0.0) * -1)
             cand = best["cand"]
             c_ext = ".mp4" if cand["media_kind"] == "video" else ".jpg"
@@ -1083,7 +1132,12 @@ def acquire_reel_media_assets(
 
         cid = chosen["clip_id"]
 
+        # V4.83 (بند ٢٠٥): بنسجّل الأصل نفسه كمان، مش الـclip_id كامل — عشان نفس الأصل
+        # ما يرجعش في مشهد تاني بصيغة تانية (فيديو/صورة/مصدر مختلف).
         used_in_reel.add(cid)
+        _asset = clip_asset_key(cid)
+        if _asset:
+            used_in_reel.add(_asset)
         prev_source = chosen["source"]
         if chosen["media_kind"] == "video":
             stock_videos_count += 1
@@ -1094,6 +1148,10 @@ def acquire_reel_media_assets(
             "path": out_path,
             "clip_id": cid,
             "source": chosen["source"],
+            # V4.83 (بند ٢٠٦): الكويري الفعلي والمرحلة والمصدر — بند مفتوح من ٢٩ ديسمبر.
+            "query": raw_q,
+            "query_stage": _stage,
+            "scene_index": idx + 1,
             "media_kind": chosen["media_kind"],
             "is_video": chosen["media_kind"] == "video",
             "topic": topic_tag,
@@ -1143,6 +1201,12 @@ def acquire_reel_media_assets(
         "stock_photos_used": stock_photos_count,
         "api_requests_used": reel_req_counter["count"],
         "clip_ids": [a["clip_id"] for a in acquired],
+        # V4.83 (بند ٢٠٦): تقرير الحزمة بيقول لكل مشهد: الكويري، المرحلة، الأصل، المصدر، النوع.
+        "media_plan": [
+            {"scene": a.get("scene_index"), "query": a.get("query"), "stage": a.get("query_stage"),
+             "clip_id": a.get("clip_id"), "source": a.get("source"), "kind": a.get("media_kind")}
+            for a in acquired
+        ],
         "sources_sequence": [a["source"] for a in acquired],
     }
     return acquired, stats

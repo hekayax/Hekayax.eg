@@ -426,6 +426,9 @@ def take_next(pillar: str = "", reason: str = "providers_exhausted") -> dict | N
     st["used_at"] = int(time.time())
     _atomic_write(_state_path(), st)
     remaining = max(0, len(full) - int(st["used_count"]))
+    # V4.84 (بند ٢١٣): مصدر السكريبت لازم يبان صريح — `generation=0` في اللوج كانت بتخلي
+    # شكل الحزمة زي التوليد وهي محتوى مكتبة جاهز.
+    print(f"SCRIPT_SOURCE: library id={pick.get('id')} reason={reason}", flush=True)
     print(f"LIBRARY_FALLBACK_USED: id={pick.get('id')} reason={reason} "
           f"pillar={pick.get('pillar')} remaining={remaining}", flush=True)
     try:

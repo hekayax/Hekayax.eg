@@ -142,7 +142,25 @@ def enqueue_needs_id_repair(pkg_id: str, *, platform: str = "", reason: str = "i
         return False
     data = _read_json(NEEDS_ID_REPAIR_FILE, {})
     rec = dict(data.get(pid) or {})
-    rec.update({"pkg_id": pid, "reason": reason, "attempts": int(rec.get("attempts") or 0),
+    # V4.84 (بند ٢١٢): منع الحلقة المفرغة — الحزمة اللي بتفشل في المطابقة ٥ مرات بتتساب
+    # نهائيًا مع سطر `NEEDS_ID_REPAIR_GAVE_UP`، بدل ما ترجع للطابور كل تشغيل للأبد.
+    _gave_up = list(data.get("_gave_up") or [])
+    if pid in _gave_up:
+        print(f"NEEDS_ID_REPAIR_GAVE_UP: pkg={pid} — متسابة خلاص، مش هتترجع تاني", flush=True)
+        return False
+    _prev_attempts = int((data.get(pid) or {}).get("attempts") or 0)
+    if _prev_attempts >= NEEDS_ID_REPAIR_MAX_ATTEMPTS:
+        _gave_up.append(pid)
+        data.pop(pid, None)
+        data["_gave_up"] = _gave_up[-200:]
+        try:
+            _write_json(NEEDS_ID_REPAIR_FILE, data)
+        except Exception as exc:  # noqa: BLE001
+            log_warning("publish_ids", "needs_repair_giveup_write_failed", exc)
+        print(f"NEEDS_ID_REPAIR_GAVE_UP: pkg={pid} attempts={_prev_attempts} — "
+              f"المطابقة رجعت صفر كل مرة، اتشالت من الطابور", flush=True)
+        return False
+    rec.update({"pkg_id": pid, "reason": reason, "attempts": _prev_attempts + 1,
                 "first_seen_at": int(rec.get("first_seen_at") or time.time()),
                 "last_try_at": int(rec.get("last_try_at") or 0)})
     if platform:
@@ -179,13 +197,21 @@ def _similarity(a: str, b: str) -> float:
     return len(ta & tb) / float(max(1, min(len(ta), len(tb))))
 
 
+# V4.84 (بند ٢١٢): بعد كام محاولة فاشلة نسيب الحزمة — الحلقة كانت بتاكل وقت كل تشغيل.
+NEEDS_ID_REPAIR_MAX_ATTEMPTS = 5
+
+
 def recent_posts(platform: str, *, limit: int = 25, http_get=None, timeout: int = 15) -> list[dict]:
     """آخر بوستات الحساب/الصفحة من الـGraph API — للمطابقة لما المعرّف يضيع."""
     if http_get is None:
-        from core.evolver import HTTP_GET as get  # type: ignore
+        from core.evolver import HTTP_GET as _src  # type: ignore
     else:
-        # بيقبل كائن فيه .get (زي requests) أو دالة جاهزة
-        get = http_get.get if hasattr(http_get, "get") else http_get
+        _src = http_get
+    # V4.84 (بند ٢١١): `core.evolver.HTTP_GET` هو **كائن requests.Session** مش دالة، فالسطر
+    # القديم كان بيحط الـSession في `get` وبعدها `get(url, ...)` يرمي
+    # `'Session' object is not callable` — يعني ولا طلب واحد راح لميتا وإصلاح المعرّفات
+    # كان بيفشل ١٠ مرات كل تشغيل. الفحص بقى على المصدر نفسه، وبيغطي الاتنين.
+    get = _src.get if hasattr(_src, "get") else _src
     base = f"https://graph.facebook.com/{_cfg.GRAPH_API_VERSION}"
     try:
         if platform == "ig":

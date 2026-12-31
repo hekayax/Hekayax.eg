@@ -168,6 +168,38 @@ def _family_words(visual_family: str) -> list[str]:
     return words
 
 
+# V4.83 (بند ٢٠٩): كلمات وصف بصري بتتضاف للكويري لما المفهوم الملموس ناقص.
+# عبدالله: «مشهد الكلام عن شجرة والفيديو شريحة كمبيوتر مكتوب عليها AI» — الكويري كان
+# مفهوم مجرد واحد، والمكتبة بترجّع أقرب حاجة للمفهوم مش للحاجة نفسها. الوصف البصري
+# (زاوية/مسافة/شكل) بيضيّق النتيجة على لقطة حقيقية بدل رسم/شاشة.
+_VISUAL_HINTS = [
+    (("شجر", "غابة", "بستان", "زرع", "أرض", "حقل", "مطر", "سماء", "بحر", "جبل", "طريق", "شارع"),
+     ("nature", "wide shot")),
+    (("وجه", "عين", "يد", "قلب", "دمع", "بكاء", "ابتسام", "صوت", "همس"),
+     ("close up", "portrait")),
+    (("ليل", "ظلام", "ظل", "وحدة", "صمت", "هدوء", "سكون", "غروب"),
+     ("silhouette", "low light")),
+    (("مدينة", "ناس", "سوق", "زحام", "جماعة", "مجتمع", "قاعة", "محكمة", "مكتب"),
+     ("people", "indoor")),
+    (("سفر", "رحلة", "باب", "سكة", "قطار", "مطار", "غربة"),
+     ("journey", "wide shot")),
+]
+
+
+def visual_hints_for(narration: str, limit: int = 2) -> list[str]:
+    """كلمات وصف بصري من جملة المشهد (إنجليزي، زي stock_query بالتصميم)."""
+    text = str(narration or "")
+    out: list[str] = []
+    for keys, hints in _VISUAL_HINTS:
+        if any(k in text for k in keys):
+            for h in hints:
+                if h not in out:
+                    out.append(h)
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
 def scene_query_from_narration(narration: str, visual_family: str = "",
                                limit: int = 4) -> str:
     """استعلام المشهد: مفاهيم الجملة أولاً، وبعدها كلمات العائلة البصرية للتكميل.
@@ -185,6 +217,13 @@ def scene_query_from_narration(narration: str, visual_family: str = "",
            and k.lower() not in _FORBIDDEN_TOKENS]
     if not kws:
         kws = ["cinematic", "portrait"]
+    # V4.83 (بند ٢٠٩): لو المفهوم الملموس قليل، نضيّق بالوصف البصري بدل ما نسيبها كلمة مجردة.
+    if len(kws) < limit:
+        for hint in visual_hints_for(narration, limit=2):
+            if len(kws) >= limit:
+                break
+            if hint not in kws:
+                kws.append(hint)
     return " ".join(kws[:limit]).strip()
 
 
