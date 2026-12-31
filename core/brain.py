@@ -3407,7 +3407,39 @@ def _fetch_source_candidates(src: str) -> tuple[list[dict], int, int]:
     return candidates, network_errors, len(queries_to_run)
 
 
-def verify_source_reference(
+def _authoritative_source_check(src: str) -> dict:
+    """V4.80 (بند ١٧٧): الفحص المرجعي الوحيد لوجود المصدر (Crossref/ويكيبيديا) — مصدر واحد
+    للوج والتقرير المخزّن مع بعض.
+
+    بيحترم نفس مفتاح التحقق (SOURCE_VERIFICATION_ENABLED) — لو مقفول (زي الاختبارات المعزولة)
+    مفيش أي نداء شبكة ومفيش نتيجة.
+    """
+    if not str(src or "").strip():
+        return {}
+    if not SOURCE_VERIFICATION_ENABLED:
+        return {}
+    try:
+        from core.quote_guard import verify_source_title as _vst
+        _auth = _vst(str(src)) or {}
+    except Exception as _exc:  # noqa: BLE001
+        log_warning("brain", "authoritative_source_check_failed", _exc)
+        return {}
+    print(f"SOURCE_CHECK: source_found={bool(_auth.get('source_exists'))} "
+          f"provider={_auth.get('provider') or '-'} status={_auth.get('status')} "
+          f"crossref_hits={_auth.get('crossref_hits', 0)}", flush=True)
+    return _auth
+
+
+def verify_source_reference(source_ref: str, title: str = "", core_concept: str = "", **kwargs) -> dict:
+    """غلاف: فحص مرجعي واحد + ضمان إن النتيجة المخزّنة فيها نفس `source_check`."""
+    _auth = _authoritative_source_check(source_ref)
+    out = _verify_source_reference_core(source_ref, title, core_concept, _auth_in=_auth, **kwargs)
+    if isinstance(out, dict):
+        out.setdefault("source_check", _auth)
+    return out
+
+
+def _verify_source_reference_core(
     source_ref: str,
     title: str = "",
     core_concept: str = "",
@@ -3415,6 +3447,7 @@ def verify_source_reference(
     claim_verifier_fn=None,
     extra_claims: list[str] | None = None,
     advice_skipped: list[str] | None = None,
+    _auth_in: dict | None = None,
 ) -> dict:
     src = (source_ref or "").strip()
     adv_list = list(advice_skipped or [])
@@ -3594,7 +3627,15 @@ def verify_source_reference(
             "reason": "لا توجد كلمات مفتاحية صالحة للبحث في المصدر.",
         }
 
+    # V4.80 (بند ١٧٧): مرجع واحد لوجود المصدر — نفس الفاحص اللي بيطبع SOURCE_CHECK،
+    # عشان التقرير المخزّن واللوج مايتناقضوش (كان التقرير source_not_found واللوج source_found).
+    _auth: dict = dict(_auth_in or {})
+
     candidates, network_errors, total_queries = _fetch_source_candidates(src)
+    # V4.80 (بند ١٧٧): لو كل مزوّدين التحقق وقعوا (شبكة/وضع معزول) ممنوع نعتبر المصدر موجوداً
+    # بسبب فحص خارجي اشتغل بالصدفة — الحالة تفضل «غير متحقق» زي ما كانت.
+    if total_queries and network_errors >= total_queries:
+        _auth = {}
 
     existing_sources: list[tuple[float, dict]] = []
     for cand in candidates:
@@ -3605,6 +3646,15 @@ def verify_source_reference(
         if src_overlap >= 0.50 and cand.get("url"):
             existing_sources.append((src_overlap, cand))
     existing_sources.sort(key=lambda x: x[0], reverse=True)
+
+    if not existing_sources and _auth.get("source_exists"):
+        # الفاحص المرجعي أثبت وجود المرجع — بنكمّل بيه بدل ما نرفض.
+        existing_sources = [(float(_auth.get("score") or 0.5), {
+            "title": str(_auth.get("matched_title") or ""),
+            "url": str(_auth.get("url") or ""),
+            "provider": str(_auth.get("provider") or "crossref"),
+            "text": str(_auth.get("matched_title") or ""),
+        })]
 
     if not existing_sources:
         reason_txt = (
@@ -3617,6 +3667,7 @@ def verify_source_reference(
             "source_exists": False,
             "claim_supported": False,
             "status": "service_error" if network_errors >= total_queries else "source_not_found",
+            "source_check": _auth,
             "label_ar": "غير متحقق منها",
             "provider": "",
             "matched_title": "",

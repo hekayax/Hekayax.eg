@@ -473,6 +473,10 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     return out
 
 
+class PlainBackgroundError(RuntimeError):
+    """V4.80 (بند ١٨٤): مشهد خلفيته شبه سادة — مرفوض قبل الرندر."""
+
+
 def acquire_scene_media_with_quality_fallback(
     scenes: list[dict],
     work_dir: Path,
@@ -512,6 +516,42 @@ def acquire_scene_media_with_quality_fallback(
             _dropped = work_scenes.pop(_drop_at)
             log_warning("video_studio", "scene_dropped_for_quality",
                         f"عدد المشاهد بقى {len(work_scenes)} (اتشال المشهد {_drop_at + 1} مش الأخير): {scene_exc}")
+    # V4.80 (بند ١٨٤): بوابة الخلفية السادة — أول إطار سادة = المشهد مرفوض (قاعدة عبدالله
+    # ١٢ ديسمبر). المشهد الأول بالذات لأن أول فريم هو اللي بيقرر التكميل.
+    try:
+        from core.media_studio import scene_frame_richness as _richness
+        _plain: list[int] = []
+        for _i, _m in enumerate(media or []):
+            _path = str((_m or {}).get("path") or "")
+            if not _path:
+                continue
+            _rep = _richness(Path(_path), bool((_m or {}).get("media_kind") == "video"))
+            if _rep.get("measured") and _rep.get("plain"):
+                _plain.append(_i + 1)
+                print(f"SCENE_PLAIN_BACKGROUND: scene={_i + 1} std={_rep.get('std')} "
+                      f"edges={_rep.get('edges')} clip={(_m or {}).get('clip_id') or '-'}", flush=True)
+                try:
+                    (work_scenes[_i] if _i < len(work_scenes) else {}).setdefault("plain_background", True)
+                except Exception:  # noqa: BLE001
+                    pass
+        if _plain:
+            stats = dict(stats or {})
+            stats["plain_background_scenes"] = _plain
+            try:
+                append_audit_log({"action": "scene_plain_background", "scenes": _plain,
+                                  "first_scene": 1 in _plain})
+            except Exception:  # noqa: BLE001
+                pass
+            if 1 in _plain:
+                raise PlainBackgroundError(
+                    "خلفية المشهد الأول شبه سادة (std/edges واطية) — ممنوع فريم فاضي أو خلفية "
+                    "سادة بين المشاهد. لازم كليب تاني."
+                )
+    except PlainBackgroundError:
+        raise
+    except Exception as _pb_exc:  # noqa: BLE001
+        log_warning("video_studio", "plain_background_gate_failed", _pb_exc)
+
     stats = dict(stats or {})
     if len(work_scenes) != len(scenes):
         stats["scenes_dropped_for_quality"] = True

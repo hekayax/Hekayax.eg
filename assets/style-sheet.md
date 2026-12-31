@@ -23,11 +23,11 @@
   "version": 1,
   "name": "hekayax-quiet-authority",
   "overlay": {
-    "darken_alpha": 0.65,
+    "darken_alpha": 0.14,
     "gradient_color": "#0F141E",
-    "gradient_bottom_alpha": 0.92,
-    "gradient_top_alpha": 0.0,
-    "gradient_start_ratio": 0.28
+    "gradient_bottom_alpha": 0.72,
+    "gradient_top_alpha": 0.04,
+    "gradient_start_ratio": 0.45
   },
   "ken_burns": {
     "zoom_from": 1.0,

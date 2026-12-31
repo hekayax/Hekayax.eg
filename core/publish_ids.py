@@ -256,7 +256,13 @@ def repair_missing_ids(*, http_get=None, max_items: int = 20) -> dict:
     for pid, rec in list(queue.items())[:max_items]:
         item = by_id.get(pid)
         if item is None:
-            continue
+            # V4.80 (بند ١٧٨): الحزمة اللي اترجعت للطابور اتشالت من published.json، فكانت
+            # بتتخطى هنا ومحدش بيصلحها. بنعمل سجل استرجاع بسيط ونكمّل المطابقة.
+            item = {"pkg_id": pid, "title": str(rec.get("caption") or ""),
+                    "published_at": int(rec.get("published_at") or 0),
+                    "backfilled": True, "ids_missing": True}
+            items.append(item)
+            by_id[pid] = item
         plat = str(rec.get("platform") or "")
         targets = [plat] if plat in ("ig", "fb") else ["ig", "fb"]
         for p in targets:

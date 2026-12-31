@@ -108,6 +108,10 @@ def fetch_illustration(sentence: str, *, scene_index: int = 1, extra: str = "",
 
     الكاش أولاً (بلا نداء)، وبعدها Pollinations مع احترام فاصل الـ٤٥ ثانية وميزانية الحزمة.
     """
+    if not illustration_enabled():
+        print(f"ILLUSTRATION_FALLBACK: scene={scene_index} reason=illustrations_disabled", flush=True)
+        return {"ok": False, "path": None, "prompt": "", "url": "", "source": "disabled",
+                "reason": "illustrations_disabled"}
     c = cfg()
     if max_wait_s is not None:
         c = dict(c, max_wait_s=float(max_wait_s))
@@ -295,4 +299,16 @@ def composite_over_background(illustration: Path, background_rgb: tuple[int, int
 
 
 def illustration_enabled() -> bool:
-    return bool(cfg().get("enabled", True)) and os.environ.get("HEKAYAX_NO_ILLUSTRATION", "") != "1"
+    """V4.80 (بند ١٨٢): الرسومات مطفية افتراضياً — الخلفية السادة هي الأساس.
+
+    بترجع True بس لو الفلاج العام شغال (`ILLUSTRATIONS_ENABLED=1`) ومفيش تعطيل صريح.
+    """
+    try:
+        from core import config as _cfg
+        if not bool(getattr(_cfg, "ILLUSTRATIONS_ENABLED", False)):
+            return False
+    except Exception:  # noqa: BLE001
+        return False
+    if os.environ.get("HEKAYAX_NO_ILLUSTRATION", "") == "1":
+        return False
+    return bool(cfg().get("enabled", True))

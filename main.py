@@ -774,6 +774,9 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
         content["quote_verification"] = qv
     # V4.79 (بند ١٧٤): وجود المصدر بيتحقق دايماً لما فيه source_reference — حتى لو مفيش اقتباس
     # حرفي. قبل كده الفاحص ماكانش بيتنادى خالص في مسار التوليد العادي (مفيش ماركر في اللوج).
+    _sv_block = content.get("source_verification") or {}
+    if _sv_block.get("source_check") and not content.get("source_check"):
+        content["source_check"] = _sv_block["source_check"]      # نفس الفحص، بلا نداء تاني
     if str(content.get("source_reference") or "").strip() and not (content.get("source_check") or {}).get("source_exists"):
         try:
             from core.quote_guard import verify_source_title as _verify_src

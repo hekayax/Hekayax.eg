@@ -12222,7 +12222,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.80", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.81", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12260,10 +12260,17 @@ class _Publish441Fixture:
         self.fb_result = None
         self.tg_read = 200
         self.fb_read = 200
-        for attr in ("PUBLISHED_FILE", "PUBLISHED_ARCHIVE_FILE", "PUBLISH_INFLIGHT_FILE", "RETRY_QUEUE_FILE",
-                     "PUBLISHED_CORRUPT_LOCK_FILE", "PAUSED_FLAG_FILE", "AUDIT_LOG_FILE", "STRATEGY_FILE",
-                     "SERIES_STATE_FILE", "IDEA_REGISTRY_FILE", "VOICE_ROTATION_STATE_FILE", "STATE_LOCK_FILE"):
-            stack.enter_context(patch.object(memory, attr, tmp / getattr(memory, attr).name))
+        # V4.80 (بند ١٧٩): القايمة الموحّدة + أي *_FILE تاني بيتحسب من MEMORY_DIR — عشان
+        # embeddings_store.json الحقيقي مايفعّلش Kill Switch جوه الاختبار.
+        _fixture_attrs = {
+            "PUBLISHED_CORRUPT_LOCK_FILE", "PAUSED_FLAG_FILE", "RETRY_QUEUE_FILE", "STATE_LOCK_FILE"}
+        _fixture_attrs |= {n for n in dir(memory)
+                           if n.isupper() and n.endswith("_FILE")
+                           and isinstance(getattr(memory, n), (str, Path))
+                           and Path(str(getattr(memory, n))).parent == Path(str(memory.MEMORY_DIR))}
+        for attr in sorted(_fixture_attrs):
+            if hasattr(memory, attr):
+                stack.enter_context(patch.object(memory, attr, tmp / Path(str(getattr(memory, attr))).name))
         for attr, val in (("QUEUE_DIR", tmp / "queue"), ("MEMORY_DIR", tmp)):
             stack.enter_context(patch.object(memory, attr, val))
         stack.enter_context(patch.object(time, "time", side_effect=lambda: self.now))
@@ -12907,7 +12914,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.80", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.81", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -12919,6 +12926,30 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "PUBLISH_WATCHDOG:" in main_src and "DAILY_SUMMARY:" in main_src, "مخرجات الـCLI لازم تطبع نتيجة الملخص والـWatchdog"
     print("[PASS] 98. V4.42(5) workflow cron 0 19 * * * inside control job, docs updated, APP_VERSION/worker 4.42")
 
+
+
+def _isolate_state_files(tmp: Path, stack, *, extra: tuple[str, ...] = ()):
+    """V4.80 (بند ١٧٩): يعزل **كل** ملفات حالة memory/ في مجلد مؤقت.
+
+    بيفحص ثوابت memory/config اللي اسمها `*_FILE` وأبوها MEMORY_DIR — فمفيش ملف حالة حقيقي
+    بيتقري جوه الاختبار (embeddings_store / voice_rotation_state / الطوابير …).
+    """
+    names = set(extra)
+    for mod in (memory, config):
+        for name in dir(mod):
+            if not (name.isupper() and name.endswith("_FILE")):
+                continue
+            val = getattr(mod, name)
+            if isinstance(val, (str, Path)) and Path(str(val)).parent == Path(str(memory.MEMORY_DIR)):
+                names.add(name)
+    patched = []
+    for name in sorted(names):
+        for mod in (memory, config):
+            if hasattr(mod, name):
+                cur = getattr(mod, name)
+                stack.enter_context(patch.object(mod, name, Path(tmp) / Path(str(cur)).name))
+                patched.append(name)
+    return patched
 
 
 def _v443_patch_memory(tmp: Path, stack):
@@ -13476,7 +13507,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.80", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.81", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13867,7 +13898,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15062,7 +15093,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15434,18 +15465,23 @@ def test_129_v450_pause_brightness_alerts_harvest_media_and_workflow():
             assert memory.load_strategy().get("living_archive_due") is False
 
     # ===== (5) توزيع الميديا =====
-    with patch.object(media_studio, "PEXELS_API_KEY", ""), patch.object(media_studio, "PIXABAY_API_KEY", "pb"):
+    # V4.80 (بند ١٨٠): COVERR_API_KEY كمان — لو موجود في بيئة التشغيل المصدر بيتزود ويفشّل التوكيد.
+    with patch.object(media_studio, "PEXELS_API_KEY", ""), patch.object(media_studio, "PIXABAY_API_KEY", "pb"), \
+         patch.object(media_studio, "COVERR_API_KEY", "", create=True):
         assert media_studio.available_media_sources() == ["pixabay"]
         for prev in ("", "pexels", "pixabay"):
             for idx in range(5):
                 assert media_studio.choose_source_order(prev, idx) == ["pixabay"], (prev, idx)
-    with patch.object(media_studio, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PIXABAY_API_KEY", ""):
+    with patch.object(media_studio, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PIXABAY_API_KEY", ""), \
+         patch.object(media_studio, "COVERR_API_KEY", "", create=True):
         assert media_studio.available_media_sources() == ["pexels"]
         assert media_studio.choose_source_order("", 0) == ["pexels"]
-    with patch.object(media_studio, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PIXABAY_API_KEY", "pb"):
+    with patch.object(media_studio, "PEXELS_API_KEY", "px"), patch.object(media_studio, "PIXABAY_API_KEY", "pb"), \
+         patch.object(media_studio, "COVERR_API_KEY", "", create=True):
         assert set(media_studio.available_media_sources()) == {"pexels", "pixabay"}
         assert media_studio.choose_source_order("pexels", 1) == ["pixabay", "pexels"]
-    with patch.object(media_studio, "PEXELS_API_KEY", ""), patch.object(media_studio, "PIXABAY_API_KEY", ""):
+    with patch.object(media_studio, "PEXELS_API_KEY", ""), patch.object(media_studio, "PIXABAY_API_KEY", ""), \
+         patch.object(media_studio, "COVERR_API_KEY", "", create=True):
         try:
             media_studio.choose_source_order("", 0)
             raise AssertionError("لازم يرفض لو المفتاحين مفقودين")
@@ -15679,7 +15715,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17369,7 +17405,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17669,7 +17705,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.80", config.APP_VERSION
+        assert config.APP_VERSION == "4.81", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17827,7 +17863,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17927,7 +17963,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18026,8 +18062,11 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     # ===== (د-2) التوليد بيستهدف النطاق من الأول =====
     spec_148 = dg.generation_target_spec()
     assert spec_148["scenes_min"] == config.MIN_REEL_SCENES and spec_148["scenes_max"] == config.MAX_REEL_SCENES
-    assert spec_148["chars_total_min"] >= int(config.MIN_REEL_SEC * dg.ARABIC_CHARS_PER_SEC) - 1
-    assert spec_148["chars_total_max"] <= int(config.MAX_REEL_SEC * dg.ARABIC_CHARS_PER_SEC) + 1
+    # V4.80 (بند ١٨٠): المواصفات بتتحسب بالمعدل **المقاس** (effective) مش الثابت 15 —
+    # المقارنة بالثابت كانت بتفشل لما يكون فيه قياس محفوظ في strategy.json.
+    _rate_148 = float(dg.effective_chars_per_sec())
+    assert spec_148["chars_total_min"] >= int(config.MIN_REEL_SEC * _rate_148) - 1
+    assert spec_148["chars_total_max"] <= int(config.MAX_REEL_SEC * _rate_148) + 1
     assert spec_148["chars_per_scene_min"] < spec_148["chars_per_scene_max"]
     desc_148 = dg.describe_target_for_prompt(spec_148)
     assert f"{spec_148['scenes_min']} إلى {spec_148['scenes_max']} مشهداً" in desc_148
@@ -18060,7 +18099,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18691,8 +18730,9 @@ def _memory_state_files() -> tuple[Path, ...]:
             _p = Path(_val)
             if _p.parent == config.MEMORY_DIR:
                 found[_name] = _p
+    # V4.80 (بند ١٧٩): ملفات الحالة اللي مش ليها ثابت في memory/config (بتتحسب من مسار السجل).
     for _extra in ("provider_health.json", "package_lifecycle.json", "model_health.json",
-                   "word_lexicon.json"):
+                   "word_lexicon.json", "needs_id_repair.json", "pending_publish_ids.json"):
         found.setdefault(_extra, config.MEMORY_DIR / _extra)
     return tuple(found[k] for k in sorted(found))
 
@@ -18704,6 +18744,14 @@ _STATE_ISOLATION_FILES = _memory_state_files()
 # كل ملف ليه القيمة الفاضية **بالشكل اللي الكود بيطلبه**: published = list، الطوابير = dict،
 # ودورة حياة الحزمة = ملف مش موجود خالص.
 _STATE_EMPTY_CONTENT: dict[str, str | None] = {
+    # V4.80 (بند ١٧٩): ملفات كانت بتفضل بحالتها الحقيقية فتفعّل Kill Switch أو تغيّر سلوك
+    # الاختبار (embeddings_store جاب 2 سجل، voice_rotation_state كان فيه صوت متخطّى).
+    str(config.MEMORY_DIR / "embeddings_store.json"): "{}\n",
+    str(config.MEMORY_DIR / "voice_rotation_state.json"): "{}\n",
+    str(config.MEMORY_DIR / "idea_registry.json"): "[]\n",
+    str(config.MEMORY_DIR / "analytics_history.json"): "{}\n",
+    str(config.MEMORY_DIR / "needs_id_repair.json"): "{}\n",
+    str(config.MEMORY_DIR / "pending_publish_ids.json"): "{}\n",
     str(config.PUBLISHED_FILE): "[]\n",
     str(config.PUBLISHED_ARCHIVE_FILE): "[]\n",
     str(config.PUBLISH_INFLIGHT_FILE): "{}\n",
@@ -19336,9 +19384,11 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
 
         # الإسناد مرة واحدة
         cap = "كابشن الحزمة"
+        # V4.80 (بند ١٨٣): عبدالله مش عايز إسناد في نص النشر — الكابشن مايتغيّرش، والإسناد
+        # بيفضل بيانات في تقرير الحزمة (COVERR_ATTRIBUTION).
         cap2 = _ms.ensure_coverr_credit(cap, ["pexels", "coverr"])
-        assert cap2.endswith("Videos by Coverr (coverr.co)") and cap2.count("Videos by Coverr") == 1, cap2
-        assert _ms.ensure_coverr_credit(cap2, ["coverr"]) == cap2, "ممنوع إسناد مكرر"
+        assert cap2 == cap and "coverr" not in cap2.lower(), cap2
+        assert _ms.ensure_coverr_credit(cap2, ["coverr"]) == cap2
         assert _ms.ensure_coverr_credit(cap, ["pexels", "pixabay"]) == cap
         assert _ms.reel_needs_coverr_attribution([{"source": "coverr"}]) is True
 
@@ -19848,7 +19898,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.80", config.APP_VERSION
+    assert config.APP_VERSION == "4.81", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -24301,8 +24351,9 @@ def test_236_v478_coverr_credit_lands_in_the_caption_and_a_missing_cover_falls_b
     """V4.78 (بند ٢٨): استيراد ensure_coverr_credit كان ناقص فالإسناد ماكانش بيتطبق؛ والغلاف
     الناقص بيرجع لـthumb_offset بسطر مسجّل، مش بصمت."""
     assert hasattr(app_main, "ensure_coverr_credit"), "ensure_coverr_credit مش مستورد في main"
+    # V4.80 (بند ١٨٣): مفيش إسناد في الكابشن (قرار عبدالله) — الدالة موجودة وبترجّع النص زي ما هو.
     credited = app_main.ensure_coverr_credit("نص الكابشن", ["coverr"])
-    assert credited != "نص الكابشن" and "coverr" in credited.lower(), credited
+    assert credited == "نص الكابشن" and "coverr" not in credited.lower(), credited
     assert app_main.ensure_coverr_credit("نص الكابشن", ["pexels"]) == "نص الكابشن"
 
     pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
@@ -28051,8 +28102,9 @@ def test_349_v479_a_package_is_never_recorded_published_without_a_platform_id():
     from core import memory as _m
 
     td = Path(tempfile.mkdtemp())
-    with patch.object(_m, "PUBLISHED_FILE", td / "published.json"), \
-         patch.object(_m, "SERIES_STATE_FILE", td / "series.json"):
+    from contextlib import ExitStack as _ES349
+    with _ES349() as _st349:
+        _isolate_state_files(td, _st349)
         assert _m.record_published_item({"pkg_id": "no-ids", "format": "card"}) is False
         assert _m.load_published_history() == [], _m.load_published_history()
         ok = _m.record_published_item({"pkg_id": "with-ig", "format": "reel", "ig_media_id": "1799"})
@@ -28431,9 +28483,11 @@ def test_363_v479_the_background_overlay_darkens_and_gradients_to_navy():
         top = im.getpixel((config.REEL_W // 2, 60))
         bottom = im.getpixel((config.REEL_W // 2, config.REEL_H - 30))
     darken = float(st["overlay"]["darken_alpha"])
-    assert 0.60 <= darken <= 0.70, darken
-    assert abs(top[3] / 255.0 - darken) < 0.06, top
-    assert bottom[3] / 255.0 > top[3] / 255.0 + 0.15, (top, bottom)
+    # V4.80 (بند ١٨٥): التعتيم كان ٦٥–٩٢٪ فالفيديو كان بيختفي والمشهد يبان سادة.
+    # بقى خفيف فوق (الفيديو باين) وتدرج قوي تحت للنص.
+    assert darken <= 0.20, darken
+    assert abs(top[3] / 255.0 - darken) < 0.10, top
+    assert bottom[3] / 255.0 > top[3] / 255.0 + 0.30, (top, bottom)
     navy = _ss.hex_to_rgb(st["overlay"]["gradient_color"])
     assert abs(bottom[0] - navy[0]) < 8 and abs(bottom[1] - navy[1]) < 8 and abs(bottom[2] - navy[2]) < 8, bottom
     # ومسار الرندر بيستخدمه
@@ -28458,8 +28512,12 @@ def test_364_v479_illustrations_are_built_from_the_sentence_meaning_and_cached()
     td = Path(tempfile.mkdtemp())
     # V4.78 (بند ١٦٨): المكتبة بقت المسار الأساسي، فالاختبار ده بيختبر مسار Pollinations
     # الاحتياطي صراحةً (library_first=False) — نفس التوكيد على البرومبت/الكاش/البديل.
+    # V4.80 (بند ١٨٢): الرسومات مطفية افتراضياً — بنشغّل الفلاج هنا عشان نختبر مسار Pollinations.
     _poll = dict(_il.DEFAULT_CFG, enabled=True, library_first=False, allow_pollinations=True)
-    with patch.object(_il, "_cache_dir", lambda: td), \
+    from core import config as _cfg364
+    with patch.object(_cfg364, "ILLUSTRATIONS_ENABLED", True), \
+         patch.dict(os.environ, {"HEKAYAX_NO_ILLUSTRATION": ""}), \
+         patch.object(_il, "_cache_dir", lambda: td), \
          patch.object(_il, "cfg", lambda: dict(_poll)):
         _il.reset_for_tests()
         # نداء فاشل (شبكة مقطوعة) ⇒ بديل واضح ومفيش استثناء
@@ -28689,7 +28747,10 @@ def test_370_v479_drawn_illustration_library_covers_the_six_pillars_and_has_no_l
         assert inked < lib.SIZE * lib.SIZE * 0.5, (concept, inked)   # خط بسيط مش تعبئة
 
     # المسار الأساسي بقى المكتبة: فوري وبلا شبكة (أي نداء شبكة هيفشل الاختبار)
-    with patch.object(_il.urllib.request, "urlopen", side_effect=AssertionError("شبكة ممنوعة")), \
+    from core import config as _cfg370
+    with patch.object(_cfg370, "ILLUSTRATIONS_ENABLED", True), \
+         patch.dict(os.environ, {"HEKAYAX_NO_ILLUSTRATION": ""}), \
+         patch.object(_il.urllib.request, "urlopen", side_effect=AssertionError("شبكة ممنوعة")), \
          patch.object(_il, "_cache_dir", lambda: td):
         _il.reset_for_tests()
         info = _il.fetch_illustration("الوقت يمضي ولا ينتظر أحداً", scene_index=1)
@@ -28997,6 +29058,236 @@ def test_382_v479_the_source_is_verified_whenever_a_reference_exists():
     i_block = main_src.index("SOURCE_CHECK: source_found=")
     window = main_src[i_block - 700:i_block + 200]
     assert "source_reference" in window, window[:400]
+
+
+def test_383_v480_one_source_check_feeds_both_the_log_and_the_stored_report():
+    """V4.80 (بند ١٧٧): اللوج قال source_found=True provider=wikipedia_ar والتقرير المخزّن قال
+    source_not_found provider="" — فحصين مختلفين. لازم فحص واحد يغذّي الاتنين."""
+    import io
+    from contextlib import redirect_stdout
+    from core import quote_guard as qg
+
+    content = {"title": "نوم الحيتان", "core_concept": "النوم عند الثدييات البحرية",
+               "source_reference": "Cetacean sleep — Neurosci Biobehav Rev 2008",
+               "format": "reel"}
+
+    buf = io.StringIO()
+    with patch.object(qg, "verify_source_title",
+                      lambda *a, **k: {"source_exists": True, "status": "source_found",
+                                       "provider": "crossref", "matched_title": "Cetacean sleep",
+                                       "url": "https://doi.org/10.1016/j.neubiorev.2008.05.023",
+                                       "score": 0.9, "crossref_hits": 3}), \
+         patch.object(brain, "_fetch_source_candidates", lambda *a, **k: ([], 0, 0)), \
+         redirect_stdout(buf):
+        rep = brain.verify_source_reference(content["source_reference"], title=content["title"],
+                                            core_concept=content["core_concept"])
+    out = buf.getvalue()
+    assert "SOURCE_CHECK: source_found=True" in out, out
+    assert rep.get("source_check", {}).get("source_exists") is True, rep.get("source_check")
+    # المهم: مفيش «source_not_found» كاذب — وجود المصدر بقى متسق مع اللوج.
+    # (إسناد الادعاء حاجة تانية: تطابق العنوان مش دليل على نص الادعاء، فممكن تفضل unsupported.)
+    assert rep.get("status") != "source_not_found", rep.get("status")
+    assert rep.get("source_exists") is True, rep
+
+    # ونفس الشيء في الاتجاه التاني: مفيش مصدر -> اللوج والتقرير بيقولوا source_not_found مع بعض
+    buf2 = io.StringIO()
+    with patch.object(qg, "verify_source_title",
+                      lambda *a, **k: {"source_exists": False, "status": "source_not_found",
+                                       "provider": "", "matched_title": "", "url": "",
+                                       "score": 0.0, "crossref_hits": 0}), \
+         patch.object(brain, "_fetch_source_candidates", lambda *a, **k: ([], 0, 0)), \
+         redirect_stdout(buf2):
+        rep2 = brain.verify_source_reference(content["source_reference"], title=content["title"],
+                                             core_concept=content["core_concept"])
+    assert "SOURCE_CHECK: source_found=False" in buf2.getvalue(), buf2.getvalue()
+    # (مع صفر نداءات ممكن يتصنّف service_error بدل source_not_found — المهم إنه مش «found».)
+    assert rep2.get("status") in ("source_not_found", "service_error"), rep2.get("status")
+    assert rep2.get("verified") is False and rep2.get("source_exists") is False, rep2
+    assert rep2.get("source_check", {}).get("source_exists") is False
+
+
+def test_384_v480_a_requeued_package_still_gets_its_ids_repaired():
+    """V4.80 (بند ١٧٨): الحزم اللي اترجعت للطابور بتتشال من published.json، فكانت بتتخطى في
+    repair_missing_ids ومحدش بيصلحها (٥ حزم، attempts=0، صفر NEEDS_ID_REPAIR_FIXED)."""
+    import tempfile
+    from core import publish_ids as pids
+    from core import memory as mem
+    from core import config as _cfgmod
+
+    td = Path(tempfile.mkdtemp())
+    orig_pub, orig_q = mem.PUBLISHED_FILE, pids.NEEDS_ID_REPAIR_FILE
+    try:
+        mem.PUBLISHED_FILE = td / "published.json"
+        pids.NEEDS_ID_REPAIR_FILE = td / "q.json"
+        mem.save_published_history([])                 # الحزمة مش موجودة في السجل (اترجعت للطابور)
+        pids.enqueue_needs_id_repair("pkgQ1", reason="backfilled_without_id",
+                                     caption="عنوان البوست", published_at=int(time.time()) - 3600)
+        assert "pkgQ1" in pids.needs_id_repair_queue()
+
+        class _R:
+            ok = True
+            def json(self):
+                return {"data": [{"id": "IGID_Q", "caption": "عنوان البوست",
+                                  "timestamp": "2026-12-31T06:00:00+0000"}]}
+        class _Http:
+            def get(self, url, params=None, timeout=None, **kw):
+                return _R()
+        with patch.object(_cfgmod, "IG_USER_ID", "17841"), \
+             patch.object(_cfgmod, "IG_ACCESS_TOKEN", "tok"), \
+             patch.object(_cfgmod, "FB_PAGE_ID", "123"), \
+             patch.object(_cfgmod, "FB_PAGE_TOKEN", "tok", create=True):
+            out = pids.repair_missing_ids(http_get=_Http())
+        assert out["fixed"], out
+        hist = mem.load_published_history()
+        assert any(str(it.get("pkg_id")) == "pkgQ1" and str(it.get("ig_media_id")) == "IGID_Q"
+                   for it in hist), hist
+        assert "pkgQ1" not in pids.needs_id_repair_queue()
+    finally:
+        mem.PUBLISHED_FILE = orig_pub
+        pids.NEEDS_ID_REPAIR_FILE = orig_q
+
+
+def test_385_v480_the_failure_report_step_actually_commits_the_file():
+    """V4.80 (بند ١٨١): خطوة Commit Test Failure Report كانت بتطلع success والملف مش موجود
+    على main — مفيش git add ولا نسخ من المسار الفعلي. لازم الخطوة تضيف الملف بالقوة وتعمل commit."""
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    steps = wf.split("\n      - name:")
+    rep = [st for st in steps if "last_test_failure.json" in st and "safe_git_push.sh" in st]
+    assert rep, "مفيش خطوة تقرير فشل"
+    body = rep[0]
+    assert "git add -f memory/last_test_failure.json" in body, body[:600]
+    assert "from core import config" in body, "لازم يجيب المسار الفعلي من config"
+    assert "git commit" in body, body[:600]
+
+
+def test_386_v480_no_test_reads_a_real_state_file_from_memory():
+    """V4.80 (بند ١٧٩): السويت كانت بتقرا ملفات حالة حقيقية (embeddings_store/voice_rotation_state)
+    فتفشل في Actions وتنجح في الزيب. القايمة الموحّدة لازم تغطي كل الملفات دي."""
+    import tempfile
+    from contextlib import ExitStack
+    from core import config as _cfg
+
+    critical = ("published.json", "embeddings_store.json", "voice_rotation_state.json",
+                "idea_registry.json", "generation_retry_queue.json", "needs_id_repair.json",
+                "pending_publish_ids.json", "analytics_history.json")
+    covered = {Path(str(p)).name for p in _STATE_ISOLATION_FILES}
+    missing = [n for n in critical if n not in covered]
+    assert not missing, f"ملفات حالة مش داخلة في العزل: {missing}"
+
+    td = Path(tempfile.mkdtemp())
+    with ExitStack() as stack:
+        names = _isolate_state_files(td, stack)
+        assert "PUBLISHED_FILE" in names and "EMBEDDINGS_STORE_FILE" in names, names
+        assert Path(str(memory.PUBLISHED_FILE)).parent == td, memory.PUBLISHED_FILE
+        assert Path(str(memory.EMBEDDINGS_STORE_FILE)).parent == td, memory.EMBEDDINGS_STORE_FILE
+        assert Path(str(memory.VOICE_ROTATION_STATE_FILE)).parent == td
+    # وبعد الخروج رجعوا زي ما كانوا
+    assert Path(str(memory.PUBLISHED_FILE)).parent == Path(str(_cfg.MEMORY_DIR))
+
+
+def test_387_v480_illustrations_are_off_by_default_and_the_scene_stays_solid():
+    """V4.80 (بند ١٨٢): قرار عبدالله — الغِ موضوع الرسومات. الخلفيات سادة والنص عليها،
+    وكود المكتبة موجود بس مطفي بفلاج default off."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import config as _cfgmod
+    from core import illustrations as _il
+
+    assert bool(_cfgmod.ILLUSTRATIONS_ENABLED) is False, "الرسومات لازم تكون مطفية افتراضياً"
+    assert _il.illustration_enabled() is False
+    info = _il.fetch_illustration("الوقت يمضي ولا ينتظر أحداً", scene_index=1)
+    assert info["ok"] is False and info["source"] == "disabled", info
+    assert info["reason"] == "illustrations_disabled"
+
+    # الفلاج بيشغّلها لما يتطلب الأمر (الكود لسه موجود)
+    _env_no = os.environ.pop("HEKAYAX_NO_ILLUSTRATION", None)
+    try:
+        with patch.object(_cfgmod, "ILLUSTRATIONS_ENABLED", True):
+            assert _il.illustration_enabled() is True
+    finally:
+        if _env_no is not None:
+            os.environ["HEKAYAX_NO_ILLUSTRATION"] = _env_no
+
+    # المعاينة: ٣ فريمات بخلفية سادة بلا أي رسمة
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location("style_preview_off", ROOT / "scripts" / "style_preview.py")
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    td = Path(tempfile.mkdtemp())
+    frames = mod.render_previews(td)
+    assert len(frames) == 3
+    for f in frames:
+        with _Img.open(f) as im:
+            assert im.size == (_cfgmod.REEL_W, _cfgmod.REEL_H)
+    assert not list(Path(td).glob("_ill_*")), "مفيش أي رسمة اترسمت"
+
+    # ومسار الريل بيسجّل إن الرسمة متعطلة بدل ما ينهار
+    vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "illustration_source" in vs_src and "illustration_enabled" in vs_src
+
+
+def test_388_v480_the_video_shows_through_and_scenes_are_never_solid():
+    """V4.80 (بند ١٨٥): طبقة التعتيم كانت ٦٥٪–٩٢٪ فالفيديو بيختفي والمشهد يبان خلفية سادة.
+    دلوقتي التعتيم خفيف فوق وتدرج تحت بس، والفيديو باين."""
+    import tempfile
+    from PIL import Image as _Img
+    from core import style_sheet as _ss
+    from core import text_design as _td
+
+    assert float(_ss.get("overlay.darken_alpha")) <= 0.2, _ss.get("overlay.darken_alpha")
+    assert float(_ss.get("overlay.gradient_top_alpha")) <= 0.1
+    assert float(_ss.get("overlay.gradient_bottom_alpha")) >= 0.5
+    out = _td.render_background_overlay(Path(tempfile.mkdtemp()) / "ov.png")
+    with _Img.open(out) as im:
+        im = im.convert("RGBA")
+        top = im.getpixel((im.width // 2, 60))[3]
+        bottom = im.getpixel((im.width // 2, im.height - 40))[3]
+    assert top <= 60, top          # فوق: الفيديو باين
+    assert bottom >= 140, bottom   # تحت: تدرج للنص
+
+
+def test_389_v480_no_credit_line_is_added_to_the_published_caption():
+    """V4.80 (بند ١٨٣): كابشن ريلين طلع فيه «Videos by Coverr (coverr.co)» — عبدالله مش عايز
+    أي إضافة من نوع ده في نص النشر. الإسناد يتسجل في تقرير الحزمة بس."""
+    from core import media_studio as _ms
+    cap = "نص الكابشن الأصلي\n\n#HekayaX"
+    assert _ms.ensure_coverr_credit(cap, ["coverr", "pixabay"]) == cap
+    assert "coverr" not in _ms.ensure_coverr_credit(cap, ["coverr"]).lower()
+    # الإسناد لسه موجود كبيانات (للتقرير/الترخيص)
+    assert "coverr" in str(_ms.COVERR_ATTRIBUTION).lower()
+
+
+def test_390_v480_a_plain_background_scene_is_rejected_especially_the_first():
+    """V4.80 (بند ١٨٤): أول فريم في ريل «رواد الفضاء» كان خلفية رمادية شبه فاضية — قاعدة
+    عبدالله ١٢ ديسمبر بتمنع أي فريم فاضي/خلفية سادة بين المشاهد."""
+    import tempfile
+    import subprocess as _sp
+    from PIL import Image as _Img, ImageDraw as _IDraw
+    from core import media_studio as _ms
+    from core import video_studio as _vs
+
+    td = Path(tempfile.mkdtemp())
+    solid = td / "solid.mp4"
+    _sp.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x8A8A8A:s=360x640:d=2",
+             "-pix_fmt", "yuv420p", str(solid)], capture_output=True, timeout=60, check=False)
+    assert solid.exists()
+    rep_solid = _ms.scene_frame_richness(solid, is_video=True)
+    assert rep_solid["measured"] is True and rep_solid["plain"] is True, rep_solid
+
+    rich = td / "rich.png"
+    im = _Img.new("RGB", (360, 640), (20, 30, 60))
+    d = _IDraw.Draw(im)
+    for i in range(0, 360, 40):
+        d.rectangle([i, 0, i + 20, 640], fill=(230, 180, 90))
+        d.ellipse([i, (i * 3) % 600, i + 60, (i * 3) % 600 + 80], fill=(240, 240, 230))
+    im.save(rich)
+    rep_rich = _ms.scene_frame_richness(rich, is_video=False)
+    assert rep_rich["measured"] is True and rep_rich["plain"] is False, rep_rich
+
+    # المشهد الأول بخلفية سادة = استثناء صريح قبل الرندر
+    assert issubclass(_vs.PlainBackgroundError, RuntimeError)
+    src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "SCENE_PLAIN_BACKGROUND:" in src and "if 1 in _plain:" in src
 
 
 if __name__ == "__main__":
@@ -29389,6 +29680,14 @@ if __name__ == "__main__":
         test_380_v479_a_too_short_script_is_rejected_before_the_duration_gate,
         test_381_v479_the_same_voice_is_retried_once_before_rotating,
         test_382_v479_the_source_is_verified_whenever_a_reference_exists,
+        test_383_v480_one_source_check_feeds_both_the_log_and_the_stored_report,
+        test_384_v480_a_requeued_package_still_gets_its_ids_repaired,
+        test_385_v480_the_failure_report_step_actually_commits_the_file,
+        test_386_v480_no_test_reads_a_real_state_file_from_memory,
+        test_387_v480_illustrations_are_off_by_default_and_the_scene_stays_solid,
+        test_388_v480_the_video_shows_through_and_scenes_are_never_solid,
+        test_389_v480_no_credit_line_is_added_to_the_published_caption,
+        test_390_v480_a_plain_background_scene_is_rejected_especially_the_first,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

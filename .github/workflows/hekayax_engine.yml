@@ -918,10 +918,28 @@ jobs:
         env:
           GH_PAT_BACKUP: ${{ secrets.GH_PAT_BACKUP }}
         run: |
-          if [ -f memory/last_test_failure.json ]; then
-            git config user.name "HekayaX CI" || true
-            git config user.email "ci@hekayax.local" || true
-            bash scripts/safe_git_push.sh "chore(ci): record failing test [skip ci]" || true
+          # V4.80 (بند ١٨١): التقرير كان بيتكتب في config.MEMORY_DIR اللي ممكن يكون مسار تاني
+          # في الرنر، والخطوة كانت بتطلع success من غير أي كوميت. بنجيب المسار الفعلي، ننسخه
+          # على memory/ في الريبو، ونجبر الإضافة (git add -f) قبل الـpush.
+          REP=$(python3 -c "from core import config; print(config.MEMORY_DIR / 'last_test_failure.json')" 2>/dev/null || echo "memory/last_test_failure.json")
+          echo "failure report path: $REP"
+          if [ ! -f "$REP" ]; then
+            echo "::warning::لا يوجد تقرير فشل مكتوب ($REP) — مفيش حاجة تتكوميت."
+            exit 0
+          fi
+          mkdir -p memory
+          cp -f "$REP" memory/last_test_failure.json
+          git config user.name "HekayaX CI" || true
+          git config user.email "ci@hekayax.local" || true
+          git add -f memory/last_test_failure.json
+          if git diff --cached --quiet; then
+            echo "تقرير الفشل نفسه موجود بالفعل — مفيش تغيير."
+          else
+            git commit -m "chore(ci): record failing test [skip ci]" || true
+          fi
+          bash scripts/safe_git_push.sh "chore(ci): record failing test [skip ci]" || true
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "### تقرير الفشل: \`memory/last_test_failure.json\`" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Preflight & Live Smoke Test

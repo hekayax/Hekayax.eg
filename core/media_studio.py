@@ -220,6 +220,53 @@ _ILLUSTRATION_MARKERS = (
 )
 
 
+def scene_frame_richness(media_path: Path, is_video: bool = True) -> dict:
+    """V4.80 (بند ١٨٤): هل خلفية المشهد شبه سادة؟ (قاعدة عبدالله ١٢ ديسمبر: ممنوع فريم فاضي
+    أو خلفية سادة بين المشاهد.)
+
+    بيقيس انحراف سطوع الإطار (std) وكثافة الحواف على أول إطار متاح. الاتنين واطيين = سادة.
+    """
+    try:
+        from PIL import Image as _Img
+        import subprocess as _sp
+        src_path = Path(str(media_path))
+        tmp = None
+        if is_video:
+            tmp = Path(str(src_path) + ".rich.png")
+            _sp.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", str(src_path),
+                     "-frames:v", "1", str(tmp)], capture_output=True, timeout=30, check=False)
+            if not tmp.exists():
+                return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False}
+            open_path = tmp
+        else:
+            open_path = src_path
+        with _Img.open(open_path) as im:
+            g = im.convert("L").resize((160, 284))
+            px = list(g.getdata())
+            mean = sum(px) / float(len(px))
+            std = (sum((v - mean) ** 2 for v in px) / float(len(px))) ** 0.5
+            # كثافة الحواف: نسبة البكسلات اللي بتفرق عن جارها أكتر من ١٢
+            w, h = g.size
+            edges = 0
+            for y in range(0, h - 1, 2):
+                row = y * w
+                for x in range(0, w - 1, 2):
+                    if abs(px[row + x] - px[row + x + 1]) > 12 or abs(px[row + x] - px[row + x + w]) > 12:
+                        edges += 1
+            total = float(((h // 2) * (w // 2)) or 1)
+            edge_ratio = edges / total
+        if tmp is not None:
+            try:
+                tmp.unlink(missing_ok=True)
+            except Exception:  # noqa: BLE001
+                pass
+        plain = (std < 12.0 and edge_ratio < 0.06)
+        return {"plain": bool(plain), "std": round(std, 2), "edges": round(edge_ratio, 3), "measured": True}
+    except Exception as exc:  # noqa: BLE001
+        log_warning("media_studio", "scene_frame_richness_failed", exc)
+        return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False}
+
+
 def probe_band_luma(media_path: Path, is_video: bool = True, band=(1150, 1400)) -> float | None:
     """V4.78 (بند ١٦١): متوسط سطوع الشريط اللي بيقع تحته نص الترجمة (0..1).
 
@@ -570,12 +617,9 @@ def ensure_coverr_credit(caption: str, sources_sequence: list[str] | None = None
 
     الترخيص بيطلب Credit واحد لكل منشور — مش لكل كليب — و«Videos by Coverr (coverr.co)» بالنص.
     """
-    cap = str(caption or "")
-    if "coverr" not in [str(x or "").lower() for x in (sources_sequence or [])]:
-        return cap
-    if COVERR_ATTRIBUTION.lower() in cap.lower():
-        return cap
-    return (cap.rstrip() + "\n\n" + COVERR_ATTRIBUTION).strip()
+    # V4.80 (بند ١٨٣): عبدالله مش عايز أي إسناد في نص النشر. الإسناد بيتسجل في تقرير الحزمة
+    # (`coverr_attribution` في الميتا) بدل الكابشن.
+    return str(caption or "")
 
 
 def reel_needs_coverr_attribution(clips: list[dict]) -> bool:

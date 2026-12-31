@@ -35,7 +35,8 @@ SAMPLES = (
 
 
 def render_previews(out_dir: Path, *, motion_mode: str | None = None, label: str | None = None,
-                    illustrations: bool = True) -> list[Path]:
+                    illustrations: bool = False) -> list[Path]:
+    # V4.80 (بند ١٨٢): الرسومات مطفية افتراضياً — الخلفية السادة والنص عليها.
     st = _ss.load_style(quiet=True)
     if motion_mode:
         _ss.set_motion_mode(motion_mode, style=st)
