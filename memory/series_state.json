@@ -2,7 +2,7 @@
   "season_number": 2,
   "season_name": "عمق التجربة",
   "episode_number": 1,
-  "reserved_episode_number": 52,
+  "reserved_episode_number": 53,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -50,7 +50,8 @@
     "d4378e26": 48,
     "ea038cd4": 49,
     "6db0819f": 51,
-    "04e3bc63": 52
+    "04e3bc63": 52,
+    "2709b8d6": 53
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -262,7 +263,7 @@
     },
     "arc:مواقف تغيّر الحياة": {
       "name": "مواقف تغيّر الحياة",
-      "pillar": "wisdom",
+      "pillar": "society",
       "created_at": 1798210430,
       "parts": {
         "1": {
@@ -280,10 +281,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "a27678ca",
-          "title": "لماذا ينقذنا التوقف المفاجئ في أشد لحظات الغضب؟",
+          "pkg_id": "2709b8d6",
+          "title": "المكتب المفتوح ليس هادئاً دائماً",
           "status": "reserved",
-          "reserved_at": 1798224765,
+          "reserved_at": 1798715701,
           "published_at": 0
         },
         "4": {
