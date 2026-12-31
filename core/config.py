@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.84"
+APP_VERSION = "4.85"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -405,6 +405,8 @@ LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 720.0, 60.0, 3600.0)
 # V4.78 (بند ١١٤): ٢٤٠ث كانت قليلة لحزمة فيها ٧ مشاهد + تصحيح + مساعدات. ٦٠٠ث = نصيب
 # المزوّد الأول ٢٤٠ + ٤×٩٠ للباقي.
 LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 600.0, 60.0, 3600.0)
+# V4.85 (بند ٢١٥): هامش أمان في قص الخطاف — القياس الحقيقي بعد النطق أعلى من التقدير بالكلمة.
+HOOK_TRIM_SAFETY_SEC = env_float("HOOK_TRIM_SAFETY_SEC", 0.15, 0.0, 1.0)
 LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 LLM_BUDGET_SHORT_REEL_SEC = env_float("LLM_BUDGET_SHORT_REEL_SEC", 45.0, 5.0, 600.0)
 LLM_PROVIDER_SLICE_MIN_SEC = env_float("LLM_PROVIDER_SLICE_MIN_SEC", 8.0, 1.0, 120.0)

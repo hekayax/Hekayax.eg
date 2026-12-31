@@ -423,11 +423,24 @@ def is_request_too_large(status_code: int, body: str = "") -> bool:
                                  "maximum context", "reduce the length", "input is too long"))
 
 
+# V4.85 (بند ٢١٤): Groq محجوب ورا Cloudflare وبيرفض User-Agent بتاع السكربت
+# (`error code: 1010`). الهيدر بيتبعت مع كل نداء، وممنوع أي مزوّد ياخد UA فاضي.
+HTTP_USER_AGENT = f"HekayaX/{_cfgmod.APP_VERSION} (+https://github.com/hekayax/Hekayax.eg)"
+
+
+def _with_user_agent(headers: dict) -> dict:
+    out = dict(headers or {})
+    if not any(str(k).lower() == "user-agent" for k in out):
+        out["User-Agent"] = HTTP_USER_AGENT
+    return out
+
+
 def _post_with_retry(url: str, *, headers: dict, payload: dict, timeout: float, attempts: int = 3):
     """
     POST مع إعادة محاولة على الأعطال المؤقتة (429/5xx) بتراجع أسّي (1ث → 2ث → 4ث، بحد أقصى 4ث).
     لو tenacity مش متاحة، بيرجع لنداء واحد — الفشل بيظهر كـ provider_error زي الأول.
     """
+    headers = _with_user_agent(headers)
     try:
         from tenacity import RetryError, retry, retry_if_result, stop_after_attempt, wait_exponential
     except Exception:  # noqa: BLE001
@@ -518,23 +531,75 @@ def _note_request_invalid(provider: str, detail: str) -> bool:
     return False
 
 
-def _quota_tick(label: str) -> tuple[int, int]:
-    """V4.78 (بند ٦١): عدّاد نداءات اليوم — 100 طلب/يوم على الخطة المجانية لكل المؤسسة."""
+# V4.85 (بند ٢١٧): سقف يومي **لكل مزوّد** مش سقف واحد مشترك.
+# قبل كده كان عدّاد واحد (`count`) بيتقارن بـ`LLM_DAILY_CALL_CAP=100` لكل المزوّدين مع بعض —
+# يعني بعد ١٠٠ نداء في اليوم **كل** المزوّدين بيتقفلوا، حتى لو جرّوب بس هو اللي استهلك حصته
+# وNVIDIA عنده ١٠,٠٠٠. ده التفسير المباشر لـ`LLM_QUOTA_EXHAUSTED ×70`.
+# الأرقام من صفحات المزوّدين الرسمية (console.groq.com/docs/rate-limits،
+# build.nvidia.com/api/runtime/content/copy.yaml، developers.cloudflare.com/workers-ai/platform/pricing/).
+LLM_PROVIDER_DAILY_CAP = {
+    "groq": 100,
+    "nvidia": 10000,
+    "cloudflare": 10000,
+    "gemini": 200,
+    "openrouter": 50,
+    "zai": 100,
+    "pollinations": 30,   # رد المزوّد نفسه: 30 رد/يوم لكل شبكة، بتتصفّر 00:00 UTC
+}
+LLM_QUOTA_LOW_PCT = 20.0
+
+
+def provider_daily_cap(label: str) -> int:
+    return int(LLM_PROVIDER_DAILY_CAP.get(str(label), int(LLM_DAILY_CALL_CAP)))
+
+
+def _quota_state() -> dict:
     import datetime as _dt
     today = _dt.date.today().isoformat()
     try:
         st = load_strategy() or {}
         q = dict(st.get("llm_daily_calls") or {})
         if str(q.get("date") or "") != today:
-            q = {"date": today, "count": 0}
+            q = {"date": today, "count": 0, "by_provider": {}}
+        if not isinstance(q.get("by_provider"), dict):
+            q["by_provider"] = {}
+        return q
+    except Exception:  # noqa: BLE001
+        return {"date": today, "count": 0, "by_provider": {}}
+
+
+def provider_quota_used(label: str) -> int:
+    return int((_quota_state().get("by_provider") or {}).get(str(label)) or 0)
+
+
+def provider_quota_remaining_pct(label: str) -> float:
+    cap = max(1, provider_daily_cap(label))
+    used = provider_quota_used(label)
+    return max(0.0, 100.0 * (cap - used) / float(cap))
+
+
+def _quota_tick(label: str) -> tuple[int, int]:
+    """عدّاد نداءات اليوم **لكل مزوّد** + العدّاد الكلي (للتوافق مع القديم)."""
+    import datetime as _dt
+    today = _dt.date.today().isoformat()
+    used = 0
+    try:
+        st = load_strategy() or {}
+        q = dict(st.get("llm_daily_calls") or {})
+        if str(q.get("date") or "") != today:
+            q = {"date": today, "count": 0, "by_provider": {}}
+        by_provider = dict(q.get("by_provider") or {})
+        by_provider[str(label)] = int(by_provider.get(str(label)) or 0) + 1
+        q["by_provider"] = by_provider
         q["count"] = int(q.get("count") or 0) + 1
         st["llm_daily_calls"] = q
         save_strategy(st)
-        used = int(q["count"])
+        used = int(by_provider[str(label)])
     except Exception:  # noqa: BLE001
         used = 0
-    cap = int(LLM_DAILY_CALL_CAP)
-    print(f"LLM_QUOTA_BUDGET: used={used} cap={cap} provider={label}", flush=True)
+    cap = provider_daily_cap(label)
+    print(f"LLM_QUOTA_BUDGET: used={used} cap={cap} provider={label} "
+          f"pct={round(provider_quota_remaining_pct(label), 1)}", flush=True)
     return used, cap
 
 
@@ -1726,12 +1791,30 @@ def _provider_chain(task: str = "") -> tuple:
     full = tuple(sorted(full, key=lambda p: _rank.get(p[0], 99)))
     # V4.68 (بند ١): مزوّد بلا أي موديل شغال بيتشال من السلسلة (طول ما فيه مزوّد تاني).
     alive = tuple(p for p in full if provider_has_usable_models(p[0]))
+    # V4.85 (بند ٢١٨): ترتيب ديناميكي على أساس **الحصة المتبقية**: المزوّد اللي استهلك أكتر من
+    # ٨٠٪ من حصته اليومية بيتأخر بعد اللي لسه عنده مساحة (مع الحفاظ على الترتيب المعتمد بينهم).
+    try:
+        _base = alive or full
+        _low, _high = [], []
+        for _p in _base:
+            _pct = provider_quota_remaining_pct(_p[0])
+            print(f"LLM_PROVIDER_QUOTA: name={_p[0]} used={provider_quota_used(_p[0])} "
+                  f"cap={provider_daily_cap(_p[0])} pct={round(_pct, 1)}", flush=True)
+            (_low if _pct < LLM_QUOTA_LOW_PCT else _high).append(_p)
+        if _low and _high:
+            print(f"LLM_PROVIDER_ORDER_QUOTA: بداية={_high[0][0]} (حصة متاحة) — "
+                  f"مؤجّل={','.join(p[0] for p in _low)}", flush=True)
+            alive = tuple(_high + _low)
+    except Exception as _ord_exc:  # noqa: BLE001 - الترتيب مش حرج
+        log_warning("brain", "provider_quota_order_failed", _ord_exc)
     # V4.83 (بند ١٩٥): سطر جهوزية لكل مزوّد — الترتيب مابيفيدش لو المفتاح ناقص في الـsecrets،
     # وساعتها "أكبر حوض" مش موجود أصلاً. بنطبع وجود المفتاح بس، ممنوع نطبع المفتاح نفسه.
     try:
         for _p in (alive or full):
             _entry = provider_registry_entry(_p[0]) or {}
-            _key_env = str(_entry.get("api_key_env") or "")
+            # V4.85 (بند ٢١٩): جيميني مش في سجل المتوافقين مع OpenAI، فكان بيطلع
+            # `no-key-needed` وهو محتاج مفتاح — تصنيف مضلّل في اللوج.
+            _key_env = str(_entry.get("api_key_env") or ("GEMINI_API_KEY" if _p[0] == "gemini" else ""))
             if not _key_env:
                 _ready = "no-key-needed"
             else:
@@ -5641,6 +5724,10 @@ def fit_hook_to_window(text: str, max_sec: float | None = None) -> tuple[str, fl
         word_sec = len(words) / float(getattr(_cfgmod, "HOOK_WORDS_PER_SEC", 2.6))
         return min(char_sec, word_sec)
 
+    # V4.85 (بند ٢١٥): القص كان بيستهدف الحد بالظبط، والقياس الحقيقي بعد النطق بيطلع أعلى
+    # بـ٠.٠٤ث (`sec=3.29` على حد 3.25 وaction=trimmed) — فالتشغيل الحقيقي كان بيفشل.
+    # بنستهدف الحد ناقص هامش صغير، فالقياس الحقيقي يفضل جوه النافذة.
+    limit = max(0.5, limit - float(getattr(_cfgmod, "HOOK_TRIM_SAFETY_SEC", 0.15)))
     # HOOK_MAX_SEC نفسه بقى ٣.٢٥ = ٣.٠٠ + تسامح ٠.٢٥، فمفيش تسامح إضافي فوقه (السقف الصلب).
     raw = str(text or "").strip()
     if not raw:

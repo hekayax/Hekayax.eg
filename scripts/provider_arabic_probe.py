@@ -62,7 +62,10 @@ def _post_chat(base_url: str, api_key: str, model: str, prompt: str) -> tuple[st
         "temperature": 0.4,
         "max_tokens": 400,
     }).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
+    # V4.85 (بند ٢١٤): Groq محجوب ورا Cloudflare وبيرفض UA السكربت (error 1010).
+    from core import config as _cfg
+    headers = {"Content-Type": "application/json",
+               "User-Agent": f"HekayaX/{_cfg.APP_VERSION} (+https://github.com/hekayax/Hekayax.eg)"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(f"{base_url.rstrip('/')}/chat/completions",
@@ -115,17 +118,22 @@ def _providers(wanted: set[str]) -> list[dict]:
 
 
 def _call_gemini_probe(prompt: str) -> tuple[str, str, str]:
+    """V4.85 (بند ٢١٦): جيميني كان بيرجع `provider_error` بلا أي تفاصيل — أعمى تمامًا.
+    دلوقتي بنطبع status code + جسم الرد الخام (أول ٣٠٠ حرف) مع كل فشل."""
     from core import brain
 
     try:
         res, kind = brain._call_gemini(prompt, temperature=0.4, deadline_mono=None)
     except Exception as exc:  # noqa: BLE001
-        return f"provider_error:{type(exc).__name__}", "", str(exc)[:160]
+        return f"provider_error:{type(exc).__name__}", "", str(exc)[:300]
     if isinstance(res, dict):
         text = str(res.get("text") or res.get("content") or "").strip()
         if text:
             return "ok", text, ""
-    detail = str((brain.LLM_LAST_FAILURES or [{}])[-1])[:200] if brain.LLM_LAST_FAILURES else str(kind)
+    detail = str((brain.LLM_LAST_FAILURES or [{}])[-1])[:300] if brain.LLM_LAST_FAILURES else str(kind)
+    body = str((getattr(brain, "LLM_LAST_BODY", {}) or {}).get("gemini") or "")[:300]
+    if body:
+        detail = f"{detail} | body={body}"
     low = detail.lower()
     if "401" in detail or "403" in detail or "api key" in low:
         return "provider_misconfigured:auth", "", detail
