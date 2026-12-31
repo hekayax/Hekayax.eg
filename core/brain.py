@@ -4498,12 +4498,20 @@ def _title_never_empty(title: str, raw: dict) -> str:
     if _scenes:
         _s0 = _scenes[0]
         _first_scene = str((_s0.get("narration") if isinstance(_s0, dict) else _s0) or "")
+    # V4.79 (بند ١٧٥): «والآن،» وأمثالها مش عنوان — بنشيل الحشو من الأول وبنرفض اللي يفضل فاضي.
+    _FILLERS = ("والآن،", "والآن", "الآن،", "الآن", "في هذا الفيديو", "تابع معنا", "نبدأ بـ", "هيا بنا")
     for _cand in ((raw or {}).get("hook"), (raw or {}).get("angle"),
                   _first_sentence_of((raw or {}).get("body")), _first_sentence_of(_first_scene)):
         _c = str(_cand or "").strip()
-        if _c:
-            print(f"TITLE_EMPTY_FALLBACK: {_c[:60]!r}", flush=True)
-            return _c
+        for _f in _FILLERS:
+            if _c.startswith(_f):
+                _c = _c[len(_f):].strip(" ،,.:؛-—")
+        if len(_c) < 4:
+            if _cand:
+                print(f"TITLE_EMPTY_FALLBACK_REJECTED: {str(_cand)[:60]!r} (حشو مش عنوان)", flush=True)
+            continue
+        print(f"TITLE_EMPTY_FALLBACK: {_c[:60]!r}", flush=True)
+        return _c
     print("TITLE_EMPTY_FALLBACK: العنصر مالوش أي نص يصلح عنوان — لازم يتخطى", flush=True)
     return ""
 
@@ -5624,6 +5632,15 @@ def finalize_content_pillar(content: dict, topic: str = "") -> dict:
     return content
 
 
+def script_min_chars_report(scenes: list[dict], min_scenes: int) -> dict:
+    """V4.79 (بند ١٧٥): تقرير الحد الأدنى للنص — الحزمة اللي أقل منه تترفض قبل أي TTS."""
+    chars = sum(len(str((sc or {}).get("narration") or "")) for sc in (scenes or []))
+    per_scene = int(_cfgmod.SCRIPT_MIN_CHARS_PER_SCENE)
+    need = int(min_scenes) * per_scene
+    return {"chars": chars, "min": need, "per_scene_min": per_scene,
+            "scenes": len(scenes or []), "too_short": chars < need}
+
+
 def enforce_script_char_budget(scenes: list[dict], budget: int, *, min_scenes: int,
                                regen_left: int, budget_allows: bool = True) -> tuple[list[dict], dict, int | None]:
     """V4.78 (بند ٥١-٥٣): ميزانية الحروف على **النص** قبل أي TTS.
@@ -6109,6 +6126,31 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     if len(cleaned_scenes) < min_scenes:
         raise RuntimeError(
             f"نصوص المشاهد فارغة أو ناقصة بعد التنظيف: حُذف {empty_nar_count} مشاهد بلا نص وتبقّى {len(cleaned_scenes)} فقط (الحد الأدنى {min_scenes})، والقسمة الحتمية ملقتش مشهد طويل ينقسم عند حد جملة."
+        )
+
+    # V4.79 (بند ١٧٥): نص أقل من الحد الأدنى الواقعي (٤٠ حرف/مشهد) مرفوض من الأول —
+    # Groq رجّع ١٠١ حرف لـ٧ مشاهد والحزمة كمّلت لحد بوابة المدة وفشلت هناك.
+    _smin = script_min_chars_report(cleaned_scenes, min_scenes)
+    _min_chars, _actual_chars = _smin["min"], _smin["chars"]
+    print(f"SCRIPT_MIN_CHECK: chars={_actual_chars} min={_min_chars} scenes={len(cleaned_scenes)}", flush=True)
+    if _smin["too_short"]:
+        append_audit_log({"action": "script_too_short_rejected", "chars": _actual_chars,
+                          "min": _min_chars, "scenes": len(cleaned_scenes),
+                          "regen_left": int(_regen_left)})
+        if _regen_left > 0:
+            print(f"SCRIPT_TOO_SHORT_REGEN: chars={_actual_chars} min={_min_chars} "
+                  f"left={int(_regen_left) - 1}", flush=True)
+            return _generate_reel_script(
+                pillar, badge_ar, hook_style, evo_tag, topic_directive, constitution, ep_ctx,
+                _length_hint=(f"النص السابق طلع {_actual_chars} حرف بس لـ{len(cleaned_scenes)} مشهد "
+                              f"(الحد الأدنى {_min_chars} حرف، و{int(_cfgmod.SCRIPT_MIN_CHARS_PER_SCENE)} "
+                              "حرف على الأقل لكل مشهد) — اكتب نصاً كاملاً، مش عناوين."),
+                _regen_left=_regen_left - 1, _char_budget=_char_budget,
+            )
+        raise RuntimeError(
+            f"النص أقصر من الحد الأدنى بعد إعادة التوليد: {_actual_chars} حرف "
+            f"لـ{len(cleaned_scenes)} مشهد (الحد {_min_chars}) — الحزمة اتلغت بدل ما تكمّل "
+            "لحد بوابة المدة وتفشل هناك."
         )
 
     # V4.78 (بند ٥١-٥٣): ميزانية الحروف على النص الفعلي قبل أي TTS.

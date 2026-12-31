@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.79"
+APP_VERSION = "4.80"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -659,6 +659,10 @@ REEL_COVER_MODE = env_str("REEL_COVER_MODE", "cover_url").lower()
 
 # V4.78 (بند ٢٣): الخطاف لازم يخلص جوه أول 3 ثواني (قاعدة عبدالله: «خطاف قوي جداً في أول 3 ثواني»).
 # المدة بتتحسب من نفس معدل النطق المستخدم في معايرة المدة (ARABIC_CHARS_PER_SEC).
+# V4.79 (بند ١٧٥): الحد الأدنى الواقعي للنص — أقل من كده يترفض ويتولد تاني بدل ما يكمّل.
+# الحد الأدنى ده فلتر سريع للنص الفاضي (Groq رجّع ١٠١ حرف لـ٧ مشاهد = ١٤.٤/مشهد).
+# الحارس الحقيقي للطول هو بوابة المدة بعد كده — الهدف هنا نفشل فوراً وبرسالة واضحة.
+SCRIPT_MIN_CHARS_PER_SCENE = env_int("SCRIPT_MIN_CHARS_PER_SCENE", 18, 10, 120)
 HOOK_MAX_SEC = env_float("HOOK_MAX_SEC", 3.25, 1.0, 10.0)
 # V4.78 (بند ١٦٤): تسامح ±٠.٢٥ ث على نافذة الخطاف، ومعدّل الكلام بالكلمات مش بالمدة المقاسة.
 HOOK_TOLERANCE_SEC = env_float("HOOK_TOLERANCE_SEC", 0.25, 0.0, 1.0)

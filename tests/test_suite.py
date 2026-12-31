@@ -4730,7 +4730,9 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
                 assert voice_id in config.VOICE_ROTATION_IDS
                 n = scene_counter.get(voice_id, 0) + 1
                 scene_counter[voice_id] = n
-                if voice_id == "ar-SA-HamedNeural" and n == 4:
+                # V4.79 (بند ١٧٦): نفس الصوت بيتجرب مرتين قبل التحويل — الفشل هنا متكرر عمداً
+                # (محاولة + إعادة) عشان نثبت إن التحويل بيحصل بعد الإعادة مش قبلها.
+                if voice_id == "ar-SA-HamedNeural" and n in (4, 5):
                     raise audio_studio.NarratorVoiceUnavailableError("Hamed dropped mid-reel at scene 4")
                 out_p.write_bytes(f"VOICE={voice_id}:SCENE={n}".encode("utf-8") * 30)
                 return [{"text": "كَلِمَةٌ", "start": 0.1, "end": 0.5}], f"edge-tts:{voice_id}"
@@ -4750,6 +4752,8 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
                 raw_txt = fp.read_bytes().decode("utf-8")
                 assert f"VOICE=ar-BH-AliNeural:SCENE={idx_p}" in raw_txt and "Hamed" not in raw_txt
             assert list(wdir.glob("voice_raw_v0_*.mp3")) == []
+            # اتجرب مرتين على نفس المشهد (٤ و٥) قبل ما يتحوّل لصوت تاني
+            assert scene_counter["ar-SA-HamedNeural"] == 5, scene_counter
             assert log_v[0]["voice"] == "ar-SA-HamedNeural" and log_v[0]["status"] == "failed_mid_reel" and log_v[0]["discarded_partial_scenes"] == 3
             assert log_v[1]["voice"] == "ar-BH-AliNeural" and log_v[1]["status"] == "ok" and log_v[1]["scenes_completed"] == 7
 
@@ -4776,7 +4780,9 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
                     raised_all = True
                     _all_exc = _exc_all_53
             assert raised_all is True
-            assert tried_all == list(cands) * int(audio_studio.EDGE_TTS_ROTATION_ROUNDS), tried_all
+            # V4.79 (بند ١٧٦): كل صوت بيتجرب مرتين (محاولة + إعادة) في كل دورة قبل التحويل.
+            _expect_all = [v for v in list(cands) * int(audio_studio.EDGE_TTS_ROTATION_ROUNDS) for _ in (0, 1)]
+            assert tried_all == _expect_all, tried_all
             assert "TRANSIENT" in str(_all_exc), str(_all_exc)
         finally:
             memory.VOICE_ROTATION_STATE_FILE = orig_vrot
@@ -12216,7 +12222,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.79", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.80", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12901,7 +12907,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.79", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.80", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13470,7 +13476,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.79", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.80", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13861,7 +13867,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15056,7 +15062,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15673,7 +15679,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17363,7 +17369,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17663,7 +17669,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.79", config.APP_VERSION
+        assert config.APP_VERSION == "4.80", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17821,7 +17827,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17921,7 +17927,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18054,7 +18060,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19842,7 +19848,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.79", config.APP_VERSION
+    assert config.APP_VERSION == "4.80", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -21583,7 +21589,8 @@ def test_182_v472_edge_tts_1006_transient_retries_backoff_rotation_rounds_and_ho
         raised_rotation = exc
     assert raised_rotation is not None, "الفشل الكامل لازم يرمي NarratorVoiceUnavailableError"
     assert "TRANSIENT" in str(raised_rotation), str(raised_rotation)
-    assert len(tried) == 4 * int(_as.EDGE_TTS_ROTATION_ROUNDS), tried
+    # V4.79 (بند ١٧٦): كل صوت بيتجرب مرتين في الدورة (محاولة + إعادة قبل التحويل).
+    assert len(tried) == 4 * int(_as.EDGE_TTS_ROTATION_ROUNDS) * 2, tried
     assert set(tried) == set(voices), tried
     # والتصنيف النهائي = هولد (retry) مش موت
     assert memory.classify_voice_failure(raised_rotation) == "provider_outage"
@@ -24597,7 +24604,10 @@ def test_248_v478_regeneration_gets_a_fresh_budget_not_a_stale_deadline():
 
     def _fake_generate(prompt, required_key="", **kwargs):
         seen.append({"required_key": required_key, "deadline": kwargs.get("deadline_mono")})
-        return {"title": "جديد", "scenes": [{"narration": f"مشهد {i}"} for i in range(7)]}
+        # V4.79 (بند ١٧٥): نص بمشاهد حقيقية الطول — الفيكستشر القديم كان «مشهد ٠» (٦ حروف)
+        # وبقى يترفض ببوابة الحد الأدنى قبل ما يوصل للفحص المطلوب (الميزانية الجديدة).
+        return {"title": "جديد", "scenes": [
+            {"narration": f"المشهد رقم {i} يشرح فكرة واضحة بجملة كاملة تصلح للنطق."} for i in range(7)]}
 
     with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
         tmp = Path(td)
@@ -28927,6 +28937,68 @@ def test_378_v479_sync_analytics_matches_posts_instead_of_recording_zeros():
         mem.PUBLISHED_FILE = orig_pub
 
 
+def test_379_v479_repair_env_is_on_the_generate_step_not_the_preflight_step():
+    """V4.79 (بند ١٧٤): REPAIR_UNCONFIRMED_PUBLISHED كان على خطوة Resolve Slot & Fast Preflight
+    (ci_helpers) مش على خطوة التوليد، فmain.py كان بيرمي StopIteration وإصلاح المعرّفات
+    عمره ما اتنفذ في تشغيل حقيقي."""
+    wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    steps = wf.split("\n      - name:")
+    gen = [st for st in steps if "--mode generate" in st]
+    assert gen, "مفيش خطوة بتشغل --mode generate"
+    assert any("REPAIR_UNCONFIRMED_PUBLISHED" in st for st in gen), \
+        "المتغير مش على خطوة التوليد"
+    for st in gen:
+        if "REPAIR_UNCONFIRMED_PUBLISHED" in st:
+            assert 'REPAIR_UNCONFIRMED_PUBLISHED: "1"' in st, st[:400]
+    # وبرضه موجود على خطوة الـpreflight (مالوش ضرر هناك) — الخطوة اللي بتشغل resolve_route
+    pre = [st for st in steps if "resolve_route" in st and "ci_helpers" in st]
+    assert pre, "مفيش خطوة preflight"
+    assert any("REPAIR_UNCONFIRMED_PUBLISHED" in st for st in pre), "المتغير اتشال من الـpreflight"
+
+
+def test_380_v479_a_too_short_script_is_rejected_before_the_duration_gate():
+    """V4.79 (بند ١٧٥): Groq رجّع ١٠١ حرف لـ٧ مشاهد وعدّى لحد بوابة المدة وفشل هناك.
+    دلوقتي النص الأقل من ٤٠ حرف/مشهد يترفض ويتولد تاني."""
+    from core import config as _cfgmod
+    assert int(_cfgmod.SCRIPT_MIN_CHARS_PER_SCENE) >= 10
+    tiny = [{"narration": "كلمة " * 3} for _ in range(7)]        # ~101 حرف (اللي Groq رجّعه)
+    rep = brain.script_min_chars_report(tiny, 7)
+    assert rep["min"] == 7 * int(_cfgmod.SCRIPT_MIN_CHARS_PER_SCENE)
+    assert rep["too_short"] is True and rep["chars"] < rep["min"], rep
+    good = [{"narration": "جملة كاملة تشرح فكرة المشهد بتفصيل واضح ومفيد للقارئ. " * 2} for _ in range(7)]
+    assert brain.script_min_chars_report(good, 7)["too_short"] is False
+    src = (ROOT / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "SCRIPT_MIN_CHECK:" in src and "SCRIPT_TOO_SHORT_REGEN:" in src
+    # والعنوان الفاضي مايتقبلش كـ«والآن،»
+    assert brain._title_never_empty("", {"hook": "والآن،"}) == ""
+    assert brain._title_never_empty("", {"hook": "والآن، الوقت بيمضي"}) == "الوقت بيمضي"
+    assert brain._title_never_empty("عنوان جاهز", {}) == "عنوان جاهز"
+
+
+def test_381_v479_the_same_voice_is_retried_once_before_rotating():
+    """V4.79 (بند ١٧٦): Shakir فشل بـclose 1006 فاترمى ٣ مشاهد واتحوّل لصوت تاني على طول.
+    دلوقتي بيجرب نفس الصوت مرة تانية قبل التحويل."""
+    src = (ROOT / "core" / "audio_studio.py").read_text(encoding="utf-8")
+    assert "VOICE_RETRY_SAME:" in src
+    assert "for _attempt in (1, 2):" in src
+    # الترتيب: المحاولة التانية جوه حلقة المشهد، والتحويل بعدها بس
+    i_retry = src.index("VOICE_RETRY_SAME:")
+    i_rotate = src.index("voice_rotation_fallback (")
+    assert i_retry < i_rotate
+
+
+def test_382_v479_the_source_is_verified_whenever_a_reference_exists():
+    """V4.79 (بند ١٧٤): تحقق المصادر كان بيتنادى بس لو فيه اقتباس حرفي، فماركر الفاحص
+    مابانش خالص في تشغيل --mode generate. دلوقتي بيتحقق من وجود المصدر دايماً."""
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'SOURCE_CHECK: source_found=' in main_src
+    assert "verify_source_title" in main_src
+    # التحقق مربوط بوجود source_reference مش بوجود اقتباس
+    i_block = main_src.index("SOURCE_CHECK: source_found=")
+    window = main_src[i_block - 700:i_block + 200]
+    assert "source_reference" in window, window[:400]
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -29313,6 +29385,10 @@ if __name__ == "__main__":
         test_376_v479_library_expansion_nature_building_travel_science_wisdom_talk,
         test_377_v479_media_ids_survive_a_failed_state_push_and_repair_from_graph,
         test_378_v479_sync_analytics_matches_posts_instead_of_recording_zeros,
+        test_379_v479_repair_env_is_on_the_generate_step_not_the_preflight_step,
+        test_380_v479_a_too_short_script_is_rejected_before_the_duration_gate,
+        test_381_v479_the_same_voice_is_retried_once_before_rotating,
+        test_382_v479_the_source_is_verified_whenever_a_reference_exists,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

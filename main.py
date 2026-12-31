@@ -772,6 +772,18 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
         qv = {"ok": True, "status": "no_quote", "checked": False, "quotes": [],
               "source_check": {}, "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."}
         content["quote_verification"] = qv
+    # V4.79 (بند ١٧٤): وجود المصدر بيتحقق دايماً لما فيه source_reference — حتى لو مفيش اقتباس
+    # حرفي. قبل كده الفاحص ماكانش بيتنادى خالص في مسار التوليد العادي (مفيش ماركر في اللوج).
+    if str(content.get("source_reference") or "").strip() and not (content.get("source_check") or {}).get("source_exists"):
+        try:
+            from core.quote_guard import verify_source_title as _verify_src
+            _sc = _verify_src(str(content.get("source_reference") or ""))
+            content["source_check"] = _sc
+            print(f"SOURCE_CHECK: source_found={bool(_sc.get('source_exists'))} "
+                  f"provider={_sc.get('provider') or '-'} status={_sc.get('status')} "
+                  f"crossref_hits={_sc.get('crossref_hits', 0)}", flush=True)
+        except Exception as _sc_exc:  # noqa: BLE001
+            print(f"SOURCE_CHECK_SKIPPED: {type(_sc_exc).__name__}: {str(_sc_exc)[:120]}", flush=True)
     if content_has_literal_quote(content) and not qv.get("ok"):
         raise RuntimeError(
             "حزمة فيها اقتباس غير متحقق — اتلغت قبل الرندر:\n"

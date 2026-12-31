@@ -449,6 +449,10 @@ jobs:
           IDEM_URL: ${{ vars.IDEM_URL || secrets.IDEM_URL || vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
           CLOUDFLARE_KV_URL: ${{ vars.CLOUDFLARE_KV_URL || secrets.CLOUDFLARE_KV_URL || '' }}
           IDEM_TOKEN: ${{ secrets.IDEM_TOKEN }}
+          # V4.79 (بند ١٧٤): التصحيح بيتشغّل في وضع التوليد، فلازم يكون على خطوة التوليد نفسها.
+          # كان على خطوة Resolve Slot & Fast Preflight (ci_helpers) وmain.py بيرمي StopIteration
+          # فـrepair_missing_ids() عمره ما اتنفذ.
+          REPAIR_UNCONFIRMED_PUBLISHED: "1"
         run: |
           if [ "${{ steps.plan.outputs.is_resume_voice }}" = "true" ]; then
             python main.py --mode resume_voice_reel --pkg-id "${{ github.event.client_payload.pkg_id || '' }}" --defer-buttons

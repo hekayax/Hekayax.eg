@@ -1383,10 +1383,26 @@ async def synthesize_reel_scenes_single_voice(
                 out_p = work_dir / f"voice_raw_v{v_idx}_{sc_idx:02d}.mp3"
                 sc_mood = moods[sc_idx] if sc_idx < len(moods) else "deep"
                 try:
-                    evs, prov = await synthesize_voice_with_timings(
-                        sc_txt, sc_mood, out_p, voice_id=voice_id, require_diacritics=require_diacritics,
-                    )
-                    assert prov == f"edge-tts:{voice_id}"
+                    # V4.79 (بند ١٧٦): محاولة تانية بنفس الصوت قبل التحويل — close 1006 عابر
+                    # كان بيرمي ٣ مشاهد وبيحوّل لصوت تاني من غير داعي.
+                    _last_exc = None
+                    for _attempt in (1, 2):
+                        try:
+                            evs, prov = await synthesize_voice_with_timings(
+                                sc_txt, sc_mood, out_p, voice_id=voice_id,
+                                require_diacritics=require_diacritics,
+                            )
+                            assert prov == f"edge-tts:{voice_id}"
+                            _last_exc = None
+                            break
+                        except NarratorVoiceUnavailableError as _try_exc:
+                            _last_exc = _try_exc
+                            if _attempt == 1:
+                                print(f"VOICE_RETRY_SAME: voice={voice_id} scene={sc_idx + 1} "
+                                      f"reason={str(_try_exc)[:80]}", flush=True)
+                                await asyncio.sleep(1.5)
+                    if _last_exc is not None:
+                        raise _last_exc
                     try_paths.append(out_p)
                     timings_list.append(evs)
                 except NarratorVoiceUnavailableError as v_err:
