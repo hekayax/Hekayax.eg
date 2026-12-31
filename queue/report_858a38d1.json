@@ -1,0 +1,469 @@
+{
+  "app_version": "4.84",
+  "status": "ok",
+  "mode": "production",
+  "format": "card",
+  "pillar": "wisdom",
+  "title": "لماذا ينصف الحكيم خصمه قبل نفسه؟",
+  "source_reference": "",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 9,
+    "advice_skipped": [
+      "في خلافك القادم، اسأل نفسك سؤالاً واحداً قبل أن ترد: لو قال هذا الكلام غيرُه، هل كنت سأقبله"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "لماذا ينصف الحكيم خصمه قبل نفسه؟. أن الإنصاف الحقيقي يظهر عند الخصومة والمنافسة، حين تقول الحق لمن يزاحمك وتعترف بفضله دون أن ينتقص ذلك من حقك",
+      "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك",
+      "العدل مع الخصم يكلّفك شيئاً من كبريائك، ويحفظ لك شيئاً أثمن: أثرك",
+      "الإنصاف في الخصومة كيف تنصف من يزاحمك دون أن تخسر حقك",
+      "لماذا ينصف الحكيم خصمه قبل نفسه",
+      "الإنصاف سهل مع من نحب، وصعب مع من ننافس",
+      "ولهذا يُقاس معدنه في الخصومة لا في المجاملة",
+      "الإنصاف لا يحتاج صوتاً عالياً، يحتاج يداً ترفع الحق حتى لو كان لصاحب الخصم",
+      "متى آخر مرة أنصفت فيها من يزاحمك"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق).",
+    "source_check": {}
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 14,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "ينصف",
+      "تخاصمه",
+      "يزاحمك",
+      "تنصف",
+      "أنصفت",
+      "ينتقص"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 14,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "ينصف",
+        "تخاصمه",
+        "يزاحمك",
+        "تنصف",
+        "أنصفت",
+        "ينتقص"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 14,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 12,
+          "words_checked": 162,
+          "unknown_words": 12,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "ينصف",
+            "تخاصمه",
+            "يزاحمك",
+            "تنصف",
+            "أنصفت",
+            "ينتقص"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "title",
+              "word": "ينصف",
+              "start": 6,
+              "context": "لماذا ينصف الحكيم خصمه قبل نفسه؟",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "quote",
+              "word": "تخاصمه",
+              "start": 36,
+              "context": "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك.",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "quote",
+              "word": "يزاحمك",
+              "start": 65,
+              "context": "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك.",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "caption",
+              "word": "تنصف",
+              "start": 23,
+              "context": "الإنصاف في الخصومة كيف تنصف من يزاحمك دون أن تخسر حقك   لماذا ينصف الحكيم خصمه قبل نفسه؟  • الفكرة: الإنصاف سهل مع من نحب، وصعب مع من ننافس؛ ولهذا يُقاس معدنه في الخصومة لا في المجاملة.",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "caption",
+              "word": "أنصفت",
+              "start": 388,
+              "context": "فسك سؤالاً واحداً قبل أن ترد: لو قال هذا الكلام غيرُه، هل كنت سأقبله؟   الإنصاف لا يحتاج صوتاً عالياً، يحتاج يداً ترفع الحق حتى لو كان لصاحب الخصم. متى آخر مرة أنصفت فيها من يزاحمك؟  #fyp #HekayaX #ميزان_الحكمة #الإنصاف #وعي",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "core_concept",
+              "word": "ينتقص",
+              "start": 92,
+              "context": "أن الإنصاف الحقيقي يظهر عند الخصومة والمنافسة، حين تقول الحق لمن يزاحمك وتعترف بفضله دون أن ينتقص ذلك من حقك.",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 12,
+          "chars_checked": 919,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 12,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "ينصف",
+        "تخاصمه",
+        "يزاحمك",
+        "تنصف",
+        "أنصفت",
+        "ينتقص"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 14,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 12,
+      "words_checked": 162,
+      "unknown_words": 12,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "ينصف",
+        "تخاصمه",
+        "يزاحمك",
+        "تنصف",
+        "أنصفت",
+        "ينتقص"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "title",
+          "word": "ينصف",
+          "start": 6,
+          "context": "لماذا ينصف الحكيم خصمه قبل نفسه؟",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "quote",
+          "word": "تخاصمه",
+          "start": 36,
+          "context": "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك.",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "quote",
+          "word": "يزاحمك",
+          "start": 65,
+          "context": "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك.",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "caption",
+          "word": "تنصف",
+          "start": 23,
+          "context": "الإنصاف في الخصومة كيف تنصف من يزاحمك دون أن تخسر حقك   لماذا ينصف الحكيم خصمه قبل نفسه؟  • الفكرة: الإنصاف سهل مع من نحب، وصعب مع من ننافس؛ ولهذا يُقاس معدنه في الخصومة لا في المجاملة.",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "caption",
+          "word": "أنصفت",
+          "start": 388,
+          "context": "فسك سؤالاً واحداً قبل أن ترد: لو قال هذا الكلام غيرُه، هل كنت سأقبله؟   الإنصاف لا يحتاج صوتاً عالياً، يحتاج يداً ترفع الحق حتى لو كان لصاحب الخصم. متى آخر مرة أنصفت فيها من يزاحمك؟  #fyp #HekayaX #ميزان_الحكمة #الإنصاف #وعي",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "core_concept",
+          "word": "ينتقص",
+          "start": 92,
+          "context": "أن الإنصاف الحقيقي يظهر عند الخصومة والمنافسة، حين تقول الحق لمن يزاحمك وتعترف بفضله دون أن ينتقص ذلك من حقك.",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 12,
+      "chars_checked": 919,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 6 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "الإنصاف لا يحتاج صوتاً عالياً، يحتاج يداً ترفع الحق حتى لو كان لصاحب الخصم",
+        "field": "caption",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش مصدر حقيقي بيدعم الادعاء الواقعي ده.",
+    "at": 1798730163,
+    "accepted": false,
+    "review_required": true,
+    "accepted_reason": ""
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 1",
+  "text_integrity": {
+    "fields_checked": 14,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 12,
+    "words_checked": 162,
+    "unknown_words": 12,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "ينصف",
+      "تخاصمه",
+      "يزاحمك",
+      "تنصف",
+      "أنصفت",
+      "ينتقص"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "title",
+        "word": "ينصف",
+        "start": 6,
+        "context": "لماذا ينصف الحكيم خصمه قبل نفسه؟",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "quote",
+        "word": "تخاصمه",
+        "start": 36,
+        "context": "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك.",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "quote",
+        "word": "يزاحمك",
+        "start": 65,
+        "context": "أصعبُ إنصافٍ أن تقول كلمةَ الحق لمن تخاصمه، وأن تعترف بالفضل لمن يزاحمك.",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "caption",
+        "word": "تنصف",
+        "start": 23,
+        "context": "الإنصاف في الخصومة كيف تنصف من يزاحمك دون أن تخسر حقك   لماذا ينصف الحكيم خصمه قبل نفسه؟  • الفكرة: الإنصاف سهل مع من نحب، وصعب مع من ننافس؛ ولهذا يُقاس معدنه في الخصومة لا في المجاملة.",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "caption",
+        "word": "أنصفت",
+        "start": 388,
+        "context": "فسك سؤالاً واحداً قبل أن ترد: لو قال هذا الكلام غيرُه، هل كنت سأقبله؟   الإنصاف لا يحتاج صوتاً عالياً، يحتاج يداً ترفع الحق حتى لو كان لصاحب الخصم. متى آخر مرة أنصفت فيها من يزاحمك؟  #fyp #HekayaX #ميزان_الحكمة #الإنصاف #وعي",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "core_concept",
+        "word": "ينتقص",
+        "start": 92,
+        "context": "أن الإنصاف الحقيقي يظهر عند الخصومة والمنافسة، حين تقول الحق لمن يزاحمك وتعترف بفضله دون أن ينتقص ذلك من حقك.",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 162 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 6 («ينصف»، «تخاصمه»، «يزاحمك») | غير متحقق منها: 6 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 12,
+    "chars_checked": 919,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [
+    "في خلافك القادم، اسأل نفسك سؤالاً واحداً قبل أن ترد: لو قال هذا الكلام غيرُه، هل كنت سأقبله"
+  ],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_17_card",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 7,
+      "remaining_hour": 113,
+      "used_day": 121,
+      "remaining_day": 479,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8531,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "c1b25594e96056e56e578dc6",
+  "reviewed_content_hash": "c1b25594e96056e56e578dc6",
+  "content_version_hash": "c1b25594e96056e56e578dc6",
+  "media_sha256": "999fd05198a85865b6c8b02a",
+  "pkg_id": "858a38d1",
+  "generated_at": 1798730165
+}
