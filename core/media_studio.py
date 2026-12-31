@@ -663,6 +663,25 @@ def reel_needs_coverr_attribution(clips: list[dict]) -> bool:
     return False
 
 
+# V4.87 (بند ٢٢٦): المقاطع المرفوضة في نفس الحزمة كانت بترجع تاني في المحاولة الجاية
+# (`dark clip rejected before render` لنفس ٤ مقاطع كل محاولة) — كل محاولة بتضيّع وقت في نفس الرفض.
+_PACKAGE_REJECTED: set = set()
+
+
+def reset_package_rejections() -> None:
+    _PACKAGE_REJECTED.clear()
+
+
+def record_package_rejection(clip_id: str) -> None:
+    key = clip_asset_key(clip_id)
+    if key:
+        _PACKAGE_REJECTED.add(key)
+
+
+def package_rejected_clips() -> set:
+    return set(_PACKAGE_REJECTED)
+
+
 def clip_asset_key(clip_id: str) -> str:
     """V4.83 (بند ٢٠٥): مفتاح الأصل نفسه بغض النظر عن نوع الملف.
 
@@ -698,7 +717,10 @@ def apply_local_cache_filters(
     filtered = []
     for c in candidates:
         cid = c.get("clip_id") or ""
-        if not cid or cid in used_in_reel or (clip_asset_key(cid) and clip_asset_key(cid) in used_in_reel):
+        _akey = clip_asset_key(cid)
+        if not cid or cid in used_in_reel or (_akey and _akey in used_in_reel):
+            continue
+        if _akey and _akey in _PACKAGE_REJECTED:
             continue
         # V4.64 (بند ١): المشهد الأول لازم 1080p على الأقل — الكليب الأصغر بيتخطى هناك بس.
         if int(min_height or 0) > 0 and int(c.get("height") or 0) < int(min_height):
@@ -1014,6 +1036,7 @@ def acquire_reel_media_assets(
                     )
                     c_out.unlink(missing_ok=True)
                     dark_rejected.append({"cand": dict(cand), "probe": dict(probe)})
+                    record_package_rejection(c_id)
                     continue
                 # V4.62 (بند 16): نفس اللقطة بترجع تاني باسم/مصدر مختلف — البصمة البصرية هي اللي تكشفها.
                 fp = clip_visual_fingerprint(c_out, is_video=(cand["media_kind"] == "video"))
@@ -1024,6 +1047,7 @@ def acquire_reel_media_assets(
                         {"clip_id": c_id, "source": cand.get("source"), "fp": fp},
                     )
                     c_out.unlink(missing_ok=True)
+                    record_package_rejection(c_id)
                     continue
                 if fp:
                     reel_fps.append(fp)

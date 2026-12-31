@@ -227,6 +227,61 @@ def _render_scene_clip(
     )
 
 
+def ensure_yuv420p(path: Path, *, color_range: str = "tv") -> dict:
+    """V4.87 (بند ٢٢٢): يضمن إن مخرج الريل `yuv420p` بنطاق `tv` قبل بوابة الجودة.
+
+    التشغيل الحقيقي رفض الماستر بـ`yuvj420p` (full-range) — ده بيطلع لما ffmpeg بياخد مدخلات
+    JPEG/صور full-range وما بيحوّلش النطاق. إنستجرام بعد كده بيعيد الضغط والألوان بتتقلب على
+    الموبايل. هنا بنقيس المخرج فعليًا، ولو مش yuv420p/limited بنعيد ترميزه مرة واحدة.
+    """
+    import json as _json
+
+    src = Path(str(path))
+    info = {"path": str(src), "pix_fmt_before": "", "pix_fmt_after": "", "reencoded": False}
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=pix_fmt,color_range", "-of", "json", str(src)],
+            capture_output=True, text=True, timeout=60, check=False)
+        data = _json.loads(probe.stdout or "{}")
+        streams = data.get("streams") or [{}]
+        info["pix_fmt_before"] = str(streams[0].get("pix_fmt") or "")
+        info["color_range"] = str(streams[0].get("color_range") or "")
+    except Exception as exc:  # noqa: BLE001 - القياس مش حرج، الترميز الافتراضي آمن
+        log_warning("video_studio", "pix_fmt_probe_failed", exc)
+        return info
+
+    if info["pix_fmt_before"] == "yuv420p" and info.get("color_range") in ("tv", "limited", ""):
+        return info
+
+    tmp = src.with_suffix(".yuv420p.mp4")
+    try:
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src),
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", str(MASTER_VIDEO_CRF),
+             "-pix_fmt", "yuv420p", "-color_range", color_range,
+             "-vf", f"scale=in_range=full:out_range={color_range}" if color_range == "tv" else "null",
+             "-c:a", "copy", "-movflags", "+faststart", str(tmp)],
+            capture_output=True, timeout=600, check=False)
+        if tmp.exists() and tmp.stat().st_size > 0:
+            tmp.replace(src)
+            info["reencoded"] = True
+            info["pix_fmt_after"] = "yuv420p"
+            print(f"MASTER_PIX_FMT_FIXED: {src.name} {info['pix_fmt_before'] or '?'} → yuv420p "
+                  f"(range={color_range})", flush=True)
+        else:
+            print(f"MASTER_PIX_FMT_FIX_FAILED: {src.name} — الترميز ما أنتجش ملف", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        log_warning("video_studio", "pix_fmt_reencode_failed", exc)
+        print(f"MASTER_PIX_FMT_FIX_FAILED: {src.name} — {type(exc).__name__}", flush=True)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except Exception:  # noqa: BLE001
+            pass
+    return info
+
+
 def _concat_and_mux_exact_frames(
     video_clips: list[Path],
     scene_plan: list[dict],
@@ -399,6 +454,13 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
     last_err: DurationOutOfRangeError | None = None
     out = None
 
+    # V4.87 (بند ٢٢٦): ذاكرة رفض الميديا للحزمة الواحدة — المقاطع المرفوضة (ظلام/تكرار) في
+    # محاولة أولى ما ترجعش في المحاولة اللي بعدها. اللوج الحقيقي رفض نفس ٤ مقاطع في كل محاولة.
+    try:
+        from core.media_studio import reset_package_rejections as _reset_rej
+        _reset_rej()
+    except Exception:  # noqa: BLE001
+        pass
     for attempt_no in range(1, dg.MAX_DURATION_ATTEMPTS + 1):
         # V4.78 (بند ٣٩): ميزانية الحزمة بتتفحص قبل **كل** محاولة رندر — مش مرة واحدة قبل الحلقة.
         if deadline_mono is not None:
@@ -416,9 +478,20 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
                     "الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
                 )
         try:
+            # V4.87 (بند ٢٢٧): كل محاولة بتاخد **نصيبها** من ميزانية الحزمة، مش الميزانية كلها.
+            # قبل كده ٣ محاولات × رندر كامل = 1212ث في خطوة سقفها 1200ث → الخطوة ضربت timeout.
+            _attempt_deadline = deadline_mono
+            if deadline_mono is not None:
+                _left_now = float(deadline_mono) - time.monotonic()
+                _attempts_left = max(1, dg.MAX_DURATION_ATTEMPTS - attempt_no + 1)
+                _share = max(60.0, _left_now / float(_attempts_left))
+                _attempt_deadline = min(float(deadline_mono), time.monotonic() + _share)
+                print(f"RENDER_ATTEMPT_BUDGET: attempt={attempt_no}/{dg.MAX_DURATION_ATTEMPTS} "
+                      f"share={round(_share, 1)}s left={round(_left_now, 1)}s", flush=True)
             out = await _build_editorial_reel_once(
                 cur_content, work_dir, pkg_id, local_test=local_test, offline_fixture=offline_fixture,
                 voice_speed=cur_speed, candidate_voices=candidate_voices,
+                deadline_mono=_attempt_deadline,
             )
             break
         except DurationOutOfRangeError as err:
@@ -699,6 +772,24 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
         keep.remove(victim)
         dropped.append(victim)
         total -= durs[victim]
+    # V4.87 (بند ٢٢٥): القص ممنوع ينزل تحت الحد الأدنى للمدة. التشغيل الحقيقي قصّ
+    # 61.06ث → 46.25ث وبعدها الفيديو طلع 37.8ث (تحت 44.5) — يعني القص شال مشاهد زيادة
+    # عن اللازم. لو النزول تحت الحد، بنرجّع آخر المشاهد المحذوفة ما دام السقف بيسمح.
+    restored: list[int] = []
+    if dropped and total < float(MIN_REEL_SEC):
+        for victim in reversed(dropped):
+            if total >= float(MIN_REEL_SEC):
+                break
+            if total + (durs[victim] or 0.0) > limit:
+                continue
+            keep.append(victim)
+            keep.sort()
+            total += durs[victim] or 0.0
+            restored.append(victim)
+        if restored:
+            dropped = [d for d in dropped if d not in restored]
+            print(f"POST_TTS_TRIM_RESTORED: مشاهد رجعت {[r + 1 for r in restored]} — "
+                  f"المدة {round(total, 2)}s (الحد الأدنى {float(MIN_REEL_SEC)}s)", flush=True)
     # لو لسه فوق السقف بعد ما وصلنا للحد الأدنى من المشاهد: تسريع بسيط للصوت (≤8%) بدل قتل الحزمة.
     speedup = 1.0
     if total > limit:
@@ -712,6 +803,7 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
         "before_s": round(before, 2), "after_s": round(total, 2), "limit_s": limit,
         "min_sec": float(MIN_REEL_SEC), "dropped_scenes": [d + 1 for d in dropped],
         "kept": len(keep), "in_range": total <= limit, "short": total < float(MIN_REEL_SEC),
+        "restored_scenes": [r + 1 for r in restored],
         "speedup": round(speedup, 3),
         "scene_durs": [round(d, 2) for d in durs],
     }
@@ -788,10 +880,13 @@ def calibrate_tts_rate(spoken_texts: list, raw_voice_paths: list, scenes: list |
         return None
 
 
-async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
+async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str, *, local_test: bool = False, offline_fixture: bool = False, voice_speed: float | None = None, candidate_voices: list[str] | None = None, deadline_mono: float | None = None) -> tuple[Path, Path, Path, Path | None, dict]:
     """بناء الريل مرة واحدة (الدالة الداخلية). المتدخل الخارجي هو `build_editorial_reel` اللي بيعمل محاولة التعديل."""
     verify_all_editorial_fonts()
     work_dir.mkdir(parents=True, exist_ok=True)
+    # V4.87 (بند ٢٢٧): نصيب المحاولة من ميزانية الحزمة بيتمرر للرندر — عشان ما نتجاوزش سقف الخطوة.
+    if deadline_mono is not None:
+        print(f"RENDER_ATTEMPT_DEADLINE: left={round(float(deadline_mono) - time.monotonic(), 1)}s", flush=True)
     scenes = content.get("scenes") or []
     if not (MIN_REEL_SCENES <= len(scenes) <= MAX_REEL_SCENES):
         raise RuntimeError(f"عدد مشاهد الريل ({len(scenes)}) خارج النطاق المعتمد ({MIN_REEL_SCENES}–{MAX_REEL_SCENES}).")
@@ -1153,6 +1248,8 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
 
     master_mp4 = work_dir / f"hekayax_master_{pkg_id}.mp4"
     _concat_and_mux_exact_frames(video_clips, scene_plan, master_audio_src, master_mp4, x264_preset=("veryfast" if local_test else "medium"))
+    # V4.87 (بند ٢٢٢): بوابة الألوان قبل بوابة الجودة — yuvj420p بيترفض صح، بس الأفضل ما نوصلش لها.
+    ensure_yuv420p(master_mp4)
 
     expected_total_frames = sum(int(p["slot_frames"]) for p in scene_plan)
     qa_metrics: dict = {}
