@@ -1,0 +1,344 @@
+{
+  "app_version": "4.80",
+  "status": "ok",
+  "mode": "production",
+  "format": "text_post",
+  "pillar": "geography",
+  "title": "ممرات الماء وصنع المصير",
+  "source_reference": "",
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 12,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "ممرات الماء وصنع المصير. كيف شكلت الممرات المائية التاريخية مسار الحضارات",
+      "ممرات مائية تاريخية وتأثيرها على التجارة القديمة ممرات الماء وصنع المصير • الفكرة: هل تعلم أن نهر الفرات ليس مجرد مجرى مائي بل كان شرياناً لتبادل الثقافات بين بلاد الرافدين والأناض",
+      "ثلاثة أسطر سريعة: عبر الفرات، انتقلت السلع، الأفكار، والجنسيات",
+      "ثم جاء النهر إلى حوض المتوسط حيث أسس مدنًا كحلب وحماة",
+      "ثم يتبع ذلك تأمل: كيف يمكن لمجرى ماء أن يصبح خريطةً للسلطة عندما يتحكم في طرق التجارة",
+      "• التطبيق العملي: استكشف خريطة قديمة للرافدين لتحديد المواقع التي ارتبطت بتجارة القمح والكتان عبر الفرات، ثم قارنها بمسارات النقل الحديثة",
+      "ما هو الممر المائي الذي تعتقد أنه سيعيد تشكيل العلاقات الاقتصادية في منطقتك خلال العقود القادمة",
+      "ممرات مائية تاريخية وتأثيرها على التجارة القديمة",
+      "ممرات الماء وصنع المصير",
+      "هل تعلم أن نهر الفرات ليس مجرد مجرى مائي بل كان شرياناً لتبادل الثقافات بين بلاد ما بين النهرين والأناضول",
+      "ثم وصل النهر إلى حوض المتوسط حيث أسس مدنًا كحلب وحماة",
+      "استكشف خريطة قديمة للمنطقة لتحديد المواقع التي ارتبطت بتجارة القمح والكتان عبر الفرات، ثم قارنها بمسارات النقل الحديثة"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق)."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 12,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "الرافدين",
+      "للرافدين"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 12,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "الرافدين",
+        "للرافدين"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 12,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 11,
+          "words_checked": 269,
+          "unknown_words": 3,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "الرافدين",
+            "للرافدين"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [
+            {
+              "field": "post_body",
+              "word": "الرافدين",
+              "start": 167,
+              "context": "ائية تاريخية وتأثيرها على التجارة القديمة   ممرات الماء وصنع المصير  • الفكرة: هل تعلم أن نهر الفرات ليس مجرد مجرى مائي بل كان شرياناً لتبادل الثقافات بين بلاد الرافدين والأناضول؟ ثلاثة أسطر سريعة: عبر الفرات، انتقلت السلع، الأفكار، والجنسيات؛ ثم جاء النهر إلى حوض المتوسط حيث أسس مدنًا كحلب وحماة. ثم يتبع ذلك تأمل: كيف يمكن لم",
+              "reason": "كلمة غير معروفة"
+            },
+            {
+              "field": "post_body",
+              "word": "للرافدين",
+              "start": 431,
+              "context": "المتوسط حيث أسس مدنًا كحلب وحماة. ثم يتبع ذلك تأمل: كيف يمكن لمجرى ماء أن يصبح خريطةً للسلطة عندما يتحكم في طرق التجارة؟  • التطبيق العملي: استكشف خريطة قديمة للرافدين لتحديد المواقع التي ارتبطت بتجارة القمح والكتان عبر الفرات، ثم قارنها بمسارات النقل الحديثة.   ما هو الممر المائي الذي تعتقد أنه سيعيد تشكيل العلاقات الاقتصادي",
+              "reason": "كلمة غير معروفة"
+            }
+          ],
+          "review_required": true
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 11,
+          "chars_checked": 1699,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 11,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "الرافدين",
+        "للرافدين"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 12,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 11,
+      "words_checked": 269,
+      "unknown_words": 3,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "الرافدين",
+        "للرافدين"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [
+        {
+          "field": "post_body",
+          "word": "الرافدين",
+          "start": 167,
+          "context": "ائية تاريخية وتأثيرها على التجارة القديمة   ممرات الماء وصنع المصير  • الفكرة: هل تعلم أن نهر الفرات ليس مجرد مجرى مائي بل كان شرياناً لتبادل الثقافات بين بلاد الرافدين والأناضول؟ ثلاثة أسطر سريعة: عبر الفرات، انتقلت السلع، الأفكار، والجنسيات؛ ثم جاء النهر إلى حوض المتوسط حيث أسس مدنًا كحلب وحماة. ثم يتبع ذلك تأمل: كيف يمكن لم",
+          "reason": "كلمة غير معروفة"
+        },
+        {
+          "field": "post_body",
+          "word": "للرافدين",
+          "start": 431,
+          "context": "المتوسط حيث أسس مدنًا كحلب وحماة. ثم يتبع ذلك تأمل: كيف يمكن لمجرى ماء أن يصبح خريطةً للسلطة عندما يتحكم في طرق التجارة؟  • التطبيق العملي: استكشف خريطة قديمة للرافدين لتحديد المواقع التي ارتبطت بتجارة القمح والكتان عبر الفرات، ثم قارنها بمسارات النقل الحديثة.   ما هو الممر المائي الذي تعتقد أنه سيعيد تشكيل العلاقات الاقتصادي",
+          "reason": "كلمة غير معروفة"
+        }
+      ],
+      "review_required": true
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 11,
+      "chars_checked": 1699,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 12 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798717645,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
+  },
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
+  "text_integrity": {
+    "fields_checked": 12,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 11,
+    "words_checked": 269,
+    "unknown_words": 3,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "الرافدين",
+      "للرافدين"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [
+      {
+        "field": "post_body",
+        "word": "الرافدين",
+        "start": 167,
+        "context": "ائية تاريخية وتأثيرها على التجارة القديمة   ممرات الماء وصنع المصير  • الفكرة: هل تعلم أن نهر الفرات ليس مجرد مجرى مائي بل كان شرياناً لتبادل الثقافات بين بلاد الرافدين والأناضول؟ ثلاثة أسطر سريعة: عبر الفرات، انتقلت السلع، الأفكار، والجنسيات؛ ثم جاء النهر إلى حوض المتوسط حيث أسس مدنًا كحلب وحماة. ثم يتبع ذلك تأمل: كيف يمكن لم",
+        "reason": "كلمة غير معروفة"
+      },
+      {
+        "field": "post_body",
+        "word": "للرافدين",
+        "start": 431,
+        "context": "المتوسط حيث أسس مدنًا كحلب وحماة. ثم يتبع ذلك تأمل: كيف يمكن لمجرى ماء أن يصبح خريطةً للسلطة عندما يتحكم في طرق التجارة؟  • التطبيق العملي: استكشف خريطة قديمة للرافدين لتحديد المواقع التي ارتبطت بتجارة القمح والكتان عبر الفرات، ثم قارنها بمسارات النقل الحديثة.   ما هو الممر المائي الذي تعتقد أنه سيعيد تشكيل العلاقات الاقتصادي",
+        "reason": "كلمة غير معروفة"
+      }
+    ],
+    "review_required": true
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 269 | تصحيحات: 0 | كلمات غير معروفة (مراجعة مطلوبة): 2 («الرافدين»، «للرافدين») | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 11,
+    "chars_checked": 1699,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_13_text",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {},
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 22,
+      "remaining_hour": 98,
+      "used_day": 109,
+      "remaining_day": 491,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.86,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true
+  },
+  "generated_content_hash": "2bd07da920d872c78c42fc04",
+  "reviewed_content_hash": "2bd07da920d872c78c42fc04",
+  "content_version_hash": "2bd07da920d872c78c42fc04",
+  "media_sha256": "",
+  "pkg_id": "6ce20497",
+  "generated_at": 1798717646
+}
