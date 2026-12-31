@@ -2,15 +2,6 @@
   "last_morning_date": "2026-12-20",
   "last_evening_date": "2026-12-19",
   "daily_slots_done": {
-    "2026-12-24": [
-      "slot_10_card",
-      "slot_11_carousel",
-      "slot_13_text",
-      "slot_15_carousel",
-      "slot_17_card",
-      "slot_19_carousel",
-      "slot_21_story"
-    ],
     "2026-12-25": [
       "slot_12_reel",
       "slot_15_carousel",
@@ -50,13 +41,14 @@
       "slot_22_reel"
     ],
     "2026-12-31": [
-      "slot_10_card"
+      "slot_10_card",
+      "slot_11_carousel"
     ]
   },
   "last_paused_alert_date": "2026-12-29",
   "last_skipped_slot": "١١:٠٠ كاروسيل",
-  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:المدرسة اليونانية في بابل: جسر الحضارات)",
-  "last_skipped_at": "2026-12-30 11:56",
+  "last_skipped_reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:كيف ينعكس الوعي الاجتماعي في الأسرة)",
+  "last_skipped_at": "2026-12-31 11:56",
   "skipped_slots_log": [
     {
       "ts": 1797923670,
@@ -225,7 +217,13 @@
       "slot": "١١:٠٠ كاروسيل",
       "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:المدرسة اليونانية في بابل: جسر الحضارات)",
       "at": "2026-12-30 11:56"
+    },
+    {
+      "ts": 1798710978,
+      "slot": "١١:٠٠ كاروسيل",
+      "reason": "حارس التكرار (نشاط حديث لنفس الفترة: queued:كيف ينعكس الوعي الاجتماعي في الأسرة)",
+      "at": "2026-12-31 11:56"
     }
   ],
-  "last_slot_run_ts": 1798707883
+  "last_slot_run_ts": 1798710978
 }

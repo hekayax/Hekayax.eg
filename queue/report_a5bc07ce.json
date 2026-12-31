@@ -1,0 +1,466 @@
+{
+  "app_version": "4.80",
+  "status": "ok",
+  "mode": "production",
+  "format": "carousel",
+  "pillar": "society",
+  "title": "كيف ينعكس الوعي الاجتماعي في الأسرة",
+  "source_reference": "دراسة 2019 في مجلة علم الاجتماع التطبيقي",
+  "source_exists": true,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية",
+  "source_verification": {
+    "verified": false,
+    "source_exists": true,
+    "claim_supported": false,
+    "status": "source_exists_claim_unsupported",
+    "label_ar": "المرجع لا يثبت الإسناد — محوّل للمراجعة",
+    "provider": "wikipedia_ar",
+    "matched_title": "المجلة الدولية للإبداع والدراسات التطبيقية",
+    "evidence_url": "https://ar.wikipedia.org/wiki/المجلة_الدولية_للإبداع_والدراسات_التطبيقية",
+    "evidence_excerpt": "",
+    "claims_checked": 11,
+    "advice_skipped": [
+      "ابدأ اليوم بتخصيص دقيقة يومية للحديث بصراحة مع أفراد عائلتك"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "كيف ينعكس الوعي الاجتماعي في الأسرة. تأثير الوعي الاجتماعي على العلاقات الأسرية",
+      "تحديد القيم المشتركة بين أفراد الأسرة يخلق إطاراً واضحاً للتواصل وتجنب الخلافات المستقبلية",
+      "الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+      "مشاركة الأهداف المستقبلية تخلق شعوراً بالانتماء وتُحفز كل فرد على المساهمة في نجاح الأسرة",
+      "تقدير الجهود الصغيرة يُشجع على الإبداع ويُعزز الشعور بالرضا بين أفراد الأسرة",
+      "الوعي الاجتماعي هو جسر يربط القلوب ويقوي الروابط الأسرية",
+      "كيف ينعكس الوعي الاجتماعي في الأسرة",
+      "الوعي الاجتماعي يخلق بيئة أسرية صحية ويقلل الصراعات",
+      "تشير دراسة 2019 إلى أن الأسر التي تُعنى بالوعي الاجتماعي تُظهر انخفاضاً بنسبة 30٪ في النزاعات",
+      "ما هي الخطوة الأولى التي ستتخذها لتعزيز الوعي في عائلتك اليوم",
+      "محتوى توعوي عام — وليس استشارة نفسية متخصصة"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [
+      {
+        "claim": "كيف ينعكس الوعي الاجتماعي في الأسرة. تأثير الوعي الاجتماعي على العلاقات الأسرية",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "تحديد القيم المشتركة بين أفراد الأسرة يخلق إطاراً واضحاً للتواصل وتجنب الخلافات المستقبلية",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "مشاركة الأهداف المستقبلية تخلق شعوراً بالانتماء وتُحفز كل فرد على المساهمة في نجاح الأسرة",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "تقدير الجهود الصغيرة يُشجع على الإبداع ويُعزز الشعور بالرضا بين أفراد الأسرة",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الوعي الاجتماعي هو جسر يربط القلوب ويقوي الروابط الأسرية",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "كيف ينعكس الوعي الاجتماعي في الأسرة",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الوعي الاجتماعي يخلق بيئة أسرية صحية ويقلل الصراعات",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "تشير دراسة 2019 إلى أن الأسر التي تُعنى بالوعي الاجتماعي تُظهر انخفاضاً بنسبة 30٪ في النزاعات",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "ما هي الخطوة الأولى التي ستتخذها لتعزيز الوعي في عائلتك اليوم",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "محتوى توعوي عام — وليس استشارة نفسية متخصصة",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      }
+    ],
+    "confidence": 0.0,
+    "reason": "توقّف الادعاء «كيف ينعكس الوعي الاجتماعي في الأسرة. تأثير الوعي الاجتماعي على العلاقات الأسرية»: المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء."
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 23,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 23,
+      "corrections": [],
+      "issues": [],
+      "unverified": [],
+      "engines": {
+        "chars": {
+          "fields_checked": 23,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 23,
+          "words_checked": 212,
+          "unknown_words": 0,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [],
+          "llm": {
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [],
+          "review_required": false
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 22,
+          "chars_checked": 1362,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 22,
+      "issues": [],
+      "corrections": [],
+      "unverified": [],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 23,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 23,
+      "words_checked": 212,
+      "unknown_words": 0,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [],
+      "llm": {
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [],
+      "review_required": false
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 22,
+      "chars_checked": 1362,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "تشير دراسة 2019 إلى أن الأسر التي تُعنى بالوعي الاجتماعي تُظهر انخفاضاً بنسبة 30٪ في النزاعات",
+        "field": "caption",
+        "kind": "رقم",
+        "reasons": [
+          "رقم"
+        ]
+      },
+      {
+        "text": "ثاني خطوة الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+        "field": "body_excerpt",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      },
+      {
+        "text": "الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+        "field": "slides.body",
+        "kind": "نتيجة سببية",
+        "reasons": [
+          "نتيجة سببية"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [
+      {
+        "claim": "تشير دراسة 2019 إلى أن الأسر التي تُعنى بالوعي الاجتماعي تُظهر انخفاضاً بنسبة 30٪ في النزاعات",
+        "kind": "رقم",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      },
+      {
+        "claim": "ثاني خطوة الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+        "kind": "نتيجة سببية",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      },
+      {
+        "claim": "الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+        "kind": "نتيجة سببية",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (3 ادعاء): «تشير دراسة 2019 إلى أن الأسر التي تُعنى بالوعي الاجتماعي تُظهر انخفاضاً بنسبة 30»",
+    "at": 1798710970,
+    "accepted": false,
+    "review_required": true,
+    "accepted_reason": ""
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 3",
+  "text_integrity": {
+    "fields_checked": 23,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 23,
+    "words_checked": 212,
+    "unknown_words": 0,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [],
+    "llm": {
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [],
+    "review_required": false
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 212 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 22,
+    "chars_checked": 1362,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [
+    {
+      "claim": "كيف ينعكس الوعي الاجتماعي في الأسرة. تأثير الوعي الاجتماعي على العلاقات الأسرية",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "تحديد القيم المشتركة بين أفراد الأسرة يخلق إطاراً واضحاً للتواصل وتجنب الخلافات المستقبلية",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الاستماع الفعّال يُظهر الاحترام ويعزز الثقة، ما يُحسّن العلاقات ويقلل التوترات اليومية",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "مشاركة الأهداف المستقبلية تخلق شعوراً بالانتماء وتُحفز كل فرد على المساهمة في نجاح الأسرة",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "تقدير الجهود الصغيرة يُشجع على الإبداع ويُعزز الشعور بالرضا بين أفراد الأسرة",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الوعي الاجتماعي هو جسر يربط القلوب ويقوي الروابط الأسرية",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "كيف ينعكس الوعي الاجتماعي في الأسرة",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الوعي الاجتماعي يخلق بيئة أسرية صحية ويقلل الصراعات",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "تشير دراسة 2019 إلى أن الأسر التي تُعنى بالوعي الاجتماعي تُظهر انخفاضاً بنسبة 30٪ في النزاعات",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "ما هي الخطوة الأولى التي ستتخذها لتعزيز الوعي في عائلتك اليوم",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "محتوى توعوي عام — وليس استشارة نفسية متخصصة",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    }
+  ],
+  "advice_skipped": [
+    "ابدأ اليوم بتخصيص دقيقة يومية للحديث بصراحة مع أفراد عائلتك"
+  ],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_11_carousel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 21,
+      "remaining_hour": 99,
+      "used_day": 87,
+      "remaining_day": 513,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8428,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "carousel_images_qa": true
+  },
+  "slides_count": 6,
+  "generated_content_hash": "97b0e359776420ecf3a9b5ee",
+  "reviewed_content_hash": "97b0e359776420ecf3a9b5ee",
+  "content_version_hash": "97b0e359776420ecf3a9b5ee",
+  "media_sha256": "27f45a067c0fd7c1ee73ed5f",
+  "pkg_id": "a5bc07ce",
+  "generated_at": 1798710978
+}
