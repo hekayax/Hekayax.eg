@@ -2525,5 +2525,27 @@
     "reason": "",
     "created_at": 1798804498,
     "updated_at": 1798804498
+  },
+  {
+    "pkg_id": "8242ab3a",
+    "title": "نور العلم في القلب",
+    "core_concept": "قيمة السعي للعلم",
+    "full_hash": "c5367b9d4f516ce66baa7d37",
+    "title_hash": "3f2dff141a8810193ff4a47f",
+    "concept_hash": "abff7f0352a37dabb90957ed",
+    "toks": [
+      "السعي",
+      "العلم",
+      "القلب",
+      "قيمه",
+      "للعلم",
+      "نور"
+    ],
+    "pillar": "facts",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798807950,
+    "updated_at": 1798807950
   }
 ]

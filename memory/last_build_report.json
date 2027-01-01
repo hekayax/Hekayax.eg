@@ -1,16 +1,11 @@
 {
-  "pkg_id": "d894cb58",
-  "app_version": "5.09",
+  "app_version": "5.12",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "build_reel",
-  "format": "reel",
-  "title": "جزر صنعها بركان من نقطة واحدة",
+  "format": "card",
+  "pillar": "facts",
+  "title": "نور العلم في القلب",
   "source_reference": "",
-  "error_type": "PackageLevelError",
-  "error": "ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي -78.6ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
-  "generated_at": 1798804054,
-  "pillar": "story_moral",
   "source_exists": false,
   "claim_supported": false,
   "source_verified": true,
@@ -25,23 +20,20 @@
     "matched_title": "",
     "evidence_url": "",
     "evidence_excerpt": "",
-    "claims_checked": 11,
+    "claims_checked": 8,
     "advice_skipped": [
-      "اجعل لقاءك اليومي مع زملائك فرصة لتبادل الأفكار، حتى لو لم يكن هناك موضوع كبير"
+      "ابدأ بقراءة صفحة واحدة يومياً لتشعر بتغير واضح"
     ],
     "supported_claims": [],
     "unsupported_claims": [
-      "البئر الذي لا يملأ الماء لكنه يملأ الروابط. قصة من حكايات القرى الصغير، تحكي كيف أن البئر القديم، رغم خلوه من الماء، ظل يربط بين الجيران ويشجعهم على التعاون",
-      "البئر الذي يربط الناس معًا في القرى البئر الذي لا يملأ الماء لكنه يملأ الروابط • الفكرة: هل فكرت يومًا أن مكانًا لا يقدّم ماءً يمكن أن يُقدّم حياةً",
-      "في إحدى القرى البعيدة، كان هناك بئر قديم لا يحمل ماءً",
-      "ومع ذلك، كل صباح كان الجيران يجتمعون حوله، يبدؤون حوارهم، يشاركوا قصصهم، ويبحثون عن حلول لمشاكلهم",
-      "بهذه البساطة، أصبح البئر رمزًا للتعاون، حيث لم يُملأ بالماء، بل يُملأ بالثقة والاحترام المتبادل",
-      "كلما زادت المحادثة، زاد البئر من الطاقة الإيجابية التي تنقلها للقرية",
-      "• التطبيق العملي: اجعل لقاءك اليومي مع زملائك فرصة لتبادل الأفكار، حتى لو لم يكن هناك موضوع كبير ما هو المكان في حياتك الذي لا يقدم لك شيئًا ملموسًا، لكنه يعزز روابطك مع الآخرين",
-      "البئر الذي يربط الناس معًا في القرى",
-      "البئر الذي لا يملأ الماء لكنه يملأ الروابط",
-      "هل فكرت يومًا أن مكانًا لا يقدّم ماءً يمكن أن يُقدّم حياةً",
-      "ما هو المكان في حياتك الذي لا يقدم لك شيئًا ملموسًا، لكنه يعزز روابطك مع الآخرين"
+      "نور العلم في القلب. قيمة السعي للعلم",
+      "من سعى للعلم يزرع نوراً في قلبه لا يبهت بمرور السنين",
+      "كلما استثمرت وقتك في القراءة تزدهر رؤيتك للواقع وتفتح أمامك آفاقاً جديدة",
+      "كيف تستثمر الوقت في طلب العلم يومياً",
+      "نور العلم في القلب",
+      "الحكمة تشجع على استثمار الوقت في طلب المعرفة",
+      "الخلاصة: ابدأ بقراءة صفحة واحدة يومياً لتشعر بتغير واضح",
+      "كيف تُضفي عادة القراءة اليومية نوراً على مسارك"
     ],
     "contradicted_claims": [],
     "stopped_claims": [],
@@ -66,7 +58,7 @@
     ],
     "pass_count": 2,
     "offline": true,
-    "fields_checked": 13,
+    "fields_checked": 14,
     "corrections": [],
     "issues": [],
     "claims_flagged": [],
@@ -81,13 +73,13 @@
       "pass": "deterministic",
       "ok": true,
       "offline": true,
-      "fields_checked": 13,
+      "fields_checked": 14,
       "corrections": [],
       "issues": [],
       "unverified": [],
       "engines": {
         "chars": {
-          "fields_checked": 13,
+          "fields_checked": 14,
           "corrections": [],
           "errors": [],
           "ok": true
@@ -95,8 +87,8 @@
         "words": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 10,
-          "words_checked": 277,
+          "fields_checked": 11,
+          "words_checked": 84,
           "unknown_words": 0,
           "corrections": [],
           "unresolved": [],
@@ -116,8 +108,8 @@
         "grammar": {
           "ok": true,
           "enabled": true,
-          "fields_checked": 11,
-          "chars_checked": 1847,
+          "fields_checked": 12,
+          "chars_checked": 644,
           "corrections": [],
           "unverified": [],
           "llm": {
@@ -132,7 +124,7 @@
     "editorial": {
       "pass": "editorial",
       "ok": true,
-      "fields_checked": 11,
+      "fields_checked": 12,
       "issues": [],
       "corrections": [],
       "unverified": [],
@@ -145,7 +137,7 @@
       }
     },
     "text_integrity": {
-      "fields_checked": 13,
+      "fields_checked": 14,
       "corrections": [],
       "errors": [],
       "ok": true
@@ -153,8 +145,8 @@
     "word_integrity": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 10,
-      "words_checked": 277,
+      "fields_checked": 11,
+      "words_checked": 84,
       "unknown_words": 0,
       "corrections": [],
       "unresolved": [],
@@ -174,8 +166,8 @@
     "grammar_guard": {
       "ok": true,
       "enabled": true,
-      "fields_checked": 11,
-      "chars_checked": 1847,
+      "fields_checked": 12,
+      "chars_checked": 644,
       "corrections": [],
       "unverified": [],
       "llm": {
@@ -186,7 +178,7 @@
       }
     }
   },
-  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 13 | تصحيحات: 0 | المراجعة التحريرية: local_only",
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | المراجعة التحريرية: local_only",
   "source_grounding": {
     "status": "editorial_internal",
     "checked": false,
@@ -198,14 +190,14 @@
     "provider": "",
     "network_errors": 0,
     "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
-    "at": 1798804498,
+    "at": 1798807948,
     "accepted": true,
     "review_required": false,
     "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
   },
   "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
   "text_integrity": {
-    "fields_checked": 13,
+    "fields_checked": 14,
     "corrections": [],
     "errors": [],
     "ok": true
@@ -214,8 +206,8 @@
   "word_integrity": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 10,
-    "words_checked": 277,
+    "fields_checked": 11,
+    "words_checked": 84,
     "unknown_words": 0,
     "corrections": [],
     "unresolved": [],
@@ -233,12 +225,12 @@
     "review_required": false
   },
   "word_integrity_corrections": 0,
-  "word_integrity_line": "كلمات مفحوصة: 277 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "word_integrity_line": "كلمات مفحوصة: 84 | تصحيحات: 0 | الحكم اللغوي: not_needed",
   "grammar_guard": {
     "ok": true,
     "enabled": true,
-    "fields_checked": 11,
-    "chars_checked": 1847,
+    "fields_checked": 12,
+    "chars_checked": 644,
     "corrections": [],
     "unverified": [],
     "llm": {
@@ -249,40 +241,48 @@
     }
   },
   "grammar_guard_corrections": 0,
-  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
   "stopped_claims": [],
   "advice_skipped": [
-    "اجعل لقاءك اليومي مع زملائك فرصة لتبادل الأفكار، حتى لو لم يكن هناك موضوع كبير"
+    "ابدأ بقراءة صفحة واحدة يومياً لتشعر بتغير واضح"
   ],
   "ambiguous_arabic_review_needed": false,
   "requires_manual_review": false,
   "source_unverified_forced_review": false,
-  "scheduled_slot": "slot_13_text",
+  "scheduled_slot": "slot_14_card",
   "approval_gate_forced": false,
   "preflight": {
-    "fonts": {},
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
     "media_budget": {
       "has_pexels": false,
       "has_pixabay": true,
       "has_coverr": true,
-      "used_hour": 7,
-      "remaining_hour": 113,
-      "used_day": 162,
-      "remaining_day": 438,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 164,
+      "remaining_day": 436,
       "blocked_sources_sec": {},
       "ok": true
     }
   },
   "dedup_meta": {
     "method": "llm_gray_zone_clear",
-    "max_sim": 0.8283,
+    "max_sim": 0.8421,
     "calibrated": false
   },
   "checks": {
-    "caption_qa": true
+    "caption_qa": true,
+    "image_qa": true
   },
-  "generated_content_hash": "8497760f2f3e20026acf2620",
-  "reviewed_content_hash": "8497760f2f3e20026acf2620",
-  "content_version_hash": "8497760f2f3e20026acf2620",
-  "media_sha256": ""
+  "generated_content_hash": "caac565e23edd1febd7d78ea",
+  "reviewed_content_hash": "caac565e23edd1febd7d78ea",
+  "content_version_hash": "caac565e23edd1febd7d78ea",
+  "media_sha256": "ec4abcd70cd89287425e8826",
+  "pkg_id": "8242ab3a",
+  "generated_at": 1798807950
 }
