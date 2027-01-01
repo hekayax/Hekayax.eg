@@ -1,13 +1,13 @@
 {
   "9ce8de95": {
     "pkg_id": "9ce8de95",
-    "attempts": 1,
+    "attempts": 2,
     "created_at": 1798797662,
     "format": "carousel",
     "topic": "",
     "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• مفيش تفاصيل مزوّدين متسجلة.\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر",
-    "next_at": 1798808850,
-    "updated_at": 1798807950,
+    "next_at": 1798820346,
+    "updated_at": 1798818546,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
   "96281d24": {

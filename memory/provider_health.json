@@ -8,16 +8,16 @@
     "key_fp": "e745e665c1b60b93"
   },
   "zai": {
-    "until": 1798830800.3458047,
+    "until": 1798832938.8262324,
     "reason": "skipped: ",
-    "at": 1798816400,
+    "at": 1798818538,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "nvidia": {
-    "until": 1798830800.693912,
+    "until": 1798832938.9215946,
     "reason": "provider_error: ",
-    "at": 1798816400,
+    "at": 1798818538,
     "kind": "degraded",
     "date": "2027-01-01"
   },
@@ -43,9 +43,9 @@
     "date": "2027-01-01"
   },
   "groq": {
-    "until": 1798830800.3394291,
-    "reason": "provider_error: HTTP 400 {\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more detai",
-    "at": 1798816400,
+    "until": 1798832908.5925553,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
+    "at": 1798818508,
     "kind": "degraded",
     "date": "2027-01-01"
   }
