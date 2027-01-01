@@ -1,1083 +1,1095 @@
 {
- "version": 1,
- "updated_at": 1798804145,
- "known": {
-  "استوقفتك": {
-   "word": "استوقفتك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797770635
-  },
-  "السامع": {
-   "word": "السامع",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797777753
-  },
-  "مهتز": {
-   "word": "مهتز",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797777753
-  },
-  "لتسطيح": {
-   "word": "لتسطيح",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797777919
-  },
-  "فالمتامل": {
-   "word": "فالمتأمل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797778573
-  },
-  "الاسبرطي": {
-   "word": "الإسبرطي",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797781154
-  },
-  "المتواتره": {
-   "word": "المتواترة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797786132
-  },
-  "وهيبتك": {
-   "word": "وهيبتك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797857032
-  },
-  "هدووك": {
-   "word": "هدوؤك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797857032
-  },
-  "جملته": {
-   "word": "جملته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797857032
-  },
-  "السلطوي": {
-   "word": "السلطوي",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797885509
-  },
-  "جمر": {
-   "word": "جمر",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797885509
-  },
-  "تبطن": {
-   "word": "تبطن",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797922703
-  },
-  "يقي": {
-   "word": "يقي",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797922743
-  },
-  "يجنب": {
-   "word": "يجنب",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797922743
-  },
-  "ويجنبه": {
-   "word": "ويجنبه",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797929645
-  },
-  "والندامه": {
-   "word": "والندامة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797929645
-  },
-  "المتاني": {
-   "word": "المتأني",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797929645
-  },
-  "طمانينه": {
-   "word": "طمأنينة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797929645
-  },
-  "ويجنبك": {
-   "word": "ويجنبك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797929645
-  },
-  "جيراردوس": {
-   "word": "جيراردوس",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797958581
-  },
-  "مركاتور": {
-   "word": "مركاتور",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797958581
-  },
-  "لقارتنا": {
-   "word": "لقارتنا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797958581
-  },
-  "تسطيح": {
-   "word": "تسطيح",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797958581
-  },
-  "نبرات": {
-   "word": "نبرات",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797961769
-  },
-  "ليتكشف": {
-   "word": "ليتكشف",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797961769
-  },
-  "ترتجي": {
-   "word": "ترتجى",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797961769
-  },
-  "المنطوقه": {
-   "word": "المنطوقة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797961783
-  },
-  "حديته": {
-   "word": "حديته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797961783
-  },
-  "تمناه": {
-   "word": "تمناه",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797966377
-  },
-  "يتعاظم": {
-   "word": "يتعاظم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797966377
-  },
-  "بصير": {
-   "word": "بصير",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1797966377
-  },
-  "تورث": {
-   "word": "تورث",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798041234
-  },
-  "وعوره": {
-   "word": "وعورة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798041245
-  },
-  "توعوي": {
-   "word": "توعوي",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798044929
-  },
-  "استرددت": {
-   "word": "استرددت",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798044888
-  },
-  "المتجاوز": {
-   "word": "المتجاوز",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798044888
-  },
-  "الموزونه": {
-   "word": "الموزونة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798044929
-  },
-  "المحتدم": {
-   "word": "المحتدم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798044929
-  },
-  "يزلزله": {
-   "word": "يزلزله",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798044929
-  },
-  "وانحسرت": {
-   "word": "وانحسرت",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798048506
-  },
-  "يزلزل": {
-   "word": "يزلزل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798052127
-  },
-  "الانجرار": {
-   "word": "الانجرار",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798052127
-  },
-  "وموزونه": {
-   "word": "وموزونة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798052357
-  },
-  "اربكته": {
-   "word": "أربكته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798052357
-  },
-  "يغره": {
-   "word": "يغره",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055878
-  },
-  "تحصن": {
-   "word": "تحصن",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055878
-  },
-  "استشر": {
-   "word": "استشر",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055878
-  },
-  "وعثاء": {
-   "word": "وعثاء",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055928
-  },
-  "ويقيك": {
-   "word": "ويقيك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055931
-  },
-  "تباغتك": {
-   "word": "تباغتك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055937
-  },
-  "يحتدم": {
-   "word": "يحتدم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055941
-  },
-  "والموزونه": {
-   "word": "والموزونة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798055941
-  },
-  "قناعاتنا": {
-   "word": "قناعاتنا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798058760
-  },
-  "مغاليق": {
-   "word": "مغاليق",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798100364
-  },
-  "المندب": {
-   "word": "المندب",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798106116
-  },
-  "الجيوستراتيجيه": {
-   "word": "الجيوستراتيجية",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798106116
-  },
-  "وتصصح": {
-   "word": "وتصصح",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "يقطف": {
-   "word": "يقطف",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "فجه": {
-   "word": "فجة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "مظنه": {
-   "word": "مظنة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "استواء": {
-   "word": "استواء",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "يعفينا": {
-   "word": "يعفينا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "اصتياد": {
-   "word": "اصتياد",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "بمداد": {
-   "word": "بمداد",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109830
-  },
-  "الندامه": {
-   "word": "الندامة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798109879
-  },
-  "رونقه": {
-   "word": "رونقه",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117516
-  },
-  "جذوه": {
-   "word": "جذوة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117516
-  },
-  "المهدوره": {
-   "word": "المهدورة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117516
-  },
-  "صراحته": {
-   "word": "صراحته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117534
-  },
-  "استناد": {
-   "word": "استناد",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117534
-  },
-  "انفع": {
-   "word": "أنفع",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117534
-  },
-  "يعري": {
-   "word": "يعري",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117534
-  },
-  "رتوش": {
-   "word": "رتوش",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117534
-  },
-  "البصير": {
-   "word": "البصير",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798117542
-  },
-  "جارف": {
-   "word": "جارف",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798124136
-  },
-  "استبدلوا": {
-   "word": "استبدلوا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798124204
-  },
-  "فيصوغ": {
-   "word": "فيصوغ",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798124279
-  },
-  "تتبدد": {
-   "word": "تتبدد",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798124279
-  },
-  "ينطقوا": {
-   "word": "ينطقوا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798134348
-  },
-  "مغضب": {
-   "word": "مغضب",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138299
-  },
-  "بصيرته": {
-   "word": "بصيرته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138317
-  },
-  "انتقاصا": {
-   "word": "انتقاصا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138317
-  },
-  "المداحين": {
-   "word": "المداحين",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138317
-  },
-  "تعاظمت": {
-   "word": "تعاظمت",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138317
-  },
-  "تهاوت": {
-   "word": "تهاوت",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138317
-  },
-  "اعمته": {
-   "word": "أعمته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798138317
-  },
-  "وعم": {
-   "word": "وعم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798145140
-  },
-  "استفزك": {
-   "word": "استفزك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798145168
-  },
-  "هرمز": {
-   "word": "هرمز",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203489
-  },
-  "المتسربه": {
-   "word": "المتسربة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203501
-  },
-  "بطش": {
-   "word": "بطش",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203561
-  },
-  "المرتجف": {
-   "word": "المرتجف",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203561
-  },
-  "للبطش": {
-   "word": "للبطش",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203561
-  },
-  "والتنكيل": {
-   "word": "والتنكيل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203561
-  },
-  "تاويل": {
-   "word": "تأويل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203561
-  },
-  "اولياتنا": {
-   "word": "أولياتنا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203583
-  },
-  "التسويف": {
-   "word": "التسويف",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203583
-  },
-  "يباغته": {
-   "word": "يباغته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798203583
-  },
-  "متجاهلين": {
-   "word": "متجاهلين",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798210316
-  },
-  "ليطالبني": {
-   "word": "ليطالبني",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798210418
-  },
-  "مترقبا": {
-   "word": "مترقبا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798210418
-  },
-  "متمهلا": {
-   "word": "متمهلا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798210418
-  },
-  "صاعا": {
-   "word": "صاعا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798210418
-  },
-  "مصونا": {
-   "word": "مصونا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798210418
-  },
-  "بغربله": {
-   "word": "بغربلة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798224765
-  },
-  "وتلجمه": {
-   "word": "وتلجمه",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798224793
-  },
-  "تتزاحم": {
-   "word": "تتزاحم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798224793
-  },
-  "المتبخره": {
-   "word": "المتبخرة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798224844
-  },
-  "بساطتها": {
-   "word": "بساطتها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798227920
-  },
-  "باسقه": {
-   "word": "باسقة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798227941
-  },
-  "ينفلت": {
-   "word": "ينفلت",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798227941
-  },
-  "غناه": {
-   "word": "غناه",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798227986
-  },
-  "متاملا": {
-   "word": "متأملا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798231363
-  },
-  "اولياتك": {
-   "word": "أولياتك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798231363
-  },
-  "يستشير": {
-   "word": "يستشير",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798231379
-  },
-  "استشار": {
-   "word": "استشار",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798231379
-  },
-  "مستدامه": {
-   "word": "مستدامة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798278254
-  },
-  "ستتخذونها": {
-   "word": "ستتخذونها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798281665
-  },
-  "بالاستنكار": {
-   "word": "بالاستنكار",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798281665
-  },
-  "استهزا": {
-   "word": "استهزأ",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798306664
-  },
-  "مسافتك": {
-   "word": "مسافتك",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798317619
-  },
-  "المستنير": {
-   "word": "المستنير",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798317619
-  },
-  "انفعالاته": {
-   "word": "انفعالاته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798317619
-  },
-  "زلل": {
-   "word": "زلل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798376030
-  },
-  "تغمي": {
-   "word": "تغمي",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798379405
-  },
-  "رتقها": {
-   "word": "رتقها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798379405
-  },
-  "صمود": {
-   "word": "صمود",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798393086
-  },
-  "العواصم": {
-   "word": "العواصم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798393086
-  },
-  "حماستهم": {
-   "word": "حماستهم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798393086
-  },
-  "زيفكت": {
-   "word": "زيفكت",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798397260
-  },
-  "وتوارثها": {
-   "word": "وتوارثها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798397260
-  },
-  "صاغتها": {
-   "word": "صاغتها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798397260
-  },
-  "سياديه": {
-   "word": "سيادية",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798397283
-  },
-  "اكتسبوا": {
-   "word": "اكتسبوا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798400494
-  },
-  "سياديا": {
-   "word": "سياديا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798404039
-  },
-  "يرتسم": {
-   "word": "يرتسم",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798404039
-  },
-  "البوسله": {
-   "word": "البوسلة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798404059
-  },
-  "ضفته": {
-   "word": "ضفته",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798404065
-  },
-  "الزلل": {
-   "word": "الزلل",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798467442
-  },
-  "الطامح": {
-   "word": "الطامح",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798467501
-  },
-  "متامله": {
-   "word": "متأملة",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798487570
-  },
-  "يرتجي": {
-   "word": "يرتجى",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798487608
-  },
-  "رءوس": {
-   "word": "رءوس",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798487608
-  },
-  "يقنعوا": {
-   "word": "يقنعوا",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798487774
-  },
-  "للتقاعس": {
-   "word": "للتقاعس",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798487774
-  },
-  "قنع": {
-   "word": "قنع",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798487774
-  },
-  "اسماوها": {
-   "word": "أسماؤها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798549219
-  },
-  "وانظمتها": {
-   "word": "وأنظمتها",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798549219
-  },
-  "استانف": {
-   "word": "استأنف",
-   "verdict": "correct",
-   "src": "llm",
-   "at": 1798566511
-  },
-  "الاطناب": {
-   "at": 1798797480,
-   "source": "usage"
-  },
-  "ثيرموبلاي": {
-   "at": 1798797610,
-   "source": "usage"
-  },
-  "استدامه": {
-   "at": 1798797610,
-   "source": "usage"
-  },
-  "سابح": {
-   "at": 1798803212,
-   "source": "usage"
-  },
-  "يذاب": {
-   "at": 1798804145,
-   "source": "usage"
-  },
-  "ذوابه": {
-   "at": 1798804145,
-   "source": "usage"
+  "version": 1,
+  "updated_at": 1798804489,
+  "known": {
+    "استوقفتك": {
+      "word": "استوقفتك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797770635
+    },
+    "السامع": {
+      "word": "السامع",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797777753
+    },
+    "مهتز": {
+      "word": "مهتز",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797777753
+    },
+    "لتسطيح": {
+      "word": "لتسطيح",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797777919
+    },
+    "فالمتامل": {
+      "word": "فالمتأمل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797778573
+    },
+    "الاسبرطي": {
+      "word": "الإسبرطي",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797781154
+    },
+    "المتواتره": {
+      "word": "المتواترة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797786132
+    },
+    "وهيبتك": {
+      "word": "وهيبتك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797857032
+    },
+    "هدووك": {
+      "word": "هدوؤك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797857032
+    },
+    "جملته": {
+      "word": "جملته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797857032
+    },
+    "السلطوي": {
+      "word": "السلطوي",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797885509
+    },
+    "جمر": {
+      "word": "جمر",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797885509
+    },
+    "تبطن": {
+      "word": "تبطن",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797922703
+    },
+    "يقي": {
+      "word": "يقي",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797922743
+    },
+    "يجنب": {
+      "word": "يجنب",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797922743
+    },
+    "ويجنبه": {
+      "word": "ويجنبه",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797929645
+    },
+    "والندامه": {
+      "word": "والندامة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797929645
+    },
+    "المتاني": {
+      "word": "المتأني",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797929645
+    },
+    "طمانينه": {
+      "word": "طمأنينة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797929645
+    },
+    "ويجنبك": {
+      "word": "ويجنبك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797929645
+    },
+    "جيراردوس": {
+      "word": "جيراردوس",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797958581
+    },
+    "مركاتور": {
+      "word": "مركاتور",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797958581
+    },
+    "لقارتنا": {
+      "word": "لقارتنا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797958581
+    },
+    "تسطيح": {
+      "word": "تسطيح",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797958581
+    },
+    "نبرات": {
+      "word": "نبرات",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797961769
+    },
+    "ليتكشف": {
+      "word": "ليتكشف",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797961769
+    },
+    "ترتجي": {
+      "word": "ترتجى",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797961769
+    },
+    "المنطوقه": {
+      "word": "المنطوقة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797961783
+    },
+    "حديته": {
+      "word": "حديته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797961783
+    },
+    "تمناه": {
+      "word": "تمناه",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797966377
+    },
+    "يتعاظم": {
+      "word": "يتعاظم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797966377
+    },
+    "بصير": {
+      "word": "بصير",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1797966377
+    },
+    "تورث": {
+      "word": "تورث",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798041234
+    },
+    "وعوره": {
+      "word": "وعورة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798041245
+    },
+    "توعوي": {
+      "word": "توعوي",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798044929
+    },
+    "استرددت": {
+      "word": "استرددت",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798044888
+    },
+    "المتجاوز": {
+      "word": "المتجاوز",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798044888
+    },
+    "الموزونه": {
+      "word": "الموزونة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798044929
+    },
+    "المحتدم": {
+      "word": "المحتدم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798044929
+    },
+    "يزلزله": {
+      "word": "يزلزله",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798044929
+    },
+    "وانحسرت": {
+      "word": "وانحسرت",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798048506
+    },
+    "يزلزل": {
+      "word": "يزلزل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798052127
+    },
+    "الانجرار": {
+      "word": "الانجرار",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798052127
+    },
+    "وموزونه": {
+      "word": "وموزونة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798052357
+    },
+    "اربكته": {
+      "word": "أربكته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798052357
+    },
+    "يغره": {
+      "word": "يغره",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055878
+    },
+    "تحصن": {
+      "word": "تحصن",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055878
+    },
+    "استشر": {
+      "word": "استشر",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055878
+    },
+    "وعثاء": {
+      "word": "وعثاء",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055928
+    },
+    "ويقيك": {
+      "word": "ويقيك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055931
+    },
+    "تباغتك": {
+      "word": "تباغتك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055937
+    },
+    "يحتدم": {
+      "word": "يحتدم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055941
+    },
+    "والموزونه": {
+      "word": "والموزونة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798055941
+    },
+    "قناعاتنا": {
+      "word": "قناعاتنا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798058760
+    },
+    "مغاليق": {
+      "word": "مغاليق",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798100364
+    },
+    "المندب": {
+      "word": "المندب",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798106116
+    },
+    "الجيوستراتيجيه": {
+      "word": "الجيوستراتيجية",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798106116
+    },
+    "وتصصح": {
+      "word": "وتصصح",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "يقطف": {
+      "word": "يقطف",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "فجه": {
+      "word": "فجة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "مظنه": {
+      "word": "مظنة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "استواء": {
+      "word": "استواء",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "يعفينا": {
+      "word": "يعفينا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "اصتياد": {
+      "word": "اصتياد",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "بمداد": {
+      "word": "بمداد",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109830
+    },
+    "الندامه": {
+      "word": "الندامة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798109879
+    },
+    "رونقه": {
+      "word": "رونقه",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117516
+    },
+    "جذوه": {
+      "word": "جذوة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117516
+    },
+    "المهدوره": {
+      "word": "المهدورة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117516
+    },
+    "صراحته": {
+      "word": "صراحته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117534
+    },
+    "استناد": {
+      "word": "استناد",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117534
+    },
+    "انفع": {
+      "word": "أنفع",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117534
+    },
+    "يعري": {
+      "word": "يعري",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117534
+    },
+    "رتوش": {
+      "word": "رتوش",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117534
+    },
+    "البصير": {
+      "word": "البصير",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798117542
+    },
+    "جارف": {
+      "word": "جارف",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798124136
+    },
+    "استبدلوا": {
+      "word": "استبدلوا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798124204
+    },
+    "فيصوغ": {
+      "word": "فيصوغ",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798124279
+    },
+    "تتبدد": {
+      "word": "تتبدد",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798124279
+    },
+    "ينطقوا": {
+      "word": "ينطقوا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798134348
+    },
+    "مغضب": {
+      "word": "مغضب",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138299
+    },
+    "بصيرته": {
+      "word": "بصيرته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138317
+    },
+    "انتقاصا": {
+      "word": "انتقاصا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138317
+    },
+    "المداحين": {
+      "word": "المداحين",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138317
+    },
+    "تعاظمت": {
+      "word": "تعاظمت",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138317
+    },
+    "تهاوت": {
+      "word": "تهاوت",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138317
+    },
+    "اعمته": {
+      "word": "أعمته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798138317
+    },
+    "وعم": {
+      "word": "وعم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798145140
+    },
+    "استفزك": {
+      "word": "استفزك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798145168
+    },
+    "هرمز": {
+      "word": "هرمز",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203489
+    },
+    "المتسربه": {
+      "word": "المتسربة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203501
+    },
+    "بطش": {
+      "word": "بطش",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203561
+    },
+    "المرتجف": {
+      "word": "المرتجف",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203561
+    },
+    "للبطش": {
+      "word": "للبطش",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203561
+    },
+    "والتنكيل": {
+      "word": "والتنكيل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203561
+    },
+    "تاويل": {
+      "word": "تأويل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203561
+    },
+    "اولياتنا": {
+      "word": "أولياتنا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203583
+    },
+    "التسويف": {
+      "word": "التسويف",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203583
+    },
+    "يباغته": {
+      "word": "يباغته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798203583
+    },
+    "متجاهلين": {
+      "word": "متجاهلين",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798210316
+    },
+    "ليطالبني": {
+      "word": "ليطالبني",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798210418
+    },
+    "مترقبا": {
+      "word": "مترقبا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798210418
+    },
+    "متمهلا": {
+      "word": "متمهلا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798210418
+    },
+    "صاعا": {
+      "word": "صاعا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798210418
+    },
+    "مصونا": {
+      "word": "مصونا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798210418
+    },
+    "بغربله": {
+      "word": "بغربلة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798224765
+    },
+    "وتلجمه": {
+      "word": "وتلجمه",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798224793
+    },
+    "تتزاحم": {
+      "word": "تتزاحم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798224793
+    },
+    "المتبخره": {
+      "word": "المتبخرة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798224844
+    },
+    "بساطتها": {
+      "word": "بساطتها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798227920
+    },
+    "باسقه": {
+      "word": "باسقة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798227941
+    },
+    "ينفلت": {
+      "word": "ينفلت",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798227941
+    },
+    "غناه": {
+      "word": "غناه",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798227986
+    },
+    "متاملا": {
+      "word": "متأملا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798231363
+    },
+    "اولياتك": {
+      "word": "أولياتك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798231363
+    },
+    "يستشير": {
+      "word": "يستشير",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798231379
+    },
+    "استشار": {
+      "word": "استشار",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798231379
+    },
+    "مستدامه": {
+      "word": "مستدامة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798278254
+    },
+    "ستتخذونها": {
+      "word": "ستتخذونها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798281665
+    },
+    "بالاستنكار": {
+      "word": "بالاستنكار",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798281665
+    },
+    "استهزا": {
+      "word": "استهزأ",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798306664
+    },
+    "مسافتك": {
+      "word": "مسافتك",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798317619
+    },
+    "المستنير": {
+      "word": "المستنير",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798317619
+    },
+    "انفعالاته": {
+      "word": "انفعالاته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798317619
+    },
+    "زلل": {
+      "word": "زلل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798376030
+    },
+    "تغمي": {
+      "word": "تغمي",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798379405
+    },
+    "رتقها": {
+      "word": "رتقها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798379405
+    },
+    "صمود": {
+      "word": "صمود",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798393086
+    },
+    "العواصم": {
+      "word": "العواصم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798393086
+    },
+    "حماستهم": {
+      "word": "حماستهم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798393086
+    },
+    "زيفكت": {
+      "word": "زيفكت",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798397260
+    },
+    "وتوارثها": {
+      "word": "وتوارثها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798397260
+    },
+    "صاغتها": {
+      "word": "صاغتها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798397260
+    },
+    "سياديه": {
+      "word": "سيادية",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798397283
+    },
+    "اكتسبوا": {
+      "word": "اكتسبوا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798400494
+    },
+    "سياديا": {
+      "word": "سياديا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798404039
+    },
+    "يرتسم": {
+      "word": "يرتسم",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798404039
+    },
+    "البوسله": {
+      "word": "البوسلة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798404059
+    },
+    "ضفته": {
+      "word": "ضفته",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798404065
+    },
+    "الزلل": {
+      "word": "الزلل",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798467442
+    },
+    "الطامح": {
+      "word": "الطامح",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798467501
+    },
+    "متامله": {
+      "word": "متأملة",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798487570
+    },
+    "يرتجي": {
+      "word": "يرتجى",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798487608
+    },
+    "رءوس": {
+      "word": "رءوس",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798487608
+    },
+    "يقنعوا": {
+      "word": "يقنعوا",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798487774
+    },
+    "للتقاعس": {
+      "word": "للتقاعس",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798487774
+    },
+    "قنع": {
+      "word": "قنع",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798487774
+    },
+    "اسماوها": {
+      "word": "أسماؤها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798549219
+    },
+    "وانظمتها": {
+      "word": "وأنظمتها",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798549219
+    },
+    "استانف": {
+      "word": "استأنف",
+      "verdict": "correct",
+      "src": "llm",
+      "at": 1798566511
+    },
+    "الاطناب": {
+      "at": 1798797480,
+      "source": "usage"
+    },
+    "ثيرموبلاي": {
+      "at": 1798797610,
+      "source": "usage"
+    },
+    "استدامه": {
+      "at": 1798797610,
+      "source": "usage"
+    },
+    "سابح": {
+      "at": 1798803212,
+      "source": "usage"
+    },
+    "يذاب": {
+      "at": 1798804145,
+      "source": "usage"
+    },
+    "ذوابه": {
+      "at": 1798804145,
+      "source": "usage"
+    },
+    "الفينيقيين": {
+      "at": 1798804474,
+      "source": "usage"
+    },
+    "حنبل": {
+      "at": 1798804474,
+      "source": "usage"
+    },
+    "تتعاظم": {
+      "at": 1798804489,
+      "source": "usage"
+    }
+  },
+  "corrections": {
+    "المروط": {
+      "to": "المشروط",
+      "src": "llm",
+      "at": 1797972587,
+      "word": "المروط"
+    },
+    "الص": {
+      "to": "الصدام",
+      "src": "llm",
+      "at": 1798044929,
+      "word": "الص"
+    },
+    "تتختار": {
+      "to": "ختار",
+      "src": "llm",
+      "at": 1798044929,
+      "word": "تتختار"
+    },
+    "الاطبا": {
+      "to": "الأطباق",
+      "src": "llm",
+      "at": 1798048506,
+      "word": "الأطبا"
+    },
+    "وانب": {
+      "to": "الجوانب",
+      "src": "llm",
+      "at": 1798055931,
+      "word": "وانب"
+    },
+    "معال": {
+      "to": "معالم",
+      "src": "llm",
+      "at": 1798117542,
+      "word": "معال"
+    },
+    "انطب": {
+      "to": "انطباعاً",
+      "src": "llm",
+      "at": 1798117571,
+      "word": "انطب"
+    },
+    "لمازا": {
+      "to": "لماذا",
+      "src": "llm",
+      "at": 1798124244,
+      "word": "لمازا"
+    },
+    "خسارر": {
+      "to": "خسائر",
+      "src": "llm",
+      "at": 1798124244,
+      "word": "خسارر"
+    },
+    "اتهمام": {
+      "to": "اتهام",
+      "src": "llm",
+      "at": 1798127628,
+      "word": "اتهمام"
+    },
+    "بالع": {
+      "to": "العجز",
+      "src": "llm",
+      "at": 1798134348,
+      "word": "بالع"
+    },
+    "صخوب": {
+      "to": "صخب",
+      "src": "llm",
+      "at": 1798138317,
+      "word": "صخوب"
+    },
+    "العالض": {
+      "to": "العالم",
+      "src": "llm",
+      "at": 1798145168,
+      "word": "العالض"
+    },
+    "ضاضط": {
+      "to": "ضاغط",
+      "src": "llm",
+      "at": 1798145168,
+      "word": "ضاضط"
+    },
+    "يواجع": {
+      "to": "يواجه",
+      "src": "llm",
+      "at": 1798203501,
+      "word": "يواجع"
+    },
+    "تواجع": {
+      "to": "تواجه",
+      "src": "llm",
+      "at": 1798203501,
+      "word": "تواجع"
+    },
+    "وتشتع": {
+      "to": "وتشتعل",
+      "src": "llm",
+      "at": 1798203561,
+      "word": "وتشتع"
+    },
+    "ويققل": {
+      "to": "ويقلل",
+      "src": "llm",
+      "at": 1798213580,
+      "word": "ويققل"
+    },
+    "للتشويب": {
+      "to": "للشتات",
+      "src": "llm",
+      "at": 1798224844,
+      "word": "للتشويب"
+    },
+    "لههدوء": {
+      "to": "للهدوء",
+      "src": "llm",
+      "at": 1798227920,
+      "word": "لههدوء"
+    },
+    "اتحيين": {
+      "to": "اتضاح",
+      "src": "llm",
+      "at": 1798296057,
+      "word": "اتحيين"
+    },
+    "االزمن": {
+      "to": "الزمن",
+      "src": "llm",
+      "at": 1798306631,
+      "word": "االزمن"
+    },
+    "معزج": {
+      "to": "مزعج",
+      "src": "llm",
+      "at": 1798306664,
+      "word": "معزج"
+    },
+    "القيلولي": {
+      "to": "القيلولة",
+      "src": "llm",
+      "at": 1798566511,
+      "word": "القيلولى"
+    }
+  },
+  "stats": {
+    "checks": 122,
+    "corrections": 0,
+    "rejected": 0,
+    "llm_calls": 6,
+    "unverified": 102
   }
- },
- "corrections": {
-  "المروط": {
-   "to": "المشروط",
-   "src": "llm",
-   "at": 1797972587,
-   "word": "المروط"
-  },
-  "الص": {
-   "to": "الصدام",
-   "src": "llm",
-   "at": 1798044929,
-   "word": "الص"
-  },
-  "تتختار": {
-   "to": "ختار",
-   "src": "llm",
-   "at": 1798044929,
-   "word": "تتختار"
-  },
-  "الاطبا": {
-   "to": "الأطباق",
-   "src": "llm",
-   "at": 1798048506,
-   "word": "الأطبا"
-  },
-  "وانب": {
-   "to": "الجوانب",
-   "src": "llm",
-   "at": 1798055931,
-   "word": "وانب"
-  },
-  "معال": {
-   "to": "معالم",
-   "src": "llm",
-   "at": 1798117542,
-   "word": "معال"
-  },
-  "انطب": {
-   "to": "انطباعاً",
-   "src": "llm",
-   "at": 1798117571,
-   "word": "انطب"
-  },
-  "لمازا": {
-   "to": "لماذا",
-   "src": "llm",
-   "at": 1798124244,
-   "word": "لمازا"
-  },
-  "خسارر": {
-   "to": "خسائر",
-   "src": "llm",
-   "at": 1798124244,
-   "word": "خسارر"
-  },
-  "اتهمام": {
-   "to": "اتهام",
-   "src": "llm",
-   "at": 1798127628,
-   "word": "اتهمام"
-  },
-  "بالع": {
-   "to": "العجز",
-   "src": "llm",
-   "at": 1798134348,
-   "word": "بالع"
-  },
-  "صخوب": {
-   "to": "صخب",
-   "src": "llm",
-   "at": 1798138317,
-   "word": "صخوب"
-  },
-  "العالض": {
-   "to": "العالم",
-   "src": "llm",
-   "at": 1798145168,
-   "word": "العالض"
-  },
-  "ضاضط": {
-   "to": "ضاغط",
-   "src": "llm",
-   "at": 1798145168,
-   "word": "ضاضط"
-  },
-  "يواجع": {
-   "to": "يواجه",
-   "src": "llm",
-   "at": 1798203501,
-   "word": "يواجع"
-  },
-  "تواجع": {
-   "to": "تواجه",
-   "src": "llm",
-   "at": 1798203501,
-   "word": "تواجع"
-  },
-  "وتشتع": {
-   "to": "وتشتعل",
-   "src": "llm",
-   "at": 1798203561,
-   "word": "وتشتع"
-  },
-  "ويققل": {
-   "to": "ويقلل",
-   "src": "llm",
-   "at": 1798213580,
-   "word": "ويققل"
-  },
-  "للتشويب": {
-   "to": "للشتات",
-   "src": "llm",
-   "at": 1798224844,
-   "word": "للتشويب"
-  },
-  "لههدوء": {
-   "to": "للهدوء",
-   "src": "llm",
-   "at": 1798227920,
-   "word": "لههدوء"
-  },
-  "اتحيين": {
-   "to": "اتضاح",
-   "src": "llm",
-   "at": 1798296057,
-   "word": "اتحيين"
-  },
-  "االزمن": {
-   "to": "الزمن",
-   "src": "llm",
-   "at": 1798306631,
-   "word": "االزمن"
-  },
-  "معزج": {
-   "to": "مزعج",
-   "src": "llm",
-   "at": 1798306664,
-   "word": "معزج"
-  },
-  "القيلولي": {
-   "to": "القيلولة",
-   "src": "llm",
-   "at": 1798566511,
-   "word": "القيلولى"
-  }
- },
- "stats": {
-  "checks": 122,
-  "corrections": 0,
-  "rejected": 0,
-  "llm_calls": 6,
-  "unverified": 102
- }
 }
