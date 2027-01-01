@@ -1,0 +1,13 @@
+{
+  "pkg_id": "062f611a",
+  "app_version": "5.07",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "بحر بشعاب مرجانية تحت السطح",
+  "source_reference": "",
+  "error_type": "PackageLevelError",
+  "error": "ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 2 (المتبقي 177.3ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+  "generated_at": 1798800054
+}

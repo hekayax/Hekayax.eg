@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798798292,
+ "updated_at": 1798800384,
  "entries": [
-  {
-   "pkg_id": "eecadbeb",
-   "started_at": 1798397211,
-   "started_at_cairo": "2026-12-27 20:46",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_20_reel",
-   "finished_at": 1798397261,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 20:47"
-  },
-  {
-   "pkg_id": "5b58adfb",
-   "started_at": 1798397261,
-   "started_at_cairo": "2026-12-27 20:47",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_20_reel",
-   "finished_at": 1798397284,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 20:48"
-  },
   {
    "pkg_id": "3d2d668f",
    "started_at": 1798397284,
@@ -3126,6 +3096,37 @@
    "alerted_at": 1798797703,
    "alerted_day": "2027-01-01",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "062f611a",
+   "started_at": 1798799451,
+   "started_at_cairo": "2027-01-01 12:30",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "بحر بشعاب مرجانية تحت السطح",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798800054,
+   "reason": "PackageLevelError: ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 2 (المتبقي 177.3ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+   "alerted_at": 1798800055,
+   "finished_at_cairo": "2027-01-01 12:40",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "d0b50b20",
+   "started_at": 1798800055,
+   "started_at_cairo": "2027-01-01 12:40",
+   "status": "preview_sent",
+   "fmt": "reel",
+   "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798800384,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 12:46"
   }
  ]
 }

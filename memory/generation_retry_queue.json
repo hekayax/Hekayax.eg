@@ -21,17 +21,6 @@
     "updated_at": 1798797663,
     "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
   },
-  "5efd298a": {
-    "pkg_id": "5efd298a",
-    "attempts": 2,
-    "created_at": 1798725706,
-    "format": "",
-    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
-    "reason": "unconfirmed_publish",
-    "next_at": 1798748362,
-    "updated_at": 1798746562,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
-  },
   "retry_1798748330_1": {
     "pkg_id": "retry_1798748330_1",
     "attempts": 0,

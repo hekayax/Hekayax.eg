@@ -1095,6 +1095,62 @@
       "media_kind": "video",
       "topic": "الهيبة والوعي الاجتماعي",
       "ts": 1798750162
+    },
+    {
+      "clip_id": "pixabay:v:221693",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
+    },
+    {
+      "clip_id": "pixabay:v:233399",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
+    },
+    {
+      "clip_id": "pixabay:v:109373",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
+    },
+    {
+      "clip_id": "pixabay:v:327760",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
+    },
+    {
+      "clip_id": "pixabay:v:311931",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
+    },
+    {
+      "clip_id": "pixabay:v:31632",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
+    },
+    {
+      "clip_id": "pixabay:v:212710",
+      "reel_number": 66,
+      "source": "pixabay",
+      "media_kind": "video",
+      "topic": "خرائط صنعت المصير",
+      "ts": 1798800380
     }
   ],
   "recent_ids": [
@@ -1234,7 +1290,14 @@
     "pixabay:v:43459",
     "pixabay:v:33194",
     "pixabay:v:11490",
-    "pixabay:v:153976"
+    "pixabay:v:153976",
+    "pixabay:v:221693",
+    "pixabay:v:233399",
+    "pixabay:v:109373",
+    "pixabay:v:327760",
+    "pixabay:v:311931",
+    "pixabay:v:31632",
+    "pixabay:v:212710"
   ],
   "by_topic": {
     "الهيبة والوعي الاجتماعي": [
@@ -1328,6 +1391,15 @@
       "pixabay:v:287576",
       "pixabay:v:173336",
       "pixabay:v:219661"
+    ],
+    "خرائط صنعت المصير": [
+      "pixabay:v:221693",
+      "pixabay:v:233399",
+      "pixabay:v:109373",
+      "pixabay:v:327760",
+      "pixabay:v:311931",
+      "pixabay:v:31632",
+      "pixabay:v:212710"
     ]
   }
 }
