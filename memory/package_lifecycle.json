@@ -1,22 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798828233,
+ "updated_at": 1798829431,
  "entries": [
-  {
-   "pkg_id": "899dd7ac",
-   "started_at": 1798473246,
-   "started_at_cairo": "2026-12-28 17:54",
-   "status": "retry",
-   "fmt": "card",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798473256,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 17:54"
-  },
   {
    "pkg_id": "6201d176",
    "started_at": 1798473257,
@@ -3159,6 +3144,22 @@
    "reason": "مولد الأفكار فشل: السكربت بلا أي اسم ملموس — مفيش كويري بصري ممكن يتبني",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-01 20:30"
+  },
+  {
+   "pkg_id": "22871925",
+   "started_at": 1798829168,
+   "started_at_cairo": "2027-01-01 20:46",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "ماذا لو كانت لديك ساعة إضافية، وتضطر لتسابق وقتك؟",
+   "mode": "scheduled",
+   "slot": "slot_20_reel",
+   "finished_at": 1798829431,
+   "reason": "QualityGateError: DURATION_SHORT_AFTER_ATTEMPTS: فشل الريل بعد 2 محاولات: محاولة 1: 38.45ث، محاولة 2: 38.45ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+   "alerted_at": 1798829431,
+   "finished_at_cairo": "2027-01-01 20:50",
+   "alert_sent": true
   }
  ]
 }
