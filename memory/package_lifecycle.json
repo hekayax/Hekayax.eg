@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1798804450,
+  "updated_at": 1798804498,
   "entries": [
     {
       "pkg_id": "b2c3b220",
@@ -3177,6 +3177,37 @@
       "alerted_at": 0,
       "finished_at_cairo": "2026-12-31 13:47",
       "abandoned_at": 1798804450
+    },
+    {
+      "pkg_id": "6ce20497",
+      "started_at": 1798717624,
+      "started_at_cairo": "2026-12-31 13:47",
+      "status": "abandoned",
+      "fmt": "text_post",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_13_text",
+      "finished_at": 1798717646,
+      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+      "alerted_at": 0,
+      "finished_at_cairo": "2026-12-31 13:47",
+      "abandoned_at": 1798804467
+    },
+    {
+      "pkg_id": "0979e208",
+      "started_at": 1798804473,
+      "started_at_cairo": "2027-01-01 13:54",
+      "status": "preview_sent",
+      "fmt": "text_post",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_13_text",
+      "finished_at": 1798804498,
+      "reason": "معاينة اتبعتت للمالك",
+      "alerted_at": 0,
+      "finished_at_cairo": "2027-01-01 13:54"
     }
   ]
 }
