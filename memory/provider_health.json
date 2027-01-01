@@ -34,5 +34,12 @@
     "at": 1798804146,
     "kind": "degraded",
     "date": "2027-01-01"
+  },
+  "openrouter": {
+    "until": 1798825413.6449356,
+    "reason": "timeout: ",
+    "at": 1798811013,
+    "kind": "degraded",
+    "date": "2027-01-01"
   }
 }
