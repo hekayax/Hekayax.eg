@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1798797432,
+  "updated_at": 1798797663,
   "entries": [
     {
       "pkg_id": "d7fff702",
@@ -3141,6 +3141,90 @@
       "alerted_at": 0,
       "finished_at_cairo": "2026-12-31 11:56",
       "abandoned_at": 1798797432
+    },
+    {
+      "pkg_id": "ea038cd4",
+      "started_at": 1798709262,
+      "started_at_cairo": "2026-12-31 11:27",
+      "status": "abandoned",
+      "fmt": "reel",
+      "topic": "",
+      "title": "",
+      "mode": "manual",
+      "slot": "",
+      "finished_at": 1798709990,
+      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+      "alerted_at": 0,
+      "finished_at_cairo": "2026-12-31 11:39",
+      "abandoned_at": 1798797449
+    },
+    {
+      "pkg_id": "6db0819f",
+      "started_at": 1798709990,
+      "started_at_cairo": "2026-12-31 11:39",
+      "status": "abandoned",
+      "fmt": "reel",
+      "topic": "",
+      "title": "",
+      "mode": "manual",
+      "slot": "",
+      "finished_at": 1798710207,
+      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+      "alerted_at": 0,
+      "finished_at_cairo": "2026-12-31 11:43",
+      "abandoned_at": 1798797449
+    },
+    {
+      "pkg_id": "a5bc07ce",
+      "started_at": 1798710949,
+      "started_at_cairo": "2026-12-31 11:55",
+      "status": "abandoned",
+      "fmt": "carousel",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_11_carousel",
+      "finished_at": 1798710978,
+      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+      "alerted_at": 0,
+      "finished_at_cairo": "2026-12-31 11:56",
+      "abandoned_at": 1798797449
+    },
+    {
+      "pkg_id": "9ce8de95",
+      "started_at": 1798797478,
+      "started_at_cairo": "2027-01-01 11:57",
+      "status": "retry",
+      "fmt": "carousel",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_11_carousel",
+      "finished_at": 1798797662,
+      "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• مفيش تفاصيل مزوّدين متسجلة.\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر",
+      "alerted_at": 0,
+      "finished_at_cairo": "2027-01-01 12:01",
+      "alerted_reasons": [
+        "retry_saved_all_down"
+      ]
+    },
+    {
+      "pkg_id": "96281d24",
+      "started_at": 1798797663,
+      "started_at_cairo": "2027-01-01 12:01",
+      "status": "retry",
+      "fmt": "carousel",
+      "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_11_carousel",
+      "finished_at": 1798797663,
+      "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• مفيش تفاصيل مزوّدين متسجلة.\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر",
+      "alerted_at": 0,
+      "finished_at_cairo": "2027-01-01 12:01",
+      "alerted_reasons": [
+        "retry_saved_all_down"
+      ]
     }
   ]
 }
