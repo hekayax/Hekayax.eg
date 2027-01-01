@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798807950,
+ "updated_at": 1798808488,
  "entries": [
   {
    "pkg_id": "d894c180",
@@ -1983,29 +1983,30 @@
    "pkg_id": "74b62810",
    "started_at": 1798721158,
    "started_at_cairo": "2026-12-31 14:45",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798721556,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-31 14:52"
+   "finished_at_cairo": "2026-12-31 14:52",
+   "abandoned_at": 1798808488
   },
   {
    "pkg_id": "58f63623",
    "started_at": 1798721556,
    "started_at_cairo": "2026-12-31 14:52",
-   "status": "failed",
+   "status": "archived",
    "fmt": "text_post",
    "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
    "title": "لماذا صار الحجز كله على الهاتف",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798721666,
-   "reason": "KeyError: 'post_body'",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798721666,
    "alerted_reasons": [
     "library_fallback_used"
@@ -2017,14 +2018,14 @@
    "pkg_id": "25f2dcc7",
    "started_at": 1798721666,
    "started_at_cairo": "2026-12-31 14:54",
-   "status": "failed",
+   "status": "archived",
    "fmt": "carousel",
    "topic": "الأطلس المتحرك: ممرات مائية وخرائط تُعيد صياغة التاريخ",
    "title": "الفلاتر تغيّر ما تراه في المرآة",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798721867,
-   "reason": "KeyError: 'slides'",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798721867,
    "alerted_reasons": [
     "library_fallback_used"
@@ -2036,19 +2037,20 @@
    "pkg_id": "aef54eb4",
    "started_at": 1798721867,
    "started_at_cairo": "2026-12-31 14:57",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "card",
    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798721869,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
    "alerted_reasons": [
     "library_fallback_used"
    ],
-   "finished_at_cairo": "2026-12-31 14:57"
+   "finished_at_cairo": "2026-12-31 14:57",
+   "abandoned_at": 1798808488
   },
   {
    "pkg_id": "0b124d47",
