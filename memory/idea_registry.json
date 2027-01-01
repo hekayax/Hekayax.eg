@@ -2547,5 +2547,32 @@
     "reason": "",
     "created_at": 1798807950,
     "updated_at": 1798807950
+  },
+  {
+    "pkg_id": "96f7756d",
+    "title": "كيف تشكل الشبكات الاجتماعية هوية الأسرة؟",
+    "core_concept": "تأثير الشبكات الاجتماعية على بناء الهوية الأسرية",
+    "full_hash": "18347c91f55ace7378b9c525",
+    "title_hash": "52b9da592ef8b563eab5b94b",
+    "concept_hash": "ca990e4e9d5c1715b3d026e4",
+    "toks": [
+      "الاجتماعيه",
+      "الاسره؟",
+      "الاسريه",
+      "الشبكات",
+      "الهويه",
+      "بناء",
+      "تاثير",
+      "تشكل",
+      "علي",
+      "كيف",
+      "هويه"
+    ],
+    "pillar": "society",
+    "format": "carousel",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798810266,
+    "updated_at": 1798810266
   }
 ]
