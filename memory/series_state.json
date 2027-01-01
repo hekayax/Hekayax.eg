@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 68,
+  "reserved_episode_number": 69,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -66,7 +66,8 @@
     "48122203": 65,
     "d0b50b20": 66,
     "6b80c7a8": 67,
-    "24871186": 68
+    "24871186": 68,
+    "37e5ca66": 69
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -171,10 +172,10 @@
           "published_at": 0
         },
         "4": {
-          "pkg_id": "43f48d6a",
-          "title": "خريطة واحدة في برلين.. كيف قُسمت أفريقيا دون أن يجلس أفريقي واحد؟",
+          "pkg_id": "37e5ca66",
+          "title": "جبال الألب سور أوروبا الطبيعي",
           "status": "reserved",
-          "reserved_at": 1798452728,
+          "reserved_at": 1798811423,
           "published_at": 0
         },
         "5": {
