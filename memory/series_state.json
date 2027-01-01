@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 65,
+  "reserved_episode_number": 66,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -63,7 +63,8 @@
     "fa6374f7": 62,
     "f309c69f": 63,
     "4cb2b6c6": 64,
-    "48122203": 65
+    "48122203": 65,
+    "d0b50b20": 66
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -143,14 +144,14 @@
     },
     "arc:خرائط صنعت المصير": {
       "name": "خرائط صنعت المصير",
-      "pillar": "geography",
+      "pillar": "facts",
       "created_at": 1797958531,
       "parts": {
         "1": {
-          "pkg_id": "5b58adfb",
-          "title": "كيف غيّرت خريطة واحدة وجه التجارة والمصير العالمي؟",
+          "pkg_id": "d0b50b20",
+          "title": "العطسة تخرج بسرعة عالية جداً",
           "status": "reserved",
-          "reserved_at": 1798397284,
+          "reserved_at": 1798800056,
           "published_at": 0
         },
         "2": {
