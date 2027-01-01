@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798829431,
+ "updated_at": 1798830083,
  "entries": [
   {
    "pkg_id": "6201d176",
@@ -2067,14 +2067,14 @@
    "pkg_id": "ef0a0621",
    "started_at": 1798743001,
    "started_at_cairo": "2026-12-31 20:50",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "مترو يعمل أربعًا وعشرين ساعة",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 1798743651,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («سلسلة جبال تقطع قارة كاملة») — ممنوع يتكتب مرتين في نفس الكابشن.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798743652,
    "finished_at_cairo": "2026-12-31 21:00",
    "alert_sent": true
@@ -2083,14 +2083,14 @@
    "pkg_id": "c17f2878",
    "started_at": 1798743652,
    "started_at_cairo": "2026-12-31 21:00",
-   "status": "died_alerted",
+   "status": "archived",
    "fmt": "reel",
    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 0,
-   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798754486,
    "alerted_day": "2027-01-01",
    "alert_sent": true
