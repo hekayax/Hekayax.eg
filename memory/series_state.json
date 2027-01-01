@@ -193,7 +193,7 @@
     },
     "arc:دروس من التاريخ": {
       "name": "دروس من التاريخ",
-      "pillar": "history",
+      "pillar": "society",
       "created_at": 1798109900,
       "parts": {
         "1": {
@@ -204,10 +204,10 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "22871925",
-          "title": "ماذا لو كانت لديك ساعة إضافية، وتضطر لتسابق وقتك؟",
+          "pkg_id": "7d1e1232",
+          "title": "العمل عن بعد غيّر شكل المدن",
           "status": "reserved",
-          "reserved_at": 1798829222,
+          "reserved_at": 1798832716,
           "published_at": 0
         },
         "3": {

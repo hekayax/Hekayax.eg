@@ -1,54 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798831292,
+ "updated_at": 1798833314,
  "entries": [
-  {
-   "pkg_id": "849de9b6",
-   "started_at": 1798473479,
-   "started_at_cairo": "2026-12-28 17:57",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798473718,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 18:01"
-  },
-  {
-   "pkg_id": "734dd7bb",
-   "started_at": 1798473718,
-   "started_at_cairo": "2026-12-28 18:01",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798473726,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798473726,
-   "finished_at_cairo": "2026-12-28 18:02",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "30c5613a",
-   "started_at": 1798473726,
-   "started_at_cairo": "2026-12-28 18:02",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798473766,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798473767,
-   "finished_at_cairo": "2026-12-28 18:02",
-   "alert_sent": true
-  },
   {
    "pkg_id": "d3f576e1",
    "started_at": 1798476961,
@@ -3162,6 +3115,58 @@
    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• مفيش تفاصيل مزوّدين متسجلة.\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-01 21:21",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
+  },
+  {
+   "pkg_id": "809c888a",
+   "started_at": 1798832679,
+   "started_at_cairo": "2027-01-01 21:44",
+   "status": "retry",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798832714,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• zai: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.01ث)\n• nvidia: المزوّد رجّع خطأ أو مهلة",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 21:45",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
+  },
+  {
+   "pkg_id": "7d1e1232",
+   "started_at": 1798832715,
+   "started_at_cairo": "2027-01-01 21:45",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "شبكات التواصل وتأثيرها على الهوية الأسرية اليوم\n\n كيف تشكل الشبكات الاجتماعية هوية الأسرة؟\n\n• الفكرة: شبكاتنا الرقمية تعيد صياغة مفاهيمنا الأسرية وتؤثر في سلوكن",
+   "title": "العمل عن بعد غيّر شكل المدن",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798833300,
+   "reason": "QualityGateError: DURATION_SHORT_AFTER_ATTEMPTS: فشل الريل بعد 2 محاولات: محاولة 1: 42.03ث، محاولة 2: 37.03ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+   "alerted_at": 1798833300,
+   "finished_at_cairo": "2027-01-01 21:55",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "bc074cdc",
+   "started_at": 1798833300,
+   "started_at_cairo": "2027-01-01 21:55",
+   "status": "retry",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798833314,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• zai: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.01ث)\n• nvidia: المزوّد رجّع خطأ أو مهلة",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 21:55",
    "alerted_reasons": [
     "retry_saved_all_down"
    ]
