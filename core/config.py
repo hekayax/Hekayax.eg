@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.21"
+APP_VERSION = "5.22"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -295,8 +295,22 @@ META_TRANSIENT_CODES = {1, 2, 4, 17, 32, 341, 613, 80002, 80004, 2207027}
 
 # ==================== المسارات ====================
 BASE_DIR = Path(__file__).resolve().parent.parent
-MEMORY_DIR = BASE_DIR / "memory"
-QUEUE_DIR = BASE_DIR / "queue"
+# V5.22 (بند ٣١٨): وضع تست صريح — السويت مايشوفش state المستودع خالص. أي قراءة لـmemory/
+# أو queue/ بتروح لمجلد مؤقت فاضي (قيم افتراضية محايدة)، إلا لو التست ظبّط مساره صراحةً.
+TEST_MODE = str(os.environ.get("HEKAYAX_TEST_MODE", "") or "").strip() == "1"
+if TEST_MODE:
+    import tempfile as _tempfile_test_mode
+    # المجلد ثابت عبر أي importlib.reload(config) — وإلا كل reload يغيّر المسار
+    # وتستات العزل (214/386) تشوف مسارين مختلفين.
+    _TEST_STATE_ROOT = Path(os.environ.get("HEKAYAX_TEST_STATE_DIR")
+                            or _tempfile_test_mode.mkdtemp(prefix="hekayax_test_state_"))
+    MEMORY_DIR = _TEST_STATE_ROOT / "memory"
+    QUEUE_DIR = _TEST_STATE_ROOT / "queue"
+    MEMORY_DIR.mkdir(parents=True, exist_ok=True)
+    QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+else:
+    MEMORY_DIR = BASE_DIR / "memory"
+    QUEUE_DIR = BASE_DIR / "queue"
 LOCAL_TEST_OUT_DIR = BASE_DIR / "local_test_out"
 ASSETS_FONTS_DIR = BASE_DIR / "assets" / "fonts"
 TEST_FIXTURES_DIR = BASE_DIR / "assets" / "test_fixtures"
