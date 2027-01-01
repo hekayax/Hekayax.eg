@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798818546,
+ "updated_at": 1798821439,
  "entries": [
   {
    "pkg_id": "a4c3c325",
@@ -2080,14 +2080,14 @@
    "pkg_id": "29f6f0e2",
    "started_at": 1798731961,
    "started_at_cairo": "2026-12-31 17:46",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "هل تساءلت يومًا لماذا يظلّ الناس يراقبونك في الصمت، كأنهم يحملون أسرارًا لا يعرفونها؟",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798732489,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («الغش الصغير يكشف ما بعده») — ممنوع يتكتب مرتين في نفس الكابشن.\n• مدة الفيديو (39.07ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798732490,
    "finished_at_cairo": "2026-12-31 17:54",
    "alert_sent": true
@@ -2096,16 +2096,17 @@
    "pkg_id": "e8fdf8ca",
    "started_at": 1798732490,
    "started_at_cairo": "2026-12-31 17:54",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "reel",
    "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798732783,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-31 17:59"
+   "finished_at_cairo": "2026-12-31 17:59",
+   "abandoned_at": 1798819283
   },
   {
    "pkg_id": "bc152b10",
@@ -3055,54 +3056,6 @@
    "finished_at_cairo": "2026-12-28 13:03"
   },
   {
-   "pkg_id": "3de9af25",
-   "started_at": 1798728582,
-   "started_at_cairo": "2026-12-31 16:49",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "الوعد الصغير الذي لا يُنفَّذ",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1798729039,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798729039,
-   "finished_at_cairo": "2026-12-31 16:57",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "0fcc395f",
-   "started_at": 1798729039,
-   "started_at_cairo": "2026-12-31 16:57",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "لماذا تصغّر الخريطة التقليدية قارات بأكملها؟",
-   "title": "أهوار العراق ومياهها التي تتغير",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 1798729513,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798729514,
-   "finished_at_cairo": "2026-12-31 17:05",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "242aa965",
-   "started_at": 1798729514,
-   "started_at_cairo": "2026-12-31 17:05",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
-   "title": "",
-   "mode": "manual",
-   "slot": "",
-   "finished_at": 0,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798754486,
-   "alerted_day": "2027-01-01",
-   "alert_sent": true
-  },
-  {
    "pkg_id": "858a38d1",
    "started_at": 1798729869,
    "started_at_cairo": "2026-12-31 17:11",
@@ -3148,6 +3101,56 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-01 17:49"
+  },
+  {
+   "pkg_id": "e8fdf8ca",
+   "started_at": 1798732490,
+   "started_at_cairo": "2026-12-31 17:54",
+   "status": "abandoned",
+   "fmt": "reel",
+   "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798732783,
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+   "alerted_at": 0,
+   "finished_at_cairo": "2026-12-31 17:59",
+   "abandoned_at": 1798819302
+  },
+  {
+   "pkg_id": "03235315",
+   "started_at": 1798820857,
+   "started_at_cairo": "2027-01-01 18:27",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "حريق لندن الذي أعاد بناء المدينة",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798821431,
+   "reason": "QualityGateError: فشل الريل بعد 2 محاولات: محاولة 1: 40.1ث، محاولة 2: 40.23ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+   "alerted_at": 1798821432,
+   "finished_at_cairo": "2027-01-01 18:37",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "a6b5a2d2",
+   "started_at": 1798821432,
+   "started_at_cairo": "2027-01-01 18:37",
+   "status": "retry",
+   "fmt": "carousel",
+   "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798821439,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• zai: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.01ث)\n• nvidia: المزوّد رجّع خطأ أو مهلة",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 18:37",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
   }
  ]
 }
