@@ -12242,7 +12242,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.16", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.20", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12938,7 +12938,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.16", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.20", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13537,7 +13537,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.16", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.20", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13928,7 +13928,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15123,7 +15123,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15746,7 +15746,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17436,7 +17436,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17736,7 +17736,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.16", config.APP_VERSION
+        assert config.APP_VERSION == "5.20", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17894,7 +17894,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17994,7 +17994,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18130,7 +18130,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19961,7 +19961,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.16", config.APP_VERSION
+    assert config.APP_VERSION == "5.20", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -24416,8 +24416,11 @@ def test_234_v478_a_voice_that_fails_twice_is_skipped_and_narration_never_gaps()
 def test_235_v478_package_wall_budget_stops_before_the_job_timeout():
     """V4.78 (بند ٣٠ج): ميزانية جدار ساعة للحزمة، والفحص قبل الرندر وبيسجّل الأرقام."""
     from core import config as _cfg
-    assert 120 <= int(_cfg.PACKAGE_WALL_BUDGET_SEC) <= 1200, _cfg.PACKAGE_WALL_BUDGET_SEC
-    assert int(_cfg.PACKAGE_WALL_BUDGET_SEC) < 1200, "الميزانية لازم تكون أقل من مهلة الجوب (20 دقيقة)"
+    # V5.20 (بند ٣١٦): الميزانية اترفعت 780 ⇒ 1500 على قياس ~١٢٠٠ث للريل؛ السقف اتوسّع معاها
+    # وبقى مربوط بمهلة الخطوة الفعلية بدل رقم مكتوب.
+    assert 120 <= int(_cfg.PACKAGE_WALL_BUDGET_SEC) <= 2400, _cfg.PACKAGE_WALL_BUDGET_SEC
+    assert int(_cfg.PACKAGE_WALL_BUDGET_SEC) < int(_cfg.PACKAGE_STEP_TIMEOUT_MIN) * 60, \
+        "الميزانية لازم تكون أقل من مهلة الخطوة"
 
     src = (ROOT / "main.py").read_text(encoding="utf-8")
     i_log = src.find("PACKAGE_WALL_BUDGET: elapsed=")
@@ -30327,7 +30330,8 @@ def test_426_v496_the_workflow_runs_far_less_and_cancels_stale_runs():
     # إلغاء التشغيلة القديمة + ميزانية توليد قصيرة
     assert parsed["concurrency"]["cancel-in-progress"] is False, parsed["concurrency"]
     assert str(parsed["concurrency"]["queue"]) == "max", parsed["concurrency"]
-    assert int(parsed["jobs"]["generate_job"]["timeout-minutes"]) == 25, parsed["jobs"]["generate_job"]["timeout-minutes"]
+    # V5.20 (بند ٣١٦): 40 دقيقة للجوب = 35 للخطوة + هامش (الميزانية 1500ث + 600ث هامش)
+    assert int(parsed["jobs"]["generate_job"]["timeout-minutes"]) == 40, parsed["jobs"]["generate_job"]["timeout-minutes"]
     # خطوة الأرتيفاكت: طباعة الملفات قبل الرفع + ضغط صفر + overwrite
     assert "actions/upload-artifact@v4" in wf_txt
     art = wf_txt.split("- name: Upload reel media artifacts", 1)[1].split("- name:", 1)[0]
@@ -31423,6 +31427,195 @@ def test_465_v516_every_expensive_stage_prints_its_own_time():
     assert "name=state_commit" in _wf, "دفع الحالة مش متوقّت"
 
 
+def test_466_v517_the_pronunciation_dictionary_fixes_mispronounced_words():
+    """V5.17 (بند ٣٠٩): عبدالله سمع «المسام» بتتقال «المِسَم». القاموس بيستبدل الكلمة بالشكل
+    المشكّل قبل الـTTS، وبيطبع TTS_PRON_FIX، وقابل للتوسيع بلا كود (ملف JSON)."""
+    import json as _js
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from core import pronunciation as _pr
+    from core import audio_studio as _as_
+
+    assert len(_pr.load_pronunciation_map()) >= 20
+    _fixed, _fixes = _pr.apply_pronunciation("المسام في الجلد")
+    assert "المَسَامّ" in _fixed, _fixed
+    assert any(f["word"] == "المسام" for f in _fixes), _fixes
+
+    # التوسيع بلا كود: ملف JSON مؤقت بكلمة جديدة بيتقرا فورًا
+    with _tf.TemporaryDirectory() as td:
+        _p = _P(td) / "pron.json"
+        _p.write_text(_js.dumps({"words": {"الخنفساء": "الخُنْفُسَاء"}}, ensure_ascii=False), encoding="utf-8")
+        with patch.object(_pr, "_PRON_FILE", _p), patch.object(_pr, "_CACHE", {"mtime": None, "map": {}}):
+            _out, _fx = _pr.apply_pronunciation("الخنفساء على الورقة")
+        assert "الخُنْفُسَاء" in _out, _out
+        assert _fx and _fx[0]["word"] == "الخنفساء", _fx
+
+    # وبيتطبق فعليًا جوه مسار الـTTS قبل النطق
+    _txt, _meta = _as_.prepare_narration_for_tts("المَسَامّ فِي الجِلْد", require_diacritics=False)
+    assert isinstance(_meta.get("pronunciation_fixes"), list)
+
+
+def test_467_v517_tashkeel_coverage_is_per_word_and_blocks_publish():
+    """V5.17 (بند ٣١٠): التغطية بتتحسب كلمة بكلمة مش نسبة حروف — كلمة واحدة بلا حركة بتظهر
+    في TASHKEEL_GAPS، ولو التغطية أقل من الحد الحزمة ما تنشرش."""
+    from core import pronunciation as _pr
+    from core import config as _cfg
+
+    _cov = _pr.tashkeel_coverage("المَسَامّ فِي الجِلْد تُسَاعِدُ")
+    assert _cov["coverage"] == 1.0 and _cov["gaps"] == [], _cov
+
+    _cov2 = _pr.tashkeel_coverage("المَسَامّ في الجِلْد تُسَاعِدُ")
+    assert _cov2["gaps"] == ["في"], _cov2
+    assert _cov2["coverage"] < 1.0, _cov2
+
+    assert 0.0 < float(_cfg.TASHKEEL_MIN_COVERAGE) <= 1.0, _cfg.TASHKEEL_MIN_COVERAGE
+    _src = (__import__("pathlib").Path(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "تغطية التشكيل ناقصة" in _src, "بوابة النشر مش موصولة"
+
+
+def test_468_v518_deterministic_diacritics_rules_reach_coverage_without_any_model_call():
+    """V5.18 (بند ٣١١): تغطية ٠.٩٥ مع سقف ٤ نداءات نموذج = حجب شبه كل الحزم. الحل: قواعد
+    حركات حتمية (كلمات وظيفية + التعريف) **بصفر نداء نموذج** قبل أي نداء."""
+    from core import pronunciation as _pr
+    from core import audio_studio as _as
+
+    _calls = []
+
+    def _boom(*a, **k):
+        _calls.append(a)
+        raise AssertionError("ممنوع نداء نموذج في مسار التشكيل الحتمي")
+
+    with patch("core.brain.generate_json_from_llm", side_effect=_boom):
+        _txt, _meta = _as.prepare_narration_for_tts("المسام في الجلد تساعد على التعرق",
+                                                    require_diacritics=False)
+    assert _calls == [], f"نداء نموذج اتنادى: {_calls}"
+    assert "المَسَامّ" in _txt, _txt          # من القاموس
+    assert "فِي" in _txt and "عَلَى" in _txt, _txt   # من القواعد الحتمية
+    _cov = _pr.tashkeel_coverage(_txt)
+    assert _cov["coverage"] >= 0.6, _cov
+    assert "المسام" not in _cov["gaps"], _cov["gaps"]
+
+    # ونص متشكّل بالكامل ما بيتلمسش
+    _full = "المَسَامّ فِي الجِلْد تُسَاعِدُ عَلَى التَّعَرُّق"
+    _out2, _fx2 = _pr.apply_pronunciation(_full)
+    assert _out2 == _full, (_out2, _fx2)
+
+
+def test_469_v518_a_dropped_scene_is_never_silent_and_tts_input_is_saved():
+    """V5.18 (بند ٣١٤+٣١٥): محتوى اختفى قبل الرندر بلا أثر. لازم SCENE_DROPPED بسببه،
+    وtts_input.txt محفوظ في الأرتيفاكت."""
+    from pathlib import Path as _PathP
+
+    _vs = (_PathP(ROOT) / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "SCENE_DROPPED: scene=" in _vs, "حذف المشهد مش مسجّل"
+    assert "reason=duration_trim" in _vs and "reason=quality" in _vs, "سبب الحذف مش مسجّل"
+    assert "tts_input.txt" in _vs and "TTS_INPUT_SAVED" in _vs, "نص الصوت مش محفوظ"
+    _main = (_PathP(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert '"*.txt"' in _main, "الأرتيفاكت مش بينسخ نص الصوت"
+
+
+def test_470_v518_a_reply_to_a_preview_edits_instead_of_generating():
+    """V5.18 (بند ٣١٣): الرد على ألبوم كاروسيل ولّد **حزمة جديدة** كاملة. أي رد على رسالة
+    معاينة لازم يعدّل نفس الحزمة، وممنوع يوصل لمسار التوليد."""
+    from pathlib import Path as _PathP
+
+    _js = (_PathP(ROOT) / "worker.js").read_text(encoding="utf-8")
+    assert "media_group_id" in _js and "editMessageCaption" in _js, "مسار تعديل الألبوم مش موجود"
+    assert "مش هتولّد حزمة جديدة" in _js, "رسالة المنع مش موجودة"
+    # الرد بيتعامل قبل أي مسار توليد: أول `let fmt = "reel"` لازم يكون بعد كتلة الرد
+    _reply_at = _js.index("const replied = msg.reply_to_message")
+    _gen_at = _js.index('let fmt = "reel"')
+    assert _reply_at < _gen_at, "كتلة الرد بعد مسار التوليد"
+
+
+def test_471_v519_carousel_cover_and_takeaway_dedupe():
+    """V5.19 (بند ٣١٤): غلاف الكاروسيل == العنوان (أو == السطر الفرعي) كان بيتطبع مرتين،
+    والخلاصة == التطبيق العملي كانت بتتكرر في الشريحة الأخيرة. الغلاف يتغيّر للـangle أو عنوان
+    أول شريحة (CAROUSEL_HOOK_DEDUPED)، والخلاصة المكررة تتشال (CAROUSEL_TAKEAWAY_DUPLICATE)،
+    والحزمة السليمة ما تتغيّرش."""
+    import io
+    import contextlib
+
+    constitution = brain._deep_writing_constitution([])
+
+    def _mk_raw(**over):
+        raw = {
+            "core_concept": "الاستمرارية الصغيرة أقوى من الحماس المؤقت",
+            "source_reference": "", "source_url": "",
+            "cover_hook": "قوة العادات الصغيرة",
+            "title": "قوة العادات الصغيرة",
+            "cover_subtitle": "أربع خطوات عملية لبناء عادة تدوم",
+            "caption_idea": "العادة الصغيرة المتكررة تصنع فرقاً أكبر من القرار الكبير المؤقت",
+            "caption_evidence": "لا يوجد مصدر خارجي",
+            "caption_application": "اختر عادة واحدة ونفذها غداً في نفس الوقت",
+            "caption": "إيه أول عادة هتبدأ بيها؟",
+            "search_phrase": "إزاي تبني عادة صغيرة تدوم مع الوقت",
+            "hashtags": ["#العادات", "#تطوير_الذات"],
+            "slides": [
+                {"heading": "ابدأ صغيراً جداً", "body": "اختار فعل واحد بسيط تقدر تكرره كل يوم بدون مجهود كبير"},
+                {"heading": "اربطها بموعد ثابت", "body": "حدد وقت ومكان واضحين للعادة عشان الدماغ ما يحتاجش قرار جديد"},
+                {"heading": "قيس التكرار", "body": "علّم على كل يوم نفذت فيه العادة وشوف التقدم بعينك"},
+            ],
+            "closing_takeaway": "الاستمرارية الصغيرة تبني ثقة أكبر من أي قرار كبير",
+            "closing_question": "إيه العادة الصغيرة اللي هتبدأ بيها بكرة؟",
+        }
+        raw.update(over)
+        return raw
+
+    def _run(raw):
+        buf = io.StringIO()
+        with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+            tmp = Path(td)
+            _v443_patch_memory(tmp, stack)
+            stack.enter_context(patch.object(brain, "generate_json_from_llm", return_value=raw))
+            with contextlib.redirect_stdout(buf):
+                out = brain._generate_carousel("wisdom", "خطوة عملية", "paradox", "v5_19_test",
+                                               "اختبار", constitution)
+        return out, buf.getvalue()
+
+    # (١) غلاف == عنوان ⇒ اتغيّر للـangle واتطبع CAROUSEL_HOOK_DEDUPED
+    out, log = _run(_mk_raw())
+    assert out["cover_hook"] == "الاستمرارية الصغيرة أقوى من الحماس المؤقت", out["cover_hook"]
+    assert "CAROUSEL_HOOK_DEDUPED" in log, log
+
+    # (٢) غلاف == السطر الفرعي ⇒ اتغيّر للـangle برضه
+    out, log = _run(_mk_raw(cover_hook="أربع خطوات عملية لبناء عادة تدوم",
+                            title="قوة العادات الصغيرة"))
+    assert out["cover_hook"] == "الاستمرارية الصغيرة أقوى من الحماس المؤقت", out["cover_hook"]
+    assert "CAROUSEL_HOOK_DEDUPED" in log, log
+
+    # (٣) الغلاف == العنوان والـangle == العنوان ⇒ عنوان أول شريحة
+    out, log = _run(_mk_raw(core_concept="قوة العادات الصغيرة"))
+    assert out["cover_hook"] == "ابدأ صغيراً جداً", out["cover_hook"]
+    assert "CAROUSEL_HOOK_DEDUPED" in log, log
+
+    # (٤) خلاصة == التطبيق العملي ⇒ اتشالت واتطبع CAROUSEL_TAKEAWAY_DUPLICATE
+    out, log = _run(_mk_raw(closing_takeaway="اختر عادة واحدة ونفذها غداً في نفس الوقت"))
+    assert out["closing_takeaway"] == "", out["closing_takeaway"]
+    assert "CAROUSEL_TAKEAWAY_DUPLICATE" in log, log
+
+    # (٥) خلاصة جوه التطبيق العملي ⇒ اتشالت
+    out, log = _run(_mk_raw(closing_takeaway="اختر عادة واحدة ونفذها غداً"))
+    assert out["closing_takeaway"] == "", out["closing_takeaway"]
+    assert "CAROUSEL_TAKEAWAY_DUPLICATE" in log, log
+
+    # (٦) خلاصة بتكرر عنوان شريحة ⇒ اتشالت
+    out, log = _run(_mk_raw(closing_takeaway="اختار فعل واحد بسيط تقدر تكرره كل يوم بدون مجهود"))
+    assert out["closing_takeaway"] == "", out["closing_takeaway"]
+    assert "CAROUSEL_TAKEAWAY_DUPLICATE" in log, log
+
+    # (٧) الحزمة السليمة ما تتغيّرش: الغلاف والخلاصة زي ما هما ومفيش أي سطر CAROUSEL_
+    raw_ok = _mk_raw(cover_hook="عادة واحدة تكفي", closing_takeaway="القرار الكبير يبدأ صغيراً ثم يكبر بالتكرار")
+    out, log = _run(raw_ok)
+    assert out["cover_hook"] == "عادة واحدة تكفي", out["cover_hook"]
+    assert out["closing_takeaway"] == "القرار الكبير يبدأ صغيراً ثم يكبر بالتكرار", out["closing_takeaway"]
+    assert "CAROUSEL_HOOK_DEDUPED" not in log and "CAROUSEL_TAKEAWAY_DUPLICATE" not in log, log
+
+    # (٨) الرندر بيقبل خلاصة فاضية (شريحة الخاتمة تعرض السؤال بس) — السطر بقى .get
+    _ds = (Path(ROOT) / "core" / "design_studio.py").read_text(encoding="utf-8")
+    assert 'content.get("closing_takeaway") or ""' in _ds, "design_studio لازم يقبل خلاصة فاضية"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -31896,6 +32089,12 @@ if __name__ == "__main__":
         test_463_v515_one_tts_request_for_the_whole_reel_then_split_by_timings,
         test_464_v516_the_duration_target_uses_the_measured_speech_rate,
         test_465_v516_every_expensive_stage_prints_its_own_time,
+        test_466_v517_the_pronunciation_dictionary_fixes_mispronounced_words,
+        test_467_v517_tashkeel_coverage_is_per_word_and_blocks_publish,
+        test_468_v518_deterministic_diacritics_rules_reach_coverage_without_any_model_call,
+        test_469_v518_a_dropped_scene_is_never_silent_and_tts_input_is_saved,
+        test_470_v518_a_reply_to_a_preview_edits_instead_of_generating,
+        test_471_v519_carousel_cover_and_takeaway_dedupe,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

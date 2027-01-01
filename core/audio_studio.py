@@ -158,6 +158,13 @@ def strip_arabic_diacritics(text: str) -> str:
 
 def prepare_narration_for_tts(text: str, *, require_diacritics: bool = True, voice_id: str = "") -> tuple[str, dict]:
     rephrased, changes = rephrase_ambiguous_tts_phrases(text)
+    # V5.17 (بند ٣٠٩): قاموس النطق قبل أي حاجة — «المسام» كانت بتتقال «المِسَم».
+    try:
+        from core.pronunciation import apply_pronunciation as _apply_pron
+        rephrased, _pron_fixes = _apply_pron(rephrased)
+    except Exception as _pron_exc:  # noqa: BLE001 - القاموس مش حرج
+        log_warning("audio_studio", "pronunciation_apply_failed", _pron_exc)
+        _pron_fixes = []
     ratio = compute_arabic_diacritics_ratio(rephrased)
     fully_diac = ratio >= 0.48
     if require_diacritics and not fully_diac:
@@ -167,6 +174,7 @@ def prepare_narration_for_tts(text: str, *, require_diacritics: bool = True, voi
         )
     return rephrased, {
         "rephrased_changes": changes,
+        "pronunciation_fixes": _pron_fixes,
         "diacritics_ratio": ratio,
         "fully_diacritized": fully_diac,
         "display_text": strip_arabic_diacritics(rephrased),

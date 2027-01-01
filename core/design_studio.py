@@ -819,7 +819,7 @@ def render_carousel_slides(content: dict, theme: str, output_dir: Path) -> list[
     dc = ImageDraw.Draw(closing, "RGBA")
 
     tk_font = load_font("amiri", 50)
-    tk_lines = wrap_text_rtl(dc, content["closing_takeaway"], tk_font, max_w=820)
+    tk_lines = wrap_text_rtl(dc, content.get("closing_takeaway") or "", tk_font, max_w=820)  # V5.19: خلاصة مكررة = مش موجودة
     qs_font = load_font("cairo", 34)
     qs_lines = wrap_text_rtl(dc, content["closing_question"], qs_font, max_w=770)
 

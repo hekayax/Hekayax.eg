@@ -1,5 +1,5 @@
 // V4.78 (بند ١٨): نسخة الوركر من مكان واحد — كل نص بيوصل للمستخدم بيتحسب منها.
-const WORKER_VERSION = "5.16";
+const WORKER_VERSION = "5.20";
 
 const RATE_LIMIT_BUCKETS = {
   publish: [],  // النشر والرفض والـ Kill Switch — عداد مستقل لا يتأثر أبداً بفحص /status
@@ -1318,6 +1318,33 @@ async function handleMessage(msg, env) {
       });
       return;
     }
+
+    // V5.18 (بند ٣١٣): أي رد على رسالة معاينة (كاروسيل/ريل/بوست) = تعديل على نفس الحزمة.
+    // قبل كده الرد على ألبوم الكاروسيل كان بيعدّي للمسار العام ويولّد **حزمة جديدة** كاملة.
+    if (replied.media_group_id || replied.caption !== undefined) {
+      const editRes = await tgApi(env, "editMessageCaption", {
+        chat_id: chatId,
+        message_id: replied.message_id,
+        caption: text.slice(0, 1000),
+        reply_markup: existingMarkup,
+      });
+      await tgApi(env, "sendMessage", {
+        chat_id: chatId,
+        text: editRes?.ok
+          ? "✅ تم تحديث نص البطاقة على نفس الحزمة (مفيش حزمة جديدة)."
+          : "⚠️ تعذر تعديل البطاقة — افتح الحزمة من زر «تعديل» أو ابعت الأمر بصيغة «كاروسيل: …» لو قصدك حزمة جديدة.",
+      });
+      return;
+    }
+
+    // رد على رسالة مش معاينة: ممنوع توليد حزمة جديدة بالغلط.
+    await tgApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "✋ الرسالة دي رد على رسالة تانية، فمش هتولّد حزمة جديدة. " +
+            "لو عايز تعدّل: اعمل Reply على صورة/نص المعاينة نفسه. " +
+            "ولو عايز حزمة جديدة اكتب الأمر صريح: «ريلز: …» أو «كاروسيل: …».",
+    });
+    return;
   }
 
   let fmt = "reel";

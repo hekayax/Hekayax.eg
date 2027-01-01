@@ -31,6 +31,7 @@ from core.audio_studio import (
 )
 from core.config import (
     PACKAGE_ATTEMPT_MIN_SEC,
+    TASHKEEL_MIN_COVERAGE,
     ALLOW_SOLID_BG,
     AUDIO_SILENCE_REL_DB,
     AUDIO_SR,
@@ -758,6 +759,8 @@ def acquire_scene_media_with_quality_fallback(
             if _drop_at is None:
                 _drop_at = max(0, len(work_scenes) - 2)
             _dropped = work_scenes.pop(_drop_at)
+            print(f"SCENE_DROPPED: scene={_drop_at + 1} reason=quality "
+                  f"narration={str((_dropped or {}).get('narration') or '')[:70]!r}", flush=True)
             log_warning("video_studio", "scene_dropped_for_quality",
                         f"عدد المشاهد بقى {len(work_scenes)} (اتشال المشهد {_drop_at + 1} مش الأخير): {scene_exc}")
     stats = dict(stats or {})
@@ -862,6 +865,17 @@ def trim_scenes_after_tts(scenes: list[dict], raw_voice_paths: list[Path], *,
         keep.remove(victim)
         dropped.append(victim)
         total -= durs[victim]
+        # V5.18 (بند ٣١٤): ممنوع مشهد يختفي بصمت — كل حذف بيتطبع بسببه ونصه.
+        try:
+            print(f"SCENE_DROPPED: scene={victim + 1} reason=duration_trim "
+                  f"dur={round(float(durs[victim] or 0.0), 2)}s total={round(total, 2)}s "
+                  f"limit={limit}s narration={str((scenes[victim] or {}).get('narration') or '')[:70]!r}",
+                  flush=True)
+            append_audit_log({"action": "scene_dropped", "scene": victim + 1,
+                              "reason": "duration_trim", "dur_s": round(float(durs[victim] or 0.0), 2),
+                              "narration": str((scenes[victim] or {}).get("narration") or "")[:200]})
+        except Exception:  # noqa: BLE001
+            pass
     # V4.87 (بند ٢٢٥): القص ممنوع ينزل تحت الحد الأدنى للمدة. التشغيل الحقيقي قصّ
     # 61.06ث → 46.25ث وبعدها الفيديو طلع 37.8ث (تحت 44.5) — يعني القص شال مشاهد زيادة
     # عن اللازم. لو النزول تحت الحد، بنرجّع آخر المشاهد المحذوفة ما دام السقف بيسمح.
@@ -1535,6 +1549,28 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             output_path=work_dir / f"reel_cover_{pkg_id}.png",
             episode_label=ep_label,
         )
+
+    # V5.18 (بند ٣١٥): نحفظ **بالضبط** النص المتشكّل اللي راح للصوت — من غير ده أي شكوى نطق
+    # مش قابلة للفحص. الملف بيتحفظ في مجلد البناء وبيتنسخ للأرتيفاكت.
+    try:
+        _tts_input = "\n".join(str(sc.get("narration_tts") or sc.get("narration") or "") for sc in scenes)
+        (work_dir / "tts_input.txt").write_text(_tts_input, encoding="utf-8")
+        print(f"TTS_INPUT_SAVED: path={work_dir / 'tts_input.txt'} chars={len(_tts_input)}", flush=True)
+    except Exception as _tti_exc:  # noqa: BLE001
+        log_warning("video_studio", "tts_input_save_failed", _tti_exc)
+
+    # V5.17 (بند ٣١٠): تغطية التشكيل كلمة بكلمة على **النص اللي بيروح للصوت** — أي كلمة بلا
+    # حركة بتظهر في TASHKEEL_GAPS، ولو التغطية أقل من الحد الحزمة ما تنشرش.
+    try:
+        from core.pronunciation import tashkeel_coverage as _tash_cov
+        _spoken_all = " ".join(str(sc.get("narration_tts") or sc.get("narration") or "") for sc in scenes)
+        _cov = _tash_cov(_spoken_all)
+        content["tashkeel_coverage"] = _cov["coverage"]
+        content["tashkeel_gaps"] = list(_cov["gaps"])[:20]
+        print(f"TASHKEEL_COVERAGE: words={_cov['words']} covered={_cov['covered']} "
+              f"ratio={_cov['coverage']} min={TASHKEEL_MIN_COVERAGE}", flush=True)
+    except Exception as _tash_exc:  # noqa: BLE001
+        log_warning("video_studio", "tashkeel_coverage_failed", _tash_exc)
 
     if karaoke_estimated_any:
         log_warning("video_studio", "karaoke estimated timing warning", f"Fallback TTS used ({tts_providers}); estimated timing tolerance <= {karaoke_max_dev_ms}ms")

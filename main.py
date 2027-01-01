@@ -720,6 +720,15 @@ def _publish_block_reason(content: dict) -> str:
     if content_has_literal_quote(content):
         if not qv.get("ok"):
             return f"الاقتباس مش متحقق من مصدره: {qv.get('reason') or describe_quote_verification(qv)}"
+    # V5.17 (بند ٣١٠): تغطية التشكيل كلمة بكلمة — كلمة بلا حركة = نطق غلط محتمل، والحزمة ما تنشرش.
+    try:
+        _gaps = list(content.get("tashkeel_gaps") or [])
+        _cov = float(content.get("tashkeel_coverage") if content.get("tashkeel_coverage") is not None else 1.0)
+        if _gaps and _cov < float(_cfg_mod.TASHKEEL_MIN_COVERAGE):
+            return (f"تغطية التشكيل ناقصة في نص الصوت ({_cov:.2f} < {float(_cfg_mod.TASHKEEL_MIN_COVERAGE):.2f}) — "
+                    f"كلمات بلا حركة: {'، '.join(str(w) for w in _gaps[:6])}")
+    except Exception:  # noqa: BLE001 - الفحص مش حرج للبناء
+        pass
     caption = str(content.get("caption") or "")
     if caption.strip():
         tag_issues = hashtag_rule_issues(caption)
@@ -995,7 +1004,7 @@ def _preserve_build_artifacts(work_dir, pkg_id: str) -> str:
     try:
         if not src.exists():
             return ""
-        for pat in ("*.mp4", "*.mp3", "*.json", "*.srt", "*.png"):
+        for pat in ("*.mp4", "*.mp3", "*.json", "*.srt", "*.png", "*.txt"):
             for f in sorted(src.rglob(pat)):
                 try:
                     if not f.is_file() or f.stat().st_size <= 0:
@@ -1067,6 +1076,14 @@ async def _run_generate_one_impl(
     # V4.78 (بند ٣٩): موعد نهاية ميزانية الحزمة — brain وvideo_studio بيفحصوه قبل كل خطوة غالية.
     try:
         brain_mod.set_package_wall_deadline(t_impl0 + float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC))
+    except Exception:  # noqa: BLE001
+        pass
+    # V5.20 (بند ٣١٦): أرقام الميزانية أول الحزمة — عشان أي فشل ميزانية يتقرأ من السطر ده.
+    try:
+        _pb_plan = _cfg_mod.package_timeout_plan()
+        print(f"PACKAGE_BUDGET: wall={int(_pb_plan['wall_budget_sec'])}s "
+              f"attempt_min={int(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC)}s "
+              f"job_timeout={int(_pb_plan['step_timeout_sec'])}s", flush=True)
     except Exception:  # noqa: BLE001
         pass
     # V5.15 (بند ٣٠٥): قبل ما نبدأ أي حزمة، اتأكد إن الميزانية المتبقية تكفي محاولة كاملة.

@@ -6963,6 +6963,31 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
     c_evid, fe = clean_monetization_safe_arabic(raw.get("caption_evidence", src_ref))
     c_app, fa = clean_monetization_safe_arabic(raw.get("caption_application", takeaway))
     flags.extend(fs + fi + fe + fa)
+    # V5.19 (بند ٣١٤): الغلاف مش العنوان، والخلاصة مش التطبيق العملي.
+    # (١) cover_hook == title أو == cover_subtitle ⇒ خد الـangle (core_concept) أو عنوان أول شريحة.
+    if hook_duplicates_title(hook, title) or hook_duplicates_title(hook, sub):
+        _cand = ""
+        for _c in (core_c, clean_slides[0]["heading"] if clean_slides else ""):
+            _c = str(_c or "").strip()
+            if _c and not hook_duplicates_title(_c, title) and not hook_duplicates_title(_c, sub):
+                _cand = _c
+                break
+        if _cand:
+            print(f"CAROUSEL_HOOK_DEDUPED: old={hook[:60]!r} new={_cand[:60]!r} "
+                  f"reason=hook_equals_title_or_subtitle", flush=True)
+            hook = _cand
+    # (٢) closing_takeaway == caption_application أو جواها أو بيكرر شريحة/العنوان ⇒ يتشال.
+    _tk_n, _app_n = _norm_hook(takeaway), _norm_hook(c_app)
+    _tk_dup = ""
+    if _tk_n and _app_n and (_tk_n == _app_n or (len(_tk_n) >= 12 and (_tk_n in _app_n or _app_n in _tk_n))):
+        _tk_dup = "equals_caption_application"
+    elif takeaway.strip() and _closing_repeats_opening(
+            takeaway, [title, sub, core_c] + [sl["heading"] for sl in clean_slides]
+            + [sl["body"] for sl in clean_slides]):
+        _tk_dup = "repeats_title_or_slide"
+    if _tk_dup:
+        print(f"CAROUSEL_TAKEAWAY_DUPLICATE: reason={_tk_dup} takeaway={takeaway[:60]!r}", flush=True)
+        takeaway = ""
     badge_ar = effective_badge_ar(pillar, badge_ar, c_evid or src_ref)
     hashtags, has_fyp = build_clean_hashtags(raw.get("hashtags"), pillar, evidence=c_evid or src_ref)
     seo_phrase = normalize_search_phrase(raw.get("search_phrase"), title)
