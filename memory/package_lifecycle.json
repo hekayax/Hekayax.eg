@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798824800,
+ "updated_at": 1798825210,
  "entries": [
-  {
-   "pkg_id": "3f749878",
-   "started_at": 1798467350,
-   "started_at_cairo": "2026-12-28 16:15",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798467425,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 16:17"
-  },
-  {
-   "pkg_id": "1719c110",
-   "started_at": 1798467425,
-   "started_at_cairo": "2026-12-28 16:17",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798467479,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 16:17"
-  },
   {
    "pkg_id": "f754b23a",
    "started_at": 1798467479,
@@ -3151,6 +3121,42 @@
    "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• مفيش تفاصيل مزوّدين متسجلة.\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-01 19:33",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
+  },
+  {
+   "pkg_id": "a1f8d253",
+   "started_at": 1798825059,
+   "started_at_cairo": "2027-01-01 19:37",
+   "status": "retry",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_19_carousel",
+   "finished_at": 1798825203,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• zai: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.01ث)\n• nvidia: المزوّد رجّع خطأ أو مهلة",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 19:40",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
+  },
+  {
+   "pkg_id": "9d9323df",
+   "started_at": 1798825204,
+   "started_at_cairo": "2027-01-01 19:40",
+   "status": "retry",
+   "fmt": "carousel",
+   "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_19_carousel",
+   "finished_at": 1798825210,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• gemini: المزوّد رجّع خطأ أو مهلة (provider_error، 0.09ث) — HTTP 429 {\n  \"error\": {\n    \"c",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 19:40",
    "alerted_reasons": [
     "retry_saved_all_down"
    ]

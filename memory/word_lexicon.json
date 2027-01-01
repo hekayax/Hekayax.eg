@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798824764,
+ "updated_at": 1798825189,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -1009,6 +1009,34 @@
   "استعن": {
    "at": 1798824764,
    "source": "usage"
+  },
+  "الصنهاجي": {
+   "at": 1798825064,
+   "source": "usage"
+  },
+  "للمتانين": {
+   "at": 1798825064,
+   "source": "usage"
+  },
+  "لوجستيه": {
+   "at": 1798825080,
+   "source": "usage"
+  },
+  "انشغلوا": {
+   "at": 1798825189,
+   "source": "usage"
+  },
+  "التفتوا": {
+   "at": 1798825189,
+   "source": "usage"
+  },
+  "لعثراتنا": {
+   "at": 1798825189,
+   "source": "usage"
+  },
+  "هفوتك": {
+   "at": 1798825189,
+   "source": "usage"
   }
  },
  "corrections": {
@@ -1158,10 +1186,10 @@
   }
  },
  "stats": {
-  "checks": 131,
+  "checks": 133,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 108
+  "unverified": 110
  }
 }
