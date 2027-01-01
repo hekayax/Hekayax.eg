@@ -158,6 +158,17 @@ def strip_arabic_diacritics(text: str) -> str:
 
 def prepare_narration_for_tts(text: str, *, require_diacritics: bool = True, voice_id: str = "") -> tuple[str, dict]:
     rephrased, changes = rephrase_ambiguous_tts_phrases(text)
+    # V5.25 (بند ٣٣٠): المحرك الأساسي (text2tashkeel) الأول، وبعده القاموس كاستثناءات، وإلا القواعد.
+    try:
+        from core.tashkeel_engine import diacritize as _eng_diac, engine_name as _eng_name
+        _eng_out = _eng_diac(rephrased)
+        if _eng_out:
+            print(f"TASHKEEL_ENGINE: {_eng_name()}", flush=True)
+            rephrased = _eng_out
+        else:
+            print(f"TASHKEEL_ENGINE: {_eng_name()}", flush=True)
+    except Exception as _eng_exc:  # noqa: BLE001
+        log_warning("audio_studio", "tashkeel_engine_failed", _eng_exc)
     # V5.17 (بند ٣٠٩): قاموس النطق قبل أي حاجة — «المسام» كانت بتتقال «المِسَم».
     try:
         from core.pronunciation import apply_pronunciation as _apply_pron

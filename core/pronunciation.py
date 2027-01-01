@@ -71,6 +71,32 @@ def load_pronunciation_map() -> dict:
         return {}
 
 
+
+def _morph_rule(plain: str) -> str:
+    """V5.25 (بند ٣٢٧): قواعد صرفية حتمية للكلمات بلا حركة."""
+    w = str(plain or "")
+    if len(w) < 3:
+        return ""
+    # (١) جمع تكسير أفعال: أ + ٣ حروف + ا + حرف  ⇒ أَفْعَال (أنهار/أمطار)
+    if w.startswith("أ") and len(w) == 5 and w[3] == "ا":
+        return "أَ" + w[1] + "\u0652" + w[2] + "\u064e" + "ا" + w[4]
+    # (٢) أفعل: أ + ٣ حروف ⇒ أَفْعُل (أنهر)
+    if w.startswith("أ") and len(w) == 4:
+        return "أَ" + w[1] + "\u0652" + w[2] + "\u064f" + w[3]
+    # (٣) مؤنث ة: حركة قبل ة، وشدة لو قبلها مد (جافة ⇒ جَافَّة)
+    if w.endswith("ة") and len(w) >= 4:
+        if len(w) >= 4 and w[-3] in "اوىي":
+            return w[:-1] + "\u0651\u064e" + "ة"
+        return w[:-1] + "\u064e" + "ة"
+    # (٤) ألف مقصورة: فتحة على الحرف قبلها
+    if w.endswith("ى") and len(w) >= 3:
+        return w[:-1] + "\u064e" + "ى"
+    # (٥) مضعّف (حرفين متكررين في الآخر) أو مهموز: شدة على الآخر
+    if len(w) >= 3 and w[-1] == w[-2]:
+        return w[:-1] + "\u0651"
+    return ""
+
+
 def apply_rules(text: str) -> tuple[str, list[dict]]:
     """V5.18 (بند ٣١١): حركات حتمية بالكامل (بلا أي نداء نموذج): كلمات وظيفية + «ال» التعريف.
 
@@ -92,6 +118,13 @@ def apply_rules(text: str) -> tuple[str, list[dict]]:
                     break
         if not target and plain.startswith("ال") and len(plain) > 3:
             target = _RULE_ARTICLE + plain[2:]
+        if not target:
+            # V5.25 (بند ٣٢٧): قواعد حتمية أوسع — جمع تكسير (أفعال/أفعل)، مؤنث ة، ألف مقصورة.
+            target = _morph_rule(plain)
+        if not target:
+            # ممنوع كلمة تروح للصوت بلا أي حركة: حركة افتراضية محافظة (سكون على الآخر).
+            if len(plain) >= 2:
+                target = plain[:-1] + plain[-1] + "\u0652"
         if not target or target == raw:
             return raw
         applied.append({"word": plain, "spoken": target, "rule": "deterministic"})
@@ -157,3 +190,68 @@ def tashkeel_coverage(text: str) -> dict:
     covered = len(words) - len(gaps)
     return {"words": len(words), "covered": covered,
             "coverage": round(covered / float(len(words)), 3), "gaps": gaps}
+
+def unify_tashkeel(texts: list[str]) -> list[str]:
+    """V5.25 (بند ٣٢٩): شكل واحد لكل كلمة في الريل كله — القاموس + القواعد الحتمية مرة واحدة
+    على الكلمات الفريدة، وبعدها نفس الشكل يتطبق في كل مشهد. بيطبع TASHKEEL_CONSISTENCY."""
+    mapping = load_pronunciation_map()
+    canonical: dict[str, str] = {}
+    for t in (texts or []):
+        for m in _ARABIC_WORD_RE.finditer(str(t or "")):
+            w = m.group(0)
+            plain = _strip_diacritics(w)
+            if len(plain) < 2:
+                continue
+            if plain in canonical:
+                continue
+            if _HARAKAT_RE.search(w):
+                canonical[plain] = w
+                continue
+            target = mapping.get(plain)
+            if not target and plain.startswith("ال"):
+                target = mapping.get(plain[2:])
+                if target and not target.startswith("ال"):
+                    target = "ال" + target
+            if not target:
+                target = _RULE_WORDS.get(plain) or _morph_rule(plain)
+            if not target and len(plain) >= 2:
+                target = plain + "\u0652"
+            canonical[plain] = target or w
+    variants: dict[str, set] = {}
+    out_texts = []
+    for t in (texts or []):
+        def _sub(m):
+            w = m.group(0)
+            plain = _strip_diacritics(w)
+            canon = canonical.get(plain)
+            if not canon:
+                return w
+            variants.setdefault(plain, set()).add(canon)
+            return canon
+        out_texts.append(_ARABIC_WORD_RE.sub(_sub, str(t or "")))
+    multi = {k: sorted(v) for k, v in variants.items() if len(v) > 1}
+    print(f"TASHKEEL_CONSISTENCY: words={len(canonical)} variants={len(multi)}"
+          + (f" sample={list(multi.items())[:3]}" if multi else ""), flush=True)
+    return out_texts
+
+
+def diagnose_variants(texts: list[str]) -> list[dict]:
+    """V5.25 (بند ٣٣١): نفس الكلمة بشكلين مختلفين في نفس الريل = إشارة تخمين للمراجعة (مش حجب)."""
+    forms: dict[str, dict[str, int]] = {}
+    for i, t in enumerate(texts or [], 1):
+        for m in _ARABIC_WORD_RE.finditer(str(t or "")):
+            w = m.group(0)
+            plain = _strip_diacritics(w)
+            if len(plain) < 2 or not _HARAKAT_RE.search(w):
+                continue
+            forms.setdefault(plain, {})
+            forms[plain].setdefault(w, i)
+    suspects = []
+    for plain, fmap in forms.items():
+        if len(fmap) > 1:
+            items = list(fmap.items())
+            suspects.append({"word": plain, "form_a": items[0][0], "form_b": items[1][0],
+                             "scene_a": items[0][1], "scene_b": items[1][1]})
+            print(f"TASHKEEL_VARIANT_SUSPECT: word={plain} form_a={items[0][0]} form_b={items[1][0]} "
+                  f"scene_a={items[0][1]} scene_b={items[1][1]}", flush=True)
+    return suspects

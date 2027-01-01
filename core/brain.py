@@ -4418,6 +4418,33 @@ def apply_tts_diacritics_guard(
 
     out = [dict(sc) for sc in (scenes or [])]
     texts = [str(sc.get("narration_tts") or sc.get("narration") or "").strip() for sc in out]
+    # V5.25 (بند ٣٣٢): عناصر المكتبة متشكّلة أصلاً ⇒ مفيش أي نداء نموذج للتشكيل.
+    if _LIB_FALLBACK_MARK.get("id"):
+        print("TASHKEEL_SOURCE: library", flush=True)
+        for sc, txt in zip(out, texts):
+            sc["narration_tts"] = txt
+        return out, {"degraded": False, "failed_indices": [], "attempts": 0, "source": "library"}
+    # V5.25 (بند ٣٣٢): المحرك المحلي خطوة أساسية قبل أي نموذج — وممنوع فشل النموذج يوقف الحزمة.
+    try:
+        from core.tashkeel_engine import diacritize as _eng_d, engine_name as _eng_n
+        _new_texts = []
+        _used = 0
+        for _t in texts:
+            _e = _eng_d(_t)
+            if _e:
+                _new_texts.append(_e)
+                _used += 1
+            else:
+                _new_texts.append(_t)
+        if _used:
+            print(f"TASHKEEL_SOURCE: {_eng_n()}", flush=True)
+            for sc, txt in zip(out, _new_texts):
+                sc["narration_tts"] = txt
+            texts = _new_texts
+        else:
+            print("TASHKEEL_SOURCE: rules", flush=True)
+    except Exception as _eng_exc:  # noqa: BLE001
+        log_warning("brain", "tashkeel_engine_guard_failed", _eng_exc)
     # V4.74 (بند ١): إصلاح التشكيل نداء **اختياري** — لو سقف الحزمة مافيش فيه مساحة، بنكمّل
     # بتشكيل أقل مع تحذير (القاعدة: التشكيل الناقص مش سبب لإلغاء ريل)، وبنسيب النداء للمراجعة.
     if not llm_optional_call_allowed():
@@ -6032,6 +6059,17 @@ def enforce_script_char_budget(scenes: list[dict], budget: int, *, min_scenes: i
     out, trep = _dg.hard_truncate_scenes(scenes, budget, min_scenes=min_scenes)
     for ev in trep["events"]:
         print(f"POST_TTS_HARD_TRUNCATE: scene={ev['scene']} chars={ev['chars']} → {ev['after']}", flush=True)
+    # V5.25 (بند ٣٢٨): أي مشهد بينتهي بكلمة معلّقة أو جملة ناقصة = نص مقطوع ⇒ يترفض.
+    try:
+        for _si, _sc in enumerate(out, 1):
+            if _dg.scene_text_truncated(_dg.scene_narration(_sc)):
+                print(f"SCENE_TEXT_TRUNCATED: scene={_si} tail={str(_dg.scene_narration(_sc))[-60:]!r}", flush=True)
+                append_audit_log({"action": "scene_text_truncated", "scene": _si})
+                raise GeneratorFaultError(f"مشهد {_si} بينتهي بجملة مقطوعة — النص محتاج إعادة توليد")
+    except GeneratorFaultError:
+        raise
+    except Exception as _tr_exc:  # noqa: BLE001
+        log_warning("brain", "scene_text_truncated_check_failed", _tr_exc)
     if trep["events"]:
         try:
             append_audit_log({"action": "script_hard_truncated", **trep})
@@ -6865,8 +6903,41 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             else:
                 _fallback_scenes.append(_qi)
         if _fallback_scenes:
-            print(f"SCENE_QUERY_NO_CONCRETE: scenes={_fallback_scenes} — السكربت بلا أي اسم ملموس، يرجع للتوليد", flush=True)
-            raise GeneratorFaultError("السكربت بلا أي اسم ملموس — مفيش كويري بصري ممكن يتبني")
+            # V5.25 (بند ٣٣٤): ممنوع الرفض — كويري من مستوى أعلى: العنوان/المكتبة/الكلمة الأكثر تكرارًا.
+            _topic_q, _topic_src = "", ""
+            _vf = str(raw.get("visual_family") or "")
+            _en = re.findall(r"[A-Za-z]+", _vf)
+            if _en:
+                _topic_q, _topic_src = " ".join(_en[:2]), "title"
+            if not _topic_q:
+                try:
+                    from core import library as _lib_mod
+                    _it = {}
+                    for _stg in ("scripts", "carousels", "cards", "text_posts"):
+                        try:
+                            _it = _lib_mod.get_item(_stg, _LIB_FALLBACK_MARK.get("id") or "") or {}
+                        except Exception:  # noqa: BLE001
+                            _it = {}
+                        if _it:
+                            break
+                    _tags = _it.get("tags") or _it.get("stock_query") or []
+                    _en2 = [str(t) for t in _tags if re.search(r"[A-Za-z]", str(t))]
+                    if _en2:
+                        _topic_q, _topic_src = " ".join(_en2[:2]), "library"
+                except Exception:  # noqa: BLE001
+                    pass
+            if not _topic_q:
+                from collections import Counter as _Ctr
+                _toks = [t for t in re.findall(r"[\u0600-\u06FF]+", " ".join(str((sc or {}).get("narration") or "") for sc in cleaned_scenes)) if len(t) > 2]
+                if _toks:
+                    _top = _Ctr(_toks).most_common(1)[0][0]
+                    _en3 = _ckw(_top, limit=1) or [_top]
+                    _topic_q, _topic_src = ("documentary " + " ".join(_en3)).strip(), "frequency"
+            if not _topic_q:
+                _topic_q, _topic_src = "documentary detail", "frequency"
+            for _qi in _fallback_scenes:
+                print(f"SCENE_QUERY_TOPIC_FALLBACK: scene={_qi} used={_topic_q!r} source={_topic_src}", flush=True)
+                cleaned_scenes[_qi - 1]["stock_query"] = _topic_q
     except GeneratorFaultError:
         raise
     except Exception as _qg_exc:  # noqa: BLE001
@@ -7317,3 +7388,5 @@ def _generate_response_episode(raw_comment: str, pkg_id: str = "", *, dry_plan: 
         res["episode_number"] = reserved["episode_number"]
     res["badge_ar"] = "حلقة الاستجابة"
     return res
+
+# v5.25.1

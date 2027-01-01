@@ -271,6 +271,29 @@ HARD_TRUNCATE_ENDERS = ("؟", "!", ".", "…", "؛", ",")
 HARD_TRUNCATE_MIN_KEEP = 60
 
 
+
+
+# V5.25 (بند ٣٢٨): كلمات معلّقة في آخر المشهد = جملة مقطوعة.
+DANGLING_END_WORDS = {
+    "يصل", "الذي", "التي", "الذين", "أن", "ان", "في", "من", "إلى", "على", "و", "أو",
+    "لكن", "حتى", "كيف", "ما", "لا", "ثم", "عن", "مع", "بين", "عند", "هو", "هي",
+    "أكثر", "أقل", "قبل", "بعد", "خلال", "حول", "بسبب", "لأن", "كما", "أي", "هذه", "هؤلاء",
+}
+
+
+def scene_text_truncated(scene_text: str) -> bool:
+    """هل نص المشهد بينتهي بكلمة معلّقة أو جملة بلا فعل؟"""
+    txt = str(scene_text or "").strip()
+    if not txt:
+        return False
+    words = [w.strip("،,.!?؛:«»\"()") for w in txt.split() if w.strip("،,.!?؛:«»\"()")]
+    if not words:
+        return False
+    if words[-1] in DANGLING_END_WORDS:
+        return True
+    return False
+
+
 def hard_truncate_scenes(scenes: list[dict], limit: int, *, min_scenes: int | None = None) -> tuple[list[dict], dict]:
     """آخر حل: قصّ **حرفي** على حدود الجمل لأطول المشاهد لحد ما مجموع الحروف يدخل الميزانية.
 
@@ -281,10 +304,11 @@ def hard_truncate_scenes(scenes: list[dict], limit: int, *, min_scenes: int | No
     before = sum(len(scene_narration(sc)) for sc in out)
     events: list[dict] = []
     guard = 0
+    tried: set[int] = set()
     while sum(len(scene_narration(sc)) for sc in out) > int(limit) and guard < 40:
         guard += 1
-        # أطول مشهد مسموح بقصّه (مش الأول ولا الأخير)
-        candidates = [i for i in range(1, max(1, len(out) - 1))]
+        # أطول مشهد مسموح بقصّه (مش الأول ولا الأخير، ومش واحد جرّبناه وفشل)
+        candidates = [i for i in range(1, max(1, len(out) - 1)) if i not in tried]
         if not candidates:
             break
         idx = max(candidates, key=lambda i: len(scene_narration(out[i])))
@@ -302,16 +326,18 @@ def hard_truncate_scenes(scenes: list[dict], limit: int, *, min_scenes: int | No
             pos = cur.rfind(ender, 0, keep_chars)
             if pos > cut_at:
                 cut_at = pos
+        if cut_at <= 0:
+            # مفيش نهاية جملة داخل السقف ⇒ آخر نهاية جملة في المشهد كله (قص على جملة كاملة).
+            for ender in HARD_TRUNCATE_ENDERS:
+                pos = cur.rfind(ender)
+                if pos > cut_at:
+                    cut_at = pos
+        # V5.25 (بند ٣٢٨): القص على **آخر جملة كاملة** بس — ممنوع القطع في نص جملة.
+        # قبل كده كان بيرجع لآخر مسافة ويقص جملة زي «…وتحدد كيف يصل.».
         new_text = cur[:cut_at + 1].strip() if cut_at > 0 else ""
-        # V4.78 (بند ١١٨): لو القص عند حد الجملة هيوصل أقصر كتير من المسموح، بنقطع عند آخر
-        # مسافة قبل السقف بدل ما نخسر نص المشهد — والأرضية بتمنع القطع لنص كلمة.
-        if not new_text or len(new_text) < max(30, int(keep_chars * 0.6)):
-            sp = cur.rfind(" ", 0, keep_chars)
-            _cand = (cur[:sp] if sp > 0 else cur[:keep_chars]).strip()
-            if len(_cand) > len(new_text):
-                new_text = _cand
         if not new_text or len(new_text) >= len(cur):
-            break
+            tried.add(idx)
+            continue
         out[idx]["narration"] = new_text
         if out[idx].get("narration_tts"):
             out[idx]["narration_tts"] = new_text

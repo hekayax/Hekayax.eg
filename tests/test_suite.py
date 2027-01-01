@@ -12257,7 +12257,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.24", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.25", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40, "ASSERT_FAIL L12261: 'V4.40' in dl_txt_40 and 'provider_response_uncertain' in dl_txt_40 and ('post_error_unverified' in dl_txt_40)"
         finally:
@@ -12953,7 +12953,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.24", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.25", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13573,7 +13573,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.24", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.25", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13577: \'version: WORKER_VERSION\' in js and \'version: "4.70"\' not in js'
     assert "V4.78" in js, ("ASSERT_FAIL L13578: 'V4.78' in js => %r vs %r" % ('V4.78', js))
@@ -13964,7 +13964,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13968: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15100,6 +15100,9 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         "pydantic": "2.14.4",
         "tenacity": "9.2.1",
         "imagehash": "5.0.3",
+        # V5.25 (بند ٣٣٠): محرك التشكيل المحلي (ONNX محلي، Apache 2.0، بلا شبكة/مفاتيح).
+        "text2tashkeel": "0.1.0",
+        "onnxruntime": "1.20.1",
     }
     assert req == expected, req
 
@@ -15109,6 +15112,8 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         "arabic-reshaper": "arabic_reshaper", "python-bidi": "bidi", "pyyaml": "yaml", "urllib3": "urllib3",
         "rapidfuzz": "rapidfuzz", "pyarabic": "pyarabic", "pydantic": "pydantic",
         "tenacity": "tenacity", "imagehash": "imagehash",
+        # V5.25 (بند ٣٣٠): محرك التشكيل المحلي (استيراد محمي try/except مع fallback للقواعد).
+        "text2tashkeel": "text2tashkeel",
     }
     prod_files = [ROOT / "main.py"] + sorted((ROOT / "core").glob("*.py")) + sorted((ROOT / "scripts").glob("*.py"))
     stdlib = set(_sys.stdlib_module_names)
@@ -15123,7 +15128,8 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
     third_party = imported - stdlib - {"core", "main", "scripts"}
     covered = {pkg for pkg, mod in pkg_to_module.items() if mod in third_party}
     # PyYAML مش بتتستورد في كود الإنتاج — بتستخدمها السويت نفسها لقراءة الـworkflow YAML (فحوص 01/92/98)
-    assert covered == set(expected) - {"pyyaml"}, (sorted(covered), sorted(set(expected)))
+    # V5.25: onnxruntime تبع text2tashkeel (محرك التشكيل) — مش مستوردة مباشرة في كود الإنتاج.
+    assert covered == set(expected) - {"pyyaml", "onnxruntime"}, (sorted(covered), sorted(set(expected)))
     assert "import yaml" in (ROOT / "tests" / "test_suite.py").read_text(encoding="utf-8"), "ASSERT_FAIL L15126: 'import yaml' in (ROOT / 'tests' / 'test_suite.py').read_text(encoding='utf-8')"
 
     # (بند 2) بايثون الـworkflow كافي لشروط الحزم المثبتة (numpy 2.5.x بيطلب >=3.12، Pillow 13 بيطلب >=3.11)
@@ -15159,7 +15165,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L15163: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15782,7 +15788,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src, 'ASSERT_FAIL L15782: \'def cmd_alert_success\' in ci_src and \'action == "alert_success"\' in ci_src'
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17472,7 +17478,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent", "ASSERT_FAIL L17471: pub.classify_meta_error(401, {}) == 'auth_permanent'"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17476: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17772,7 +17778,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src, ("ASSERT_FAIL L17771: 'tar --exclude=' in wf_src => %r vs %r" % ('tar --exclude=', wf_src))
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.24", config.APP_VERSION
+        assert config.APP_VERSION == "5.25", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17776: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17931,7 +17937,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17935: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18032,7 +18038,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18036: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18168,7 +18174,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18172: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -20005,7 +20011,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.24", config.APP_VERSION
+    assert config.APP_VERSION == "5.25", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -24939,9 +24945,11 @@ def test_252_v478_a_script_over_the_char_budget_is_rejected_before_tts_and_regen
     from core import brain as _b
     from core import duration_guard as _dg
 
-    long_scene = "ا" * 200
+    # V5.25 (بند ٣٢٨): القص على آخر جملة كاملة بس — الفيكستشر بقى جمل منتهية بنقطة.
+    long_scene = ("ا" * 44 + ". ") * 4 + "ا" * 16
     scenes = [{"narration": long_scene, "narration_tts": long_scene} for _ in range(7)]
-    budget0 = _dg.script_char_budget()
+    with _clean_llm_state():
+        budget0 = _dg.script_char_budget()
     assert budget0 < 7 * 200, budget0
 
     # (أ) فيه محاولة متبقية ⇒ ميزانية أصغر فعلاً ومفيش قصّ
@@ -27477,9 +27485,10 @@ def test_323_v479_hard_truncate_never_shreds_a_scene_to_a_fragment_and_opens_a_c
     from core import duration_guard as _dg
 
     scenes = [{"narration": "ا" * 120, "narration_tts": "ا" * 120} for _ in range(7)]
-    scenes[1]["narration"] = "كلمة " * 53
+    scenes[1]["narration"] = ("كلمة " * 14 + ".") * 4
     scenes[1]["narration_tts"] = scenes[1]["narration"]
-    out, rep = _dg.hard_truncate_scenes(scenes, 800, min_scenes=7)
+    with _clean_llm_state():
+        out, rep = _dg.hard_truncate_scenes(scenes, 800, min_scenes=7)
     assert rep["events"], "المفروض فيه قص"
     for ev in rep["events"]:
         assert ev["after"] >= _dg.HARD_TRUNCATE_MIN_KEEP, ev
@@ -31491,7 +31500,8 @@ def test_466_v517_the_pronunciation_dictionary_fixes_mispronounced_words():
     from core import pronunciation as _pr
     from core import audio_studio as _as_
 
-    assert len(_pr.load_pronunciation_map()) >= 20, 'ASSERT_FAIL L31487: len(_pr.load_pronunciation_map()) >= 20'
+    # V5.25 (بند ٣٣٠): القاموس بقى قايمة استثناءات صغيرة فوق المحرك text2tashkeel — مش هو الحل.
+    assert len(_pr.load_pronunciation_map()) >= 10, 'ASSERT_FAIL L31487: len(_pr.load_pronunciation_map()) >= 10'
     _fixed, _fixes = _pr.apply_pronunciation("المسام في الجلد")
     assert "المَسَامّ" in _fixed, _fixed
     assert any(f["word"] == "المسام" for f in _fixes), _fixes
@@ -31691,7 +31701,9 @@ def test_472_v523_generic_scene_queries_tashkeel_txt_and_budget_follow_rate():
     assert _vs.index("TTS_INPUT_SAVED") < _vs.index("def _run_render"), "tts_input لازم يتسجل قبل الرندر"
     assert _vs.index("TASHKEEL_COVERAGE") < _vs.index("def _run_render"), "TASHKEEL_COVERAGE لازم يتطبع قبل الرندر"
     assert "SCENE_QUERY_GENERIC_FALLBACK" in (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
-    assert "SCENE_QUERY_NO_CONCRETE" in (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    # V5.25 (بند ٣٣٤): ممنوع الرفض — بديل من مستوى أعلى بدل SCENE_QUERY_NO_CONCRETE.
+    _br = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "SCENE_QUERY_TOPIC_FALLBACK" in _br and "SCENE_QUERY_NO_CONCRETE" not in _br
 
     # (٣) الأرتيفاكت
     _wf = (_PathP(ROOT) / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
@@ -31761,6 +31773,63 @@ def test_474_v524_time_words_are_not_concrete_and_single_tts_aligns_one_off():
             assert len(paths) == 3, len(paths)
         except Exception as exc:
             assert "عدد توقيتات" not in str(exc), str(exc)
+
+
+def test_475_v525_pronunciation_rules_and_sentence_safe_truncation():
+    """V5.25 (بند ٣٢٧-٣٢٨): (١) قواعد حتمية أوسع (أفعال/أفعل/ة/ى/مضعّف) + كلمات جديدة في القاموس،
+    وممنوع كلمة تروح للصوت بلا أي حركة؛ (٢) القص على آخر جملة كاملة فقط + SCENE_TEXT_TRUNCATED."""
+    from core import pronunciation as _pr
+    from core import duration_guard as _dg
+
+    m = _pr.load_pronunciation_map()
+    for w, v in (("أنهر", "أَنْهُر"), ("جافة", "جَافَّة"), ("سلسلة", "سِلْسِلَة"), ("قارة", "قَارَّة"),
+                 ("رطوبة", "رُطُوبَة"), ("سفح", "سَفْح"), ("أمطار", "أَمْطَار"), ("رياح", "رِيَاح"),
+                 ("سهول", "سُهُول"), ("قمم", "قِمَم"), ("ثلوج", "ثُلُوج"), ("أنهار", "أَنْهَار"), ("ممرات", "مَمَرَّات")):
+        assert m.get(w) == v, (w, m.get(w))
+
+    out, _fx = _pr.apply_pronunciation("أنهار جافة سلسلة")
+    assert "أَنْهَار" in out and "جَافَّة" in out and "سِلْسِلَة" in out, out
+    # ممنوع كلمة تروح بلا حركة
+    out2, _fx2 = _pr.apply_rules("كلمات بلا قاعدة مثل زقزق وبرق")
+    for tok in out2.split():
+        assert any(ch in _pr._HARAKAT for ch in tok), tok
+    assert _pr.tashkeel_coverage(out2)["coverage"] == 1.0
+
+    # القص على آخر جملة كاملة
+    long_text = "الجملة الأولى كاملة هنا. الجملة الثانية طويلة جدا وتحدد كيف يصل"
+    scenes = [{"narration": "افتتاحية كاملة هنا."}, {"narration": long_text}, {"narration": "خاتمة كاملة هنا."}]
+    out_s, trep = _dg.hard_truncate_scenes(scenes, 80, min_scenes=3)
+    mid = out_s[1]["narration"]
+    assert mid.endswith("."), mid
+    assert "يصل" not in mid, mid
+    assert not _dg.scene_text_truncated(mid), mid
+    assert _dg.scene_text_truncated("سلسلة جبال واحدة تقسم قارة وتحدد كيف يصل"), "الجملة المعلّقة مش متكتشفة"
+    assert _dg.scene_text_truncated("النص بينتهي هنا بأكثر من"), "«أكثر من» لازم تتكشف كمعلّقة"
+    from core import pronunciation as _pr2
+    import io as _io2, contextlib as _cl2
+    _buf2 = _io2.StringIO()
+    with _cl2.redirect_stdout(_buf2):
+        _u = _pr2.unify_tashkeel(["الغابة جميلة", "في الغابة أشجار"])
+    _log2 = _buf2.getvalue()
+    assert "TASHKEEL_CONSISTENCY:" in _log2 and "variants=0" in _log2, _log2
+    assert not _dg.scene_text_truncated("الجملة كاملة ومعناها واضح.")
+
+
+def test_476_v525_pron_cases_file_guards_every_reported_word():
+    """V5.25 (بند ٣٣٣): كل كلمة يبلّغ عنها المستخدم حالة دائمة في tests/pron_cases.json — الاختبار
+    بيمرّرها على محرك التشكيل (أو القواعد المحلية لو المحرك مش متاح) ويفشل لو أي كلمة رجعت."""
+    from pathlib import Path as _P
+    from core import pronunciation as _pr
+    from core import tashkeel_engine as _te
+    cases = json.loads((_P(ROOT) / "tests" / "pron_cases.json").read_text(encoding="utf-8"))["cases"]
+    failed = []
+    for c in cases:
+        w, exp = c["word"], c["expected"]
+        got = _te.diacritize(w) or _pr.apply_pronunciation(w)[0]
+        if got.strip() != exp:
+            failed.append({"word": w, "expected": exp, "got": got})
+    print(f"PRON_CASES: total={len(cases)} failed={len(failed)}", flush=True)
+    assert not failed, f"PRON_CASES: total={len(cases)} failed={len(failed)} {failed}"
 
 
 if __name__ == "__main__":
@@ -32245,6 +32314,8 @@ if __name__ == "__main__":
         test_472_v523_generic_scene_queries_tashkeel_txt_and_budget_follow_rate,
         test_473_v524_measured_rate_rolls_and_short_retries_before_render,
         test_474_v524_time_words_are_not_concrete_and_single_tts_aligns_one_off,
+        test_475_v525_pronunciation_rules_and_sentence_safe_truncation,
+        test_476_v525_pron_cases_file_guards_every_reported_word,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
