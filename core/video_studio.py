@@ -636,7 +636,7 @@ def acquire_scene_media_with_quality_fallback(
                 visual_family=visual_family, topic_tag=topic_tag, commit_clips=commit_clips,
             )
             break
-        except MediaSceneEmptyError as scene_exc:
+        except (MediaSceneEmptyError, PlainBackgroundError) as scene_exc:
             if len(work_scenes) <= MIN_REEL_SCENES:
                 raise
             # V4.67 (بند ١): ممنوع نفقد المشهد الأخير — هو اللي فيه السؤال التفاعلي، وبوابة الجودة
@@ -678,10 +678,38 @@ def acquire_scene_media_with_quality_fallback(
                                   "first_scene": 1 in _plain})
             except Exception:  # noqa: BLE001
                 pass
-            if 1 in _plain:
+            # V5.02 (بند ٢٦٨): أي مشهد بخلفية سادة = مرفوض، مش الأول بس. عبدالله شاف ٣ فريمات
+            # برتقالي متدرّج بلا أي صورة في ريل حقيقي، والبوابة كانت بترفض المشهد الأول فقط
+            # والباقي بيتسجل في اللوج وبيمر. دلوقتي المشهد السادة بيتشال وبيتعاد اختيار ميديا له.
+            # V5.02: قبل ما نشيل المشهد — نستعير كليب مشهد مجاور نجح (أحسن من فريم لون،
+            # ومش بيقصّر الريل). لو مفيش جار سليم، بنرفع الاستثناء والمشهد بيتشال.
+            _rich_idx = [i for i in range(len(media or []))
+                         if (i + 1) not in _plain and str((media[i] or {}).get("path") or "")]
+            _unresolved: list[int] = []
+            for _pi in _plain:
+                _zero = _pi - 1
+                _donor = None
+                for _cand in _rich_idx:
+                    if abs(_cand - _zero) <= 2:
+                        _donor = _cand
+                        break
+                if _donor is None and _rich_idx:
+                    _donor = _rich_idx[0]
+                if _donor is None:
+                    _unresolved.append(_pi)
+                    continue
+                media[_zero] = dict(media[_donor])
+                print(f"SCENE_PLAIN_REPLACED_FROM_NEIGHBOUR: scene={_pi} donor_scene={_donor + 1} "
+                      f"clip={(media[_donor] or {}).get('clip_id') or '-'}", flush=True)
+                try:
+                    append_audit_log({"action": "scene_plain_replaced_from_neighbour",
+                                      "scene": _pi, "donor_scene": _donor + 1})
+                except Exception:  # noqa: BLE001
+                    pass
+            if _unresolved:
                 raise PlainBackgroundError(
-                    "خلفية المشهد الأول شبه سادة (std/edges واطية) — ممنوع فريم فاضي أو خلفية "
-                    "سادة بين المشاهد. لازم كليب تاني."
+                    f"خلفية سادة في المشهد {_unresolved[0]} (std/edges واطية) — ممنوع فريم فاضي أو "
+                    "خلفية سادة بين المشاهد، ومفيش مشهد سليم نستعير منه. لازم كليب تاني."
                 )
     except PlainBackgroundError:
         raise
