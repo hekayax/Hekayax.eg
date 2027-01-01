@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798828231,
+ "updated_at": 1798831260,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -1045,6 +1045,18 @@
   "يعار": {
    "at": 1798828231,
    "source": "usage"
+  },
+  "والفقهاء": {
+   "at": 1798831246,
+   "source": "usage"
+  },
+  "القادسيه": {
+   "at": 1798831260,
+   "source": "usage"
+  },
+  "وقاص": {
+   "at": 1798831260,
+   "source": "usage"
   }
  },
  "corrections": {
@@ -1194,10 +1206,10 @@
   }
  },
  "stats": {
-  "checks": 133,
+  "checks": 134,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 110
+  "unverified": 111
  }
 }

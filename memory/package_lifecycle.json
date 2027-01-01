@@ -1,38 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798829431,
+ "updated_at": 1798831292,
  "entries": [
-  {
-   "pkg_id": "6201d176",
-   "started_at": 1798473257,
-   "started_at_cairo": "2026-12-28 17:54",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798473273,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798473274,
-   "finished_at_cairo": "2026-12-28 17:54",
-   "alert_sent": true
-  },
-  {
-   "pkg_id": "8bcb978c",
-   "started_at": 1798473274,
-   "started_at_cairo": "2026-12-28 17:54",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798473479,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 17:57"
-  },
   {
    "pkg_id": "849de9b6",
    "started_at": 1798473479,
@@ -2067,14 +2036,14 @@
    "pkg_id": "ef0a0621",
    "started_at": 1798743001,
    "started_at_cairo": "2026-12-31 20:50",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "مترو يعمل أربعًا وعشرين ساعة",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 1798743651,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («سلسلة جبال تقطع قارة كاملة») — ممنوع يتكتب مرتين في نفس الكابشن.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798743652,
    "finished_at_cairo": "2026-12-31 21:00",
    "alert_sent": true
@@ -2083,14 +2052,14 @@
    "pkg_id": "c17f2878",
    "started_at": 1798743652,
    "started_at_cairo": "2026-12-31 21:00",
-   "status": "died_alerted",
+   "status": "archived",
    "fmt": "reel",
    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_20_reel",
    "finished_at": 0,
-   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798754486,
    "alerted_day": "2027-01-01",
    "alert_sent": true
@@ -3160,6 +3129,42 @@
    "alerted_at": 1798829431,
    "finished_at_cairo": "2027-01-01 20:50",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "ca889096",
+   "started_at": 1798831245,
+   "started_at_cairo": "2027-01-01 21:20",
+   "status": "retry",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798831291,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا (فشل مزوّد) — مفيش أي مسودة محلية بديلة، والحزمة هترجع للطابور بمحاولة متأخرة، مفيش محتوى ضايع.\n• zai: المفتاح مش مضبوط في بيئة التشغيل (skipped، 0.01ث)\n• nvidia: المزوّد رجّع خطأ أو مهلة",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 21:21",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
+  },
+  {
+   "pkg_id": "10264550",
+   "started_at": 1798831292,
+   "started_at_cairo": "2027-01-01 21:21",
+   "status": "retry",
+   "fmt": "story_photo",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_21_story",
+   "finished_at": 1798831292,
+   "reason": "ProviderOutageError: تعذر توليد المحتوى: كل مزوّدي الذكاء الاصطناعي فشلوا، ومفيش أي مسودة محلية بديلة.\n• مفيش تفاصيل مزوّدين متسجلة.\nراجع المفاتيح والحصص (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) ثم أعد التشغيل. الحزمة اتلغت ولم يُنتج أي نص ولم يُنشر",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 21:21",
+   "alerted_reasons": [
+    "retry_saved_all_down"
+   ]
   }
  ]
 }

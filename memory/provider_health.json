@@ -1,23 +1,23 @@
 {
   "cloudflare": {
-    "until": 1798830083.862797,
+    "until": 1798917645.1275008,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
-    "at": 1798743683,
+    "at": 1798831245,
     "kind": "permanent",
-    "date": "2026-12-31",
+    "date": "2027-01-01",
     "key_fp": "e745e665c1b60b93"
   },
   "zai": {
-    "until": 1798843781.2000058,
+    "until": 1798845679.1496563,
     "reason": "skipped: ",
-    "at": 1798829381,
+    "at": 1798831279,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "nvidia": {
-    "until": 1798843781.2848082,
+    "until": 1798845679.2535262,
     "reason": "provider_error: ",
-    "at": 1798829381,
+    "at": 1798831279,
     "kind": "degraded",
     "date": "2027-01-01"
   },
@@ -29,23 +29,23 @@
     "date": "2027-01-01"
   },
   "openrouter": {
-    "until": 1798843793.795019,
+    "until": 1798845691.9273458,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
-    "at": 1798829393,
+    "at": 1798831291,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "gemini": {
-    "until": 1798843781.3457613,
+    "until": 1798845679.3520184,
     "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798829381,
+    "at": 1798831279,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "groq": {
-    "until": 1798843787.59964,
+    "until": 1798845685.7435884,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798829387,
+    "at": 1798831285,
     "kind": "degraded",
     "date": "2027-01-01"
   }
