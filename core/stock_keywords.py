@@ -147,6 +147,71 @@ def _lookup(word: str) -> str:
     return ""
 
 
+# V5.07 (بند ٢٧٥): قاموس ملموس عربي→إنجليزي. السبب: ريل عن القطط طلع ببحر وشمس وجراج،
+# لأن `_lookup` مكانش يعرف «القط» ولا «ينام» فالكويري رجع للقالب «cinematic calm arabic interior»
+# وده اللي بيتبعت لـPixabay. الأسماء الملموسة أولاً، والقالب ممنوع كـfallback.
+_CONCRETE_EN = {
+    # حيوانات
+    "قط": "cat", "قطة": "cat", "كلب": "dog", "حصان": "horse", "طائر": "bird", "عصفور": "bird",
+    "سمك": "fish", "اسد": "lion", "نمر": "tiger", "ذئب": "wolf", "فيل": "elephant",
+    "نمل": "ants", "نحلة": "bee", "نحل": "bees", "بقرة": "cow", "خروف": "sheep",
+    "عنكبوت": "spider", "فراشة": "butterfly", "سلحفاة": "turtle", "دلفين": "dolphin",
+    # طبيعة
+    "بحر": "sea", "محيط": "ocean", "جبل": "mountain", "شمس": "sun", "قمر": "moon",
+    "نجوم": "stars", "مطر": "rain", "شجر": "trees", "شجرة": "tree", "نهر": "river",
+    "صحراء": "desert", "ثلج": "snow", "سحاب": "clouds", "غروب": "sunset", "شاطئ": "beach",
+    "ارض": "land", "حقل": "field", "زرع": "plants", "غابة": "forest", "بركان": "volcano",
+    # جسم
+    "عين": "eye", "يد": "hand", "قلب": "heart", "وجه": "face", "دماغ": "brain",
+    "راس": "head", "دم": "blood", "جلد": "skin", "عرق": "sweat", "صوت": "sound",
+    # أشياء
+    "كتاب": "book", "قلم": "pen", "باب": "door", "نافذة": "window", "سيارة": "car",
+    "هاتف": "phone", "شاشة": "screen", "مصباح": "lamp", "مفتاح": "key", "ساعة": "clock",
+    "مراة": "mirror", "سيف": "sword", "خبز": "bread", "ماء": "water", "طعام": "food",
+    "نار": "fire", "دخان": "smoke", "حجر": "stone", "خشب": "wood", "ذهب": "gold",
+    # أماكن
+    "مدينة": "city", "سوق": "market", "مدرسة": "school", "مستشفى": "hospital",
+    "مسجد": "mosque", "بيت": "house", "شارع": "street", "مزرعة": "farm", "مكتب": "office",
+    "محكمة": "courtroom", "ميناء": "harbor", "جسر": "bridge", "طريق": "road",
+    # أفعال
+    "ينام": "sleeping", "نام": "sleeping", "يطارد": "hunting", "ينقض": "pouncing",
+    "يجري": "running", "يمشي": "walking", "ياكل": "eating", "يشرب": "drinking",
+    "يقرا": "reading", "يكتب": "writing", "يبني": "building", "يزرع": "planting",
+    "يطير": "flying", "يسبح": "swimming", "يقفز": "jumping", "ينتظر": "waiting",
+    "يعمل": "working", "يصلي": "praying", "يضحك": "laughing", "يبكي": "crying",
+    # مفاهيم بصرية
+    "صبر": "patience desert", "عدل": "justice scales", "حكمة": "wisdom old books",
+    "خوف": "fear shadow", "امل": "hope sunrise", "وحدة": "loneliness", "صمت": "silence",
+}
+
+
+def concrete_keywords(narration: str, limit: int = 4) -> list[str]:
+    """أسماء/أفعال ملموسة من جملة المشهد — قبل أي قالب أو عائلة بصرية."""
+    out: list[str] = []
+    for raw_tok in re.split(r"\s+", str(narration or "")):
+        tok = _normalize_ar(raw_tok)
+        if not tok:
+            continue
+        en = _CONCRETE_EN.get(tok)
+        if not en:
+            # «القط» / «وبالقط» / «للقط» — نفس الكلمة ببادئة
+            for pre in ("وال", "بال", "كال", "فال", "لل", "ال", "و", "ب", "ل", "ف"):
+                if tok.startswith(pre) and len(tok) > len(pre) + 1:
+                    if tok[len(pre):] in _CONCRETE_EN:
+                        en = _CONCRETE_EN[tok[len(pre):]]
+                        break
+        if not en:
+            for suf in ("ها", "ه", "ات", "ون", "ين", "ان"):
+                if tok.endswith(suf) and tok[: -len(suf)] in _CONCRETE_EN:
+                    en = _CONCRETE_EN[tok[: -len(suf)]]
+                    break
+        if en and en not in out:
+            out.extend([w for w in en.split() if w not in out])
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
 def english_keywords(narration: str, limit: int = 4) -> list[str]:
     """كلمات إنجليزية من معنى الجملة العربية (بدون أرقام ولا scene)."""
     out: list[str] = []
@@ -206,8 +271,16 @@ def scene_query_from_narration(narration: str, visual_family: str = "",
 
     ممنوع أي رقم أو كلمة scene في الناتج، وممنوع يرجع فاضي (أقل حاجة كلمة واحدة).
     """
-    kws = english_keywords(narration, limit=limit)
-    if len(kws) < 2:
+    # V5.07: الملموس أولاً (قاموس الأسماء/الأفعال)، وبعده معجم المشروع، وبعدهم العائلة البصرية.
+    kws = concrete_keywords(narration, limit=limit)
+    for _kw in english_keywords(narration, limit=limit):
+        if _kw not in kws:
+            kws.append(_kw)
+        if len(kws) >= limit:
+            break
+    kws = kws[:limit]
+    # V5.07: عائلة بصرية **بس** لما مفيش أي كلمة ملموسة — مش بتتضاف للكويري الملموس.
+    if not kws:
         for w in _family_words(visual_family):
             if w not in kws:
                 kws.append(w)
@@ -216,7 +289,9 @@ def scene_query_from_narration(narration: str, visual_family: str = "",
     kws = [k for k in kws if k and not any(ch.isdigit() for ch in k)
            and k.lower() not in _FORBIDDEN_TOKENS]
     if not kws:
-        kws = ["cinematic", "portrait"]
+        # V5.07: القالب «cinematic calm arabic interior» اتشال نهائيًا — لقطة تفصيلية محايدة
+        # أحسن من قالب بيجيب بحر لريل عن القطط.
+        kws = ["detail", "close up"]
     # V4.83 (بند ٢٠٩): لو المفهوم الملموس قليل، نضيّق بالوصف البصري بدل ما نسيبها كلمة مجردة.
     if len(kws) < limit:
         for hint in visual_hints_for(narration, limit=2):

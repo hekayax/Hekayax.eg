@@ -55,6 +55,9 @@ from core.config import (
     TEST_FIXTURES_DIR,
     VIDEO_GOP_FRAMES,
     XFADE_SEC,
+    STAGE_CAP_MEDIA_SEC,
+    STAGE_CAP_TTS_SEC,
+    STAGE_CAP_RENDER_SEC,
 )
 from core.design_studio import (
     render_reel_standalone_cover,
@@ -1027,10 +1030,18 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             tts_diacritics_report = {"degraded": False, "failed_indices": [], "attempts": 0,
                                      "skipped": True, "reason": "library_item"}
 
+        _stage_media_t0 = time.monotonic()
         scenes, scene_media, media_stats = acquire_scene_media_with_quality_fallback(
             scenes, work_dir, current_reel_number=current_reel_num,
             visual_family=visual_family, topic_tag=topic_tag,
         )
+        _media_elapsed = round(time.monotonic() - _stage_media_t0, 1)
+        _media_reqs = (media_stats or {}).get("requests") if isinstance(media_stats, dict) else None
+        print(f"STAGE_TIME: name=media elapsed={_media_elapsed}s scenes={len(scene_media or [])} "
+              f"requests={_media_reqs if _media_reqs is not None else '-'}", flush=True)
+        if _media_elapsed > float(STAGE_CAP_MEDIA_SEC):
+            print(f"STAGE_CAP_EXCEEDED: name=media elapsed={_media_elapsed}s "
+                  f"cap={STAGE_CAP_MEDIA_SEC}s", flush=True)
 
         spoken_texts: list[str] = []
         display_narrations = []
@@ -1063,9 +1074,16 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         display_narrations = ensure_scene_text_present(scenes, display_narrations)
 
         eff_candidates = list(candidate_voices) if candidate_voices is not None else get_eligible_voice_candidates()
+        _stage_tts_t0 = time.monotonic()
         raw_voice_paths, raw_timings_list, selected_voice, voice_attempts_log = await synthesize_reel_scenes_single_voice(
             spoken_texts, moods_list, work_dir, eff_candidates, require_diacritics=True,
         )
+        _tts_elapsed = round(time.monotonic() - _stage_tts_t0, 1)
+        print(f"STAGE_TIME: name=tts elapsed={_tts_elapsed}s scenes={len(raw_voice_paths or [])} "
+              f"voice={selected_voice or '-'}", flush=True)
+        if _tts_elapsed > float(STAGE_CAP_TTS_SEC):
+            print(f"STAGE_CAP_EXCEEDED: name=tts elapsed={_tts_elapsed}s cap={STAGE_CAP_TTS_SEC}s",
+                  flush=True)
         # V4.63 (بند ٢): المزوّد دايماً edge-tts بالأصوات الأربعة — مفيش مسار بديل.
         _ok_attempt = next((a for a in (voice_attempts_log or []) if str(a.get("status") or "") == "ok"), {})
         # V4.46 (بند 6): أي مسار بناء ريل بيسجّل المزوّد، وبافتراض edge-tts لو مش معروف.
@@ -1315,7 +1333,14 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
 
     render_workers = 1 if local_test else FFMPEG_RENDER_WORKERS
     with ThreadPoolExecutor(max_workers=render_workers) as pool:
+        _stage_render_t0 = time.monotonic()
         video_clips = list(pool.map(_run_render, render_tasks))
+        _render_elapsed = round(time.monotonic() - _stage_render_t0, 1)
+        print(f"STAGE_TIME: name=render_scenes elapsed={_render_elapsed}s clips={len(video_clips or [])}",
+              flush=True)
+        if _render_elapsed > float(STAGE_CAP_RENDER_SEC):
+            print(f"STAGE_CAP_EXCEEDED: name=render_scenes elapsed={_render_elapsed}s "
+                  f"cap={STAGE_CAP_RENDER_SEC}s", flush=True)
 
     master_mp4 = work_dir / f"hekayax_master_{pkg_id}.mp4"
     _concat_and_mux_exact_frames(video_clips, scene_plan, master_audio_src, master_mp4, x264_preset=("veryfast" if local_test else "medium"))

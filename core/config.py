@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.04"
+APP_VERSION = "5.07"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -407,10 +407,12 @@ LLM_TOTAL_BUDGET_SEC = env_float("LLM_TOTAL_BUDGET_SEC", 720.0, 60.0, 3600.0)
 LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 600.0, 60.0, 3600.0)
 # V4.85 (بند ٢١٥): هامش أمان في قص الخطاف — القياس الحقيقي بعد النطق أعلى من التقدير بالكلمة.
 HOOK_TRIM_SAFETY_SEC = env_float("HOOK_TRIM_SAFETY_SEC", 0.15, 0.0, 1.0)
+# V5.05 (بند ٢٧٣): مهلة المزوّد الواحد (٩٠ث) رقم أمر به المالك في V4.78، فمش بتتغير هنا.
+# اللي بيتغير: السقف الكلي لنداء السكريبت بقى ٩٠ ثانية، فسلسلة ٧ مزوّدين مستحيل تاخد ٩ دقايق.
 LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
 # V4.95 (بند ٢٤٤): المكتبة هي خط الإنتاج والـLLM محاولة إضافية رخيصة فوقها — نداء السكريبت
 # كله (سلسلة المزوّدين) لازم يقف عند السقف ده بدل ما ياكل ٢٠ دقيقة ويحرق التشغيل.
-LLM_SCRIPT_ATTEMPT_BUDGET_SEC = env_float("LLM_SCRIPT_ATTEMPT_BUDGET_SEC", 60.0, 15.0, 300.0)
+LLM_SCRIPT_ATTEMPT_BUDGET_SEC = env_float("LLM_SCRIPT_ATTEMPT_BUDGET_SEC", 90.0, 15.0, 300.0)
 # V4.88 (بند ٢٢٨): وقت **محجوز** للتوليد. التشغيل الحقيقي وصل لـ`LLM_BUDGET: total=20s` في مسار
 # كتابة السكريبت — لأن المساعدين (تشكيل/مراجعة/نحو) أكلوا الميزانية قبله، فالتوليد مالوش فرصة
 # والحزمة نزلت للمكتبة (`generation=0`). المحجوز ده بيمنع أي نداء **اختياري** يلمس آخر دقيقتين.
@@ -469,6 +471,11 @@ LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
 # V5.01 (بند ٢٦٧): قرار المالك — كل run يبني **حزمة واحدة، بمحاولة واحدة**، ويخرج. تشغيلة
 # واحدة بحزمة واحدة أقصر من سقف الوقت، وفشل واحد مايحرقش باقي اليوم، والطابور بيتحرك.
 SINGLE_PACKAGE_PER_RUN = env_str("SINGLE_PACKAGE_PER_RUN", "true").lower() == "true"
+# V5.05 (بند ٢٧٢): سقف زمني لكل مرحلة — بيتقاس ويُطبع، ولو اتعدّى بيتسجل STAGE_CAP_EXCEEDED
+# عشان نعرف المرحلة اللي بتحرق الوقت من الأرقام مش من التخمين.
+STAGE_CAP_MEDIA_SEC = env_int("STAGE_CAP_MEDIA_SEC", 90, 10, 900)
+STAGE_CAP_TTS_SEC = env_int("STAGE_CAP_TTS_SEC", 60, 10, 900)
+STAGE_CAP_RENDER_SEC = env_int("STAGE_CAP_RENDER_SEC", 120, 10, 1800)
 PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
 PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
 # أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.

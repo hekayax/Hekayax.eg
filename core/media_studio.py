@@ -1068,10 +1068,23 @@ def acquire_reel_media_assets(
         for s_pos, src in enumerate(src_order):
             use_cache_only = (s_pos > 0 and not can_spend_extra)
             pool = _safe_search(src, "video", raw_q, cache_only=use_cache_only)
+            # V5.06 (بند ٢٧٤): الـquery اللي بيتبعت فعلًا + أول ٣ نتايج + اللي اتختار.
+            # من غير السطور دي إحنا بنخمّن: الكويري الصح ولا اختيار النتيجة الغلط.
+            print(f"MEDIA_QUERY_SENT: scene={idx + 1} source={src} kind=video query={raw_q!r} "
+                  f"pool={len(pool or [])}", flush=True)
+            for _r_i, _r in enumerate((pool or [])[:3], 1):
+                print(f"MEDIA_RESULT: scene={idx + 1} n={_r_i} id={(_r or {}).get('clip_id') or '-'} "
+                      f"title={str((_r or {}).get('title') or '')[:60]!r} "
+                      f"tags={str((_r or {}).get('tags') or '')[:80]!r} "
+                      f"size={(_r or {}).get('width')}x{(_r or {}).get('height')}", flush=True)
             ranked = apply_local_cache_filters(pool, query=raw_q, visual_family=visual_family, used_in_reel=used_in_reel, last_reel_map=last_reel_map, current_reel_number=current_reel_number, allow_relaxed_cooldown=False, min_height=(MEDIA_FIRST_SCENE_MIN_HEIGHT if idx == 0 else 0), min_width=MEDIA_MIN_SOURCE_WIDTH)
+            print(f"MEDIA_RANKED: scene={idx + 1} source={src} kept={len(ranked or [])} "
+                  f"from={len(pool or [])}", flush=True)
             _enqueue(ranked[:5])
             chosen, out_path = _try_download_from_queue()
             if chosen is not None:
+                print(f"MEDIA_PICKED: scene={idx + 1} source={src} clip={(chosen or {}).get('clip_id') or '-'} "
+                      f"title={str((chosen or {}).get('title') or '')[:60]!r}", flush=True)
                 break
 
         if chosen is None and broad_q != raw_q:

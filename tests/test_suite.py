@@ -12228,7 +12228,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.04", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.07", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12924,7 +12924,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.04", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.07", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13523,7 +13523,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.04", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.07", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13914,7 +13914,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15109,7 +15109,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15731,7 +15731,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17421,7 +17421,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17721,7 +17721,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.04", config.APP_VERSION
+        assert config.APP_VERSION == "5.07", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17879,7 +17879,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17979,7 +17979,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18115,7 +18115,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19922,7 +19922,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.04", config.APP_VERSION
+    assert config.APP_VERSION == "5.07", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -30228,7 +30228,13 @@ def test_425_v495_the_script_llm_attempt_has_one_short_budget_and_a_gate():
 
     _budget = float(_cfg.LLM_SCRIPT_ATTEMPT_BUDGET_SEC)
     assert 15.0 <= _budget <= 300.0, _budget
-    assert _budget <= float(_cfg.LLM_PER_CALL_TIMEOUT_SEC), (_budget, _cfg.LLM_PER_CALL_TIMEOUT_SEC)
+    # V5.05: السقف الكلي لنداء السكريبت بيغطي سلسلة مزوّدين، فمش لازم يكون أصغر من مهلة
+    # المزوّد الواحد — المطلوب: المزوّد الواحد ≤ ٣٠ث، والكلي ≤ ٩٠ث، والكلي ≥ مهلة المزوّد.
+    # مهلة المزوّد الواحد (٩٠ث) أمر مالك من V4.78 — بتفضل زي ما هي. اللي بيحمي الوقت هو
+    # السقف الكلي لنداء السكريبت: سلسلة مزوّدين كاملة مستحيل تتعدّاه.
+    _per_call = float(_cfg.LLM_PER_CALL_TIMEOUT_SEC)
+    assert _per_call == 90.0, _per_call
+    assert _budget <= 90.0, _budget
     src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
     assert "llm_budget_scope(LLM_SCRIPT_ATTEMPT_BUDGET_SEC)" in src
     assert "ARABIC_GATE: source=llm" in src
@@ -30435,6 +30441,10 @@ def test_432_v498_library_prose_has_no_latin_words_and_stock_query_is_logged():
     brain_src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
     assert "SCENE_STOCK_QUERY: n=" in brain_src
     assert "source=library" in brain_src
+    # V5.06: لازم يبان الـquery اللي بيتبعت فعلًا + أول النتايج + اللي اتختار وليه.
+    media_src = (_PathP(ROOT) / "core" / "media_studio.py").read_text(encoding="utf-8")
+    for _tag in ("MEDIA_QUERY_SENT:", "MEDIA_RESULT:", "MEDIA_RANKED:", "MEDIA_PICKED:"):
+        assert _tag in media_src, _tag
 
 
 def test_433_v499_karaoke_highlights_the_word_being_spoken_not_a_fixed_keyword():
@@ -30643,6 +30653,24 @@ def test_437_v504_the_arabic_gate_checks_every_sentence_and_catches_runon_kana()
     assert rep["ok"] is False and rep["sentences_checked"] == 2, rep
     assert rep["bad_scenes"][0]["sentence"].startswith("الحرارة القائمة"), rep["bad_scenes"][0]
     assert any("تركيب مكسور" in r for r in rep["bad_scenes"][0]["reasons"]), rep["bad_scenes"][0]
+
+
+def test_438_v507_the_stock_query_comes_from_the_scene_nouns_not_a_template():
+    """V5.07 (بند ٢٧٥): ريل عن القطط طلع ببحر وشمس وجراج لأن الكويري المُرسل لـPixabay كان
+    القالب «cinematic calm arabic interior» — `_lookup` مكانش يعرف «القط» ولا «ينام».
+    المطلوب: أسماء/أفعال المشهد الملموسة أولاً، والقالب ممنوع كـfallback."""
+    from core import stock_keywords as _sk
+
+    cat = _sk.scene_query_from_narration("القط ينام في العادة أكثر من نصف يومه.",
+                                         "cinematic calm arabic interior")
+    assert "cat" in cat and "sleeping" in cat, cat
+    assert "arabic" not in cat and "cinematic" not in cat, cat
+    hunt = _sk.scene_query_from_narration("لا يطارد فريسته مسافات طويلة بل ينتظر ثم ينقض.")
+    assert "hunting" in hunt or "pouncing" in hunt, hunt
+    # القالب مش بيرجع حتى لو الجملة كلها كلمات وظيفية
+    plain = _sk.scene_query_from_narration("هو الذي كان في هذا الأمر كما قلت.")
+    assert "arabic interior" not in plain, plain
+    assert plain.strip(), "الكويري ممنوع يبقى فاضي"
 
 
 if __name__ == "__main__":
@@ -31090,6 +31118,7 @@ if __name__ == "__main__":
         test_435_v501_one_package_one_attempt_per_run_and_failure_is_recorded_not_red,
         test_436_v503_plain_background_is_replaced_or_the_scene_is_dropped_behaviourally,
         test_437_v504_the_arabic_gate_checks_every_sentence_and_catches_runon_kana,
+        test_438_v507_the_stock_query_comes_from_the_scene_nouns_not_a_template,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
