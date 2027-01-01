@@ -524,6 +524,14 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
             break
         except DurationOutOfRangeError as err:
             last_err = err
+            if float(err.duration_s) < float(err.min_dur):
+                try:
+                    _def_s = float(err.min_dur) - float(err.duration_s)
+                    print(f"DURATION_SHORT_RETRY: got={round(float(err.duration_s), 2)}s "
+                          f"target={err.min_dur}s adding={int(round(_def_s * float(dg.effective_chars_per_sec())))} chars "
+                          f"attempt={attempt_no}", flush=True)
+                except Exception:  # noqa: BLE001
+                    pass
             attempts.append({
                 "attempt": attempt_no,
                 "duration_s": round(err.duration_s, 2),
@@ -558,8 +566,10 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
 
     if out is None:
         tried = "، ".join(f"محاولة {a['attempt']}: {a['duration_s']}ث" for a in attempts) or "لا محاولات"
+        _short_fail = bool(last_err is not None and float(last_err.duration_s) < float(last_err.min_dur))
         raise QualityGateError(
-            f"فشل الريل بعد {len(attempts)} محاولات: {tried} — لسه خارج "
+            ("DURATION_SHORT_AFTER_ATTEMPTS: " if _short_fail else "")
+            + f"فشل الريل بعد {len(attempts)} محاولات: {tried} — لسه خارج "
             f"{(last_err.min_dur if last_err else MIN_REEL_SEC)}–{(last_err.max_dur if last_err else MAX_REEL_SEC)}ث "
             "حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص."
         ) from last_err
@@ -955,13 +965,13 @@ def calibrate_tts_rate(spoken_texts: list, raw_voice_paths: list, scenes: list |
     """V4.78 (بند ٤٧): معايرة معدل الحروف من **أول مشهد منطوق** (حروف/ثانية حقيقية) — وبتتطبع
     دايماً: نجاح (`TTS_RATE_CALIBRATED`) أو فشل (`TTS_RATE_CALIBRATION_FAILED`) بصوت عالي."""
     try:
-        _txt = ""
-        if spoken_texts:
-            _txt = str(spoken_texts[0] or "")
-        elif scenes:
-            _txt = str(scenes[0].get("narration") or "")
-        _chars = len(_txt.replace(" ", ""))
-        _first_dur = float(get_media_duration(Path(raw_voice_paths[0]))) if raw_voice_paths else 0.0
+        # V5.24 (بند ٣٢٣): القياس على **كل** المشاهد مجمّعة (حروف/مدة) بدل أول مشهد بس —
+        # أول مشهد ممكن يكون قصير/فيه صمت فيطلع رقم مش ممثل للريل.
+        _texts = [str(t or "") for t in (spoken_texts or [])]
+        if not _texts and scenes:
+            _texts = [str(sc.get("narration") or "") for sc in scenes]
+        _chars = sum(len(t.replace(" ", "")) for t in _texts)
+        _first_dur = sum(float(get_media_duration(Path(p))) for p in (raw_voice_paths or []))
         _rate = dg.record_measured_rate(_chars, _first_dur)
         _computed = round(_chars / _first_dur, 2) if _first_dur else 0.0
         if not _rate:
@@ -1192,6 +1202,22 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
               f"سرعة الصوت الفعلية {round(float(eff_voice_speed), 3)}", flush=True)
     # V4.78 (بند ٤٩): الحلقة على الصوت **المقاس** — قبل أي رندر.
     enforce_measured_duration_fit(_tts_rep)
+    # V5.24 (بند ٣٢٤): قياس الصوت الفعلي **قبل** الرندر — لو أقصر من الحد نعيد التوليد بدل
+    # ما نرندر (٧٦-٨٢ث) ونكتشف بعدها إن المدة قصيرة.
+    if not offline_fixture:
+        try:
+            _after_s = float(_tts_rep.get("after_s") or 0.0)
+            if 0 < _after_s < float(MIN_REEL_SEC) - float(getattr(dg, "DURATION_SOFT_TOLERANCE_SEC", 0.5)):
+                _deficit = float(MIN_REEL_SEC) - _after_s
+                _adding = int(round(_deficit * float(dg.effective_chars_per_sec())))
+                print(f"DURATION_SHORT_RETRY: got={round(_after_s, 2)}s target={MIN_REEL_SEC}s "
+                      f"adding={_adding} chars stage=pre_render", flush=True)
+                raise DurationOutOfRangeError(_after_s, MIN_REEL_SEC, MAX_REEL_SEC,
+                                              [f"مدة الفيديو المقاسة من الصوت {round(_after_s, 2)}ث أقصر من {MIN_REEL_SEC}ث"])
+        except DurationOutOfRangeError:
+            raise
+        except Exception as _sr_exc:  # noqa: BLE001
+            log_warning("video_studio", "pre_render_short_check_failed", _sr_exc)
     # V5.23 (بند ٣٢٠): النص المتشكّل وتغطية التشكيل يتسجلوا **قبل** الرندر وبوابة الجودة —
     # قبل كده كانوا بعدها فلو المدة رمت استثناء مكانوش بيطلعوا ولا بيتحفظوا.
     # V5.18 (بند ٣١٥): نحفظ **بالضبط** النص المتشكّل اللي راح للصوت — من غير ده أي شكوى نطق

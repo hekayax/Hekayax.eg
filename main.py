@@ -417,6 +417,12 @@ async def _run_generate_batch(
                     isinstance(gen_exc, QualityGateError)
                     and "فشل الريل بعد" in str(gen_exc)
                 )
+                # V5.24 (بند ٣٢٤): القصير مش زي الطويل — القصير محتاج محتوى زيادة، فبيتحفظ للطابور
+                # بدل ما يتخطى الإعادة.
+                _is_short_dur = bool(_is_duration_fail and "DURATION_SHORT_AFTER_ATTEMPTS" in str(gen_exc))
+                if _is_short_dur:
+                    print("DURATION_SHORT_RETRY: stage=package enqueue=True", flush=True)
+                    _is_duration_fail = False
                 if _is_duration_fail:
                     print("PACKAGE_RETRY_SKIPPED: duration_failed_after_render_attempts "
                           "(الحلقة جوه الرندر استنفدت محاولاتها — مفيش توليد تالت)", flush=True)

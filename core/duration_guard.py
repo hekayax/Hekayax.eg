@@ -36,6 +36,7 @@ def effective_chars_per_sec() -> float:
     return float(ARABIC_CHARS_PER_SEC)
 
 
+MEASURED_RATE_SAMPLES = 5   # V5.24: آخر N قياس يدخلوا في المتوسط
 RATE_MIN_PLAUSIBLE = float(env_str("TTS_RATE_MIN", "3.0") or "3.0")
 RATE_MAX_PLAUSIBLE = float(env_str("TTS_RATE_MAX", "60.0") or "60.0")
 
@@ -58,12 +59,18 @@ def record_measured_rate(chars: int, seconds: float) -> float:
             return 0.0
         from core import memory as _mem
         st = _mem.load_strategy() or {}
-        prev = st.get("measured_chars_per_sec")
-        # متوسط متحرك بسيط: القياس الجديد بياخد وزن النص، والقديم يثبت المعدل
-        new_rate = round(rate, 2) if not prev else round((float(prev) * 2 + rate) / 3.0, 2)
+        # V5.24 (بند ٣٢٣): متوسط **آخر N قياس** بدل رقم واحد قديم (EMA) — الرقم القديم ٩.٠٧
+        # كان متوسط بين أصوات مختلفة وفضل ثابت فالمدة طلعت ٣٤.٦ث بدل ٥٢.
+        samples = [float(x) for x in (st.get("measured_rate_samples") or []) if x not in (None, "", 0)]
+        if not samples and st.get("measured_chars_per_sec"):
+            samples = [float(st["measured_chars_per_sec"])]
+        samples.append(round(rate, 2))
+        samples = samples[-MEASURED_RATE_SAMPLES:]
+        new_rate = round(sum(samples) / len(samples), 2)
+        st["measured_rate_samples"] = samples
         st["measured_chars_per_sec"] = new_rate
         _mem.save_strategy(st)
-        print(f"TTS_RATE_CALIBRATED: {round(rate, 2)} حرف/ث (المستخدم {new_rate})", flush=True)
+        print(f"TTS_RATE_CALIBRATED: {round(rate, 2)} حرف/ث (متوسط آخر {len(samples)}: {new_rate})", flush=True)
         return new_rate
     except Exception:  # noqa: BLE001
         return 0.0
@@ -127,8 +134,17 @@ def estimate_narration_seconds(scenes_or_text, speed: float = 1.0) -> float:
     rate = float(effective_chars_per_sec())
     if not _ESTIMATE_RATE_PRINTED["done"]:
         _ESTIMATE_RATE_PRINTED["done"] = True
+        _stored = ""
+        try:
+            from core import memory as _mem_er
+            _st = _mem_er.load_strategy() or {}
+            _smp = _st.get("measured_rate_samples") or []
+            _stored = _smp[-1] if _smp else (_st.get("measured_chars_per_sec") or "")
+        except Exception:  # noqa: BLE001
+            pass
         print(f"ESTIMATE_RATE: chars_per_sec={rate} "
               f"source={'measured' if rate != float(ARABIC_CHARS_PER_SEC) else 'default'} "
+              f"measured_now={_stored} stored={rate} used={rate} "
               f"(default={ARABIC_CHARS_PER_SEC})", flush=True)
     return round((chars / rate) / sp, 2)
 

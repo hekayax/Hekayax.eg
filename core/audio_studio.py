@@ -1355,13 +1355,25 @@ def split_reel_audio_by_word_events(
     """
     _counts = [max(1, int(c)) for c in (scene_word_counts or [])]
     _total = sum(_counts)
-    if not combined_events or len(combined_events) < _total:
-        raise ValueError(f"عدد توقيتات الكلمات ({len(combined_events)}) أقل من كلمات المشاهد ({_total})")
+    _nev = len(combined_events or [])
+    # V5.24 (بند ٣٢٥): المزوّد بيرجّع دايماً توقيتات أقل بواحد من الكلمات (83 مقابل 84…).
+    # كان الشرط بيرمي المسار كله؛ بقى يسمح بفرق ±١ ويحاذي: الكلمة الأخيرة الناقصة بتاخد
+    # نهاية آخر توقيت + هامش.
+    if not _nev or _nev < _total - 1 or _nev > _total + 1:
+        raise ValueError(f"عدد توقيتات الكلمات ({_nev}) مش متوافق مع كلمات المشاهد ({_total})")
+    if _nev != _total:
+        print(f"TTS_SINGLE_REQUEST_ALIGN: events={_nev} words={_total} delta={_nev - _total}", flush=True)
+    _events = list(combined_events)
+    if _nev == _total - 1:
+        _last_end = float(_events[-1].get("end") or _events[-1].get("start") or 0.0)
+        _events.append({"text": "", "start": round(_last_end, 3), "end": round(_last_end + 0.35, 3)})
+    elif _nev == _total + 1:
+        _events = _events[:_total]
     paths: list[Path] = []
     timings: list[list[dict]] = []
     pos = 0
     for sc_i, cnt in enumerate(_counts):
-        chunk = combined_events[pos:pos + cnt]
+        chunk = _events[pos:pos + cnt]
         pos += cnt
         start_s = max(0.0, float(chunk[0].get("start") or 0.0))
         end_s = float(chunk[-1].get("end") or chunk[-1].get("start") or start_s) + 0.08
@@ -1428,6 +1440,8 @@ async def synthesize_reel_scenes_single_voice(
             )
             _counts = [len(t.split()) for t in prepared_texts]
             _paths_s, _tim_s = split_reel_audio_by_word_events(_one_path, _evs, _counts, work_dir)
+            print(f"TTS_SINGLE_REQUEST_OK: scenes={len(_paths_s)} events={len(_evs)} "
+                  f"words={sum(_counts)}", flush=True)
             print(f"TTS_SINGLE_REQUEST: scenes={len(_paths_s)} voice={_single_voice} "
                   f"elapsed={round(time.monotonic() - _t0, 1)}s (بدل {len(prepared_texts)} طلب)",
                   flush=True)

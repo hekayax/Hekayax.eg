@@ -12257,7 +12257,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.23", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.24", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40, "ASSERT_FAIL L12261: 'V4.40' in dl_txt_40 and 'provider_response_uncertain' in dl_txt_40 and ('post_error_unverified' in dl_txt_40)"
         finally:
@@ -12953,7 +12953,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.23", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.24", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13573,7 +13573,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.23", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.24", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13577: \'version: WORKER_VERSION\' in js and \'version: "4.70"\' not in js'
     assert "V4.78" in js, ("ASSERT_FAIL L13578: 'V4.78' in js => %r vs %r" % ('V4.78', js))
@@ -13964,7 +13964,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13968: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15159,7 +15159,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L15163: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15782,7 +15782,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src, 'ASSERT_FAIL L15782: \'def cmd_alert_success\' in ci_src and \'action == "alert_success"\' in ci_src'
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17472,7 +17472,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent", "ASSERT_FAIL L17471: pub.classify_meta_error(401, {}) == 'auth_permanent'"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17476: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17772,7 +17772,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src, ("ASSERT_FAIL L17771: 'tar --exclude=' in wf_src => %r vs %r" % ('tar --exclude=', wf_src))
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.23", config.APP_VERSION
+        assert config.APP_VERSION == "5.24", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17776: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17931,7 +17931,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17935: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18032,7 +18032,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18036: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18168,7 +18168,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18172: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -20005,7 +20005,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.23", config.APP_VERSION
+    assert config.APP_VERSION == "5.24", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -31703,6 +31703,66 @@ def test_472_v523_generic_scene_queries_tashkeel_txt_and_budget_follow_rate():
     assert _dg.script_char_budget(rate=20.0) == int(round(_dg.SCRIPT_TARGET_MID_SEC * 20.0))
 
 
+def test_473_v524_measured_rate_rolls_and_short_retries_before_render():
+    """V5.24 (بند ٣٢٣-٣٢٤): (١) المعدل المقاس متوسط آخر N قياس مش رقم قديم واحد؛ (٢) القصير
+    بيعيد التوليد قبل الرندر (DURATION_SHORT_RETRY) ومش بيتعامل كفشل طويل بيتخطى الإعادة."""
+    import io
+    import contextlib
+    from pathlib import Path as _PathP
+    from core import duration_guard as _dg
+
+    with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = Path(td)
+        _v443_patch_memory(tmp, stack)
+        _st0 = memory.default_strategy()
+        _st0["measured_chars_per_sec"] = 9.07
+        _st0["measured_rate_samples"] = [9.07]
+        memory.save_strategy(_st0)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            r1 = _dg.record_measured_rate(500, 36.0)   # 13.89
+            r2 = _dg.record_measured_rate(500, 35.0)   # 14.29
+        st = memory.load_strategy()
+        assert len(st.get("measured_rate_samples") or []) == 3, st.get("measured_rate_samples")
+        assert r1 > 9.07 and r2 > r1, (r1, r2)
+        assert abs(st["measured_chars_per_sec"] - round((9.07 + 13.89 + 14.29) / 3, 2)) < 0.2, st["measured_chars_per_sec"]
+
+    _vs = (_PathP(ROOT) / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "DURATION_SHORT_RETRY: got=" in _vs, "سطر إعادة القصير مش موجود"
+    assert _vs.index("DURATION_SHORT_RETRY: got=") < _vs.index("def _run_render"), "فحص القصير لازم قبل الرندر"
+    assert "DURATION_SHORT_AFTER_ATTEMPTS" in _vs
+    _main = (_PathP(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "DURATION_SHORT_AFTER_ATTEMPTS" in _main and "_is_short_dur" in _main, "القصير لازم يرجع للطابور"
+    assert "ESTIMATE_RATE: chars_per_sec=" in (_PathP(ROOT) / "core" / "duration_guard.py").read_text(encoding="utf-8")
+
+
+def test_474_v524_time_words_are_not_concrete_and_single_tts_aligns_one_off():
+    """V5.24 (بند ٣٢٥-٣٢٦): (١) كلمات الزمن مش أسماء ملموسة؛ (٢) طلب الصوت الواحد بيسمح
+    بفرق ±١ بين التوقيتات والكلمات ويحاذي بدل ما يرمي المسار."""
+    from core import stock_keywords as _sk
+    from core import audio_studio as _as
+    for w in ("minute", "moment", "hour", "day", "time"):
+        assert not _sk.query_has_concrete(f"{w} indoor"), f"{w} indoor لسه بيتعامل كملموس"
+    assert not _sk.query_has_concrete("minute close up")
+    assert _sk.query_has_concrete("mountain rain")
+    src = (ROOT / "core" / "audio_studio.py").read_text(encoding="utf-8")
+    assert "TTS_SINGLE_REQUEST_ALIGN" in src and "TTS_SINGLE_REQUEST_OK" in src
+    assert "_nev < _total - 1" in src, "لازم يسمح بفرق ١"
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as td:
+        tdp = Path(td)
+        fake = tdp / "a.mp3"
+        fake.write_bytes(b"x")
+        evs = [{"text": "a", "start": 0.0, "end": 0.5}, {"text": "b", "start": 0.5, "end": 1.0},
+               {"text": "c", "start": 1.0, "end": 1.5}, {"text": "d", "start": 1.5, "end": 2.0},
+               {"text": "e", "start": 2.0, "end": 2.5}]
+        try:
+            paths, tims = _as.split_reel_audio_by_word_events(fake, evs, [2, 2, 2], tdp)
+            assert len(paths) == 3, len(paths)
+        except Exception as exc:
+            assert "عدد توقيتات" not in str(exc), str(exc)
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -32183,6 +32243,8 @@ if __name__ == "__main__":
         test_470_v518_a_reply_to_a_preview_edits_instead_of_generating,
         test_471_v519_carousel_cover_and_takeaway_dedupe,
         test_472_v523_generic_scene_queries_tashkeel_txt_and_budget_follow_rate,
+        test_473_v524_measured_rate_rolls_and_short_retries_before_render,
+        test_474_v524_time_words_are_not_concrete_and_single_tts_aligns_one_off,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

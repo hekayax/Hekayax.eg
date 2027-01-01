@@ -209,6 +209,9 @@ _GENERIC_WORDS = {
     "documentary", "still", "documentary still", "last", "next", "photo", "image", "footage",
     "clip", "video", "background", "abstract", "concept", "shot", "wide", "close", "up",
     "close up", "last close up", "ocean close up", "detail close up",
+    # V5.24 (بند ٣٢٦): كلمات الزمن/الأشياء العامة مش أسماء بصرية — «minute indoor» جاب أي كليب.
+    "minute", "moment", "hour", "day", "time", "second", "once", "thing", "something",
+    "anything", "everything", "nothing", "indoor", "outdoor", "room", "home", "house",
 }
 
 
