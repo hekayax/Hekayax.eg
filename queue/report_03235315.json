@@ -1,0 +1,13 @@
+{
+  "pkg_id": "03235315",
+  "app_version": "5.22",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "حريق لندن الذي أعاد بناء المدينة",
+  "source_reference": "",
+  "error_type": "QualityGateError",
+  "error": "فشل الريل بعد 2 محاولات: محاولة 1: 40.1ث، محاولة 2: 40.23ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+  "generated_at": 1798821431
+}

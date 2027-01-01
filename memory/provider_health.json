@@ -8,16 +8,16 @@
     "key_fp": "e745e665c1b60b93"
   },
   "zai": {
-    "until": 1798832938.8262324,
+    "until": 1798835832.4575064,
     "reason": "skipped: ",
-    "at": 1798818538,
+    "at": 1798821432,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "nvidia": {
-    "until": 1798832938.9215946,
+    "until": 1798835832.564461,
     "reason": "provider_error: ",
-    "at": 1798818538,
+    "at": 1798821432,
     "kind": "degraded",
     "date": "2027-01-01"
   },
@@ -28,25 +28,25 @@
     "kind": "quota",
     "date": "2027-01-01"
   },
-  "gemini": {
-    "until": 1798830800.8789835,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798816400,
+  "openrouter": {
+    "until": 1798835839.0913663,
+    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
+    "at": 1798821439,
     "kind": "degraded",
     "date": "2027-01-01"
   },
-  "openrouter": {
-    "until": 1798830807.2966135,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
-    "at": 1798816407,
+  "gemini": {
+    "until": 1798835832.7501585,
+    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
+    "at": 1798821432,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "groq": {
-    "until": 1798832908.5925553,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798818508,
-    "kind": "degraded",
+    "until": 1798848000.85075,
+    "reason": "http 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"you exceeded your current quota, please check your plan and bil",
+    "at": 1798820858,
+    "kind": "quota",
     "date": "2027-01-01"
   }
 }
