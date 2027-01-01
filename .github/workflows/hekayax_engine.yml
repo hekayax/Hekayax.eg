@@ -617,7 +617,7 @@ jobs:
                      \( -path './build_gen_*' -o -path './build_resume_*' -o -path './artifact_out/*' \
                         -o -name 'hekayax_master_*.mp4' -o -name 'hekayax_preview_*.mp4' \
                         -o -name 'master_*_local.mp4' \) \
-                     \( -name '*.mp4' -o -name '*.mp3' -o -name '*.json' -o -name '*.srt' \) 2>/dev/null | sort)
+                     \( -name '*.mp4' -o -name '*.mp3' -o -name '*.json' -o -name '*.srt' -o -name '*.txt' \) 2>/dev/null | sort)
           echo "ARTIFACT_PRESERVE_DIRS: $(ls -d artifact_out/* 2>/dev/null | wc -l)"
           find . -maxdepth 3 -name 'hekayax_master_*.mp4' -printf 'ARTIFACT_MASTER_SEEN: %p (%s bytes)\n' 2>/dev/null | head -5 || true
           echo "ARTIFACT_STAGE: staged=$staged skipped=$skipped"

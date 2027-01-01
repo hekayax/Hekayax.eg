@@ -1192,6 +1192,30 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
               f"سرعة الصوت الفعلية {round(float(eff_voice_speed), 3)}", flush=True)
     # V4.78 (بند ٤٩): الحلقة على الصوت **المقاس** — قبل أي رندر.
     enforce_measured_duration_fit(_tts_rep)
+    # V5.23 (بند ٣٢٠): النص المتشكّل وتغطية التشكيل يتسجلوا **قبل** الرندر وبوابة الجودة —
+    # قبل كده كانوا بعدها فلو المدة رمت استثناء مكانوش بيطلعوا ولا بيتحفظوا.
+    # V5.18 (بند ٣١٥): نحفظ **بالضبط** النص المتشكّل اللي راح للصوت — من غير ده أي شكوى نطق
+    # مش قابلة للفحص. الملف بيتحفظ في مجلد البناء وبيتنسخ للأرتيفاكت.
+    try:
+        _tts_input = "\n".join(str(sc.get("narration_tts") or sc.get("narration") or "") for sc in scenes)
+        (work_dir / "tts_input.txt").write_text(_tts_input, encoding="utf-8")
+        print(f"TTS_INPUT_SAVED: path={work_dir / 'tts_input.txt'} chars={len(_tts_input)}", flush=True)
+    except Exception as _tti_exc:  # noqa: BLE001
+        log_warning("video_studio", "tts_input_save_failed", _tti_exc)
+
+    # V5.17 (بند ٣١٠): تغطية التشكيل كلمة بكلمة على **النص اللي بيروح للصوت** — أي كلمة بلا
+    # حركة بتظهر في TASHKEEL_GAPS، ولو التغطية أقل من الحد الحزمة ما تنشرش.
+    try:
+        from core.pronunciation import tashkeel_coverage as _tash_cov
+        _spoken_all = " ".join(str(sc.get("narration_tts") or sc.get("narration") or "") for sc in scenes)
+        _cov = _tash_cov(_spoken_all)
+        content["tashkeel_coverage"] = _cov["coverage"]
+        content["tashkeel_gaps"] = list(_cov["gaps"])[:20]
+        print(f"TASHKEEL_COVERAGE: words={_cov['words']} covered={_cov['covered']} "
+              f"ratio={_cov['coverage']} min={TASHKEEL_MIN_COVERAGE}", flush=True)
+    except Exception as _tash_exc:  # noqa: BLE001
+        log_warning("video_studio", "tashkeel_coverage_failed", _tash_exc)
+
 
     # V4.50 (بند 1): عتبة قص الصمت بتتظبط على مرجع الكلام المشترك لكل المشاهد قبل القص،
     # عشان الصمت المتبقي على أطراف أي مقطع مايتحسبش صمت زيادة في القياس النهائي على الريل المتصل.
@@ -1549,28 +1573,6 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
             output_path=work_dir / f"reel_cover_{pkg_id}.png",
             episode_label=ep_label,
         )
-
-    # V5.18 (بند ٣١٥): نحفظ **بالضبط** النص المتشكّل اللي راح للصوت — من غير ده أي شكوى نطق
-    # مش قابلة للفحص. الملف بيتحفظ في مجلد البناء وبيتنسخ للأرتيفاكت.
-    try:
-        _tts_input = "\n".join(str(sc.get("narration_tts") or sc.get("narration") or "") for sc in scenes)
-        (work_dir / "tts_input.txt").write_text(_tts_input, encoding="utf-8")
-        print(f"TTS_INPUT_SAVED: path={work_dir / 'tts_input.txt'} chars={len(_tts_input)}", flush=True)
-    except Exception as _tti_exc:  # noqa: BLE001
-        log_warning("video_studio", "tts_input_save_failed", _tti_exc)
-
-    # V5.17 (بند ٣١٠): تغطية التشكيل كلمة بكلمة على **النص اللي بيروح للصوت** — أي كلمة بلا
-    # حركة بتظهر في TASHKEEL_GAPS، ولو التغطية أقل من الحد الحزمة ما تنشرش.
-    try:
-        from core.pronunciation import tashkeel_coverage as _tash_cov
-        _spoken_all = " ".join(str(sc.get("narration_tts") or sc.get("narration") or "") for sc in scenes)
-        _cov = _tash_cov(_spoken_all)
-        content["tashkeel_coverage"] = _cov["coverage"]
-        content["tashkeel_gaps"] = list(_cov["gaps"])[:20]
-        print(f"TASHKEEL_COVERAGE: words={_cov['words']} covered={_cov['covered']} "
-              f"ratio={_cov['coverage']} min={TASHKEEL_MIN_COVERAGE}", flush=True)
-    except Exception as _tash_exc:  # noqa: BLE001
-        log_warning("video_studio", "tashkeel_coverage_failed", _tash_exc)
 
     if karaoke_estimated_any:
         log_warning("video_studio", "karaoke estimated timing warning", f"Fallback TTS used ({tts_providers}); estimated timing tolerance <= {karaoke_max_dev_ms}ms")

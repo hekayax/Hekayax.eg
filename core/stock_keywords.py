@@ -205,7 +205,17 @@ _GENERIC_WORDS = {
     "person", "day", "night", "time", "thing", "place", "scene", "shot", "wide shot", "view",
     "sound", "silence", "hope", "fear", "shadow", "sunrise", "loneliness", "wisdom old books",
     "patience desert", "justice scales",
+    # V5.23 (بند ٣١٩): قوالب عامة كانت بترجع زهرة صفراء وسمكة ذهبية لريل عن الجبال والمطر.
+    "documentary", "still", "documentary still", "last", "next", "photo", "image", "footage",
+    "clip", "video", "background", "abstract", "concept", "shot", "wide", "close", "up",
+    "close up", "last close up", "ocean close up", "detail close up",
 }
+
+
+def query_has_concrete(query: str) -> bool:
+    """V5.23 (بند ٣١٩): هل الكويري فيه كلمة ملموسة واحدة على الأقل (مش قالب عام)؟"""
+    words = [w for w in re.split(r"\s+", str(query or "").lower()) if w]
+    return any(_is_concrete(w) for w in words)
 
 
 def _is_concrete(word: str) -> bool:

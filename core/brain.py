@@ -6838,6 +6838,40 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 
     # V4.84 (بند ٢١٣): مصدر السكريبت صريح في اللوج — llm لما التوليد اشتغل فعلاً.
     # V4.98 (بند ٢٦٢): الاستعلام النهائي لكل مشهد في اللوج — كان بيتحسب وبيضيع.
+    # V5.23 (بند ٣١٩): ممنوع القالب العام في stock_query («documentary still»، «last close up»…).
+    # لو المشهد مالوش اسم ملموس: آخر اسم ملموس في الريل (أو موضوع الحلقة) + فعل/وصف المشهد،
+    # ولو مفيش ولا اسم ملموس في الريل كله ⇒ عيب سكربت يرجع للتوليد.
+    try:
+        from core.stock_keywords import query_has_concrete as _qhc, concrete_keywords as _ckw, visual_hints_for as _vhf
+        _last_concrete = ""
+        _fallback_scenes = []
+        for _qi, _qsc in enumerate(cleaned_scenes, 1):
+            _sq = str((_qsc or {}).get("stock_query") or "")
+            _nar = str((_qsc or {}).get("narration") or "")
+            _own = _ckw(_nar, limit=3)
+            if _own:
+                _last_concrete = " ".join(_own[:2])
+            if _qhc(_sq):
+                continue
+            _used = ""
+            if _own:
+                _used = " ".join(_own[:2])
+            elif _last_concrete:
+                _hints = [h for h in _vhf(_nar, limit=2) if _qhc(h)]
+                _used = (_last_concrete + " " + (_hints[0] if _hints else "")).strip()
+            if _used:
+                print(f"SCENE_QUERY_GENERIC_FALLBACK: scene={_qi} old={_sq!r} used={_used!r}", flush=True)
+                _qsc["stock_query"] = _used
+            else:
+                _fallback_scenes.append(_qi)
+        if _fallback_scenes:
+            print(f"SCENE_QUERY_NO_CONCRETE: scenes={_fallback_scenes} — السكربت بلا أي اسم ملموس، يرجع للتوليد", flush=True)
+            raise GeneratorFaultError("السكربت بلا أي اسم ملموس — مفيش كويري بصري ممكن يتبني")
+    except GeneratorFaultError:
+        raise
+    except Exception as _qg_exc:  # noqa: BLE001
+        log_warning("brain", "scene_query_generic_fallback_failed", _qg_exc)
+
     try:
         for _qi, _qsc in enumerate(cleaned_scenes, 1):
             print(f"SCENE_STOCK_QUERY: n={_qi} q={str((_qsc or {}).get('stock_query') or '')}", flush=True)
