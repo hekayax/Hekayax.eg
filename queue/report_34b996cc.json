@@ -1,0 +1,13 @@
+{
+  "pkg_id": "34b996cc",
+  "app_version": "4.99",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "في صباحٍ مُشرق، وجد شابٌ يدعى سامي حافظةٍ قديمةً على شرفة منزله، تُحمل أسرارًا من زمنٍ مضى.",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.20ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1798792394
+}

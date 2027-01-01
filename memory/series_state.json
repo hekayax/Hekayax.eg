@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 63,
+  "reserved_episode_number": 64,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -61,7 +61,8 @@
     "b3564743": 60,
     "c17f2878": 61,
     "fa6374f7": 62,
-    "f309c69f": 63
+    "f309c69f": 63,
+    "4cb2b6c6": 64
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -97,7 +98,7 @@
   "series_parts": {
     "arc:الهيبة والوعي الاجتماعي": {
       "name": "الهيبة والوعي الاجتماعي",
-      "pillar": "society",
+      "pillar": "facts",
       "created_at": 1797691592,
       "parts": {
         "1": {
@@ -122,10 +123,10 @@
           "published_at": 0
         },
         "4": {
-          "pkg_id": "0c0e7314",
-          "title": "كيف ترد على الإهانة دون أن ترفع صوتك وتفرض احترامك بهدوء تام؟",
+          "pkg_id": "4cb2b6c6",
+          "title": "العرق يبرد الجسم عند تبخره على الجلد",
           "status": "reserved",
-          "reserved_at": 1798368513,
+          "reserved_at": 1798792494,
           "published_at": 0
         },
         "5": {

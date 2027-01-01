@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798754486,
+ "updated_at": 1798792394,
  "entries": [
-  {
-   "pkg_id": "db7a3c0e",
-   "started_at": 1798382673,
-   "started_at_cairo": "2026-12-27 16:44",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798382724,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 16:45"
-  },
-  {
-   "pkg_id": "ce3fe700",
-   "started_at": 1798385875,
-   "started_at_cairo": "2026-12-27 17:37",
-   "status": "retry",
-   "fmt": "card",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_17_card",
-   "finished_at": 1798385932,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 17:38"
-  },
   {
    "pkg_id": "d7fff702",
    "started_at": 1798385936,
@@ -3108,6 +3078,36 @@
    "alerted_at": 0,
    "finished_at_cairo": "2026-12-30 22:55",
    "abandoned_at": 1798750869
+  },
+  {
+   "pkg_id": "34b996cc",
+   "started_at": 1798791633,
+   "started_at_cairo": "2027-01-01 10:20",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "في صباحٍ مُشرق، وجد شابٌ يدعى سامي حافظةٍ قديمةً على شرفة منزله، تُحمل أسرارًا من زمنٍ مضى.",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798792394,
+   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.20ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "alerted_at": 1798792394,
+   "finished_at_cairo": "2027-01-01 10:33",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "4cb2b6c6",
+   "started_at": 1798792394,
+   "started_at_cairo": "2027-01-01 10:33",
+   "status": "started",
+   "fmt": "reel",
+   "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 0,
+   "reason": "",
+   "alerted_at": 0
   }
  ]
 }
