@@ -1,71 +1,7 @@
 {
   "version": 1,
-  "updated_at": 1798836745,
+  "updated_at": 1798837299,
   "entries": [
-    {
-      "pkg_id": "a0477fe4",
-      "started_at": 1798477004,
-      "started_at_cairo": "2026-12-28 18:56",
-      "status": "abandoned",
-      "fmt": "card",
-      "topic": "",
-      "title": "",
-      "mode": "scheduled",
-      "slot": "slot_18_reel",
-      "finished_at": 1798477027,
-      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-      "alerted_at": 0,
-      "finished_at_cairo": "2026-12-28 18:57",
-      "abandoned_at": 1798563691
-    },
-    {
-      "pkg_id": "1fc9806c",
-      "started_at": 1798393058,
-      "started_at_cairo": "2026-12-27 19:37",
-      "status": "abandoned",
-      "fmt": "carousel",
-      "topic": "",
-      "title": "",
-      "mode": "scheduled",
-      "slot": "slot_19_carousel",
-      "finished_at": 1798393098,
-      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-      "alerted_at": 0,
-      "finished_at_cairo": "2026-12-27 19:38",
-      "abandoned_at": 1798480245
-    },
-    {
-      "pkg_id": "5be94939",
-      "started_at": 1798480254,
-      "started_at_cairo": "2026-12-28 19:50",
-      "status": "archived",
-      "fmt": "carousel",
-      "topic": "",
-      "title": "",
-      "mode": "scheduled",
-      "slot": "slot_19_carousel",
-      "finished_at": 1798480255,
-      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-      "alerted_at": 1798480255,
-      "finished_at_cairo": "2026-12-28 19:50",
-      "alert_sent": true
-    },
-    {
-      "pkg_id": "2c5debb8",
-      "started_at": 1798480255,
-      "started_at_cairo": "2026-12-28 19:50",
-      "status": "archived",
-      "fmt": "reel",
-      "topic": "",
-      "title": "",
-      "mode": "scheduled",
-      "slot": "slot_19_carousel",
-      "finished_at": 1798480262,
-      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-      "alerted_at": 1798480262,
-      "finished_at_cairo": "2026-12-28 19:51",
-      "alert_sent": true
-    },
     {
       "pkg_id": "ac81b777",
       "started_at": 1798480262,
@@ -2085,16 +2021,17 @@
       "pkg_id": "f309c69f",
       "started_at": 1798749836,
       "started_at_cairo": "2026-12-31 22:43",
-      "status": "preview_sent",
+      "status": "abandoned",
       "fmt": "reel",
       "topic": "",
       "title": "",
       "mode": "scheduled",
       "slot": "slot_22_reel",
       "finished_at": 1798750165,
-      "reason": "معاينة اتبعتت للمالك",
+      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
       "alerted_at": 0,
-      "finished_at_cairo": "2026-12-31 22:49"
+      "finished_at_cairo": "2026-12-31 22:49",
+      "abandoned_at": 1798837290
     },
     {
       "pkg_id": "d4378e26",
@@ -3239,6 +3176,22 @@
       "alerted_reasons": [
         "retry_saved_all_down"
       ]
+    },
+    {
+      "pkg_id": "f309c69f",
+      "started_at": 1798749836,
+      "started_at_cairo": "2026-12-31 22:43",
+      "status": "abandoned",
+      "fmt": "reel",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_22_reel",
+      "finished_at": 1798750165,
+      "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+      "alerted_at": 0,
+      "finished_at_cairo": "2026-12-31 22:49",
+      "abandoned_at": 1798837299
     }
   ]
 }
