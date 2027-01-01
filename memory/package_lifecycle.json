@@ -1,38 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798800384,
+ "updated_at": 1798800941,
  "entries": [
-  {
-   "pkg_id": "3d2d668f",
-   "started_at": 1798397284,
-   "started_at_cairo": "2026-12-27 20:48",
-   "status": "retry",
-   "fmt": "card",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_20_reel",
-   "finished_at": 1798397344,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 20:49"
-  },
-  {
-   "pkg_id": "fc911558",
-   "started_at": 1798397344,
-   "started_at_cairo": "2026-12-27 20:49",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_20_reel",
-   "finished_at": 1798397369,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798397370,
-   "finished_at_cairo": "2026-12-27 20:49",
-   "alert_sent": true
-  },
   {
    "pkg_id": "476313e4",
    "started_at": 1798400474,
@@ -3127,6 +3096,36 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-01 12:46"
+  },
+  {
+   "pkg_id": "9e8b6407",
+   "started_at": 1798800482,
+   "started_at_cairo": "2027-01-01 12:48",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "لو كان لديك ساعة إضافية في يومك، في أي شيء ستنفقها أولاً؟",
+   "mode": "scheduled",
+   "slot": "slot_12_reel",
+   "finished_at": 1798800940,
+   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• بروفايل الفيديو (High) غير مطابق لمعيار توافق الموبايل (المطلوب H.264 Main).\n• الفاصل بين نقاط البداية (Keyframes = 8.33ث) تجاوز الحد المعتمد (2.05ث).",
+   "alerted_at": 1798800941,
+   "finished_at_cairo": "2027-01-01 12:55",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "6b80c7a8",
+   "started_at": 1798800941,
+   "started_at_cairo": "2027-01-01 12:55",
+   "status": "started",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_12_reel",
+   "finished_at": 0,
+   "reason": "",
+   "alerted_at": 0
   }
  ]
 }

@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 66,
+  "reserved_episode_number": 67,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -64,7 +64,8 @@
     "f309c69f": 63,
     "4cb2b6c6": 64,
     "48122203": 65,
-    "d0b50b20": 66
+    "d0b50b20": 66,
+    "6b80c7a8": 67
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -144,7 +145,7 @@
     },
     "arc:خرائط صنعت المصير": {
       "name": "خرائط صنعت المصير",
-      "pillar": "facts",
+      "pillar": "geography",
       "created_at": 1797958531,
       "parts": {
         "1": {
@@ -155,10 +156,10 @@
           "published_at": 0
         },
         "2": {
-          "pkg_id": "b2c3b220",
-          "title": "كيف تختفي حدود بلاد كاملة بسبب خطأ قلم على خريطة قديمة؟",
+          "pkg_id": "6b80c7a8",
+          "title": "الساعة الإضافية التي تحلم بها في الصباح، هي سلاحك غير المرئي، لكن هل تعرف ما ستختاره لتستغلها؟",
           "status": "reserved",
-          "reserved_at": 1798404041,
+          "reserved_at": 1798800998,
           "published_at": 0
         },
         "3": {

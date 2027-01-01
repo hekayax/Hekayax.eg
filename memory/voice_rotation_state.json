@@ -21,11 +21,6 @@
       "ts": 0
     }
   },
-  "updated_at": 1798800380,
-  "voice_health": {
-    "ar-EG-ShakirNeural": {
-      "fails": 4,
-      "until": 1798764660.5494695
-    }
-  }
+  "updated_at": 1798800734,
+  "voice_health": {}
 }
