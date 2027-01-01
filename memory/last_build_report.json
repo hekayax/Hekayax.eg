@@ -1,13 +1,13 @@
 {
-  "pkg_id": "34b996cc",
-  "app_version": "4.99",
+  "pkg_id": "c3e5eae7",
+  "app_version": "5.03",
   "mode": "production",
   "status": "failed",
   "stage": "build_reel",
   "format": "reel",
-  "title": "في صباحٍ مُشرق، وجد شابٌ يدعى سامي حافظةٍ قديمةً على شرفة منزله، تُحمل أسرارًا من زمنٍ مضى.",
+  "title": "بخار النَفَس يظهر في البرد",
   "source_reference": "",
-  "error_type": "RuntimeError",
-  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.20ث) خارج النطاق المعتمد (44.5–60.5ث)",
-  "generated_at": 1798792394
+  "error_type": "PackageLevelError",
+  "error": "ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي 151.3ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+  "generated_at": 1798797070
 }
