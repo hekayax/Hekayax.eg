@@ -1,39 +1,4 @@
 {
-  "zai": {
-    "until": 1798764279.1237874,
-    "reason": "skipped: ",
-    "at": 1798749879,
-    "kind": "degraded",
-    "date": "2026-12-31"
-  },
-  "nvidia": {
-    "until": 1798764279.2150743,
-    "reason": "provider_error: ",
-    "at": 1798749879,
-    "kind": "degraded",
-    "date": "2026-12-31"
-  },
-  "pollinations": {
-    "until": 1798761600.3848283,
-    "reason": "http 429 {\"error\":{\"message\":\"provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798709521,
-    "kind": "quota",
-    "date": "2026-12-31"
-  },
-  "gemini": {
-    "until": 1798764279.3493803,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798749879,
-    "kind": "degraded",
-    "date": "2026-12-31"
-  },
-  "openrouter": {
-    "until": 1798761600.1051567,
-    "reason": "http 429 {\"error\":{\"message\":\"provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
-    "at": 1798732018,
-    "kind": "quota",
-    "date": "2026-12-31"
-  },
   "cloudflare": {
     "until": 1798830083.862797,
     "reason": "permanent: provider_error: HTTP 401 {\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}],\"result\":null,\"messages\":[]}",
@@ -43,10 +8,45 @@
     "key_fp": "e745e665c1b60b93"
   },
   "groq": {
-    "until": 1798764308.138185,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798749908,
+    "until": 1798848000.8885872,
+    "reason": "http 429 {\"error\":{\"message\":\"rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
+    "at": 1798791669,
+    "kind": "quota",
+    "date": "2027-01-01"
+  },
+  "zai": {
+    "until": 1798807133.6610153,
+    "reason": "skipped: ",
+    "at": 1798792733,
     "kind": "degraded",
-    "date": "2026-12-31"
+    "date": "2027-01-01"
+  },
+  "nvidia": {
+    "until": 1798807133.7872322,
+    "reason": "provider_error: ",
+    "at": 1798792733,
+    "kind": "degraded",
+    "date": "2027-01-01"
+  },
+  "gemini": {
+    "until": 1798807177.167289,
+    "reason": "timeout: ",
+    "at": 1798792777,
+    "kind": "degraded",
+    "date": "2027-01-01"
+  },
+  "openrouter": {
+    "until": 1798807185.1843488,
+    "reason": "timeout: ",
+    "at": 1798792785,
+    "kind": "degraded",
+    "date": "2027-01-01"
+  },
+  "pollinations": {
+    "until": 1798806888.7802138,
+    "reason": "skipped: ",
+    "at": 1798792488,
+    "kind": "degraded",
+    "date": "2027-01-01"
   }
 }

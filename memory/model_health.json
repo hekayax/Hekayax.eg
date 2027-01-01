@@ -1,5 +1,5 @@
 {
-  "checked_at": 1798529980,
+  "checked_at": 1798788714,
   "interval_sec": 172800,
   "providers": {
     "gemini": {
@@ -18,8 +18,8 @@
     },
     "openrouter": {
       "ok": true,
-      "detail": "491 موديل",
-      "listed": 491,
+      "detail": "489 موديل",
+      "listed": 489,
       "disabled": [],
       "sanity": {}
     },
