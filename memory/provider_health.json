@@ -8,16 +8,16 @@
     "key_fp": "e745e665c1b60b93"
   },
   "zai": {
-    "until": 1798835832.4575064,
+    "until": 1798836549.6336987,
     "reason": "skipped: ",
-    "at": 1798821432,
+    "at": 1798822149,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "nvidia": {
-    "until": 1798835832.564461,
+    "until": 1798836549.7764099,
     "reason": "provider_error: ",
-    "at": 1798821432,
+    "at": 1798822149,
     "kind": "degraded",
     "date": "2027-01-01"
   },
@@ -29,23 +29,23 @@
     "date": "2027-01-01"
   },
   "openrouter": {
-    "until": 1798835839.0913663,
+    "until": 1798836556.027227,
     "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
-    "at": 1798821439,
+    "at": 1798822156,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "gemini": {
-    "until": 1798835832.7501585,
+    "until": 1798836549.8447921,
     "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798821432,
+    "at": 1798822149,
     "kind": "degraded",
     "date": "2027-01-01"
   },
   "groq": {
-    "until": 1798848000.85075,
-    "reason": "http 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"you exceeded your current quota, please check your plan and bil",
-    "at": 1798820858,
+    "until": 1798848000.344747,
+    "reason": "http 429 {\"error\":{\"message\":\"rate limit exceeded: free-models-per-day. add 10 credits to unlock 1000 free model request",
+    "at": 1798821941,
     "kind": "quota",
     "date": "2027-01-01"
   }
