@@ -214,6 +214,9 @@ def record_unexpected_package_exception(pkg_id: str, platform: str, exc: BaseExc
         "stage": str(stage or ""),
         "error": f"{type(exc).__name__}: {redact_secrets(str(exc))[:200]}",
         "ts": int(time.time()),
+        # V5.01 (بند ٢٦٧): فشل على مستوى الحزمة (بوابة جودة/انقطاع مزوّدين) ≠ عطل كود.
+        # الأول بيتسجل والـrun بيخرج بنجاح، والتاني لازم يفضح نفسه بخروج غير صفر.
+        "package_level": isinstance(exc, PackageLevelError),
     }
     _RUN_UNEXPECTED_EXCEPTIONS.append(rec)
     append_audit_log({
@@ -300,7 +303,8 @@ async def _drain_generation_retries(**kwargs) -> list[str]:
     """
     # V4.78 (بند ١٥٣): التشغيل التعويضي ممنوع ينشر دفعة واحدة — ٥ حزم اتسجلوا في ٢٥ ثانية.
     # سقف ٢ في التشغيل، وفاصل دقيقة على الأقل بين حزمة وأخرى (الباقي يفضل للدورة الجاية).
-    _COMP_MAX_PER_RUN = 2
+    # V5.01 (بند ٢٦٧): محاولة إعادة واحدة في التشغيل — الباقي للدورة الجاية.
+    _COMP_MAX_PER_RUN = 1 if bool(getattr(_cfg_mod, "SINGLE_PACKAGE_PER_RUN", True)) else 2
     _COMP_MIN_GAP_SEC = 60.0
     recovered: list[str] = []
     _done_this_run = 0
@@ -450,6 +454,16 @@ def _raise_if_unexpected_package_exceptions() -> None:
         print(
             f"GENERATE_PARTIAL_FAILURES_ISOLATED: {int(_RUN_BATCH_STATS.get('failed') or 0)} فشلت، "
             f"{succeeded} نجحت من {attempted} — الحزم معزولة والـjob بيكمّل بنجاح."
+        )
+        return
+    # V5.01 (بند ٢٦٧): فشل الحزمة الوحيدة **بيتسجل** والـrun بيخرج بنجاح — الفشل اتسجل في
+    # الطابور والتقرير والتنبيه، وrun أحمر مش بيعلّم حد بحاجة. الدورة اللي بعدها بتبني حزمة جديدة.
+    _all_package_level = all(bool(r.get("package_level")) for r in _RUN_UNEXPECTED_EXCEPTIONS)
+    if (bool(getattr(_cfg_mod, "SINGLE_PACKAGE_PER_RUN", True)) and attempted <= 1
+            and _all_package_level):
+        print(
+            f"GENERATE_SINGLE_PACKAGE_FAILED_RECORDED: attempted={attempted} failed={int(_RUN_BATCH_STATS.get('failed') or 0)} "
+            "— الفشل اتسجل والـrun بيخرج بنجاح (قرار المالك: حزمة واحدة في التشغيل)"
         )
         return
     raise SystemExit(UNEXPECTED_EXCEPTION_EXIT_CODE)
@@ -2590,7 +2604,12 @@ async def main():
 
     auto_pub = args.auto_publish or (env_str("AUTO_PUBLISH", "false").lower() == "true")
     dry_run = args.dry_run or (env_str("DRY_RUN", "false").lower() == "true")
+    # V5.01 (بند ٢٦٧): حزمة واحدة في التشغيل (إلا لو الطلب الصريح عايز أكتر والتشغيل مش إنتاجي).
     count = max(1, min(3, args.count))
+    if bool(getattr(_cfg_mod, "SINGLE_PACKAGE_PER_RUN", True)) and not bool(getattr(args, "local_test", False)):
+        if count != 1:
+            print(f"SINGLE_PACKAGE_CAPPED: requested={count} → 1 (قرار المالك: حزمة واحدة في التشغيل)", flush=True)
+        count = 1
     # V4.71 (بند ٨): occasion_check وoccasion_cancel بيقروا isolated_local، وكانت متعرّفة جوّه دالة
     # التوليد بس — فكل تشغيلة occasion_check كانت بتقع بـNameError (exit 1) في جوب control_and_check.
     isolated_local = bool(dry_run or args.mode == "local_test")

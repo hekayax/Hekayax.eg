@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.00"
+APP_VERSION = "5.01"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -466,6 +466,9 @@ LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
 # V4.99: الأرقام رجعت للحالة المعروفة-سليمة (خطوة ٢٠ دقيقة، ميزانية حزمة ٧٨٠ ثانية = ١٣ دقيقة،
 # هامش ٣ دقايق) بعد ما الوركفلو اتقتل من GitHub بسبب تعديل الـconcurrency. تقليل الميزانية
 # (خطوة ٩ / حزمة ٣٦٠) هيرجع في نسخة لوحده مع تعديل الوركفلو، مش هنا.
+# V5.01 (بند ٢٦٧): قرار المالك — كل run يبني **حزمة واحدة، بمحاولة واحدة**، ويخرج. تشغيلة
+# واحدة بحزمة واحدة أقصر من سقف الوقت، وفشل واحد مايحرقش باقي اليوم، والطابور بيتحرك.
+SINGLE_PACKAGE_PER_RUN = env_str("SINGLE_PACKAGE_PER_RUN", "true").lower() == "true"
 PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
 PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
 # أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.
