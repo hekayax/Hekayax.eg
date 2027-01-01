@@ -1,38 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798825210,
+ "updated_at": 1798828233,
  "entries": [
-  {
-   "pkg_id": "f754b23a",
-   "started_at": 1798467479,
-   "started_at_cairo": "2026-12-28 16:17",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798467502,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 16:18"
-  },
-  {
-   "pkg_id": "e79ee008",
-   "started_at": 1798467502,
-   "started_at_cairo": "2026-12-28 16:18",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_16_reel",
-   "finished_at": 1798467510,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798467510,
-   "finished_at_cairo": "2026-12-28 16:18",
-   "alert_sent": true
-  },
   {
    "pkg_id": "899dd7ac",
    "started_at": 1798473246,
@@ -2051,14 +2020,14 @@
    "pkg_id": "1235f369",
    "started_at": 1798739053,
    "started_at_cairo": "2026-12-31 19:44",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "إذا كان الوقت هديةً ثمينةً، لماذا نُهدرها في الانتظار بلا هدف، حين يمكننا استثمار كل دقيقة في تعلم مهارةٍ تُغيّر مستقبلنا.",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798739653,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («العمل عن بعد غير شكل المدن والمكاتب») — ممنوع يتكتب مرتين في نفس الكابشن.\n• مدة الفيديو (39.23ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798739653,
    "finished_at_cairo": "2026-12-31 19:54",
    "alert_sent": true
@@ -2067,14 +2036,14 @@
    "pkg_id": "b3564743",
    "started_at": 1798739653,
    "started_at_cairo": "2026-12-31 19:54",
-   "status": "died_alerted",
+   "status": "archived",
    "fmt": "reel",
    "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 0,
-   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798754486,
    "alerted_day": "2027-01-01",
    "alert_sent": true
@@ -3160,6 +3129,36 @@
    "alerted_reasons": [
     "retry_saved_all_down"
    ]
+  },
+  {
+   "pkg_id": "32402eae",
+   "started_at": 1798828214,
+   "started_at_cairo": "2027-01-01 20:30",
+   "status": "skipped",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798828230,
+   "reason": "مولد الأفكار فشل: السكربت بلا أي اسم ملموس — مفيش كويري بصري ممكن يتبني",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 20:30"
+  },
+  {
+   "pkg_id": "329fbb20",
+   "started_at": 1798828230,
+   "started_at_cairo": "2027-01-01 20:30",
+   "status": "skipped",
+   "fmt": "reel",
+   "topic": "شبكات التواصل وتأثيرها على الهوية الأسرية اليوم\n\n كيف تشكل الشبكات الاجتماعية هوية الأسرة؟\n\n• الفكرة: شبكاتنا الرقمية تعيد صياغة مفاهيمنا الأسرية وتؤثر في سلوكن",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798828233,
+   "reason": "مولد الأفكار فشل: السكربت بلا أي اسم ملموس — مفيش كويري بصري ممكن يتبني",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 20:30"
   }
  ]
 }
