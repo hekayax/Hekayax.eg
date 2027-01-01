@@ -633,7 +633,17 @@ def _plain_background_guard(media: list, work_scenes: list) -> list:
         if not _path:
             continue
         _rep = _richness(Path(_path), bool((_m or {}).get("media_kind") == "video"))
-        if _rep.get("measured") and _rep.get("plain"):
+        if _rep.get("measured") and _rep.get("dark"):
+            # V5.10 (بند ٢٨٤): فريم غامق = مرفوض بنفس مسار الخلفية السادة (استعارة كليب جار،
+            # وبعدها الإزالة) — مش بس بيتسجل في اللوج.
+            print(f"SCENE_DARK_FRAME: scene={_i + 1} mean={_rep.get('mean')} std={_rep.get('std')} "
+                  f"clip={(_m or {}).get('clip_id') or '-'}", flush=True)
+            try:
+                append_audit_log({"action": "scene_dark_frame", "scene": _i + 1,
+                                  "mean": _rep.get("mean"), "std": _rep.get("std")})
+            except Exception:  # noqa: BLE001
+                pass
+        if _rep.get("measured") and (_rep.get("plain") or _rep.get("dark")):
             _plain.append(_i + 1)
             print(f"SCENE_PLAIN_BACKGROUND: scene={_i + 1} std={_rep.get('std')} "
                   f"edges={_rep.get('edges')} clip={(_m or {}).get('clip_id') or '-'}", flush=True)
@@ -1163,7 +1173,21 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         trimmed_wavs.append(tr_wav)
         trimmed_durs_s.append(float(trimmed_dur))
         trimmed_rel_db_s.append(rel_db_used)
-        remapped_timings.append(remap_word_timings(raw_timings_list[idx], time_map, trimmed_dur, voice_speed=eff_voice_speed))
+        _rem = remap_word_timings(raw_timings_list[idx], time_map, trimmed_dur, voice_speed=eff_voice_speed)
+        if not _rem:
+            # V5.11 (بند ٢٨٨): مفيش توقيتات كلمات من المزوّد ⇒ بنستخرجها من الصوت المقصوص نفسه
+            # (سكتات حقيقية) بدل التوزيع المتساوي على الحروف.
+            try:
+                from core.audio_studio import estimate_word_boundaries_from_audio as _align_words
+                _display_txt = str(display_narrations[idx] if idx < len(display_narrations)
+                                   else scenes[idx].get("narration") or "")
+                _rem = _align_words(tr_wav, _display_txt.split())
+                if _rem:
+                    print(f"KARAOKE_AUDIO_ALIGNED: scene={idx + 1} words={len(_rem)} "
+                          f"dur={round(float(trimmed_dur), 2)}s", flush=True)
+            except Exception as _al_exc:  # noqa: BLE001
+                log_warning("video_studio", "karaoke_audio_align_failed", _al_exc)
+        remapped_timings.append(_rem)
 
     continuous_wav = work_dir / "continuous_master.wav"
     scene_spans_s, total_pcm_dur_s, used_sfx_labels, pause_stats = assemble_continuous_reel_audio(
@@ -1405,6 +1429,15 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         raise RuntimeError("فشل فحص بوابة الجودة قبل التسليم:\n• " + "\n• ".join(qa_issues))
 
     dur = get_media_duration(master_mp4)
+    # V5.10 (بند ٢٨٥): رقم مدة واحد لكل الحقول. قبل كده كان فيه 39.7 في التقرير و48.65 في اللوج
+    # (المقاسة من الماستر) — رقمين لنفس الريل. المقاسة من الماستر هي الحقيقة، وبنكتبها في كل حقل.
+    _est_dur = float(content.get("duration_estimate_s") or content.get("duration_s") or 0.0)
+    content["duration_s"] = round(float(dur), 2)
+    content["duration_estimate_s"] = round(_est_dur, 2) if _est_dur else 0.0
+    qa_metrics["duration_s"] = round(float(dur), 2)
+    qa_metrics["duration_estimate_s"] = content["duration_estimate_s"]
+    print(f"DURATION_SINGLE_SOURCE: master={round(float(dur), 2)}s "
+          f"estimate={content['duration_estimate_s']}s fields=meta,qa,content", flush=True)
     preview_mp4 = _create_telegram_preview_copy(
         master_mp4, work_dir / f"hekayax_preview_{pkg_id}.mp4", dur,
         expected_video_frames=expected_total_frames,

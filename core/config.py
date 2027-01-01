@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.09"
+APP_VERSION = "5.12"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -226,8 +226,17 @@ LLM_GUARD_BUDGET_SEC = 90.0
 # V4.72 (بند ١-الصوت): edge-tts بيسقط بـclose code 1006 (انقطاع مؤقت). محاولات أكتر بمهلة أطول
 # وbackoff تصاعدي، ودورتين على الأصوات الأربعة بالتبادل قبل ما نعتبره انقطاع.
 EDGE_TTS_SCENE_TIMEOUT_SEC = 60.0
+# V5.12 (بند ٢٩٢): فلتر جودة على الكليب نفسه مش على الوصف — كليب ضبابي أو مرتجف بيترفض.
+MEDIA_MIN_SHARPNESS = 3.0
+MEDIA_MAX_SHAKE = 26.0
+
+# V5.10 (بند ٢٨٤): حد الفريم الغامق — متوسط سطوع أقل من كده (0..255) = فريم مشاهدته مستحيلة.
+SCENE_DARK_MEAN_MAX = 22.0
+
 EDGE_TTS_ATTEMPTS = 3
-EDGE_TTS_ROTATION_ROUNDS = 2
+# V5.10 (بند ٢٨٢): دورة صوت واحدة بدل دورتين على الأصوات الأربعة (كانت ٨ دورات كاملة
+# = الريل بيتولّد صوته لحد ٨ مرات و«TTS 18ث» بتتكرر ٤ مرات في اللوج).
+EDGE_TTS_ROTATION_ROUNDS = 1
 EDGE_TTS_ROUND_BACKOFF_SEC = 20.0
 # V4.72 (بند ١): إعادة توليد السكريبت (شكل ناقص + مدة بره النطاق) بتتقاسم محاولة واحدة لكل حزمة.
 LLM_REEL_REGEN_MAX = 1

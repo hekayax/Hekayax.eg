@@ -15,6 +15,9 @@ from pathlib import Path
 import numpy as np
 
 from core.config import (
+    SCENE_DARK_MEAN_MAX,
+    MEDIA_MIN_SHARPNESS,
+    MEDIA_MAX_SHAKE,
     ALLOW_SOLID_BG,
     CLIP_COOLDOWN_REELS,
     MEDIA_GENERIC_FALLBACK_QUERIES,
@@ -253,7 +256,20 @@ def scene_frame_richness(media_path: Path, is_video: bool = True,
                             if abs(px[row + x] - px[row + x + 1]) > 12 or abs(px[row + x] - px[row + x + w]) > 12:
                                 edges += 1
                     total = float(((h // 2) * (w // 2)) or 1)
-                    return {"std": round(std, 2), "edges": round(edges / total, 3)}
+                    # V5.12 (بند ٢٩٢): حِدّة = متوسط الفرق الثاني (لابلاس تقريبي) على صورة
+                    # مصغّرة، وبصمة ٢٨×٥٠ للكشف عن الرعشة بين العيّنات.
+                    lap = 0.0
+                    cnt = 0
+                    for y in range(1, h - 1, 2):
+                        row = y * w
+                        for x in range(1, w - 1, 2):
+                            lap += abs(2 * px[row + x] - px[row + x - 1] - px[row + x + 1])
+                            cnt += 1
+                    sharp = round(lap / float(max(1, cnt)), 2)
+                    thumb = [px[(y * w + x)] for y in range(0, h, max(1, h // 28))
+                             for x in range(0, w, max(1, w // 50))]
+                    return {"std": round(std, 2), "edges": round(edges / total, 3),
+                            "mean": round(mean, 1), "sharpness": sharp, "thumb": thumb}
             except Exception:  # noqa: BLE001
                 return None
 
@@ -286,8 +302,25 @@ def scene_frame_richness(media_path: Path, is_video: bool = True,
         # أغنى عيّنة هي الحكم: fade-in مش معناه خلفية سادة، لكن كليب سادة في كل العيّنات سادة.
         best = max(measured, key=lambda m: (m["std"], m["edges"]))
         plain = (best["std"] < 12.0 and best["edges"] < 0.06)
-        return {"plain": bool(plain), "std": best["std"], "edges": best["edges"],
-                "measured": True, "samples": _used}
+        # V5.10 (بند ٢٨٤): فريم غامق (متوسط سطوع قريب من الأسود) مشاهدته مستحيلة زي الفريم السادة
+        # بالظبط، وكان بيفلت لأن الفحص كان بيبص على التباين بس.
+        _mean_best = float(best.get("mean") or 0.0)
+        _dark = bool(_mean_best and _mean_best < float(SCENE_DARK_MEAN_MAX))
+        # V5.12 (بند ٢٩٢): ضبابي (حِدّة منخفضة) أو مرتجف (فرق كبير بين العيّنات).
+        _sharp = float(best.get("sharpness") or 0.0)
+        # حِدّة صفر = فريم ساده أصلاً (بيترفض من plain) — مانخلطش الحالتين
+        _blurry = bool(0 < _sharp < float(MEDIA_MIN_SHARPNESS))
+        _motion = 0.0
+        if len(measured) >= 2:
+            _t0 = measured[0].get("thumb") or []
+            _t1 = measured[1].get("thumb") or []
+            if _t0 and len(_t0) == len(_t1):
+                _motion = sum(abs(float(a) - float(b)) for a, b in zip(_t0, _t1)) / float(len(_t0))
+        _shaky = bool(_motion and _motion > float(MEDIA_MAX_SHAKE))
+        return {"plain": bool(plain), "dark": _dark, "mean": _mean_best,
+                "std": best["std"], "edges": best["edges"],
+                "sharpness": _sharp, "blurry": _blurry, "motion": round(_motion, 2),
+                "shaky": _shaky, "measured": True, "samples": _used}
     except Exception as exc:  # noqa: BLE001
         log_warning("media_studio", "scene_frame_richness_failed", exc)
         return {"plain": False, "std": 0.0, "edges": 0.0, "measured": False, "samples": []}
@@ -506,7 +539,8 @@ def _api_search_pixabay(query: str, media_kind: str, reel_req_counter: dict) -> 
         return [], False
     _check_and_consume_quota("pixabay", reel_req_counter)
     url = "https://pixabay.com/api/videos/" if media_kind == "video" else "https://pixabay.com/api/"
-    params = {"key": PIXABAY_API_KEY, "q": query, "per_page": 200, "safesearch": "true"}
+    # V5.10 (بند ٢٨٦): ٣٠ نتيجة كفاية للاختيار — ٢٠٠ كانت بتاخد وقت تحميل وفهرسة بلا فايدة.
+    params = {"key": PIXABAY_API_KEY, "q": query, "per_page": 30, "safesearch": "true"}
     if media_kind == "photo":
         params["orientation"] = "vertical"
 
@@ -922,6 +956,42 @@ def _collect_all_cached_candidates(cache: dict, preferred_sources: list[str], me
     return out
 
 
+
+def _scene_core_tokens(query: str) -> list[str]:
+    """V5.11 (بند ٢٨٧): الكلمات الملموسة في كويري المشهد — دي اللي لازم تكون في الكليب.
+
+    الكلمة الأولى هي العنصر الأساسي (الاسم/الفعل الملموس)، والباقي بيكمّل الترتيب.
+    """
+    from core.stock_keywords import _is_concrete  # noqa: PLC0415 - تجنّب دورة استيراد
+    toks = [t.lower() for t in str(query or "").split() if len(t) > 2]
+    core = [t for t in toks if _is_concrete(t)]
+    if core:
+        return core[:3]
+    return toks[:1]
+
+
+def rank_candidates_by_match(items: list[dict], core: list[str]) -> tuple[list[dict], int]:
+    """V5.11 (بند ٢٨٧): ترتيب مرشحي الميديا بمطابقة التاجز/العنوان مع العنصر الأساسي للجملة.
+
+    بيرجّع (المرشحين المرتّبين, عدد اللي اترفضوا). اللي مفيهوش أي كلمة من العنصر الأساسي
+    بيترفض؛ ولو كلهم اترفضوا بيرجع القايمة الأصلية مرتّبة بالمطابقة الجزئية (مش بنقتل الريل).
+    """
+    _scored: list[tuple[int, dict]] = []
+    _off = 0
+    for it in (items or []):
+        text = (str(it.get("tags") or "") + " " + str(it.get("title") or "")).lower()
+        hits = sum(1 for t in core if t and t in text)
+        if core and hits == 0:
+            _off += 1
+            continue
+        _scored.append((hits, it))
+    if not _scored and items:
+        for it in items:
+            text = (str(it.get("tags") or "") + " " + str(it.get("title") or "")).lower()
+            _scored.append((sum(1 for t in core if t and t in text), it))
+    _scored.sort(key=lambda p: (-p[0], -float(p[1].get("duration") or 0.0)))
+    return [it for _h, it in _scored], _off
+
 def acquire_reel_media_assets(
     scenes: list[dict],
     work_dir: Path,
@@ -992,9 +1062,29 @@ def acquire_reel_media_assets(
         # والمرشحين الأطول من المدة بيتقدموا عشان مانحتاجش لفّ أو تكرار.
         _need_s = max(3.0, len(str(sc.get("narration") or "")) / 16.5)
 
+        # V5.11 (بند ٢٨٧): الفوتيج لازم يطابق الجملة — مش أي كليب من نتيجة البحث.
+        # العنصر الأساسي (أول كلمة ملموسة في الكويري) لازم يكون موجود في تاجز/عنوان الكليب،
+        # والترتيب بمطابقة العنوان/التاجز مش بترتيب الـAPI ولا بالوصف العام.
+        _core = _scene_core_tokens(raw_q)
+
+        def _match_score(it: dict) -> int:
+            text = (str(it.get("tags") or "") + " " + str(it.get("title") or "")).lower()
+            return sum(1 for t in _core if t and t in text)
+
         def _enqueue(items: list[dict]):
-            _long = [it for it in items if float(it.get("duration") or 0.0) >= _need_s]
-            _short = [it for it in items if float(it.get("duration") or 0.0) < _need_s]
+            _ordered, _off = rank_candidates_by_match(items, _core)
+            if _off:
+                print(f"SCENE_CLIP_MATCH: scene={idx + 1} kept={len(_ordered)} dropped_offtopic={_off} "
+                      f"core={'/'.join(_core[:3])}", flush=True)
+                for _it in (items or []):
+                    _txt = (str(_it.get("tags") or "") + " " + str(_it.get("title") or "")).lower()
+                    if _core and not any(t and t in _txt for t in _core):
+                        print(f"SCENE_CLIP_OFF_TOPIC: scene={idx + 1} clip={_it.get('clip_id')} "
+                              f"tags={str(_it.get('tags') or '')[:50]!r}", flush=True)
+            if items and not _ordered:
+                print(f"SCENE_CLIP_MATCH_RELAXED: scene={idx + 1} core={'/'.join(_core[:3])}", flush=True)
+            _long = [it for it in _ordered if float(it.get("duration") or 0.0) >= _need_s]
+            _short = [it for it in _ordered if float(it.get("duration") or 0.0) < _need_s]
             if _long:
                 print(f"MEDIA_SCENE_LONG_ENOUGH: scene={idx + 1} need={_need_s:.2f}s "
                       f"candidates={len(_long)}", flush=True)
@@ -1036,6 +1126,27 @@ def acquire_reel_media_assets(
                     )
                     c_out.unlink(missing_ok=True)
                     dark_rejected.append({"cand": dict(cand), "probe": dict(probe)})
+                    record_package_rejection(c_id)
+                    continue
+                # V5.12 (بند ٢٩٢): فلتر جودة على الكليب نفسه — ضبابي أو مرتجف بيترفض
+                # وبيجرّب اللي بعده، مش بس الوصف اللي بيتقاس.
+                try:
+                    from core.media_studio import scene_frame_richness as _rich_q
+                    _q = _rich_q(c_out, bool(cand["media_kind"] == "video"))
+                except Exception:  # noqa: BLE001
+                    _q = {}
+                if _q.get("measured") and (_q.get("blurry") or _q.get("shaky")):
+                    _why = "blurry" if _q.get("blurry") else "shaky"
+                    print(f"SCENE_CLIP_{_why.upper()}: scene={idx + 1} clip={c_id} "
+                          f"sharpness={_q.get('sharpness')} motion={_q.get('motion')} — trying fallback clip",
+                          flush=True)
+                    try:
+                        append_audit_log({"action": f"clip_rejected_{_why}", "clip_id": c_id,
+                                          "scene": idx + 1, "sharpness": _q.get("sharpness"),
+                                          "motion": _q.get("motion")})
+                    except Exception:  # noqa: BLE001
+                        pass
+                    c_out.unlink(missing_ok=True)
                     record_package_rejection(c_id)
                     continue
                 # V4.62 (بند 16): نفس اللقطة بترجع تاني باسم/مصدر مختلف — البصمة البصرية هي اللي تكشفها.

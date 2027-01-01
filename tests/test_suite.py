@@ -12229,7 +12229,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.09", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.12", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12925,7 +12925,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.09", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.12", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13524,7 +13524,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.09", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.12", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13915,7 +13915,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15110,7 +15110,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15733,7 +15733,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17423,7 +17423,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17723,7 +17723,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.09", config.APP_VERSION
+        assert config.APP_VERSION == "5.12", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17881,7 +17881,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17981,7 +17981,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18117,7 +18117,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19948,7 +19948,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.09", config.APP_VERSION
+    assert config.APP_VERSION == "5.12", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -21046,7 +21046,9 @@ def test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_tr
 
     # ================= (ب) معدل الحروف + القبول الناعم =================
     assert _dg.ARABIC_CHARS_PER_SEC >= 19.5, _dg.ARABIC_CHARS_PER_SEC
-    assert _dg.DURATION_SOFT_TOLERANCE_SEC >= 1.0, _dg.DURATION_SOFT_TOLERANCE_SEC
+    # V5.12 (بند ٢٩٥): النطاق المعلن ٤٤.٥–٦٠.٥ث، والهامش الناعم بقى ٠.٥ث (نفس هامش الطرفين)
+    # بدل ١.٥ث اللي كانت بتسمح بريل ٤٣ث يعدّي وهو بره النطاق.
+    assert 0.0 < _dg.DURATION_SOFT_TOLERANCE_SEC <= 0.5, _dg.DURATION_SOFT_TOLERANCE_SEC
     vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     assert "reel_duration_soft_accepted" in vs_src and "DURATION_SOFT_TOLERANCE_SEC" in vs_src
     # تقدير 20 حرف/ث: 900 حرف ≈ 45 ثانية (مش 60)
@@ -21636,7 +21638,9 @@ def test_182_v472_edge_tts_1006_transient_retries_backoff_rotation_rounds_and_ho
 
     # (ج) إعدادات V4.72: مهلة أطول + محاولات أكتر + دورتين تدوير
     assert _as.EDGE_TTS_ATTEMPTS >= 3 and _as.EDGE_TTS_SCENE_TIMEOUT_SEC >= 45.0
-    assert _as.EDGE_TTS_ROTATION_ROUNDS >= 2 and _as.EDGE_TTS_ROUND_BACKOFF_SEC > 0
+    # V5.10 (بند ٢٨٢): دورة صوت واحدة بدل دورتين — طلب عبدالله بعد ما شاف «TTS 18ث» بتتكرر
+    # ٤ مرات في اللوج. المحاولات (3) والـbackoff لسه موجودين؛ اللي اتشال هو الدورة التانية الكاملة.
+    assert _as.EDGE_TTS_ROTATION_ROUNDS == 1 and _as.EDGE_TTS_ROUND_BACKOFF_SEC > 0
 
     # (د) _try_edge_tts: يعيد المحاولة بعدد EDGE_TTS_ATTEMPTS ويرجّع سبب مؤقت واضح
     calls: list = []
@@ -28042,7 +28046,9 @@ def test_341_v479_the_same_clip_never_appears_twice_in_one_reel():
     assert "used_in_reel" in src[_dark:_dark_end + 200], "مسار الظلام مش بيفلتر الكليب المستخدم"
     # والـ_enqueue بيرفض المكرر
     _enq = src.index("def _enqueue(items: list[dict]):")
-    assert "c in used_in_reel" in src[_enq:_enq + 900], src[_enq:_enq + 900]
+    # V5.11: دالة الإدخال كبرت (فلترة العنصر الأساسي + الترتيب)، فنافذة الـ900 حرف بقت
+    # بتقطع قبل شرط الاستخدام — النافذة اتوسّعت والفكرة نفسها (الكليب المستخدم بيتفلتر).
+    assert "c in used_in_reel" in src[_enq:_enq + 2600], src[_enq:_enq + 2600]
 
 
 def test_343_v479_no_caption_line_starts_with_the_space_left_by_a_stripped_emoji():
@@ -30364,7 +30370,9 @@ def test_429_v497_library_source_policy_editorial_internal_vs_factual():
                                                 title="سلسلة جبال تقطع قارة كاملة"),
                                            pillar="wisdom", fmt="reel")
     assert (w.get("source_verification") or {}).get("status") == "editorial_internal", w.get("source_verification")
-    assert w.get("source_verified") is False, w.get("source_verified")
+    # V5.11 (بند ٢٩١): المحتوى التحريري الداخلي بقى متحقق فعليًا — قبل كده كان False فبوابة
+    # المصدر بتحوّل كل عناصر المكتبة لمراجعة يدوية (مفيش نشر تلقائي من المكتبة خالص).
+    assert w.get("source_verified") is True, w.get("source_verified")
     assert "📚" not in str(w.get("caption")), w.get("caption")[:200]
     assert w.get("source_reference") == "", w.get("source_reference")
     # (ب) محور واقعي بلا مصدر: مفيش ادّعاء توثيق ومفيش مرجع
@@ -30822,6 +30830,302 @@ def test_441_v509_no_generic_single_word_query_and_no_template_default():
     assert '"cinematic calm"' not in _brain_src, "القالب رجع كافتراضي لـvisual_family"
 
 
+def test_442_v510_tts_runs_one_voice_cycle_not_four():
+    """V5.10 (بند ٢٨٢): الصوت كان بيتولّد لحد ٨ مرات (دورتين × ٤ أصوات) فـ«TTS 18ث» بتتكرر
+    ٤ مرات في اللوج. المطلوب دورة واحدة: أول صوت ناجح يخلّص الريل كله، ومفيش دورة تانية."""
+    import asyncio as _asyncio
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from core import audio_studio as _as_
+    from core import config as _cfg
+
+    assert int(_cfg.EDGE_TTS_ROTATION_ROUNDS) == 1, "دورة صوت واحدة بس"
+
+    calls = []
+
+    async def _fake_synth(text, mood, out_path, *, voice_id="", require_diacritics=True):
+        calls.append(voice_id)
+        _P(out_path).parent.mkdir(parents=True, exist_ok=True)
+        _P(out_path).write_bytes(b"ID3fake")
+        return [{"word": "x", "start_ms": 0, "end_ms": 100}], f"edge-tts:{voice_id}"
+
+    _voices = list(_as_.VOICE_ROTATION_IDS)[:4]
+    assert len(_voices) >= 2, _voices
+    with _tf.TemporaryDirectory() as td, \
+         patch.object(_as_, "synthesize_voice_with_timings", side_effect=_fake_synth), \
+         patch.object(_as_, "voice_skip_until", return_value=0.0):
+        paths, timings, voice_used, log = _asyncio.run(
+            _as_.synthesize_reel_scenes_single_voice(
+                ["سطر أول", "سطر تاني"], ["deep", "deep"], _P(td), _voices,
+                require_diacritics=False))
+    assert len(paths) == 2, paths
+    assert voice_used == _voices[0], (voice_used, _voices)
+    assert set(calls) == {_voices[0]}, f"أصوات اتجرّبت زيادة عن اللزوم: {calls}"
+    assert len([a for a in log if a.get("status") == "ok"]) == 1, log
+
+
+def test_443_v510_a_dark_frame_is_rejected_like_a_plain_background():
+    """V5.10 (بند ٢٨٤): فريم غامق (سطوع قريب من الأسود) مشاهدته مستحيلة، وكان بيفلت من فحص
+    الخلفية السادة لأنه بيقيس التباين بس. لازم يترفض بنفس المسار."""
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from PIL import Image as _Img
+    from core import media_studio as _ms
+    from core import config as _cfg
+
+    assert float(_cfg.SCENE_DARK_MEAN_MAX) > 0
+    with _tf.TemporaryDirectory() as td:
+        dark_p = _P(td) / "dark.png"
+        _Img.new("RGB", (108, 192), (3, 3, 4)).save(dark_p)
+        bright_p = _P(td) / "bright.png"
+        _im = _Img.new("RGB", (108, 192), (30, 90, 160))
+        for _x in range(0, 108, 6):
+            for _y in range(0, 192, 6):
+                _im.putpixel((_x, _y), (240, 220, 90))
+        _im.save(bright_p)
+
+        rep_dark = _ms.scene_frame_richness(dark_p, is_video=False)
+        rep_bright = _ms.scene_frame_richness(bright_p, is_video=False)
+    assert rep_dark.get("measured") is True, rep_dark
+    assert rep_dark.get("dark") is True, rep_dark
+    assert rep_dark.get("mean") is not None and float(rep_dark["mean"]) < float(_cfg.SCENE_DARK_MEAN_MAX), rep_dark
+    assert rep_bright.get("dark") is False, rep_bright
+
+
+def test_444_v510_one_duration_number_and_thirty_pixabay_results():
+    """V5.10 (بند ٢٨٥+٢٨٦): رقم مدة واحد لكل الحقول (39.7 في التقرير مقابل 48.65 في اللوج كان
+    رقمين لنفس الريل)، وPixabay بيطلب ٣٠ نتيجة بدل ٢٠٠."""
+    from core import media_studio as _ms
+
+    seen = {}
+
+    class _R:
+        status_code = 200
+        text = "{}"
+
+        def json(self):
+            return {"hits": []}
+
+    def _fake_get(url, params=None, timeout=None):
+        seen["url"] = url
+        seen["params"] = dict(params or {})
+        return _R()
+
+    with patch.object(_ms, "HTTP_GET") as _hg, \
+         patch.object(_ms, "PIXABAY_API_KEY", "KEY"), \
+         patch.object(_ms, "_check_and_consume_quota", lambda *a, **k: None):
+        _hg.get.side_effect = _fake_get
+        _ms._api_search_pixabay("cat sleeping", "photo", {})
+    assert seen["params"].get("per_page") == 30, seen
+    assert seen["params"].get("q") == "cat sleeping", seen
+
+
+def test_445_v510_the_closing_question_does_not_repeat_the_opening():
+    """V5.10 (بند ٢٨٣): السؤال الختامي كان بيرجّع نفس كلمات الافتتاحية — تكرار مش تفاعل."""
+    from core import brain as _brain
+
+    opening = ["التمهل في لحظة الغضب يغيّر النتيجة", "قوة التمهل"]
+    assert _brain._closing_repeats_opening(
+        "ما الموقف الذي غيّر فيه التمهل في لحظة الغضب النتيجة؟", opening) is True
+    assert _brain._closing_repeats_opening(
+        "هل تغطي فمك دائمًا لما تعطس؟", opening) is False
+    assert _brain._closing_repeats_opening("", opening) is False
+
+
+def test_446_v511_the_clip_must_contain_the_scene_core_element():
+    """V5.11 (بند ٢٨٧): الفوتيج لازم يطابق الجملة. الكليب اللي مفيهوش العنصر الأساسي (cat/sleeping)
+    بيترفض، والترتيب بمطابقة التاجز مش بترتيب الـAPI، والمدة بتبقى كسر التعادل."""
+    from core import media_studio as _ms
+
+    assert _ms._scene_core_tokens("cat sleeping") == ["cat", "sleeping"], _ms._scene_core_tokens("cat sleeping")
+    items = [
+        {"clip_id": "a", "tags": "sea waves sunset", "duration": 5.0},
+        {"clip_id": "b", "tags": "cat sleeping on sofa", "duration": 4.0},
+        {"clip_id": "c", "tags": "kitten sleeping close up", "duration": 8.0},
+    ]
+    kept, off = _ms.rank_candidates_by_match(items, _ms._scene_core_tokens("cat sleeping"))
+    ids = [k["clip_id"] for k in kept]
+    assert ids == ["b", "c"], ids
+    assert off == 1, off
+    # كلهم بره الموضوع ⇒ مفيش قتل للريل، بترجع القايمة (مرتّبة) وبيتسجل الرفض
+    kept2, off2 = _ms.rank_candidates_by_match(
+        [{"clip_id": "x", "tags": "city traffic", "duration": 6.0}], ["cat", "sleeping"])
+    assert [k["clip_id"] for k in kept2] == ["x"] and off2 == 1, (kept2, off2)
+
+
+def test_447_v511_word_timing_comes_from_the_audio_not_equal_split():
+    """V5.11 (بند ٢٨٨): لما مزوّد الصوت مايرجّعش توقيتات، حدود الكلمات بتتاخد من طاقة الصوت
+    الحقيقية (سكتات) بدل توزيع متساوي على عدد الحروف."""
+    import wave as _wv
+    import struct as _st
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from core import audio_studio as _as_
+
+    with _tf.TemporaryDirectory() as td:
+        p = _P(td) / "voice.wav"
+        sr = 16000
+        frames = bytearray()
+        # ٣ كلمات: نغمة ٠.٣ث ثم سكتة ٠.٣ث، ثلاث مرات
+        for _i in range(3):
+            for _n in range(int(sr * 0.3)):
+                frames += _st.pack("<h", int(8000 * ((_n // 40) % 2 * 2 - 1)))
+            for _n in range(int(sr * 0.3)):
+                frames += _st.pack("<h", 0)
+        with _wv.open(str(p), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(bytes(frames))
+
+        evs = _as_.estimate_word_boundaries_from_audio(p, ["واحد", "اتنين", "تلاتة"])
+    assert len(evs) == 3, evs
+    starts = [e["start"] for e in evs]
+    assert starts == sorted(starts), evs
+    # كل بداية كلمة لازم تقع حوالين بداية نغمة (٠ / ٠.٦ / ١.٢) مش توزيع متساوي (٠.٦ / ١.٢ / ١.٨)
+    for got, want in zip(starts, (0.0, 0.6, 1.2)):
+        assert abs(got - want) < 0.18, (got, want, evs)
+    assert evs[-1]["end"] > evs[-1]["start"]
+
+
+def test_448_v511_the_opening_hook_is_not_a_repeated_template():
+    """V5.11 (بند ٢٨٩): خطاف بيشبه آخر خطاف فايز بيتخصم منه، فبيختار غيره — الافتتاحية ممنوع
+    تبقى نفس التركيب كل ريل."""
+    from core import brain as _brain
+
+    _recent = [{"hook": "لماذا يحترم الناس الصامت أكثر من المتكلم؟", "score": 90}]
+    with patch.object(_brain, "load_hook_bank", return_value={"recent_winning_hooks": _recent}, create=True), \
+         patch("core.memory.load_hook_bank", return_value={"recent_winning_hooks": _recent}), \
+         patch.object(_brain, "save_scored_hooks_to_bank", lambda *a, **k: None):
+        winner, scored = _brain.select_best_hook(
+            ["لماذا يحترم الناس الصامت أكثر من المتكلم؟", "ثلاث كلمات تكشف معدن الرجل في دقيقة"],
+            "لماذا يحترم الناس الصامت أكثر من المتكلم؟")
+    assert winner != "لماذا يحترم الناس الصامت أكثر من المتكلم؟", scored
+    penalized = [x for x in scored if x.get("repeat_penalty")]
+    assert penalized, scored
+    assert penalized[0]["repeat_penalty"] == 25, penalized
+
+
+def test_449_v511_the_brand_logo_is_never_cropped_on_a_small_canvas():
+    """V5.11 (بند ٢٩٠): لوجو أعرض من الكادر كان بيتحط عند الهامش وبيتقص. لازم يتصغّر ويفضل جوّه."""
+    from PIL import Image as _Img
+    from core import design_studio as _ds
+
+    logo = _Img.new("RGBA", (400, 100), (250, 200, 40, 255))
+    canvas = _Img.new("RGBA", (240, 426), (0, 0, 0, 0))
+    with patch.object(_ds, "load_brand_logo", return_value=logo):
+        ok = _ds.composite_brand_logo_top_right(canvas, right_margin=24, top_y=40)
+    assert ok is True
+    alpha = canvas.split()[-1]
+    bbox = alpha.getbbox()
+    assert bbox is not None, "اللوجو ما اتركبش"
+    left, top, right, bottom = bbox
+    assert right <= 240 and bottom <= 426, bbox
+    assert left >= 0 and top >= 0, bbox
+    assert right - left <= 240 - 2 * 24 + 2, bbox
+
+
+def test_450_v511_library_items_pass_the_source_gate_for_real():
+    """V5.11 (بند ٢٩١): بوابة المصدر كانت بتحوّل كل عناصر المكتبة لمراجعة يدوية (source_verified
+    =False حتى للمحتوى التحريري الداخلي) — يعني مفيش عنصر مكتبة بينشر تلقائيًا. المحتوى الداخلي
+    بقى متحقق فعليًا، والمحاور الواقعية لسه محتاجة مصدر حقيقي."""
+    from core import brain as _brain, library as _lib, source_grounding as _sg
+
+    assert _lib.library_health().get("ok") is True
+    pick = _lib.take_next_with_source(pillar="wisdom")
+    assert pick and isinstance(pick.get("item"), dict), pick
+    c = _brain.build_content_from_library_item(pick["item"], pillar="wisdom", fmt="reel")
+    assert c.get("source_verified") is True, c.get("source_verification")
+    assert (c.get("source_verification") or {}).get("status") == "editorial_internal"
+    assert _sg.grounding_review_needed(c) is False, c.get("safety_flags")
+
+    fp = _lib.take_next_with_source(pillar="facts")
+    assert fp and isinstance(fp.get("item"), dict), fp
+    cf = _brain.build_content_from_library_item(fp["item"], pillar="facts", fmt="reel")
+    # المحور الواقعي: متحقق **بس** لو العنصر نفسه معاه مصدر حقيقي — غير كده يفضل غير متحقق.
+    _has_url = bool(str(fp["item"].get("source_url") or "").strip())
+    assert cf.get("source_verified") is _has_url, (cf.get("source_verified"), _has_url)
+    if not _has_url:
+        assert (cf.get("source_verification") or {}).get("status") == "unsupported", cf.get("source_verification")
+
+
+def test_451_v512_a_blurry_or_shaky_clip_is_rejected_not_just_mismatched():
+    """V5.12 (بند ٢٩٢): فلتر جودة على الكليب نفسه. صورة ضبابية (حِدّة منخفضة) بتترفض،
+    وصورة حادة بتعدّي، والرعشة بتتقاس من فرق العيّنات."""
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from PIL import Image as _Img
+    from core import media_studio as _ms
+    from core import config as _cfg
+
+    assert float(_cfg.MEDIA_MIN_SHARPNESS) > 0
+    with _tf.TemporaryDirectory() as td:
+        sharp = _P(td) / "sharp.png"
+        im = _Img.new("RGB", (108, 192), (20, 20, 20))
+        for x in range(0, 108, 3):
+            for y in range(0, 192, 3):
+                im.putpixel((x, y), (250, 250, 250))
+        im.save(sharp)
+        # صورة فيها تفاصيل بس مضايبة (blur حقيقي) — دي اللي لازم تترفض كضبابية.
+        blur = _P(td) / "blur.png"
+        from PIL import ImageFilter as _IF
+        im.filter(_IF.GaussianBlur(6)).save(blur)
+        # وصورة سادة تمامًا: دي بتترفض من مسار الخلفية السادة مش من مسار الضبابية.
+        flat = _P(td) / "flat.png"
+        _Img.new("RGB", (108, 192), (128, 128, 128)).save(flat)
+
+        rs = _ms.scene_frame_richness(sharp, is_video=False)
+        rb = _ms.scene_frame_richness(blur, is_video=False)
+        rf = _ms.scene_frame_richness(flat, is_video=False)
+    assert rs.get("sharpness", 0) >= float(_cfg.MEDIA_MIN_SHARPNESS), rs
+    assert rs.get("blurry") is False, rs
+    assert rb.get("blurry") is True, rb
+    assert rf.get("plain") is True and rf.get("blurry") is False, rf
+    assert "motion" in rb and "shaky" in rb, rb
+
+
+def test_452_v512_the_same_shot_does_not_run_three_scenes_in_a_row():
+    """V5.12 (بند ٢٩٣): المشهد بلا اسم ملموس بياخد كادر اللي قبله — لكن ممنوع ٣ مشاهد بنفس
+    الكادر، وإلا الريل كله بيبقى لقطة واحدة."""
+    from core import stock_keywords as _sk
+
+    _prev = _sk.scene_query_from_narration("القط ينام في العادة أكثر من نصف يومه.", "")
+    assert _prev == "cat sleeping", _prev
+    _same = _sk.scene_query_from_narration("هو الذي كان في هذا الأمر كما قلت.", "", previous_query=_prev)
+    assert _same == _prev, _same   # مشهد مجرّد بيستعير الكادر (سلوك مقصود)
+    # والتنويع في brain بيتفعّل بعد مشهدين متطابقين — القاعدة نفسها متحققة في المصدر
+    _src = (__import__("pathlib").Path(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "STOCK_QUERY_VARIED" in _src and "_same_run >= 2" in _src, "التنويع مش موصول"
+
+
+def test_453_v512_reel_duration_soft_acceptance_matches_the_announced_range():
+    """V5.12 (بند ٢٩٥): النطاق المعلن ٤٤.٥–٦٠.٥ث. السماح الناعم ١.٥ث كان بيسمح بريل ٤٣ث يعدّي."""
+    from core import duration_guard as _dg
+    from core import config as _cfg
+
+    assert float(_cfg.MIN_REEL_SEC) == 44.5 and float(_cfg.MAX_REEL_SEC) == 60.5, (_cfg.MIN_REEL_SEC, _cfg.MAX_REEL_SEC)
+    assert float(_dg.DURATION_SOFT_TOLERANCE_SEC) <= 0.5, _dg.DURATION_SOFT_TOLERANCE_SEC
+
+
+def test_454_v512_the_caption_closes_with_a_takeaway_before_the_question():
+    """V5.12 (بند ٢٩٤): الختام بيضيف قيمة — سطر خلاصة من التطبيق العملي قبل سؤال التفاعل."""
+    from core import brain as _brain
+
+    cap = _brain.build_structured_caption(
+        "🎬 قوة التمهل (حكمة)",
+        "التمهل يمنحك ثواني تقرأ الموقف.",
+        "",
+        "ابدأ بسؤال واحد قبل أي رد غاضب، واكتب إجابتك قبل أن تنطقها.",
+        "هل جربت أن تصمت قبل أن ترد؟",
+        "#fyp #حكمة #تطوير_الذات #وعي #HekayaX",
+        "wisdom",
+    )
+    assert "✅ الخلاصة:" in cap, cap
+    _i_take = cap.index("✅ الخلاصة:")
+    _i_q = cap.index("💬")
+    assert _i_take < _i_q, cap
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -31271,6 +31575,19 @@ if __name__ == "__main__":
         test_439_v508_the_ci_failure_alert_works_without_any_third_party_package,
         test_440_v509_the_word_gate_only_reads_user_facing_text,
         test_441_v509_no_generic_single_word_query_and_no_template_default,
+        test_442_v510_tts_runs_one_voice_cycle_not_four,
+        test_443_v510_a_dark_frame_is_rejected_like_a_plain_background,
+        test_444_v510_one_duration_number_and_thirty_pixabay_results,
+        test_445_v510_the_closing_question_does_not_repeat_the_opening,
+        test_446_v511_the_clip_must_contain_the_scene_core_element,
+        test_447_v511_word_timing_comes_from_the_audio_not_equal_split,
+        test_448_v511_the_opening_hook_is_not_a_repeated_template,
+        test_449_v511_the_brand_logo_is_never_cropped_on_a_small_canvas,
+        test_450_v511_library_items_pass_the_source_gate_for_real,
+        test_451_v512_a_blurry_or_shaky_clip_is_rejected_not_just_mismatched,
+        test_452_v512_the_same_shot_does_not_run_three_scenes_in_a_row,
+        test_453_v512_reel_duration_soft_acceptance_matches_the_announced_range,
+        test_454_v512_the_caption_closes_with_a_takeaway_before_the_question,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

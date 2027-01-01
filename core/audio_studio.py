@@ -1445,6 +1445,9 @@ async def synthesize_reel_scenes_single_voice(
             )
 
     summary = " | ".join(f"{a['voice']}:scene{a.get('failed_at_scene', 1)}" for a in attempts_log)
+    print(f"TTS_CYCLES_USED: rounds={max(1, int(EDGE_TTS_ROTATION_ROUNDS))} "
+          f"voices={len(valid_candidates)} attempts={len(attempts_log)} "
+          f"scenes={len(spoken_texts)}", flush=True)
     # V4.63 (بند ٢): مفيش أي مزوّد صوت بديل. فشل الأصوات الأربعة = الريل يتحفظ وينتظر (محرك الهولد)،
     # وممنوع أي صوت مش من الأربعة المعتمدة.
     raise NarratorVoiceUnavailableError(
@@ -1464,6 +1467,59 @@ def voice_provider_or_default(meta_or_provider) -> str:
         prov = str(meta_or_provider or "").strip()
     return prov or "edge-tts"
 
+
+
+def estimate_word_boundaries_from_audio(audio_path: Path, words: list[str]) -> list[dict]:
+    """V5.11 (بند ٢٨٨): حدود الكلمات من **الصوت نفسه** لما مزوّد الصوت ما يرجّعش توقيتات كلمات.
+
+    قبل كده الكاراوكي كان بيوزّع المدة بالتساوي على عدد الحروف، فالكلمة المتلوّنة ماكانتش
+    اللي بتتقال فعلاً. هنا بنحلّل طاقة الصوت (RMS كل ٢٠ms) وبنحط كل حدّ كلمة عند أقل نقطة
+    طاقة حوالين مكانه المتوقع — يعني الحدود بتقع على السكتات الحقيقية بين الكلمات.
+    """
+    _words = [str(w or "") for w in (words or []) if str(w or "").strip()]
+    if not _words:
+        return []
+    tmp_wav = Path(str(audio_path) + ".align.wav")
+    try:
+        import wave as _wave
+        import numpy as _np
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(audio_path), "-ac", "1",
+                        "-ar", "16000", str(tmp_wav)], capture_output=True, timeout=60, check=False)
+        if not tmp_wav.exists() or tmp_wav.stat().st_size <= 44:
+            return []
+        with _wave.open(str(tmp_wav), "rb") as wf:
+            raw = wf.readframes(wf.getnframes())
+            sr = wf.getframerate() or 16000
+        data = _np.frombuffer(raw, dtype=_np.int16).astype(_np.float32)
+        hop = max(1, int(sr * 0.02))
+        n_frames = len(data) // hop
+        if n_frames < len(_words):
+            return []
+        rms = _np.sqrt(_np.mean(data[: n_frames * hop].reshape(n_frames, hop) ** 2, axis=1) + 1e-9)
+        total_s = len(data) / float(sr)
+        bounds = [0.0]
+        win = max(2, int(n_frames * 0.05))
+        for k in range(1, len(_words)):
+            target = int(n_frames * k / len(_words))
+            lo = max(1, target - win)
+            hi = min(n_frames - 1, target + win)
+            idx = lo + int(_np.argmin(rms[lo:hi])) if hi > lo else target
+            bounds.append(min(total_s, idx * hop / float(sr)))
+        bounds.append(total_s)
+        # الحدود لازم تكون تصاعدية — أي تعادل بيتصلح بخطوة صغيرة.
+        for i in range(1, len(bounds)):
+            if bounds[i] <= bounds[i - 1]:
+                bounds[i] = bounds[i - 1] + 0.01
+        return [{"text": _words[i], "start": round(bounds[i], 3), "end": round(bounds[i + 1], 3)}
+                for i in range(len(_words))]
+    except Exception as exc:  # noqa: BLE001 - أي فشل = رجوع للتقدير القديم
+        log_warning("audio_studio", "word_boundary_estimate_failed", exc)
+        return []
+    finally:
+        try:
+            tmp_wav.unlink(missing_ok=True)
+        except Exception:  # noqa: BLE001
+            pass
 
 def build_karaoke_subtitle_steps(
     narration: str,

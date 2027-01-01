@@ -76,7 +76,9 @@ def estimate_speech_sec(text: str, speed: float = 1.0) -> float:
     return round(chars / rate, 2)
 
 # هامش قبول ناعم: الفرق الصغير تحت الحد الأدنى بيتعالج بالسرعة أو بيتقبل بتحذير بدل إلغاء الريل.
-DURATION_SOFT_TOLERANCE_SEC = float(env_str("DURATION_SOFT_TOLERANCE_SEC", "1.5") or "1.5")
+# V5.12 (بند ٢٩٥): النطاق المعلن لعبدالله ٤٤.٥–٦٠.٥ث. السماح الناعم ١.٥ث كان بيسمح بريل ٤٣ث
+# يعدّي وهو بره النطاق — بقى ٠.٥ث (نفس هامش الطرفين) وأي ريل أقصى منه بيروح لمسار التطويل.
+DURATION_SOFT_TOLERANCE_SEC = float(env_str("DURATION_SOFT_TOLERANCE_SEC", "0.5") or "0.5")
 # هامش الأمان: أقل من (الحد الأدنى - الهامش) = «قصير بشكل واضح» ويستحق تطويل قبل الرندر
 CLEARLY_SHORT_MARGIN_SEC = 4.0
 # نطاق تعديل السرعة المسموح كتعديل دقيق (مش حل للمدى البعيد)

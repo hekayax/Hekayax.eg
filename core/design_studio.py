@@ -396,8 +396,18 @@ def composite_brand_logo_top_right(
     w, _ = canvas.size
     logo = load_brand_logo(target_height=target_height, max_width=max_width)
     if logo is not None:
-        lx = max(right_margin, w - logo.width - right_margin)
-        ly = top_y
+        # V5.11 (بند ٢٩٠): اللوجو ممنوع يتقص على أي مقاس. لو أعرض من المساحة الآمنة بيتصغّر
+        # بنسبته، ولو نازل تحت حد الكانفس بيرتفع — قبل كده `max(right_margin, …)` كان بيحطّه
+        # عند الهامش وبيسيب جزء منه بره الكادر في المقاسات الصغيرة.
+        _avail_w = max(24, w - 2 * right_margin)
+        if logo.width > _avail_w:
+            _scale = _avail_w / float(logo.width)
+            logo = logo.resize((_avail_w, max(1, int(round(logo.height * _scale)))),
+                               Image.Resampling.LANCZOS)
+            print(f"BRAND_LOGO_SCALED_TO_FIT: width={logo.width} avail={_avail_w} canvas={w}", flush=True)
+        lx = max(0, min(w - logo.width, w - logo.width - right_margin))
+        _max_top = max(0, canvas.height - logo.height)
+        ly = max(0, min(int(top_y), _max_top))
         if canvas.mode == "RGBA":
             canvas.alpha_composite(logo, dest=(lx, ly))
         else:

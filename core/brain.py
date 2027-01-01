@@ -863,8 +863,20 @@ def _normalize_wide_payload(raw):
             # V4.78 (بند ١٥٧): الاستعلام من معنى الجملة — ممنوع قالب فيه رقم المشهد.
             _scenes_out = []
             _prev_q = ""
+            _same_run = 0
             for _i, ln in enumerate(_lines):
                 _q = scene_query_from_narration(ln, _fam, previous_query=_prev_q)
+                # V5.12 (بند ٢٩٣): ممنوع نفس الكادر ٣ مشاهد ورا بعض — الريل كله بيبقى لقطة واحدة.
+                if _q and _q == _prev_q:
+                    _same_run += 1
+                else:
+                    _same_run = 0
+                if _same_run >= 2:
+                    _q2 = scene_query_from_narration(ln, _fam)
+                    if _q2 and _q2 != _q:
+                        print(f"STOCK_QUERY_VARIED: scene={_i + 1} was={_q!r} now={_q2!r}", flush=True)
+                        _q = _q2
+                        _same_run = 0
                 _prev_q = _q or _prev_q
                 _scenes_out.append({"narration": ln, "narration_tts": ln,
                                     "stock_query": _q, "mood": "deep", "sfx": "none"})
@@ -2831,6 +2843,24 @@ def select_best_hook(candidates: list[str] | None, fallback_hook: str, episode_t
         return fallback_hook, []
 
     scored = [score_hook_candidate(h) for h in pool]
+    # V5.11 (بند ٢٨٩): الافتتاحية ممنوع تبقى قالب متكرر بين الريلز. أي خطاف بيشبه آخر ٥ خطافات
+    # فايزة (نفس الكلمات/نفس التركيب) بيتخصم منه ٢٥ درجة، فبيختار غيره لو فيه بديل.
+    _recent_hooks: list[str] = []
+    try:
+        from core.memory import load_hook_bank as _load_bank
+        for _h in (_load_bank().get("recent_winning_hooks") or [])[:5]:
+            _t = str((_h or {}).get("hook") or "") if isinstance(_h, dict) else str(_h or "")
+            if _t.strip():
+                _recent_hooks.append(_t.strip())
+    except Exception as _bank_exc:  # noqa: BLE001 - البنك مش حرج
+        log_warning("brain", "hook_bank_load_failed", _bank_exc)
+    if _recent_hooks:
+        for _item in scored:
+            if _closing_repeats_opening(str(_item.get("hook") or ""), _recent_hooks):
+                _item["repeat_penalty"] = 25
+                _item["score"] = max(0, int(_item.get("score") or 0) - 25)
+                print(f"HOOK_REPEAT_PENALIZED: hook={str(_item.get('hook') or '')[:60]!r} "
+                      f"recent={len(_recent_hooks)}", flush=True)
     scored.sort(key=lambda x: (x["score"], -abs(x["breakdown"]["words"] - 6)), reverse=True)
     save_scored_hooks_to_bank(scored, episode_title=episode_title)
     return scored[0]["hook"], scored
@@ -4889,6 +4919,13 @@ def build_structured_caption(
         parts.append(f"• التطبيق العملي: {_app}")
     # V4.78 (بند ١٣٥): القاعدة العامة مرة واحدة على **كل** حقل بيدخل الكابشن — أي حقل بيساوي
     # العنوان أو بيبدأ بيه مايتكتبش (سؤال النهاية اللي هو نفس العنوان كان بيوقع الحزمة).
+    # V5.12 (بند ٢٩٤): الختام لازم يضيف قيمة مش سؤال معلّق. لو السؤال لوحده، بنحط قبله سطر
+    # خلاصة من التطبيق العملي (محتوى موجود أصلاً، مفيش أي اختراع).
+    if closing_question.strip() and _app and not _title_like(_app):
+        _cl_norm = _norm(closing_question)
+        _app_norm = _norm(_app)
+        if _app_norm and _app_norm not in _cl_norm and len(_app_norm) >= 12:
+            parts.append(f"✅ الخلاصة: {_app.strip()}")
     if closing_question.strip() and not _title_like(closing_question):
         parts.append(f"💬 {closing_question.strip()}")
     elif closing_question.strip():
@@ -6103,14 +6140,18 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         "core_concept": fields["core_concept"],
         "source_reference": ("" if _editorial_internal else (fields["source_reference"] or _src_label)),
         "source_url": ("" if _editorial_internal else _src_url),
-        "source_verified": bool((not _editorial_internal) and _src_url),
+        # V5.11 (بند ٢٩١): عناصر المكتبة كانت بتتولد `source_verified=False` حتى للمحاور التحريرية
+        # الداخلية (حكمة/قصة/مجتمع)، فبوابة المصدر بتحوّلها «مراجعة يدوية» و**مافيش عنصر مكتبة
+        # بينشر تلقائيًا** — البوابة كانت بتقفل كل حاجة عمليًا. المحتوى الداخلي مش محتاج مصدر
+        # خارجي (status=editorial_internal) فبيبقى متحقق؛ المحاور الواقعية لسه شرطها مصدر حقيقي.
+        "source_verified": bool(_editorial_internal or (bool(_src_url) and not _editorial_internal)),
         "source_verification": {
             "status": ("editorial_internal" if _editorial_internal
                        else ("verified" if _src_url else "unsupported")),
-            "source_exists": bool(_src_url), "claim_supported": bool(_src_url),
+            "source_exists": bool(_src_url), "claim_supported": bool(_src_url or _editorial_internal),
             "evidence_url": ("" if _editorial_internal else _src_url),
             "evidence_excerpt": ("" if _editorial_internal else str(item.get("source_excerpt") or "")[:400]),
-            "verified": bool((not _editorial_internal) and _src_url),
+            "verified": bool(_editorial_internal or _src_url),
             "label_ar": ("مقبول — محتوى تحريري داخلي" if _editorial_internal
                          else ("موثّق ومتحقق منه" if _src_url else "غير متحقق منها")),
         },
@@ -6146,6 +6187,50 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         "tts_diacritics": {"library": True},
         "library_item_id": str(item.get("id") or ""),
     }
+
+
+
+def _closing_repeats_opening(closing: str, opening_texts) -> bool:
+    """V5.10 (بند ٢٨٣): السؤال الختامي ممنوع يكرّر الافتتاحية (أو العنوان).
+
+    عبدالله شاف ريل بيتكلم عن التمهل والسؤال الختامي بيرجّع نفس كلمات الافتتاحية — ده تكرار
+    مش سؤال تفاعل. القاعدة: ٤ كلمات متتالية مشتركة (بعد التطبيع)، أو نص كلمات السؤال موجود
+    في الافتتاحية ⇒ تكرار.
+    """
+    _DIAC = "\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652\u0670\u0640"
+    _PUNCT = "؟،؛۔٪«»\u061F\u060C\u061B"
+
+    def _toks(text: str) -> list[str]:
+        t = str(text or "")
+        t = "".join(ch for ch in t if ch not in _DIAC)
+        t = "".join(ch if (ch.isalnum() or ch.isspace() or "\u0600" <= ch <= "\u06FF") else " " for ch in t)
+        t = "".join(" " if ch in _PUNCT else ch for ch in t)
+        out = []
+        for w in t.split():
+            w = w.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ة", "ه")
+            if w.startswith("ال") and len(w) > 4:
+                w = w[2:]
+            if len(w) > 2:
+                out.append(w[:5])
+        return out
+
+    _c = _toks(closing)
+    if len(_c) < 3:
+        return False
+    for _raw in (opening_texts or []):
+        _o = _toks(_raw)
+        if not _o:
+            continue
+        for _i in range(max(0, len(_c) - 3)):
+            _gram = _c[_i:_i + 4]
+            if len(_gram) < 4:
+                break
+            for _j in range(max(0, len(_o) - 3)):
+                if _o[_j:_j + 4] == _gram:
+                    return True
+        if len(set(_c) & set(_o)) / float(max(1, len(set(_c)))) >= 0.5:
+            return True
+    return False
 
 
 def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: str, topic_directive: str, constitution: str, ep_ctx: dict | None, _length_hint: str = "", _regen_left: int = LLM_REEL_REGEN_MAX, _char_budget: int | None = None) -> dict:
@@ -6470,6 +6555,21 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     # والعنوان ممنوع يبقى قيمة افتراضية لأي حقل — كان بيبقى «الفكرة» فيتكرر في الكابشن.
     _capf, _capf_flags = caption_fields_from_raw(raw, title)
     closing_q = _capf["closing_question"]
+    # V5.10 (بند ٢٨٣): السؤال الختامي لو بيكرّر الافتتاحية/العنوان بيتشال (الكابشن بيتخطاه أصلاً)
+    _opening_src = [title, cover_hook]
+    try:
+        _first_nar = str(((raw.get("scenes") or [{}])[0] or {}).get("narration") or "")
+    except Exception:  # noqa: BLE001
+        _first_nar = ""
+    _opening_src.append(_first_nar)
+    _closing_q_final = closing_q
+    if closing_q and _closing_repeats_opening(closing_q, _opening_src):
+        print(f"CLOSING_REPEATS_OPENING: closing={closing_q[:60]!r} — اتشال من الكابشن", flush=True)
+        try:
+            append_audit_log({"action": "closing_repeats_opening", "closing": closing_q[:120]})
+        except Exception:  # noqa: BLE001
+            pass
+        _closing_q_final = ""
     source_ref = _capf["source_reference"]
     core_concept = _capf["core_concept"]
     visual_family = re.sub(r"[^a-zA-Z0-9 ]", " ", str(raw.get("visual_family", "cinematic dark portrait"))).strip()[:40] or "cinematic dark portrait"
@@ -6795,7 +6895,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "winning_hook_score": scored_hooks[0]["score"] if scored_hooks else 0,
         "title": title,
         "cover_subtitle": cover_sub,
-        "closing_question": closing_q,
+        "closing_question": _closing_q_final,
         "caption": full_caption,
         "caption_idea": cap_idea,
         "caption_evidence": cap_evid,
