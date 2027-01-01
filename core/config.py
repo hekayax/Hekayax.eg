@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.12"
+APP_VERSION = "5.16"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -237,6 +237,10 @@ EDGE_TTS_ATTEMPTS = 3
 # V5.10 (بند ٢٨٢): دورة صوت واحدة بدل دورتين على الأصوات الأربعة (كانت ٨ دورات كاملة
 # = الريل بيتولّد صوته لحد ٨ مرات و«TTS 18ث» بتتكرر ٤ مرات في اللوج).
 EDGE_TTS_ROTATION_ROUNDS = 1
+# V5.14 (بند ٣٠١): تزامن توليد صوت المشاهد — نفس الصوت الواحد، والمشاهد بالتوازي.
+TTS_SCENE_CONCURRENCY = 3
+# V5.15 (بند ٣٠٦): صوت الريل كله في طلب واحد ثم قص بالتوقيتات (بدل طلب لكل مشهد).
+TTS_SINGLE_REQUEST_FOR_REEL = True
 EDGE_TTS_ROUND_BACKOFF_SEC = 20.0
 # V4.72 (بند ١): إعادة توليد السكريبت (شكل ناقص + مدة بره النطاق) بتتقاسم محاولة واحدة لكل حزمة.
 LLM_REEL_REGEN_MAX = 1
@@ -487,6 +491,9 @@ STAGE_CAP_TTS_SEC = env_int("STAGE_CAP_TTS_SEC", 60, 10, 900)
 STAGE_CAP_RENDER_SEC = env_int("STAGE_CAP_RENDER_SEC", 120, 10, 1800)
 PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
 PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
+# V5.15 (بند ٣٠٥): أقل وقت متبقي يسمح ببدء محاولة رندر كاملة (ميديا+صوت+رندر من قياس
+# التشغيلات الحقيقية). أقل من كده = بدء شغل مستحيل يخلص، وده اللي قطع #1437 على -78.6ث.
+PACKAGE_ATTEMPT_MIN_SEC = env_int("PACKAGE_ATTEMPT_MIN_SEC", 260, 60, 1200)
 # أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.
 PACKAGE_WALL_HEADROOM_MIN = env_int("PACKAGE_WALL_HEADROOM_MIN", 3, 1, 15)
 

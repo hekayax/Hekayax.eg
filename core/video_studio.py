@@ -30,6 +30,7 @@ from core.audio_studio import (
     voice_provider_or_default,
 )
 from core.config import (
+    PACKAGE_ATTEMPT_MIN_SEC,
     ALLOW_SOLID_BG,
     AUDIO_SILENCE_REL_DB,
     AUDIO_SR,
@@ -262,6 +263,10 @@ def ensure_yuv420p(path: Path, *, color_range: str = "tv") -> dict:
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", "-i", str(src),
              "-c:v", "libx264", "-preset", "veryfast", "-crf", str(MASTER_VIDEO_CRF),
+             # V5.13 (بند ٢٩٦): الإعادة دي كانت بتخرج High لأنها بلا `-profile:v`، وبوابة
+             # التوافق بعدها بترفض الحزمة: «بروفايل الفيديو (High) غير مطابق». البروفايل
+             # المطلوب بيتحدد هنا صراحة زي باقي مسارات الترميز.
+             "-profile:v", MASTER_VIDEO_PROFILE, "-level", MASTER_VIDEO_LEVEL,
              "-pix_fmt", "yuv420p", "-color_range", color_range,
              "-vf", f"scale=in_range=full:out_range={color_range}" if color_range == "tv" else "null",
              "-c:a", "copy", "-movflags", "+faststart", str(tmp)],
@@ -468,6 +473,25 @@ async def build_editorial_reel(content: dict, work_dir: Path, pkg_id: str, *, lo
         # V4.78 (بند ٣٩): ميزانية الحزمة بتتفحص قبل **كل** محاولة رندر — مش مرة واحدة قبل الحلقة.
         if deadline_mono is not None:
             _left = float(deadline_mono) - time.monotonic()
+            # V5.15 (بند ٣٠٥): ممنوع نبدأ شغل مستحيل يخلص. لو المتبقي أقل من احتياج محاولة كاملة:
+            # لو عندنا محاولة ناجحة بالفعل ⇒ بنسلّمها؛ ولو مفيش ⇒ بنوقف بسبب مكتوب.
+            _need = float(PACKAGE_ATTEMPT_MIN_SEC)
+            if _left < _need:
+                print(f"PACKAGE_BUDGET_STOP: remaining={round(_left, 1)}s needed={_need:.0f}s "
+                      f"attempt={attempt_no} has_result={out is not None}", flush=True)
+                try:
+                    append_audit_log({"action": "package_budget_stop", "pkg_id": pkg_id,
+                                      "attempt": attempt_no, "remaining_s": round(_left, 1),
+                                      "needed_s": _need, "delivered_existing": out is not None})
+                except Exception:  # noqa: BLE001
+                    pass
+                if out is not None:
+                    break
+                from core.errors import PackageLevelError as _PLE2
+                raise _PLE2(
+                    f"ميزانية الحزمة لا تكفي محاولة رندر (المتبقي {round(_left, 1)}ث، المطلوب {_need:.0f}ث) — "
+                    "الحزمة اتحفظت بدل ما تبدأ وتُقطع."
+                )
             if _left < 240.0:
                 print(f"PACKAGE_WALL_BUDGET_EXHAUSTED_IN_RENDER: attempt={attempt_no} left={round(_left, 1)}s", flush=True)
                 try:
@@ -1196,7 +1220,10 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
     master_wav = work_dir / "master_a.wav"
     master_m4a = work_dir / "master_a.m4a"
     listen_mp3 = work_dir / f"hekayax_audio_{pkg_id}.mp3"
+    # V5.16 (بند ٣٠٨): الماسترنج (loudnorm تمريرتين) كان بيقع بين طبع tts والرندر بلا أي توقيت.
+    _t_master = time.monotonic()
     measured_lufs = master_continuous_wav_2pass(continuous_wav, master_m4a, export_mp3=listen_mp3, export_wav=master_wav)
+    print(f"STAGE_TIME: name=master_audio elapsed={round(time.monotonic() - _t_master, 1)}s lufs={measured_lufs}", flush=True)
     master_audio_src = master_wav if master_wav.exists() else master_m4a
     master_audio_dur_s = get_media_duration(master_audio_src)
 
@@ -1468,7 +1495,11 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
     gdrive_id = ""
     master_upload_error = ""
     if not local_test:
+        # V5.16 (بند ٣٠٨): الرفع (GitHub/Drive) كان بلا توقيت — ومحاولة Drive الفاشلة بتاكل وقت.
+        _t_upload = time.monotonic()
         _up = upload_master_auto(master_mp4, name=f"master_{pkg_id}.mp4", mime_type="video/mp4")
+        print(f"STAGE_TIME: name=upload elapsed={round(time.monotonic() - _t_upload, 1)}s "
+              f"ok={bool(_up.get('ok'))} storage={_up.get('storage') or '-'}", flush=True)
         if _up.get("ok"):
             master_storage = str(_up.get("storage") or "")
             master_url = str(_up.get("url") or "")

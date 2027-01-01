@@ -9,6 +9,7 @@ V4.59: حراسة مدة الريل — تقدير مدة السرد من الن
 from __future__ import annotations
 
 import re
+import time
 
 from core.config import MAX_REEL_SCENES, MAX_REEL_SEC, MIN_REEL_SCENES, MIN_REEL_SEC, env_str
 
@@ -83,7 +84,9 @@ DURATION_SOFT_TOLERANCE_SEC = float(env_str("DURATION_SOFT_TOLERANCE_SEC", "0.5"
 CLEARLY_SHORT_MARGIN_SEC = 4.0
 # نطاق تعديل السرعة المسموح كتعديل دقيق (مش حل للمدى البعيد)
 # الحد الأقصى لمحاولات التعديل بعد الرندر (تطويل نص/قص مشهد/سرعة دقيقة)
-MAX_DURATION_ATTEMPTS = 3
+# V5.13 (بند ٢٩٧): محاولتان (أصلية + واحدة تصحيحية). ٣ محاولات × (ميديا + صوت + رندر) كانت
+# بتاكل ٢٠ دقيقة وتقتل الجوب: #1437 عمل دورتين كاملتين ثم بدأ ثالثة وقطع.
+MAX_DURATION_ATTEMPTS = 2
 
 
 def _clean(text: str) -> str:
@@ -103,8 +106,17 @@ def narration_text(scenes: list[dict]) -> str:
     return " ".join(_clean(scene_narration(sc)) for sc in (scenes or []) if isinstance(sc, dict))
 
 
+# V5.16 (بند ٣٠٧): التقدير بقى يستخدم `effective_chars_per_sec()` (المعدل المقاس من نطق حقيقي
+# والمسجّل في strategy) بدل الثابت الاسمي — ده اللي بيخلي هدف التوليد مطابق للصوت الفعلي.
+_ESTIMATE_RATE_PRINTED = {"done": False}
+
+
 def estimate_narration_seconds(scenes_or_text, speed: float = 1.0) -> float:
-    """تقدير مدة السرد بالثواني من النص (قبل أي TTS). بيرجع 0.0 لو مفيش نص."""
+    """تقدير مدة السرد بالثواني من النص (قبل أي TTS). بيرجع 0.0 لو مفيش نص.
+
+    V5.16 (بند ٣٠٧): بيستخدم **المعدل المقاس** من نطق حقيقي (`record_measured_rate`) بدل
+    الثابت الاسمي، عشان هدف التوليد يبقى مطابق للصوت الفعلي والمحاولة الأولى تطلع جوه النطاق.
+    """
     text = scenes_or_text if isinstance(scenes_or_text, str) else narration_text(scenes_or_text or [])
     chars = len(_clean(text))
     if not chars:
@@ -112,7 +124,13 @@ def estimate_narration_seconds(scenes_or_text, speed: float = 1.0) -> float:
     sp = float(speed or 1.0)
     if sp <= 0:
         sp = 1.0
-    return round((chars / ARABIC_CHARS_PER_SEC) / sp, 2)
+    rate = float(effective_chars_per_sec())
+    if not _ESTIMATE_RATE_PRINTED["done"]:
+        _ESTIMATE_RATE_PRINTED["done"] = True
+        print(f"ESTIMATE_RATE: chars_per_sec={rate} "
+              f"source={'measured' if rate != float(ARABIC_CHARS_PER_SEC) else 'default'} "
+              f"(default={ARABIC_CHARS_PER_SEC})", flush=True)
+    return round((chars / rate) / sp, 2)
 
 
 def duration_report(scenes: list[dict], speed: float = 1.0, *, min_sec: float | None = None, max_sec: float | None = None) -> dict:

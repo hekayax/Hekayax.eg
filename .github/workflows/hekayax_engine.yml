@@ -639,7 +639,10 @@ jobs:
         timeout-minutes: 8
         if: always() && steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.dry_run != 'true' && steps.plan.outputs.is_local_test != 'true'
         run: |
+          # V5.16 (بند ٣٠٨): الدفع (state commit) كان بلا توقيت — بنقيسه هنا بالثواني.
+          _t_sc=$(date +%s)
           timeout 300 bash scripts/safe_git_push.sh "chore(studio): save package, build report and state [skip ci]"
+          echo "STAGE_TIME: name=state_commit elapsed=$(( $(date +%s) - _t_sc ))s"
 
       # V4.62 (بند 3): نسخة memory-backup بتتحدّث من كل تشغيل (حتى الفاشل) — مش من evolve بس.
       - name: Refresh memory-backup snapshot (always)

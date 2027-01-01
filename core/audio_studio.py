@@ -50,6 +50,7 @@ from core.config import (
     EDGE_TTS_ATTEMPTS,
     EDGE_TTS_ROTATION_ROUNDS,
     EDGE_TTS_ROUND_BACKOFF_SEC,
+    TTS_SINGLE_REQUEST_FOR_REEL,
     redact_secrets,
 )
 from core.memory import get_active_seasonal_tone, log_warning
@@ -1333,6 +1334,45 @@ async def synthesize_voice_with_timings(
     )
 
 
+def split_reel_audio_by_word_events(
+    combined_audio: Path,
+    combined_events: list[dict],
+    scene_word_counts: list[int],
+    work_dir: Path,
+) -> tuple[list[Path], list[list[dict]]]:
+    """V5.15 (بند ٣٠٦): صوت الريل كله في **طلب واحد**، وبعدين يتقص على المشاهد بالتوقيتات.
+
+    توليد الصوت مشهد مشهد كان بيدفع ~٢٨ث لكل مشهد (٧ مشاهد ≈ ١٩٩ث في #1437). الطلب الواحد
+    بياخد زمن مشهد واحد تقريبًا، والقص بيحصل محليًا بتوقيتات الكلمات اللي المزوّد رجّعها.
+    """
+    _counts = [max(1, int(c)) for c in (scene_word_counts or [])]
+    _total = sum(_counts)
+    if not combined_events or len(combined_events) < _total:
+        raise ValueError(f"عدد توقيتات الكلمات ({len(combined_events)}) أقل من كلمات المشاهد ({_total})")
+    paths: list[Path] = []
+    timings: list[list[dict]] = []
+    pos = 0
+    for sc_i, cnt in enumerate(_counts):
+        chunk = combined_events[pos:pos + cnt]
+        pos += cnt
+        start_s = max(0.0, float(chunk[0].get("start") or 0.0))
+        end_s = float(chunk[-1].get("end") or chunk[-1].get("start") or start_s) + 0.08
+        out_p = work_dir / f"voice_scene_single_{sc_i:02d}.mp3"
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-ss", f"{start_s:.3f}", "-to", f"{end_s:.3f}",
+             "-i", str(combined_audio), "-c:a", "libmp3lame", "-q:a", "4", str(out_p)],
+            capture_output=True, timeout=120, check=False,
+        )
+        if not out_p.exists() or out_p.stat().st_size <= 0:
+            raise ValueError(f"قص صوت المشهد {sc_i + 1} فشل")
+        paths.append(out_p)
+        timings.append([{"text": str(e.get("text") or ""),
+                         "start": round(max(0.0, float(e.get("start") or 0.0) - start_s), 3),
+                         "end": round(max(0.0, float(e.get("end") or 0.0) - start_s), 3)}
+                        for e in chunk])
+    return paths, timings
+
+
 async def synthesize_reel_scenes_single_voice(
     spoken_texts: list[str],
     moods: list[str],
@@ -1366,6 +1406,29 @@ async def synthesize_reel_scenes_single_voice(
         raise NarratorVoiceUnavailableError("لا يوجد صوت مؤهّل متاح للتدوير (تأكد من إعدادات التدوير وسجل آخر صوت).")
 
     attempts_log: list[dict] = []
+    # V5.15 (بند ٣٠٦): الطلب الواحد الأول — لو المزوّد رجّع توقيتات كلمات بنقصّها على المشاهد.
+    # أي فشل/عدم تطابق ⇒ رجوع تلقائي للمسار المشهد-بالمشهد (مفيش كسر للعقد القديم).
+    if len(prepared_texts) >= 2 and bool(TTS_SINGLE_REQUEST_FOR_REEL):
+        _single_voice = valid_candidates[0]
+        try:
+            _combined = "\n".join(prepared_texts)
+            _one_path = work_dir / "voice_reel_single.mp3"
+            _t0 = time.monotonic()
+            _evs, _prov = await synthesize_voice_with_timings(
+                _combined, "deep", _one_path, voice_id=_single_voice,
+                require_diacritics=require_diacritics,
+            )
+            _counts = [len(t.split()) for t in prepared_texts]
+            _paths_s, _tim_s = split_reel_audio_by_word_events(_one_path, _evs, _counts, work_dir)
+            print(f"TTS_SINGLE_REQUEST: scenes={len(_paths_s)} voice={_single_voice} "
+                  f"elapsed={round(time.monotonic() - _t0, 1)}s (بدل {len(prepared_texts)} طلب)",
+                  flush=True)
+            attempts_log.append({"voice": _single_voice, "status": "ok",
+                                 "scenes_completed": len(_paths_s), "via": "single_request"})
+            return _paths_s, _tim_s, _single_voice, attempts_log
+        except Exception as _single_exc:  # noqa: BLE001 - رجوع للمسار العادي
+            print(f"TTS_SINGLE_REQUEST_FALLBACK: {type(_single_exc).__name__}: {str(_single_exc)[:140]}",
+                  flush=True)
     # V4.72 (بند ١-الصوت): دورة تانية على الأصوات الأربعة بعد backoff — سقوط edge-tts بـ1006 موجة
     # مؤقتة بتعدّي، فإعادة المحاولة على نفس الأصوات بالتبادل بتنجّح الريل بدل ما يتحفظ وينتظر.
     for round_idx in range(max(1, int(EDGE_TTS_ROTATION_ROUNDS))):
@@ -1382,6 +1445,23 @@ async def synthesize_reel_scenes_single_voice(
             for sc_idx, sc_txt in enumerate(prepared_texts):
                 out_p = work_dir / f"voice_raw_v{v_idx}_{sc_idx:02d}.mp3"
                 sc_mood = moods[sc_idx] if sc_idx < len(moods) else "deep"
+                # V5.13 (بند ٢٩٧): كاش صوت لكل (نص + صوت + مود). محاولة الرندر التانية بعد
+                # إعادة توليد السكريبت كانت بتعيد توليد صوت **كل** المشاهد حتى اللي ما اتغيّرتش
+                # (tts 199.8ث ثم 158.4ث لنفس الريل). النص اللي ما اتغيّرش بيتنسخ من الكاش.
+                try:
+                    import hashlib as _hl, json as _js
+                    _ck = _hl.sha1(f"{sc_txt}|{voice_id}|{sc_mood}".encode("utf-8")).hexdigest()[:16]
+                    _cdir = work_dir / "tts_cache"
+                    _c_mp3 = _cdir / f"{_ck}.mp3"
+                    _c_json = _cdir / f"{_ck}.json"
+                    if _c_mp3.exists() and _c_mp3.stat().st_size > 0 and _c_json.exists():
+                        shutil.copyfile(_c_mp3, out_p)
+                        try_paths.append(out_p)
+                        timings_list.append(_js.loads(_c_json.read_text(encoding="utf-8")))
+                        print(f"TTS_CACHE_HIT: scene={sc_idx + 1} voice={voice_id} key={_ck}", flush=True)
+                        continue
+                except Exception as _ck_exc:  # noqa: BLE001 - الكاش مش حرج
+                    log_warning("audio_studio", "tts_cache_read_failed", _ck_exc)
                 try:
                     # V4.79 (بند ١٧٦): محاولة تانية بنفس الصوت قبل التحويل — close 1006 عابر
                     # كان بيرمي ٣ مشاهد وبيحوّل لصوت تاني من غير داعي.
@@ -1405,6 +1485,15 @@ async def synthesize_reel_scenes_single_voice(
                         raise _last_exc
                     try_paths.append(out_p)
                     timings_list.append(evs)
+                    # V5.13 (بند ٢٩٧): خزّن الصوت + توقيتاته عشان المحاولة التانية ما تعيدهوش.
+                    try:
+                        _cdir = work_dir / "tts_cache"
+                        _cdir.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(out_p, _cdir / f"{_ck}.mp3")
+                        (_cdir / f"{_ck}.json").write_text(json.dumps(evs, ensure_ascii=False),
+                                                          encoding="utf-8")
+                    except Exception as _ckw_exc:  # noqa: BLE001
+                        log_warning("audio_studio", "tts_cache_write_failed", _ckw_exc)
                 except NarratorVoiceUnavailableError as v_err:
                     # V4.78 (بند ١٢٧): إعادة المحاولات القصيرة موجودة أصلاً جوه
                     # synthesize_voice_with_timings (٣ محاولات + backoff 1.5/4/8ث). الجديد هنا:

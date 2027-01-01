@@ -410,6 +410,23 @@ async def _run_generate_batch(
                       f"{type(gen_exc).__name__}: {redact_secrets(str(gen_exc))[:300]}")
                 # V4.62: الحزمة الفاشلة بتدخل طابور إعادة المحاولة (5د → 15د → 30د) والموضوع بيتسجل
                 # عشان المحاولة الجاية ماتكرّرهوش. خط الأنابيب مابيقفش.
+                # V5.14 (بند ٢٩٩): ممنوع طبقتين إعادة محاولة فوق بعض. فشل **المدة بعد حلقة
+                # الرندر** (محاولتين بالفعل) مش بيتحل بتوليد تالت من الأول — ده اللي عمل
+                # generate_content تالت في #1437 بعد دورتين كاملتين. بيتسجل موضوع فاشل وبس.
+                _is_duration_fail = (
+                    isinstance(gen_exc, QualityGateError)
+                    and "فشل الريل بعد" in str(gen_exc)
+                )
+                if _is_duration_fail:
+                    print("PACKAGE_RETRY_SKIPPED: duration_failed_after_render_attempts "
+                          "(الحلقة جوه الرندر استنفدت محاولاتها — مفيش توليد تالت)", flush=True)
+                    try:
+                        append_audit_log({"action": "package_retry_skipped", "reason": "duration_after_render_attempts",
+                                          "item": i + 1, "detail": str(gen_exc)[:200]})
+                    except Exception:  # noqa: BLE001
+                        pass
+                    record_failed_topic(topic or "", fmt=content_format, reason=str(gen_exc)[:200])
+                    continue
                 try:
                     enqueue_generation_retry(
                         f"retry_{int(time.time())}_{i + 1}", content_format, topic or "",
@@ -1052,6 +1069,24 @@ async def _run_generate_one_impl(
         brain_mod.set_package_wall_deadline(t_impl0 + float(_cfg_mod.PACKAGE_WALL_BUDGET_SEC))
     except Exception:  # noqa: BLE001
         pass
+    # V5.15 (بند ٣٠٥): قبل ما نبدأ أي حزمة، اتأكد إن الميزانية المتبقية تكفي محاولة كاملة.
+    # #1437 بدأ محاولة تالتة وفيها -78.6ث متبقية ⇒ شغل مستحيل يخلص وقطع بالـtimeout.
+    try:
+        _wall_left_start = brain_mod.package_wall_left()
+        if (_wall_left_start is not None and not isolated_local
+                and float(_wall_left_start) < float(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC)):
+            print(f"PACKAGE_BUDGET_STOP: remaining={round(float(_wall_left_start), 1)}s "
+                  f"needed={float(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC):.0f}s stage=preflight "
+                  f"has_result=False", flush=True)
+            try:
+                append_audit_log({"action": "package_budget_stop", "stage": "preflight",
+                                  "remaining_s": round(float(_wall_left_start), 1),
+                                  "needed_s": float(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC)})
+            except Exception:  # noqa: BLE001
+                pass
+            return ""
+    except Exception as _pb_exc:  # noqa: BLE001 - الفحص مش حرج
+        log_warning("main", "package_budget_preflight_check_failed", _pb_exc)
     pkg_id = new_pkg_id()
 
     if isolated_local:
@@ -1174,6 +1209,8 @@ async def _run_generate_one_impl(
             else:
                 theme = next_editorial_theme(theme_pref)
 
+            _stage_time("preflight", _t_stage)
+            _t_stage = time.monotonic()
             stage = "generate_content"
             # V4.55 (بند 4): تسجيل بداية الحزمة — من هنا فيه ضمانة إنها هتنتهي برسالة.
             if not isolated_local:
@@ -1318,7 +1355,6 @@ async def _run_generate_one_impl(
                 return ""
 
             _stage_time("generate_content", _t_stage)
-            _t_stage = time.monotonic()
             # V4.52: بوابات الحروف الغريبة والاقتباس الحرفي قبل أي رندر/نشر
             stage = "generation_guards"
             generation_guards = _enforce_generation_guards(content)
@@ -3062,6 +3098,8 @@ async def main():
                     activate_package_buttons(load_package(pid))
 
         elif args.mode == "publish":
+            # V5.16 (بند ٣٠٨): النشر (IG/FB/Telegram + تأكيدات) كان بلا توقيت في اللوج.
+            _t_publish = time.monotonic()
             pub_outcome = execute_publish_package(
                 pkg_id=args.pkg_id,
                 target=args.target,
@@ -3074,6 +3112,8 @@ async def main():
                 manual_approved=bool(args.manual_approve or env_str("MANUAL_APPROVE", "false").lower() == "true"),
                 propagate_tg_exception=True,
             )
+            print(f"STAGE_TIME: name=publish elapsed={round(time.monotonic() - _t_publish, 1)}s "
+                  f"outcome={str(pub_outcome or 'no_publish_outcome')}", flush=True)
             eff_outcome = str(pub_outcome or "no_publish_outcome")
             if eff_outcome == "capped" and get_last_daily_limit_detail().get("blocked_by_clock_guard"):
                 eff_outcome = "clock_guard_blocked"

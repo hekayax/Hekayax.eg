@@ -978,17 +978,19 @@ def rank_candidates_by_match(items: list[dict], core: list[str]) -> tuple[list[d
     """
     _scored: list[tuple[int, dict]] = []
     _off = 0
+    import re as _re_m
     for it in (items or []):
         text = (str(it.get("tags") or "") + " " + str(it.get("title") or "")).lower()
-        hits = sum(1 for t in core if t and t in text)
+        # V5.13 (بند ٢٩٨): مطابقة **كلمة كاملة** — «cat» كانت بتطابق «caterpillar» و«sea» تطابق
+        # «season»، فكليب بره الموضوع بيعدي. الكلمة المفردة أو الجمع/الاشتقاق البسيط بس.
+        _words = set(_re_m.findall(r"[a-z]+", text))
+        hits = sum(1 for t in core if t and (t in _words or f"{t}s" in _words or f"{t}ing" in _words))
         if core and hits == 0:
             _off += 1
             continue
         _scored.append((hits, it))
-    if not _scored and items:
-        for it in items:
-            text = (str(it.get("tags") or "") + " " + str(it.get("title") or "")).lower()
-            _scored.append((sum(1 for t in core if t and t in text), it))
+    # V5.14 (بند ٣٠٢): **fail-closed**. قبل كده كان بيرجّع كل المرشحين لما مفيش مطابق، فالفلتر
+    # ماكانش بيمنع حاجة في مسار الكويري الموسّع — وده اللي خلّى ريل البحر الميت يطلع بكاتربلر.
     _scored.sort(key=lambda p: (-p[0], -float(p[1].get("duration") or 0.0)))
     return [it for _h, it in _scored], _off
 
@@ -1045,9 +1047,17 @@ def acquire_reel_media_assets(
             log_warning("media_studio", f"source error on {src} ({kind})", src_exc)
             return []
 
+    prev_query = ""
+    prev_chosen: tuple[dict, Path] | None = None
     for idx, sc in enumerate(scenes):
         is_first_scene = (idx == 0)
         raw_q = (sc.get("stock_query") or visual_family or "cinematic night city").strip()
+        # V5.14 (بند ٣٠٠): المشهد الأول هو أول حاجة العين بتشوفها. لو الكويري رجع للقالب
+        # العام (`detail close up`)، بنستخدم موضوع الريل نفسه بدل كادر عام.
+        if idx == 0 and raw_q in ("detail close up", "detail", "close up") and str(topic_tag or "").strip():
+            _topic_q = str(topic_tag).strip()
+            print(f"SCENE1_QUERY_FROM_TOPIC: was={raw_q!r} now={_topic_q!r}", flush=True)
+            raw_q = _topic_q
         broad_q = (visual_family or " ".join(raw_q.split()[:2]) or "calm cinematic portrait").strip()
         src_order = choose_source_order(prev_source, idx)
         remaining_scenes_after = max(0, len(scenes) - 1 - idx)
@@ -1071,6 +1081,10 @@ def acquire_reel_media_assets(
             text = (str(it.get("tags") or "") + " " + str(it.get("title") or "")).lower()
             return sum(1 for t in _core if t and t in text)
 
+        # V5.13 (بند ٢٩٨): لو كل نتايج البحث بره الموضوع، ممنوع نقبل كليب غلط:
+        # بنوسّع الكويري (نشيل آخر كلمة ملموسة) وندوّر تاني، وبعدها كادر المشهد اللي قبله.
+        _widen_q = " ".join(raw_q.split()[:-1]).strip() or raw_q
+
         def _enqueue(items: list[dict]):
             _ordered, _off = rank_candidates_by_match(items, _core)
             if _off:
@@ -1082,7 +1096,42 @@ def acquire_reel_media_assets(
                         print(f"SCENE_CLIP_OFF_TOPIC: scene={idx + 1} clip={_it.get('clip_id')} "
                               f"tags={str(_it.get('tags') or '')[:50]!r}", flush=True)
             if items and not _ordered:
-                print(f"SCENE_CLIP_MATCH_RELAXED: scene={idx + 1} core={'/'.join(_core[:3])}", flush=True)
+                # مش بنقبل الغلط: كويري أوسع من نفس الجملة، وبعده كادر المشهد السابق.
+                print(f"SCENE_CLIP_WIDEN_QUERY: scene={idx + 1} from={raw_q!r} to={_widen_q!r}", flush=True)
+                _wide_items: list[dict] = []
+                if _widen_q and _widen_q != raw_q:
+                    for _src_w in src_order[:1]:
+                        _wide_items = _safe_search(_src_w, "video", _widen_q)
+                _wide_core = _scene_core_tokens(_widen_q)
+                _ordered2, _off2 = rank_candidates_by_match(_wide_items, _wide_core) if _wide_items else ([], 0)
+                if _ordered2:
+                    print(f"SCENE_CLIP_WIDENED_OK: scene={idx + 1} kept={len(_ordered2)} "
+                          f"dropped_offtopic={_off2} q={_widen_q!r}", flush=True)
+                    _ordered = _ordered2
+                elif prev_query:
+                    print(f"SCENE_CLIP_USE_PREV_FRAME: scene={idx + 1} prev_q={prev_query!r}", flush=True)
+                    for _src_w in src_order[:1]:
+                        _prev_items = _safe_search(_src_w, "video", prev_query)
+                        _prev_core = _scene_core_tokens(prev_query)
+                        _ordered3, _off3 = rank_candidates_by_match(_prev_items, _prev_core) if _prev_items else ([], 0)
+                        if _ordered3:
+                            _ordered = _ordered3
+                            break
+                if not _ordered and idx == 0 and str(topic_tag or "").strip():
+                    # المشهد الأول ومفيش مطابق: كادر محايد من **موضوع الريل** نفسه، مش كليب عشوائي.
+                    print(f"SCENE_CLIP_TOPIC_FRAME: scene=1 topic={str(topic_tag)[:40]!r}", flush=True)
+                    for _src_t in src_order[:1]:
+                        _topic_items = _safe_search(_src_t, "video", str(topic_tag).strip())
+                        _topic_core = _scene_core_tokens(str(topic_tag).strip())
+                        _ordered4, _off4 = (rank_candidates_by_match(_topic_items, _topic_core)
+                                            if _topic_items else ([], 0))
+                        if _ordered4:
+                            _ordered = _ordered4
+                            break
+                if not _ordered:
+                    # ممنوع كليب بره الموضوع — بنسجّل وبنسيب المشهد لمسار الاستعارة من المشهد السابق.
+                    print(f"SCENE_CLIP_NO_ONTOPIC: scene={idx + 1} core={'/'.join(_core[:3])} "
+                          f"reason=no_match_after_widen_topic_prev", flush=True)
             _long = [it for it in _ordered if float(it.get("duration") or 0.0) >= _need_s]
             _short = [it for it in _ordered if float(it.get("duration") or 0.0) < _need_s]
             if _long:
@@ -1249,6 +1298,26 @@ def acquire_reel_media_assets(
 
         dark_rejected = [d for d in dark_rejected
                          if str((d.get("cand") or {}).get("clip_id") or "") not in used_in_reel]
+        # V5.14 (بند ٣٠٢): مفيش كليب مطابق للموضوع ⇒ كادر المشهد اللي قبله (استمرارية بصرية)،
+        # وممنوع كليب عشوائي بره الموضوع. المشهد الأول مالوش سابق، فبيروح لموضوع الريل (فوق).
+        if chosen is None and prev_chosen is not None and not is_first_scene:
+            try:
+                _pc, _pp = prev_chosen
+                _suffix = Path(str(_pp)).suffix or ".mp4"
+                _reuse = work_dir / f"media_{idx:02d}_prev{_suffix}"
+                shutil.copyfile(_pp, _reuse)
+                chosen = dict(_pc)
+                out_path = _reuse
+                print(f"SCENE_CLIP_USE_PREV_FRAME: scene={idx + 1} from_scene={idx} "
+                      f"clip={chosen.get('clip_id')}", flush=True)
+                try:
+                    append_audit_log({"action": "scene_prev_frame_reused", "scene": idx + 1,
+                                      "clip_id": str(chosen.get("clip_id") or "")})
+                except Exception:  # noqa: BLE001
+                    pass
+            except Exception as _reuse_exc:  # noqa: BLE001
+                log_warning("media_studio", "prev_frame_reuse_failed", _reuse_exc)
+
         if chosen is None and dark_rejected:
             _stage = "dark_fallback"
             best = min(dark_rejected, key=lambda d: float((d.get("probe") or {}).get("min_brightness") or 0.0) * -1)
@@ -1287,6 +1356,12 @@ def acquire_reel_media_assets(
         if _asset:
             used_in_reel.add(_asset)
         prev_source = chosen["source"]
+        # V5.13 (بند ٢٩٨): كويري المشهد اللي نجح — المشهد المجرّد اللي بعده بياخده ككادر.
+        prev_query = raw_q
+        try:
+            prev_chosen = (dict(chosen), Path(str(out_path)))
+        except Exception:  # noqa: BLE001
+            prev_chosen = None
         if chosen["media_kind"] == "video":
             stock_videos_count += 1
         else:

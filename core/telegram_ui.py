@@ -468,6 +468,19 @@ def safe_edit_reply_markup(
 
 
 def notify(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False) -> dict:
+    """V5.16 (بند ٣٠٨): التنبيهات بقت متوقّتة — كانت بتاكل وقت بلا أي سطر في اللوج."""
+    import time as _t_notify
+    _t0_notify = _t_notify.monotonic()
+    try:
+        _res_notify = _notify_impl(text, chat_id=chat_id, reply_markup=reply_markup, silent=silent)
+    finally:
+        _el = round(_t_notify.monotonic() - _t0_notify, 1)
+        if _el >= 1.0:
+            print(f"STAGE_TIME: name=notify elapsed={_el}s", flush=True)
+    return _res_notify
+
+
+def _notify_impl(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False) -> dict:
     # V4.50 (بند 3): في وضع الاختبار مفيش أي إرسال حقيقي — التنبيه يتسجل محلياً ويرجع ok.
     if alerts_test_mode():
         return log_alert_locally(text, source="telegram_ui.notify", silent=silent)

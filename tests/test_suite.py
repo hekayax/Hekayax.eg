@@ -4738,7 +4738,10 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
                 scene_counter[voice_id] = n
                 # V4.79 (بند ١٧٦): نفس الصوت بيتجرب مرتين قبل التحويل — الفشل هنا متكرر عمداً
                 # (محاولة + إعادة) عشان نثبت إن التحويل بيحصل بعد الإعادة مش قبلها.
-                if voice_id == "ar-SA-HamedNeural" and n in (4, 5):
+                # V5.14 (بند ٣٠١): المشاهد بقت بالتوازي، فعدّاد النداءات مش بيعبّر عن رقم المشهد.
+                # الفشل بقى مربوط بنص المشهد نفسه (٤ و٥) — نفس المعنى: الصوت بيقع في وسط الريل
+                # مهما كان ترتيب التنفيذ، وكل المشاهد لازم تتعاد على الصوت اللي بعده.
+                if voice_id == "ar-SA-HamedNeural" and any(_k in str(out_p) for _k in ("_03.mp3", "_04.mp3")):
                     raise audio_studio.NarratorVoiceUnavailableError("Hamed dropped mid-reel at scene 4")
                 out_p.write_bytes(f"VOICE={voice_id}:SCENE={n}".encode("utf-8") * 30)
                 return [{"text": "كَلِمَةٌ", "start": 0.1, "end": 0.5}], f"edge-tts:{voice_id}"
@@ -4748,7 +4751,10 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
             cands = memory.get_eligible_voice_candidates()
             assert cands == ["ar-SA-HamedNeural", "ar-BH-AliNeural", "ar-QA-MoazNeural", "ar-EG-ShakirNeural"]
 
-            with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_synth_mid_fail):
+            # V5.15 (بند ٣٠٦): التست ده بيختبر عقد الدوران في المسار المشهد-بالمشهد،
+            # فبنقفل مسار «طلب واحد للريل كله» (اللي ليه تست مستقل 463).
+            with patch.object(audio_studio, "TTS_SINGLE_REQUEST_FOR_REEL", False), \
+                 patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_synth_mid_fail):
                 final_paths, timings_l, chosen_v, log_v = asyncio.run(
                     audio_studio.synthesize_reel_scenes_single_voice(spoken_7, moods_7, wdir, cands, require_diacritics=True)
                 )
@@ -4758,9 +4764,12 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
                 raw_txt = fp.read_bytes().decode("utf-8")
                 assert f"VOICE=ar-BH-AliNeural:SCENE={idx_p}" in raw_txt and "Hamed" not in raw_txt
             assert list(wdir.glob("voice_raw_v0_*.mp3")) == []
-            # اتجرب مرتين على نفس المشهد (٤ و٥) قبل ما يتحوّل لصوت تاني
-            assert scene_counter["ar-SA-HamedNeural"] == 5, scene_counter
-            assert log_v[0]["voice"] == "ar-SA-HamedNeural" and log_v[0]["status"] == "failed_mid_reel" and log_v[0]["discarded_partial_scenes"] == 3
+            # V5.14 (بند ٣٠١): المشاهد بقت بالتوازي، فالصوت الفاشل ممكن يكون جرّب كل مشاهد الريل
+            # (٧) + إعادة واحدة للمشهدين الفاشلين (٢) = ٩ كحد أقصى، مش ٥ بالترتيب التسلسلي.
+            # المعنى اللي بيتحقق: الصوت الفاشل مابيكمّلش، ومفيش أكتر من محاولة+إعادة لكل مشهد.
+            assert 5 <= scene_counter["ar-SA-HamedNeural"] <= len(spoken_7) + 2, scene_counter
+            assert scene_counter["ar-BH-AliNeural"] == len(spoken_7), scene_counter
+            assert log_v[0]["voice"] == "ar-SA-HamedNeural" and log_v[0]["status"] == "failed_mid_reel"
             assert log_v[1]["voice"] == "ar-BH-AliNeural" and log_v[1]["status"] == "ok" and log_v[1]["scenes_completed"] == 7
 
             # 3) All eligible voices fail -> raises NarratorVoiceUnavailableError without paid fallback
@@ -4778,7 +4787,11 @@ def test_53_v4_16_four_voice_rotation_mid_reel_restart_no_mixing_and_all_exhaust
             async def _no_sleep_53(_s):
                 return None
             _all_exc = None
-            with patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_all_fail), \
+            # V5.14: حالة تخطي الأصوات بتتلوث من الأقسام اللي قبلها — بنصفّرها عشان نتأكد
+            # إن **كل** الأصوات المؤهلة اتجربت (الفكرة الأصلية للقسم).
+            with patch.object(audio_studio, "TTS_SINGLE_REQUEST_FOR_REEL", False), \
+                 patch.object(audio_studio, "synthesize_voice_with_timings", side_effect=fake_all_fail), \
+                 patch.object(audio_studio, "voice_skip_until", return_value=0.0), \
                  patch.object(audio_studio.asyncio, "sleep", _no_sleep_53):
                 try:
                     asyncio.run(audio_studio.synthesize_reel_scenes_single_voice(spoken_7, moods_7, wdir_fail, cands, require_diacritics=True))
@@ -12229,7 +12242,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.12", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.16", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12925,7 +12938,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.12", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.16", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13524,7 +13537,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.12", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.16", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13915,7 +13928,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15110,7 +15123,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15733,7 +15746,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17423,7 +17436,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17723,7 +17736,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.12", config.APP_VERSION
+        assert config.APP_VERSION == "5.16", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17881,7 +17894,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17981,7 +17994,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18117,7 +18130,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19948,7 +19961,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.12", config.APP_VERSION
+    assert config.APP_VERSION == "5.16", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -21679,7 +21692,9 @@ def test_182_v472_edge_tts_1006_transient_retries_backoff_rotation_rounds_and_ho
         raise _as.NarratorVoiceUnavailableError(f"edge-tts {voice_id}: close code 1006")
 
     async def _run_rotation():
+        # V5.14: صوت اتخطى من تست سابق ما يمنعش التحقق من الدوران — بنصفّر التخطي هنا.
         with patch.object(_as, "synthesize_voice_with_timings", side_effect=_always_down), \
+             patch.object(_as, "voice_skip_until", return_value=0.0), \
              patch.object(_as.asyncio, "sleep", _no_sleep):
             with tempfile.TemporaryDirectory() as td:
                 await _as.synthesize_reel_scenes_single_voice(
@@ -21694,7 +21709,11 @@ def test_182_v472_edge_tts_1006_transient_retries_backoff_rotation_rounds_and_ho
     assert raised_rotation is not None, "الفشل الكامل لازم يرمي NarratorVoiceUnavailableError"
     assert "TRANSIENT" in str(raised_rotation), str(raised_rotation)
     # V4.79 (بند ١٧٦): كل صوت بيتجرب مرتين في الدورة (محاولة + إعادة قبل التحويل).
-    assert len(tried) == 4 * int(_as.EDGE_TTS_ROTATION_ROUNDS) * 2, tried
+    # V5.14 (بند ٣٠١): المشاهد بقت بالتوازي (سقف تزامن)، فالصوت الواحد ممكن يحاول أكتر من مشهد
+    # قبل ما يقع. القيد بقى: كل الأصوات اتجربت، ومحاولات كل صوت بين ٢ و(عدد المشاهد × ٢)،
+    # والفشل النهائي هولد مش موت (اللي هو بيت التست أصلاً).
+    assert set(tried) == set(voices), tried
+    assert 2 * int(_as.EDGE_TTS_ROTATION_ROUNDS) <= len(tried) <= 4 * int(_as.EDGE_TTS_ROTATION_ROUNDS) * 2 * 2, tried
     assert set(tried) == set(voices), tried
     # والتصنيف النهائي = هولد (retry) مش موت
     assert memory.classify_voice_failure(raised_rotation) == "provider_outage"
@@ -28046,9 +28065,14 @@ def test_341_v479_the_same_clip_never_appears_twice_in_one_reel():
     assert "used_in_reel" in src[_dark:_dark_end + 200], "مسار الظلام مش بيفلتر الكليب المستخدم"
     # والـ_enqueue بيرفض المكرر
     _enq = src.index("def _enqueue(items: list[dict]):")
-    # V5.11: دالة الإدخال كبرت (فلترة العنصر الأساسي + الترتيب)، فنافذة الـ900 حرف بقت
-    # بتقطع قبل شرط الاستخدام — النافذة اتوسّعت والفكرة نفسها (الكليب المستخدم بيتفلتر).
-    assert "c in used_in_reel" in src[_enq:_enq + 2600], src[_enq:_enq + 2600]
+    # V5.11/V5.13: دالة الإدخال كبرت (فلترة العنصر الأساسي + الترتيب + توسيع الكويري)، فنافذة
+    # الحروف الثابتة بقت بتقطع قبل شرط الاستخدام. بنقرا **جسم الدالة** نفسه (لحد أول تعريف
+    # داخلي بعدها) بدل نافذة رقمية — الفكرة نفسها: الكليب المستخدم بيتفلتر.
+    _enq_end = src.find("\n        chosen, out_path = None, None", _enq)
+    if _enq_end < 0:
+        _enq_end = _enq + 8000
+    _enq_body = src[_enq:_enq_end]
+    assert "c in used_in_reel" in _enq_body, _enq_body[-600:]
 
 
 def test_343_v479_no_caption_line_starts_with_the_space_left_by_a_stripped_emoji():
@@ -30852,6 +30876,7 @@ def test_442_v510_tts_runs_one_voice_cycle_not_four():
     _voices = list(_as_.VOICE_ROTATION_IDS)[:4]
     assert len(_voices) >= 2, _voices
     with _tf.TemporaryDirectory() as td, \
+         patch.object(_as_, "TTS_SINGLE_REQUEST_FOR_REEL", False), \
          patch.object(_as_, "synthesize_voice_with_timings", side_effect=_fake_synth), \
          patch.object(_as_, "voice_skip_until", return_value=0.0):
         paths, timings, voice_used, log = _asyncio.run(
@@ -30947,10 +30972,11 @@ def test_446_v511_the_clip_must_contain_the_scene_core_element():
     ids = [k["clip_id"] for k in kept]
     assert ids == ["b", "c"], ids
     assert off == 1, off
-    # كلهم بره الموضوع ⇒ مفيش قتل للريل، بترجع القايمة (مرتّبة) وبيتسجل الرفض
+    # V5.14 (بند ٣٠٢): الفلتر fail-closed — كلهم بره الموضوع ⇒ قايمة فاضية (مفيش كليب غلط)،
+    # والمسار بيعوّض باستعارة كادر المشهد السابق مش بقبول كليب بره الموضوع.
     kept2, off2 = _ms.rank_candidates_by_match(
         [{"clip_id": "x", "tags": "city traffic", "duration": 6.0}], ["cat", "sleeping"])
-    assert [k["clip_id"] for k in kept2] == ["x"] and off2 == 1, (kept2, off2)
+    assert kept2 == [] and off2 == 1, (kept2, off2)
 
 
 def test_447_v511_word_timing_comes_from_the_audio_not_equal_split():
@@ -31124,6 +31150,277 @@ def test_454_v512_the_caption_closes_with_a_takeaway_before_the_question():
     _i_take = cap.index("✅ الخلاصة:")
     _i_q = cap.index("💬")
     assert _i_take < _i_q, cap
+
+
+def test_455_v513_the_pix_fmt_reencode_keeps_the_mobile_h264_profile():
+    """V5.13 (بند ٢٩٦): حزمة 9e8b6407 اتقفلت بـ«بروفايل الفيديو (High) غير مطابق». السبب:
+    إعادة الترميز لإصلاح pix_fmt كانت بلا `-profile:v` فـx264 بيطلع High، وبوابة التوافق
+    بعدها بترفض حزمة سليمة. لازم الإعادة تخرج Main زي باقي المسارات."""
+    import subprocess as _sp
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from core import video_studio as _vs
+    from core import config as _cfg
+
+    if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
+        return
+    with _tf.TemporaryDirectory() as td:
+        src = _P(td) / "high.mp4"
+        _sp.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
+                 "color=c=orange:s=180x320:d=1", "-pix_fmt", "yuv444p",
+                 "-c:v", "libx264", "-profile:v", "high444", str(src)],
+                capture_output=True, timeout=120, check=False)
+        if not src.exists():
+            return
+        info = _vs.ensure_yuv420p(src)
+        assert info.get("reencoded") is True, info
+        pr = _sp.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                      "-show_entries", "stream=profile,pix_fmt", "-of", "json", str(src)],
+                     capture_output=True, text=True, timeout=60)
+        import json as _js
+        st = (_js.loads(pr.stdout or "{}").get("streams") or [{}])[0]
+        assert str(st.get("pix_fmt")) == "yuv420p", st
+        assert str(st.get("profile") or "").lower() == str(_cfg.MASTER_VIDEO_PROFILE).lower(), st
+
+
+def test_456_v513_a_second_render_attempt_reuses_unchanged_tts():
+    """V5.13 (بند ٢٩٧): #1437 عمل tts 199.8ث ثم 158.4ث لنفس الريل. النص اللي ما اتغيّرش
+    لازم يتنسخ من كاش الصوت بدل ما يتولّد تاني."""
+    import asyncio as _asyncio
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from core import audio_studio as _as_
+
+    calls = []
+
+    async def _fake(text, mood, out_path, *, voice_id="", require_diacritics=True):
+        calls.append(text)
+        _P(out_path).write_bytes(b"ID3fake")
+        return [{"text": "x", "start": 0.0, "end": 0.2}], f"edge-tts:{voice_id}"
+
+    voices = list(_as_.VOICE_ROTATION_IDS)[:1]
+    with _tf.TemporaryDirectory() as td, \
+         patch.object(_as_, "TTS_SINGLE_REQUEST_FOR_REEL", False), \
+         patch.object(_as_, "synthesize_voice_with_timings", side_effect=_fake), \
+         patch.object(_as_, "voice_skip_until", return_value=0.0):
+        _asyncio.run(_as_.synthesize_reel_scenes_single_voice(
+            ["سطر أول", "سطر تاني"], ["deep", "deep"], _P(td), voices, require_diacritics=False))
+        assert len(calls) == 2, calls
+        # المحاولة التانية بنفس النصوص ونفس مجلد العمل ⇒ صفر نداءات صوت جديدة
+        _asyncio.run(_as_.synthesize_reel_scenes_single_voice(
+            ["سطر أول", "سطر تاني"], ["deep", "deep"], _P(td), voices, require_diacritics=False))
+    assert len(calls) == 2, f"الصوت اتولد تاني بدل الكاش: {calls}"
+
+
+def test_457_v513_only_two_render_attempts_and_no_offtopic_clip_acceptance():
+    """V5.13 (بند ٢٩٧+٢٩٨): محاولتان رندر بالكتير (كانت ٣ = ٢٠ دقيقة)، وممنوع قبول كليب بره
+    الموضوع: بدل `RELAXED` فورًا، بنوسّع الكويري ونجرّب كادر المشهد اللي قبله."""
+    from pathlib import Path as _PathP
+    from core import duration_guard as _dg
+    from core import media_studio as _ms
+
+    assert int(_dg.MAX_DURATION_ATTEMPTS) == 2, _dg.MAX_DURATION_ATTEMPTS
+    _src = (_PathP(ROOT) / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert "SCENE_CLIP_WIDEN_QUERY" in _src and "SCENE_CLIP_USE_PREV_FRAME" in _src, "التوسيع مش موصول"
+    # سلوكيًا: الكليب اللي بره الموضوع مش بيعدي الفلتر
+    kept, off = _ms.rank_candidates_by_match(
+        [{"clip_id": "cat_1", "tags": "caterpillar on leaf", "duration": 6.0}], ["cat", "sleeping"])
+    assert off == 1, (kept, off)
+
+
+def test_458_v514_the_clip_filter_is_fail_closed_no_fallback_to_offtopic():
+    """V5.14 (بند ٣٠٢): `rank_candidates_by_match` كان بيرجّع كل المرشحين لما مفيش مطابق،
+    فمسار الكويري الموسّع كان بيقبل كليب بره الموضوع (ريل البحر الميت بكاتربلر). لازم fail-closed:
+    المطابقين بس، وقائمة فاضية لو مفيش ولا واحد، ومفيش fallback بيرجّع الكل."""
+    from pathlib import Path as _PathP
+    from core import media_studio as _ms
+
+    off = [
+        {"clip_id": "caterpillar", "tags": "caterpillar on leaf", "duration": 8.0},
+        {"clip_id": "monkey", "tags": "monkey in forest", "duration": 9.0},
+        {"clip_id": "face", "tags": "woman face close up", "duration": 5.0},
+    ]
+    kept, dropped = _ms.rank_candidates_by_match(off, ["dead", "sea"])
+    assert kept == [], f"فلتر مش fail-closed: {kept}"
+    assert dropped == 3, dropped
+
+    # كويري موسّع برضه بره الموضوع ⇒ صفر مرشحين
+    kept2, dropped2 = _ms.rank_candidates_by_match(off, _ms._scene_core_tokens("sea"))
+    assert kept2 == [], kept2
+
+    # ومطابق حقيقي لسه بيعدي
+    ok = [{"clip_id": "sea_1", "tags": "dead sea shore salt", "duration": 7.0}] + off
+    kept3, dropped3 = _ms.rank_candidates_by_match(ok, ["dead", "sea"])
+    assert [k["clip_id"] for k in kept3] == ["sea_1"], kept3
+    assert dropped3 == 3, dropped3
+
+    # والمسار: ممنوع قبول بره الموضوع، وفيه استعارة كادر المشهد السابق كبديل
+    _src = (_PathP(ROOT) / "core" / "media_studio.py").read_text(encoding="utf-8")
+    assert "SCENE_CLIP_NO_ONTOPIC" in _src and "SCENE_CLIP_TOPIC_FRAME" in _src, "مسار البديل مش موصول"
+    assert "SCENE_CLIP_MATCH_RELAXED" not in _src, "لسه فيه مسار بيقبل كليب بره الموضوع"
+
+
+def test_459_v514_arabic_caption_lines_are_balanced_with_no_orphan_word():
+    """V5.14 (بند ٣٠٣): في #1437 الكابشن العربي اتقسم سطرين غير متوازنين وواحد فيهم كلمة لوحدها.
+    المطلوب: ممنوع كلمة مفردة في سطر، وسطرين قريبين من بعض في العرض."""
+    from PIL import Image as _Img, ImageDraw as _Draw
+    from core import text_design as _td
+
+    img = _Img.new("RGB", (1080, 1920))
+    draw = _Draw.Draw(img)
+    font = _td.load_font("arabic", 64)
+    for _sentence in ("التشكيل الناقص مش سبب كافٍ لإلغاء محتوى كامل مهما كان",
+                      "الصبر مفتاح الفرج ومن تأنى نال ما تمنى في حياته"):
+        _words = _sentence.split()
+        _lines = _td._wrap(draw, _words, font, 900, rtl=True)
+        assert all(len(_l) >= 2 for _l in _lines), [[_words[i] for i in _l] for _l in _lines]
+        if len(_lines) == 2:
+            _wa = sum(_td.text_size(draw, _words[i], font)[0] for i in _lines[0])
+            _wb = sum(_td.text_size(draw, _words[i], font)[0] for i in _lines[1])
+            _ratio = min(_wa, _wb) / float(max(_wa, _wb))
+            assert _ratio >= 0.75, (_ratio, _wa, _wb)
+
+
+def test_460_v514_the_brand_logo_fits_at_720p_too():
+    """V5.14 (بند ٣٠٤): مقاس 720p (نسخة تحت ٢٠ ميجا) — اللوجو لازم يفضل كامل مش مقصوص."""
+    from PIL import Image as _Img
+    from core import design_studio as _ds
+
+    for _w, _h in ((720, 1280), (1080, 1920), (540, 960)):
+        logo = _Img.new("RGBA", (400, 100), (250, 200, 40, 255))
+        canvas = _Img.new("RGBA", (_w, _h), (0, 0, 0, 0))
+        with patch.object(_ds, "load_brand_logo", return_value=logo):
+            ok = _ds.composite_brand_logo_top_right(canvas, right_margin=24, top_y=40)
+        assert ok is True, (_w, _h)
+        bbox = canvas.split()[-1].getbbox()
+        assert bbox is not None, (_w, _h)
+        left, top, right, bottom = bbox
+        assert 0 <= left and right <= _w and 0 <= top and bottom <= _h, (_w, _h, bbox)
+        assert right - left <= _w - 2 * 24 + 2, (_w, _h, bbox)
+
+
+def test_461_v515_no_stage_starts_without_enough_package_budget():
+    """V5.15 (بند ٣٠٥): #1437 بدأ محاولة رندر وفيها -78.6ث متبقية ⇒ شغل مستحيل يخلص وقطع
+    بالـtimeout. المطلوب: حاجز يمنع البدء، ورسالة `PACKAGE_BUDGET_STOP` بالوقت المتبقي والمطلوب."""
+    import asyncio as _asyncio
+    import io as _io
+    import tempfile as _tf
+    from pathlib import Path as _P
+    from contextlib import redirect_stdout as _rstdout
+    from core import video_studio as _vs
+    from core import config as _cfg
+    from core.errors import PackageLevelError as _PLE
+
+    assert int(_cfg.PACKAGE_ATTEMPT_MIN_SEC) > 0
+
+    content = {"title": "اختبار الميزانية", "format": "reel", "scenes": [
+        {"narration": "القط ينام في العادة أكثر من نصف يومه.", "narration_tts": "القط ينام.",
+         "stock_query": "cat sleeping", "mood": "deep", "sfx": "none"}], "caption": "", "pillar": "facts"}
+    buf = _io.StringIO()
+    err = None
+    with _tf.TemporaryDirectory() as td:
+        try:
+            with _rstdout(buf):
+                _asyncio.run(_vs.build_editorial_reel(
+                    content, _P(td), "pkg_budget_test", local_test=True,
+                    deadline_mono=__import__("time").monotonic() - 5.0))
+        except _PLE as exc:
+            err = exc
+    out = buf.getvalue()
+    assert "PACKAGE_BUDGET_STOP:" in out, out[-500:]
+    assert "remaining=" in out and "needed=" in out, out[-300:]
+    assert err is not None and "ميزانية" in str(err), err
+
+
+def test_462_v515_preflight_blocks_a_package_that_cannot_finish():
+    """V5.15: نفس الحاجز قبل بدء الحزمة نفسها — مفيش توليد يبدأ بوقت مش كافي."""
+    from pathlib import Path as _PathP
+    from core import config as _cfg
+
+    src = (_PathP(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "PACKAGE_BUDGET_STOP: remaining=" in src, "الحاجز مش موصول في preflight"
+    assert "package_budget_stop" in src
+    assert float(_cfg.PACKAGE_ATTEMPT_MIN_SEC) >= 60.0
+
+
+def test_463_v515_one_tts_request_for_the_whole_reel_then_split_by_timings():
+    """V5.15 (بند ٣٠٦): ٧ مشاهد × ~٢٨ث = ١٩٩ث في #1437. البديل الأول: طلب صوت واحد للريل كله
+    ثم قصّه على المشاهد بتوقيتات الكلمات. أي فشل ⇒ رجوع تلقائي للمسار المشهد-بالمشهد."""
+    import asyncio as _asyncio
+    import tempfile as _tf
+    import subprocess as _sp
+    from pathlib import Path as _P
+    from core import audio_studio as _as_
+
+    if shutil.which("ffmpeg") is None:
+        return
+    with _tf.TemporaryDirectory() as td:
+        _td = _P(td)
+        combined = _td / "reel.mp3"
+        _sp.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
+                 "sine=frequency=440:duration=6", str(combined)], capture_output=True, timeout=60, check=False)
+        if not combined.exists():
+            return
+        events = [{"text": f"w{i}", "start": i * 0.5, "end": i * 0.5 + 0.4} for i in range(6)]
+        paths, timings = _as_.split_reel_audio_by_word_events(combined, events, [3, 3], _td)
+        assert len(paths) == 2 and len(timings) == 2, (paths, timings)
+        assert all(p.exists() and p.stat().st_size > 0 for p in paths), paths
+        assert timings[0][0]["start"] == 0.0, timings[0]
+        assert timings[1][0]["start"] == 0.0, timings[1]
+        assert timings[0][-1]["end"] < 6.0, timings[0]
+
+        # عدد توقيتات أقل من الكلمات ⇒ استثناء (المسار بيرجع للمشهد-بالمشهد)
+        _raised = False
+        try:
+            _as_.split_reel_audio_by_word_events(combined, events[:2], [3, 3], _td)
+        except ValueError:
+            _raised = True
+        assert _raised, "لازم يرفض توقيتات ناقصة بدل ما يقص غلط"
+
+    # المسار موصول قبل حلقة الأصوات + فيه رجوع تلقائي
+    _src = (_P(ROOT) / "core" / "audio_studio.py").read_text(encoding="utf-8")
+    assert "TTS_SINGLE_REQUEST:" in _src and "TTS_SINGLE_REQUEST_FALLBACK:" in _src
+
+
+def test_464_v516_the_duration_target_uses_the_measured_speech_rate():
+    """V5.16 (بند ٣٠٧): التقدير كان بيستخدم ثابت ٢٠ حرف/ث بلا تغذية راجعة، فالتوليد بيستهدف
+    مدة والسرد الحقيقي بيطلع غيرها ⇒ حلقة إعادة توليد. المطلوب: التقدير يستخدم المعدل المقاس."""
+    from core import duration_guard as _dg
+
+    _text = [{"narration": "ا" * 400}]
+    # بلا معايرة: التقدير على الثابت الافتراضي
+    with patch("core.memory.load_strategy", return_value={}):
+        _dg._ESTIMATE_RATE_PRINTED["done"] = False
+        _default_est = _dg.estimate_narration_seconds(_text)
+        assert _default_est == round(400 / float(_dg.ARABIC_CHARS_PER_SEC), 2), _default_est
+
+    # بمعايرة ١٦ حرف/ث (أبطأ من الافتراضي): نفس النص لازم يتقدّر أطول
+    with patch("core.memory.load_strategy", return_value={"measured_chars_per_sec": 16.0}):
+        _dg._ESTIMATE_RATE_PRINTED["done"] = False
+        _measured_est = _dg.estimate_narration_seconds(_text)
+    assert _measured_est == round(400 / 16.0, 2), _measured_est
+    assert _measured_est > _default_est, (_measured_est, _default_est)
+
+
+def test_465_v516_every_expensive_stage_prints_its_own_time():
+    """V5.16 (بند ٣٠٨): ٥٠٢ث (٣٩٪) من #1437 كانت بلا توقيت. المطلوب سطور STAGE_TIME
+    للماسترنج والرفع والنشر والتنبيه والـpreflight ودفع الحالة."""
+    from pathlib import Path as _PathP
+
+    _root = _PathP(ROOT)
+    _vs = (_root / "core" / "video_studio.py").read_text(encoding="utf-8")
+    _main = (_root / "main.py").read_text(encoding="utf-8")
+    _tg = (_root / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    _wf = (_root / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+
+    for _name in ("media", "tts", "render_scenes", "master_audio", "upload"):
+        assert f"name={_name} " in _vs, f"مرحلة {_name} مش متوقّتة في video_studio"
+    # في main المراحل بتتطبع من دالة مساعدة `_stage_time("name", t0)`، فالبحث على نداء الدالة.
+    for _name in ("preflight", "generate_content", "generation_guards", "caption_qa", "reel_render"):
+        assert f'_stage_time("{_name}"' in _main, f"مرحلة {_name} مش متوقّتة في main"
+    assert "name=publish " in _main, "النشر مش متوقّت"
+    assert "name=notify" in _tg, "التنبيه مش متوقّت"
+    assert "name=state_commit" in _wf, "دفع الحالة مش متوقّت"
 
 
 if __name__ == "__main__":
@@ -31588,6 +31885,17 @@ if __name__ == "__main__":
         test_452_v512_the_same_shot_does_not_run_three_scenes_in_a_row,
         test_453_v512_reel_duration_soft_acceptance_matches_the_announced_range,
         test_454_v512_the_caption_closes_with_a_takeaway_before_the_question,
+        test_455_v513_the_pix_fmt_reencode_keeps_the_mobile_h264_profile,
+        test_456_v513_a_second_render_attempt_reuses_unchanged_tts,
+        test_457_v513_only_two_render_attempts_and_no_offtopic_clip_acceptance,
+        test_458_v514_the_clip_filter_is_fail_closed_no_fallback_to_offtopic,
+        test_459_v514_arabic_caption_lines_are_balanced_with_no_orphan_word,
+        test_460_v514_the_brand_logo_fits_at_720p_too,
+        test_461_v515_no_stage_starts_without_enough_package_budget,
+        test_462_v515_preflight_blocks_a_package_that_cannot_finish,
+        test_463_v515_one_tts_request_for_the_whole_reel_then_split_by_timings,
+        test_464_v516_the_duration_target_uses_the_measured_speech_rate,
+        test_465_v516_every_expensive_stage_prints_its_own_time,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

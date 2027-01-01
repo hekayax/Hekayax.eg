@@ -117,10 +117,26 @@ def _word_gap(font_size: int, style: dict | None = None) -> int:
 
 
 def _wrap(draw, words, font, max_w, rtl=True, gap: int | None = None):
+    """تقسيم النص على أسطر بعرض الكادر.
+
+    V5.14 (بند ٣٠٣): الجشع لوحده كان بيسيب **كلمة واحدة** في آخر سطر (وكان بيطلع سطرين
+    غير متوازنين في #1437). بعد التقسيم بنعيد الموازنة: ممنوع كلمة مفردة في سطر، ولو السطرين
+    الاتنين ممكن نختار التقسيمة الأقرب لتساوي العرض.
+    """
     space = gap if gap is not None else text_size(draw, " ", font, rtl=rtl)[0]
+    _wcache: dict[int, int] = {}
+
+    def _w(idx: int) -> int:
+        if idx not in _wcache:
+            _wcache[idx] = text_size(draw, words[idx], font, rtl=rtl)[0]
+        return _wcache[idx]
+
+    def _line_w(ids: list[int]) -> int:
+        return sum(_w(i) for i in ids) + space * max(0, len(ids) - 1)
+
     lines, cur, cur_w = [], [], 0
     for idx, w in enumerate(words):
-        ww = text_size(draw, w, font, rtl=rtl)[0]
+        ww = _w(idx)
         need = ww if not cur else cur_w + space + ww
         if cur and need > max_w:
             lines.append(cur)
@@ -130,6 +146,24 @@ def _wrap(draw, words, font, max_w, rtl=True, gap: int | None = None):
             cur_w = need
     if cur:
         lines.append(cur)
+
+    # (١) ممنوع كلمة واحدة في سطر لوحدها — بنسحب كلمة من السطر اللي قبله
+    if len(lines) >= 2 and len(lines[-1]) == 1 and len(lines[-2]) >= 2:
+        lines[-1].insert(0, lines[-2].pop())
+
+    # (٢) سطرين: اختار التقسيمة الأقرب لتساوي العرض (لو الاتنين جوه العرض المسموح)
+    if len(lines) == 2 and len(words) >= 4:
+        _best = None
+        for _cut in range(2, len(words) - 1):
+            _a, _b = list(range(_cut)), list(range(_cut, len(words)))
+            _wa, _wb = _line_w(_a), _line_w(_b)
+            if _wa > max_w or _wb > max_w:
+                continue
+            _diff = abs(_wa - _wb)
+            if _best is None or _diff < _best[0]:
+                _best = (_diff, _a, _b)
+        if _best is not None:
+            lines = [_best[1], _best[2]]
     return lines
 
 
