@@ -1,39 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798802640,
+ "updated_at": 1798804055,
  "entries": [
-  {
-   "pkg_id": "476313e4",
-   "started_at": 1798400474,
-   "started_at_cairo": "2026-12-27 21:41",
-   "status": "abandoned",
-   "fmt": "story_photo",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_21_story",
-   "finished_at": 1798400501,
-   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 21:41",
-   "abandoned_at": 1798487021
-  },
-  {
-   "pkg_id": "a4f0a322",
-   "started_at": 1798403988,
-   "started_at_cairo": "2026-12-27 22:39",
-   "status": "archived",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_22_reel",
-   "finished_at": 1798404027,
-   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-   "alerted_at": 1798404028,
-   "finished_at_cairo": "2026-12-27 22:40",
-   "alert_sent": true
-  },
   {
    "pkg_id": "b2c3b220",
    "started_at": 1798404028,
@@ -3131,6 +3099,36 @@
    "alerted_at": 1798802640,
    "alerted_day": "2027-01-01",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "d894cb58",
+   "started_at": 1798803195,
+   "started_at_cairo": "2027-01-01 13:33",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "جزر صنعها بركان من نقطة واحدة",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 1798804054,
+   "reason": "PackageLevelError: ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي -78.6ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+   "alerted_at": 1798804055,
+   "finished_at_cairo": "2027-01-01 13:47",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "24871186",
+   "started_at": 1798804055,
+   "started_at_cairo": "2027-01-01 13:47",
+   "status": "started",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "manual",
+   "slot": "",
+   "finished_at": 0,
+   "reason": "",
+   "alerted_at": 0
   }
  ]
 }

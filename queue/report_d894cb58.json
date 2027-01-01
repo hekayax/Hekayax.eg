@@ -1,0 +1,13 @@
+{
+  "pkg_id": "d894cb58",
+  "app_version": "5.09",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "جزر صنعها بركان من نقطة واحدة",
+  "source_reference": "",
+  "error_type": "PackageLevelError",
+  "error": "ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي -78.6ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+  "generated_at": 1798804054
+}
