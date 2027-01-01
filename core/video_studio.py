@@ -613,6 +613,74 @@ def narration_requires_diacritics() -> bool:
     return True
 
 
+def _plain_background_guard(media: list, work_scenes: list) -> list:
+    """V5.03 (بند ٢٦٩): أي مشهد خلفيته سادة = مرفوض (قاعدة عبدالله ١٢ ديسمبر).
+
+    السلوك المعلن والمختبر سلوكيًا:
+      1) لو فيه مشهد سليم ⇒ المشهد السادة **بيستعير كليبه** (`SCENE_PLAIN_REPLACED_FROM_NEIGHBOUR`):
+         ممنوع فريم لون، ومش بنقصّر الريل.
+      2) لو مفيش مشهد سليم نستعير منه ⇒ `PlainBackgroundError` بالمشهد الأول غير المحلول.
+         اللي بيلتقطه حلقة الإزالة في `acquire_scene_media_with_quality_fallback`:
+         **المشهد بيتشال** طالما العدد فوق `MIN_REEL_SCENES`، و**الحزمة تفشل** عند الحد الأدنى.
+    """
+    from core.media_studio import scene_frame_richness as _richness
+    _plain: list[int] = []
+    for _i, _m in enumerate(media or []):
+        _path = str((_m or {}).get("path") or "")
+        if not _path:
+            continue
+        _rep = _richness(Path(_path), bool((_m or {}).get("media_kind") == "video"))
+        if _rep.get("measured") and _rep.get("plain"):
+            _plain.append(_i + 1)
+            print(f"SCENE_PLAIN_BACKGROUND: scene={_i + 1} std={_rep.get('std')} "
+                  f"edges={_rep.get('edges')} clip={(_m or {}).get('clip_id') or '-'}", flush=True)
+            try:
+                (work_scenes[_i] if _i < len(work_scenes) else {}).setdefault("plain_background", True)
+            except Exception:  # noqa: BLE001
+                pass
+    if _plain:
+        print(f"SCENE_PLAIN_BACKGROUND_SCENES: {','.join(str(x) for x in _plain)}", flush=True)
+        try:
+            append_audit_log({"action": "scene_plain_background", "scenes": _plain,
+                              "first_scene": 1 in _plain})
+        except Exception:  # noqa: BLE001
+            pass
+        # V5.02 (بند ٢٦٨): أي مشهد بخلفية سادة = مرفوض، مش الأول بس. عبدالله شاف ٣ فريمات
+        # برتقالي متدرّج بلا أي صورة في ريل حقيقي، والبوابة كانت بترفض المشهد الأول فقط
+        # والباقي بيتسجل في اللوج وبيمر. دلوقتي المشهد السادة بيتشال وبيتعاد اختيار ميديا له.
+        # V5.02: قبل ما نشيل المشهد — نستعير كليب مشهد مجاور نجح (أحسن من فريم لون،
+        # ومش بيقصّر الريل). لو مفيش جار سليم، بنرفع الاستثناء والمشهد بيتشال.
+        _rich_idx = [i for i in range(len(media or []))
+                     if (i + 1) not in _plain and str((media[i] or {}).get("path") or "")]
+        _unresolved: list[int] = []
+        for _pi in _plain:
+            _zero = _pi - 1
+            _donor = None
+            for _cand in _rich_idx:
+                if abs(_cand - _zero) <= 2:
+                    _donor = _cand
+                    break
+            if _donor is None and _rich_idx:
+                _donor = _rich_idx[0]
+            if _donor is None:
+                _unresolved.append(_pi)
+                continue
+            media[_zero] = dict(media[_donor])
+            print(f"SCENE_PLAIN_REPLACED_FROM_NEIGHBOUR: scene={_pi} donor_scene={_donor + 1} "
+                  f"clip={(media[_donor] or {}).get('clip_id') or '-'}", flush=True)
+            try:
+                append_audit_log({"action": "scene_plain_replaced_from_neighbour",
+                                  "scene": _pi, "donor_scene": _donor + 1})
+            except Exception:  # noqa: BLE001
+                pass
+        if _unresolved:
+            raise PlainBackgroundError(
+                f"خلفية سادة في المشهد {_unresolved[0]} (std/edges واطية) — ممنوع فريم فاضي أو "
+                "خلفية سادة بين المشاهد، ومفيش مشهد سليم نستعير منه. لازم كليب تاني."
+            )
+    return media
+
+
 def acquire_scene_media_with_quality_fallback(
     scenes: list[dict],
     work_dir: Path,
@@ -635,6 +703,9 @@ def acquire_scene_media_with_quality_fallback(
                 work_scenes, work_dir, current_reel_number=current_reel_number,
                 visual_family=visual_family, topic_tag=topic_tag, commit_clips=commit_clips,
             )
+            # V5.03 (بند ٢٦٩): بوابة الخلفية السادة **جوه** الحلقة، عشان المشهد السادة يتشال
+            # بنفس مسار الإزالة بدل ما الحزمة تفشل فورًا بعد الحلقة.
+            media = _plain_background_guard(media, work_scenes)
             break
         except (MediaSceneEmptyError, PlainBackgroundError) as scene_exc:
             if len(work_scenes) <= MIN_REEL_SCENES:
@@ -652,70 +723,6 @@ def acquire_scene_media_with_quality_fallback(
             _dropped = work_scenes.pop(_drop_at)
             log_warning("video_studio", "scene_dropped_for_quality",
                         f"عدد المشاهد بقى {len(work_scenes)} (اتشال المشهد {_drop_at + 1} مش الأخير): {scene_exc}")
-    # V4.80 (بند ١٨٤): بوابة الخلفية السادة — أول إطار سادة = المشهد مرفوض (قاعدة عبدالله
-    # ١٢ ديسمبر). المشهد الأول بالذات لأن أول فريم هو اللي بيقرر التكميل.
-    try:
-        from core.media_studio import scene_frame_richness as _richness
-        _plain: list[int] = []
-        for _i, _m in enumerate(media or []):
-            _path = str((_m or {}).get("path") or "")
-            if not _path:
-                continue
-            _rep = _richness(Path(_path), bool((_m or {}).get("media_kind") == "video"))
-            if _rep.get("measured") and _rep.get("plain"):
-                _plain.append(_i + 1)
-                print(f"SCENE_PLAIN_BACKGROUND: scene={_i + 1} std={_rep.get('std')} "
-                      f"edges={_rep.get('edges')} clip={(_m or {}).get('clip_id') or '-'}", flush=True)
-                try:
-                    (work_scenes[_i] if _i < len(work_scenes) else {}).setdefault("plain_background", True)
-                except Exception:  # noqa: BLE001
-                    pass
-        if _plain:
-            stats = dict(stats or {})
-            stats["plain_background_scenes"] = _plain
-            try:
-                append_audit_log({"action": "scene_plain_background", "scenes": _plain,
-                                  "first_scene": 1 in _plain})
-            except Exception:  # noqa: BLE001
-                pass
-            # V5.02 (بند ٢٦٨): أي مشهد بخلفية سادة = مرفوض، مش الأول بس. عبدالله شاف ٣ فريمات
-            # برتقالي متدرّج بلا أي صورة في ريل حقيقي، والبوابة كانت بترفض المشهد الأول فقط
-            # والباقي بيتسجل في اللوج وبيمر. دلوقتي المشهد السادة بيتشال وبيتعاد اختيار ميديا له.
-            # V5.02: قبل ما نشيل المشهد — نستعير كليب مشهد مجاور نجح (أحسن من فريم لون،
-            # ومش بيقصّر الريل). لو مفيش جار سليم، بنرفع الاستثناء والمشهد بيتشال.
-            _rich_idx = [i for i in range(len(media or []))
-                         if (i + 1) not in _plain and str((media[i] or {}).get("path") or "")]
-            _unresolved: list[int] = []
-            for _pi in _plain:
-                _zero = _pi - 1
-                _donor = None
-                for _cand in _rich_idx:
-                    if abs(_cand - _zero) <= 2:
-                        _donor = _cand
-                        break
-                if _donor is None and _rich_idx:
-                    _donor = _rich_idx[0]
-                if _donor is None:
-                    _unresolved.append(_pi)
-                    continue
-                media[_zero] = dict(media[_donor])
-                print(f"SCENE_PLAIN_REPLACED_FROM_NEIGHBOUR: scene={_pi} donor_scene={_donor + 1} "
-                      f"clip={(media[_donor] or {}).get('clip_id') or '-'}", flush=True)
-                try:
-                    append_audit_log({"action": "scene_plain_replaced_from_neighbour",
-                                      "scene": _pi, "donor_scene": _donor + 1})
-                except Exception:  # noqa: BLE001
-                    pass
-            if _unresolved:
-                raise PlainBackgroundError(
-                    f"خلفية سادة في المشهد {_unresolved[0]} (std/edges واطية) — ممنوع فريم فاضي أو "
-                    "خلفية سادة بين المشاهد، ومفيش مشهد سليم نستعير منه. لازم كليب تاني."
-                )
-    except PlainBackgroundError:
-        raise
-    except Exception as _pb_exc:  # noqa: BLE001
-        log_warning("video_studio", "plain_background_gate_failed", _pb_exc)
-
     stats = dict(stats or {})
     if len(work_scenes) != len(scenes):
         stats["scenes_dropped_for_quality"] = True
