@@ -4658,7 +4658,7 @@ def test_51_v4_15_telegram_minimal_buttons_two_step_publish_no_send_before_confi
 def test_52_v4_15_workflow_and_restore_voice_queue_integrity_and_modified_approved_text_guard():
     yml_txt = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "resume_voice_reel" in yml_txt and "process_voice_queue" in yml_txt
-    assert '- cron: "30 * * * *"' in yml_txt and "github.event.schedule == '30 * * * *'" in yml_txt
+    assert '- cron: "30 6,12,18 * * *"' in yml_txt and "github.event.schedule == '30 6,12,18 * * *'" in yml_txt
     assert "SCHEDULE_CRON: ${{ github.event.schedule || '' }}" in yml_txt
     assert "VOICE_SPEED: ${{ vars.VOICE_SPEED || '1.0' }}" in yml_txt
     assert 'TTS_PROVIDER: "edge"' in yml_txt
@@ -12228,7 +12228,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.94", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.97", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12526,7 +12526,7 @@ def test_92_v441_h_workflow_preserves_state_on_publish_failure_and_runs_retries(
     for guard in ("is_plan", "dry_run", "is_local_test"):
         assert f"steps.plan.outputs.{guard} != 'true'" in step
     publish_job = workflow.split("  publish_job:", 1)[1].split("\n  evolve_job:", 1)[0]
-    assert 'cron: "45 * * * *"' in workflow and "github.event.schedule == '45 * * * *'" in publish_job
+    assert 'cron: "45 */3 * * *"' in workflow and "github.event.schedule == '45 */3 * * *'" in publish_job
     assert "python main.py --mode retry_pending" in publish_job
     assert "if: always()" in publish_job.split("- name: Persist State & Audit Log", 1)[1]
 
@@ -12918,13 +12918,13 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
         assert yml_txt.count("queue: max") == 7
 
     ops_txt = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
-    for kw in ("daily_summary", "Watchdog", "45 * * * *", "silent=True", "publish_started", "watchdog_stale_alert"):
+    for kw in ("daily_summary", "Watchdog", "45 */3 * * *", "silent=True", "publish_started", "watchdog_stale_alert"):
         assert kw in ops_txt, f"docs/OPERATIONS.md ناقص {kw!r}"
     dl_txt = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.94", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.97", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13206,7 +13206,9 @@ def test_101_v443_c_prep_cron_moved_to_minute_07_only():
     assert f'- cron: "{new_cron}"' in yml_txt
     assert f"github.event.schedule == '{new_cron}'" in yml_txt, "شرط generate_job لازم يلتقط الـcron الساعي"
     assert ":07" in yml_txt, "تعليق الـcron لازم يوضح الدقيقة 07"
-    for other in ("30 * * * *", "45 * * * *", "0 5 * * *", "30 20 * * *", "0 19 * * 5", "0 19 * * *", "0 8 1 * *"):
+    # V4.96 (بند ٢٥٢): كرون الصوت بقى ٣/يوم والنشر كل ٣ ساعات — التقليم قرار المالك، والشرط
+    # مربوط بالنص الجديد في نفس الـworkflow.
+    for other in ("30 6,12,18 * * *", "45 */3 * * *", "0 5 * * *", "30 20 * * *", "0 19 * * 5", "0 19 * * *", "0 8 1 * *"):
         assert f'"{other}"' in yml_txt, f"الـcron {other} لازم يفضل موجود"
     try:
         import yaml as _yaml_v443
@@ -13521,7 +13523,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.94", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.97", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13912,7 +13914,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15107,7 +15109,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15729,7 +15731,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17419,7 +17421,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17719,7 +17721,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.94", config.APP_VERSION
+        assert config.APP_VERSION == "4.97", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17877,7 +17879,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17977,7 +17979,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18113,7 +18115,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19316,7 +19318,7 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
     """V4.64 (الخمسة):
     (١) Coverr مصدر تالت: فلتر رأسي/غير AI، هيدر x-api-key، سقف ٥٠/ساعة لكل مصدر، توزيع وزني 45/35/20،
         إسناد واحد في الكابشن، واستبعاد أي كليب أقل من 1080 من المشهد الأول.
-    (٢) concurrency على مستوى الوركفلو كله مع queue:max وcancel-in-progress:false.
+    (٢) concurrency على مستوى الوركفلو كله مع queue:max وcancel-in-progress:true (V4.96: كان false).
     (٣) GH_PAT_BACKUP: محاولة في الشِل + توكن احتياطي في الـworker + فحص يومي للاتنين.
     (٤) routing ثابت task←سلسلة: البنود المحمية (التحقق/التشكيل/محكّم التشابه/كتابة السكريبت) ما بتتحركش.
     (٥) عيوب بطاقة «ميزان الحكمة»: مفيش سطر دليل عام، الرسالة بتحدد الكائن، وتكرار العنوان جوّه الوصف مرفوض.
@@ -19427,7 +19429,8 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
     parsed_wf = _yaml163.safe_load(wf)
     conc = parsed_wf.get("concurrency") or {}
     assert str(conc.get("group") or "") == "hekayax-engine-workflow", conc
-    assert conc.get("cancel-in-progress") is False and str(conc.get("queue")) == "max", conc
+    # V4.96 (بند ٢٥٢): المالك طلب إلغاء التشغيلة القديمة عند وصول جديدة — الطابور كان ما يتفضّاش.
+    assert conc.get("cancel-in-progress") is True and str(conc.get("queue")) == "max", conc
 
     # ===== (٣) GH_PAT_BACKUP =====
     worker_src = (ROOT / "worker.js").read_text(encoding="utf-8")
@@ -19584,7 +19587,8 @@ def test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_
     assert "from core import occasions as _occ" in mem_src
     assert '"new_year"' not in mem_src
     wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
-    assert '- cron: "0 22 * * *"' in wf and '- cron: "30 16 * * *"' in wf
+    # V4.96: فحص ما بعد المغرب اتدمج في فحص نص الليل — كرون واحد للمناسبات.
+    assert '- cron: "0 22 * * *"' in wf and '- cron: "30 16 * * *"' not in wf
     assert "python main.py --mode occasion_check" in wf
     assert "occasion_check" in (ROOT / "main.py").read_text(encoding="utf-8")
     print("[PASS] 164. V4.65 occasions engine: religious = whole day with rotating angles, national = first two posts only, "
@@ -19919,7 +19923,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.94", config.APP_VERSION
+    assert config.APP_VERSION == "4.97", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -29995,8 +29999,15 @@ def test_415_v490_the_generation_run_uploads_reel_media_as_an_artifact():
     idx = wf.index("Upload reel media artifacts")
     block = wf[idx: idx + 700]
     assert "actions/upload-artifact@v4" in block, block[:300]
-    assert "build_gen_" in block and ".mp4" in block, block[:300]
+    # V4.97 (بند ٢٥٧): الرفع بقى من مجلد تجهيز فيه الملفات الموجودة بس (الـENOENT كان بيوقف
+    # الخطوة كلها) — الضمانة زي ما هي: mp4 + json بيترفعوا مع كل تشغيل.
+    assert "artifact_stage/" in block, block[:300]
     assert "if: always()" in block, block[:300]
+    stage = wf[:idx]
+    assert "Stage reel media for artifact (existing files only)" in stage
+    stage_block = stage[stage.rindex("- name: Stage reel media"):]
+    assert "'*.mp4'" in stage_block and "'*.json'" in stage_block, stage_block[:300]
+    assert "cp -L" in stage_block and "ARTIFACT_STAGE:" in stage_block, stage_block[:300]
     # الـjob بتاع التوليد هو اللي بيشيله
     gen = wf[wf.index("  generate_job:"):]
     assert "Upload reel media artifacts" in gen.split("  local_test_job:")[0]
@@ -30134,6 +30145,219 @@ def test_421_v494_the_caption_writes_the_title_once_even_with_the_label():
     # العنوان نفسه موجود مرة واحدة في أول سطر
     assert cap.splitlines()[0].count("إديسون") == 1, cap.splitlines()[0]
     assert "إديسون ومحاولاته الكثيرة قبل النجاح" in cap.splitlines()[0], cap.splitlines()[0]
+
+
+def test_422_v495_the_arabic_gate_rejects_latin_words_inside_arabic():
+    """V4.95 (بند ٢٤٨): pollinations رجّع «ي beggedه الهروب» و«انتهاك laws» — كلمة لاتينية جوه
+    نص عربي لازم ترفض فورًا. المؤشر ده أرخص وأدق من نسبة OOV."""
+    from core import arabic_quality as _q
+
+    broken = _q.scene_quality("صديقه كريتون ي beggedه الهروب، لكن سقراط يرفض انتهاك laws")
+    assert broken["ok"] is False, broken
+    assert any("لاتينية" in r for r in broken["reasons"]), broken["reasons"]
+    assert "begged" in broken["latin"] and "laws" in broken["latin"], broken["latin"]
+    # النص العربي السليم ممنوع يتأثر بالقاعدة
+    clean = _q.scene_quality("وقف الرجل عند باب المحكمة يسأل عن حقه الذي أخذه أخوه قبل عشرين سنة، فصبر حتى رد الله له حقه")
+    assert clean["ok"] is True, clean
+    assert clean["latin"] == [], clean["latin"]
+
+
+def test_423_v495_the_probe_parses_like_the_real_pipeline_and_includes_gemini():
+    """V4.95 (بند ٢٤٩/٢٥٠): الـprobe كان بيفكك الرد بـregex بسيط فجرّوب طلع `scenes=0` والـpipeline
+    بيطلّع ٧ مشاهد من نفس الرد؛ وجيميني مكانش في الـprobe خالص."""
+    from pathlib import Path as _PathP
+
+    _src = (_PathP(ROOT) / "scripts" / "script_arabic_probe.py").read_text(encoding="utf-8")
+    assert "SCRIPT_PROBE_RAW:" in _src, "الرد الخام لازم يتطبع"
+    assert "_head(raw)" in _src
+    assert "brain as _b" in _src and "_b.extract_json(text)" in _src, "نفس تفكيك المسار الحقيقي"
+    assert "_b._call_gemini(BRIEF" in _src, "جيميني لازم يكون في الـprobe"
+    assert "provider=gemini" in _src
+    # التفكيك الفعلي: رد OpenAI-compatible فيه JSON داخل code fence بيتفك لنفس المشاهد
+    import importlib.util as _iu
+    _spec = _iu.spec_from_file_location("_probe95", str(_PathP(ROOT) / "scripts" / "script_arabic_probe.py"))
+    _mod = _iu.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    raw = json.dumps({"choices": [{"message": {"content":
+        "```json\n{\"scenes\": [{\"narration\": \"مشهد أول طويل بما يكفي.\"}, "
+        "{\"narration\": \"مشهد تاني.\"}]}\n```"}}]})
+    assert _mod._scenes_of(raw) == ["مشهد أول طويل بما يكفي.", "مشهد تاني."], _mod._scenes_of(raw)
+
+
+def test_424_v495_the_library_item_mark_is_set_on_the_main_fallback_path():
+    """V4.95 (بند ٢٤٧): مسار main → المكتبة (LLM_PROVIDERS_EXHAUSTED) ما كانش بيحط علامة العنصر،
+    فكل مسارات الترجيع كانت تطبع `no_library_item` والعنصر يتحرق بلا أثر."""
+    from pathlib import Path as _PathP
+
+    from core import brain as _b
+
+    _b._LIB_FALLBACK_MARK.clear()
+    item = {"id": "lib-TEST95", "pillar": "wisdom", "title": "سلسلة جبال تقطع قارة كاملة",
+            "angle": "درس في الصبر", "source_note": "كتاب الأدب الكبير - ابن المقفع",
+            "hook": "سلسلة جبال تقطع قارة كاملة",
+            "scenes": ["وقف الرجل عند باب المحكمة يسأل عن حقه الذي أخذه أخوه قبل عشرين سنة.",
+                       "صبر حتى رد الله له حقه، ولم يشكُ إلى أحد في الطريق.",
+                       "هل تستسلم بعد أول محاولة؟"],
+            "body": "قصة عن الصبر", "closing_question": "هل تستسلم بعد أول محاولة؟",
+            "hashtags": ["#fyp"]}
+    try:
+        content = _b.build_content_from_library_item(item, pillar="wisdom", fmt="reel")
+        assert len(content.get("scenes") or []) >= 3, content.get("scenes")
+        assert _b._LIB_FALLBACK_MARK.get("id") == "lib-TEST95", _b._LIB_FALLBACK_MARK
+        assert _b._LIB_FALLBACK_MARK.get("path") == "main_library_fallback", _b._LIB_FALLBACK_MARK
+    finally:
+        _b._LIB_FALLBACK_MARK.clear()
+    # SCRIPT_SOURCE لازم يقول library لما النص من المكتبة (كان بيقول llm ويكذب)
+    _br_src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert 'SCRIPT_SOURCE: library id=' in _br_src
+    assert 'SCRIPT_SOURCE: llm scenes=' in _br_src
+
+
+def test_425_v495_the_script_llm_attempt_has_one_short_budget_and_a_gate():
+    """V4.95 (بند ٢٤٤/٢٤٥): المكتبة خط الإنتاج — نداء السكريبت لازم يقف عند سقف واحد قصير، وأول
+    نص مكسور يروح للمكتبة بسبب `arabic_quality`."""
+    from pathlib import Path as _PathP
+
+    from core import config as _cfg
+    from core import brain as _b
+
+    _budget = float(_cfg.LLM_SCRIPT_ATTEMPT_BUDGET_SEC)
+    assert 15.0 <= _budget <= 300.0, _budget
+    assert _budget <= float(_cfg.LLM_PER_CALL_TIMEOUT_SEC), (_budget, _cfg.LLM_PER_CALL_TIMEOUT_SEC)
+    src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "llm_budget_scope(LLM_SCRIPT_ATTEMPT_BUDGET_SEC)" in src
+    assert "ARABIC_GATE: source=llm" in src
+    assert '"reason": _gate_reason or' in src
+    # البوابة فعلاً بترفض: نفس العيّنة المكسورة اللي المزوّد رجّعها
+    from core import arabic_quality as _q
+    rep = _q.script_quality([{"narration": "صديقه كريتون ي beggedه الهروب، لكن سقراط يرفض انتهاك laws"}])
+    assert rep["ok"] is False, rep
+
+
+def test_426_v496_the_workflow_runs_far_less_and_cancels_stale_runs():
+    """V4.96 (بند ٢٥٢/٢٥٣): ١٢ كرون منهم ٣ كل ساعة = ٧٢ تشغيلة/يوم على مجموعة واحدة، وكل تشغيلة
+    توصل ٢٠ دقيقة ⇒ الطابور ما بيتفضّاش. التقليم: كرون صوت ٣/يوم، نشر كل ٣ ساعات، مناسبات كرون
+    واحد، إلغاء التشغيلة القديمة، وميزانية توليد ١٢ دقيقة. وخطوة الأرتيفاكت بتطبع الملفات قبل الرفع."""
+    from pathlib import Path as _PathP
+    import yaml as _yaml
+
+    wf_path = _PathP(ROOT) / ".github" / "workflows" / "hekayax_engine.yml"
+    wf_txt = wf_path.read_text(encoding="utf-8")
+    parsed = _yaml.safe_load(wf_txt)
+    crons = [c["cron"] for c in parsed[True]["schedule"]]
+    # مفيش كرون كل ساعة غير كرون التوليد الواحد
+    hourly = [c for c in crons if c.split()[1] == "*"]
+    assert hourly == ["7 * * * *"], hourly
+    assert "30 6,12,18 * * *" in crons and "45 */3 * * *" in crons, crons
+    assert "30 16 * * *" not in crons, crons
+    # إلغاء التشغيلة القديمة + ميزانية توليد قصيرة
+    assert parsed["concurrency"]["cancel-in-progress"] is True, parsed["concurrency"]
+    assert str(parsed["concurrency"]["queue"]) == "max", parsed["concurrency"]
+    assert int(parsed["jobs"]["generate_job"]["timeout-minutes"]) == 12, parsed["jobs"]["generate_job"]["timeout-minutes"]
+    # خطوة الأرتيفاكت: طباعة الملفات قبل الرفع + ضغط صفر + overwrite
+    assert "ARTIFACT_SCAN:" in wf_txt and "ARTIFACT_DIR:" in wf_txt
+    art = wf_txt.split("- name: Upload reel media artifacts", 1)[1].split("- name:", 1)[0]
+    assert "compression-level: 0" in art and "overwrite: true" in art, art[:400]
+
+
+def test_427_v496_the_library_has_no_latin_words_inside_arabic_scenes():
+    """V4.96 (بند ٢٥٤): `lib-0838` كان فيه «رمز مربع scan» جوه مشهد عربي — عيب بيانات بيتنطق.
+    القاعدة: نص المشهد العربي في المكتبة خالي تمامًا من أي كلمة لاتينية."""
+    import json as _json
+    import re as _re
+    from pathlib import Path as _PathP
+
+    lib = _json.loads((_PathP(ROOT) / "assets" / "library" / "items.json").read_text(encoding="utf-8"))
+    latin = _re.compile(r"[A-Za-z]{2,}")
+    bad = []
+    for item in lib["items"]:
+        for sc in item.get("scenes") or []:
+            text = str((sc.get("narration") if isinstance(sc, dict) else sc) or "")
+            if latin.search(text):
+                bad.append((item["id"], latin.findall(text)[:3]))
+    assert bad == [], bad
+    assert len(lib["items"]) == 1196, len(lib["items"])
+
+
+def test_428_v496_one_unknown_word_never_blocks_and_the_dictionary_grows():
+    """V4.96 (بند ٢٥٥): «أي كلمة مش في المعجم ⇒ حجب» قفلت ٩ من ١٠ حزم على عربي سليم
+    (مزية، أضباب، الكثيب، المستدام، تقسيط). القاعدة: نسبة الكلمات المجهولة، والكلمة العربية
+    السليمة اللي عدّت النسبة بتتعلّم في القاموس. الحروف اللاتينية بتحجب فورًا."""
+    from core import config as _cfg
+    from core import word_integrity as _wi
+
+    assert 0.01 <= float(_cfg.WORD_UNKNOWN_MAX_RATIO) <= 0.5, _cfg.WORD_UNKNOWN_MAX_RATIO
+    # كلمة واحدة مجهولة في نص طويل = صفر حجب (وهي بتتعلّم)
+    long_txt = ("وقف الرجل عند باب المحكمة يسأل عن حقه الذي أخذه أخوه قبل عشرين سنة "
+                "فصبر حتى رد الله له حقه مزية")
+    assert _wi.unknown_word_review({"caption": long_txt}) == []
+    # نص أغلب كلماته مجهولة = لسه محجوب
+    noisy = {"caption": "أبغف قضنف زهطم وربكش تلبص نحرف معكش"}
+    assert _wi.unknown_word_review(noisy), "النص المكسور كله لازم يفضل محجوب"
+    # حروف لاتينية جوه نص عربي = حجب فوري حتى لو كلمة واحدة
+    latin = _wi.unknown_word_review({"caption": "ي beggedه الهروب من الباب الكبير اليوم"})
+    assert [r["word"] for r in latin] == ["begged"], latin
+    assert "لاتينية" in latin[0]["reason"], latin[0]
+    # الهاشتاج اللاتيني مش عطل
+    assert _wi.unknown_word_review({"caption": "نص عربي سليم عن الحياة\n\n#fyp #HekayaX #حكمة"}) == []
+
+
+def test_429_v497_library_source_policy_editorial_internal_vs_factual():
+    """V4.97 (بند ٢٦٠): قرار المالك — عناصر المكتبة في المحاور غير الواقعية (حكمة/قصة وعبرة/مجتمع)
+    محتوى تحريري داخلي يتنشر بلا مصدر وبلا أي ادّعاء توثيق؛ والمحاور الواقعية (facts/history/
+    geography) لازم مصدر حقيقي متحقق، وإلا مفيش ادّعاء ومفيش شارة توثيق."""
+    from core import brain as _b
+
+    base = {"angle": "درس", "source_note": "", "hook": "سلسلة جبال تقطع قارة كاملة",
+            "scenes": ["وقف الرجل عند باب المحكمة يسأل عن حقه الذي أخذه أخوه قبل عشرين سنة.",
+                       "صبر حتى رد الله له حقه، ولم يشكُ إلى أحد في الطريق.",
+                       "هل تستسلم بعد أول محاولة؟"],
+            "body": "قصة", "closing_question": "هل تستسلم بعد أول محاولة؟", "hashtags": ["#fyp"]}
+    # (أ) محور غير واقعي بلا مصدر: تحريري داخلي، بلا 📚 وبلا مرجع
+    _b._LIB_FALLBACK_MARK.clear()
+    w = _b.build_content_from_library_item(dict(base, id="lib-Tw", pillar="wisdom",
+                                                title="سلسلة جبال تقطع قارة كاملة"),
+                                           pillar="wisdom", fmt="reel")
+    assert (w.get("source_verification") or {}).get("status") == "editorial_internal", w.get("source_verification")
+    assert w.get("source_verified") is False, w.get("source_verified")
+    assert "📚" not in str(w.get("caption")), w.get("caption")[:200]
+    assert w.get("source_reference") == "", w.get("source_reference")
+    # (ب) محور واقعي بلا مصدر: مفيش ادّعاء توثيق ومفيش مرجع
+    _b._LIB_FALLBACK_MARK.clear()
+    f = _b.build_content_from_library_item(dict(base, id="lib-Tf", pillar="facts",
+                                                title="سلسلة جبال تقطع قارة كاملة"),
+                                           pillar="facts", fmt="reel")
+    assert (f.get("source_verification") or {}).get("status") == "unsupported", f.get("source_verification")
+    assert f.get("source_verified") is False, f.get("source_verified")
+    assert "📚" not in str(f.get("caption")), f.get("caption")[:200]
+    assert "موثّقة" not in str(f.get("badge_ar")), f.get("badge_ar")
+    # (ج) محور واقعي بمصدر حقيقي: يبقى موثّق فعلاً
+    _b._LIB_FALLBACK_MARK.clear()
+    g = _b.build_content_from_library_item(
+        dict(base, id="lib-Tg", pillar="facts", title="سلسلة جبال تقطع قارة كاملة",
+             source_url="https://ar.wikipedia.org/wiki/جبال", source_label="ويكيبيديا"),
+        pillar="facts", fmt="reel")
+    assert g.get("source_verified") is True, g.get("source_verified")
+    assert g.get("source_url") == "https://ar.wikipedia.org/wiki/جبال", g.get("source_url")
+    assert (g.get("source_verification") or {}).get("status") == "verified", g.get("source_verification")
+    # الشارة ماينفعش تدّعي توثيق أكتر من المصدر: مع مصدر حقيقي الليبل يفضل زي ما هو
+    assert "موثّقة" in str(g.get("episode_label") or ""), g.get("episode_label")
+    _b._LIB_FALLBACK_MARK.clear()
+
+
+def test_430_v497_publish_blocked_is_recorded_as_failure_not_pass():
+    """V4.97 (بند ٢٥٨/٢٥٩): بوابة الميديا كانت بتعدّي والتقرير يقول passed والحزمة publish_blocked.
+    التقرير بقى يسجّلها فشل، و`source_verified` بيتصالح من `source_verification` قبل الرجوع."""
+    from pathlib import Path as _PathP
+
+    main_src = (_PathP(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "PACKAGE_QA_FAILED: publish_blocked reason=" in main_src
+    assert '_qa_meta_final["passed"] = False' in main_src
+    assert '_qa_meta_final["publish_blocked"] = True' in main_src
+    brain_src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "SOURCE_VERIFIED_RECONCILED:" in brain_src
+    # الحقل الوحيد اللي بيتحكم: source_verification المحسوب
+    assert '_sv_ok = bool(_sv_final.get("verified"))' in brain_src
 
 
 if __name__ == "__main__":
@@ -30565,6 +30789,15 @@ if __name__ == "__main__":
         test_419_v492_the_library_path_skips_the_diacritics_guard,
         test_420_v493_the_script_probe_runs_the_same_brief_on_every_provider,
         test_421_v494_the_caption_writes_the_title_once_even_with_the_label,
+        test_422_v495_the_arabic_gate_rejects_latin_words_inside_arabic,
+        test_423_v495_the_probe_parses_like_the_real_pipeline_and_includes_gemini,
+        test_424_v495_the_library_item_mark_is_set_on_the_main_fallback_path,
+        test_425_v495_the_script_llm_attempt_has_one_short_budget_and_a_gate,
+        test_426_v496_the_workflow_runs_far_less_and_cancels_stale_runs,
+        test_427_v496_the_library_has_no_latin_words_inside_arabic_scenes,
+        test_428_v496_one_unknown_word_never_blocks_and_the_dictionary_grows,
+        test_429_v497_library_source_policy_editorial_internal_vs_factual,
+        test_430_v497_publish_blocked_is_recorded_as_failure_not_pass,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

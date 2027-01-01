@@ -1461,11 +1461,22 @@ async def _run_generate_one_impl(
                 reel_voice_name = str(meta.get("voice_name") or "")
                 reel_voice_speed = float(meta.get("voice_speed") or get_voice_speed())
                 reel_voice_provider = str(meta.get("voice_provider") or "")
+                # V4.97 (بند ٢٥٨): publish_blocked = فشل في تقرير الحزمة، مش pass.
+                _qa_meta_final = dict(meta.get("qa_metrics") or {})
+                if publish_block_reason:
+                    _qa_meta_final["passed"] = False
+                    _qa_meta_final["publish_blocked"] = True
+                    _qa_meta_final["publish_block_reason"] = publish_block_reason
+                    _qa_meta_final["issues"] = list(_qa_meta_final.get("issues") or []) + [
+                        f"publish_blocked: {publish_block_reason}"]
+                    print(f"PACKAGE_QA_FAILED: publish_blocked reason={str(publish_block_reason)[:160]}", flush=True)
                 build_report.update({
                     "duration_s": meta.get("duration_s"),
                     "measured_lufs": meta.get("measured_lufs"),
                     "pause_stats": meta.get("pause_stats"),
-                    "qa_metrics": meta.get("qa_metrics"),
+                    # V4.97 (بند ٢٥٨): بوابة الميديا ممكن تعدّي والحزمة publish_blocked —
+                    # التقرير ما كانش بيعرف الفرق، فكان بيحتفل بحزمة مش قابلة للنشر.
+                    "qa_metrics": _qa_meta_final,
                     "scenes": meta.get("scene_report"),
                     "media_api_requests": meta.get("media_api_requests"),
                     "stock_clips_used": meta.get("stock_clips_used"),

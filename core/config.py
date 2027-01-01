@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.94"
+APP_VERSION = "4.97"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -408,6 +408,9 @@ LLM_GENERATION_BUDGET_SEC = env_float("LLM_GENERATION_BUDGET_SEC", 600.0, 60.0, 
 # V4.85 (بند ٢١٥): هامش أمان في قص الخطاف — القياس الحقيقي بعد النطق أعلى من التقدير بالكلمة.
 HOOK_TRIM_SAFETY_SEC = env_float("HOOK_TRIM_SAFETY_SEC", 0.15, 0.0, 1.0)
 LLM_PER_CALL_TIMEOUT_SEC = env_float("LLM_PER_CALL_TIMEOUT_SEC", 90.0, 5.0, 300.0)
+# V4.95 (بند ٢٤٤): المكتبة هي خط الإنتاج والـLLM محاولة إضافية رخيصة فوقها — نداء السكريبت
+# كله (سلسلة المزوّدين) لازم يقف عند السقف ده بدل ما ياكل ٢٠ دقيقة ويحرق التشغيل.
+LLM_SCRIPT_ATTEMPT_BUDGET_SEC = env_float("LLM_SCRIPT_ATTEMPT_BUDGET_SEC", 60.0, 15.0, 300.0)
 # V4.88 (بند ٢٢٨): وقت **محجوز** للتوليد. التشغيل الحقيقي وصل لـ`LLM_BUDGET: total=20s` في مسار
 # كتابة السكريبت — لأن المساعدين (تشكيل/مراجعة/نحو) أكلوا الميزانية قبله، فالتوليد مالوش فرصة
 # والحزمة نزلت للمكتبة (`generation=0`). المحجوز ده بيمنع أي نداء **اختياري** يلمس آخر دقيقتين.
@@ -460,8 +463,10 @@ LLM_PROVIDER_TPM_TOKENS = {
 LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
 # V4.78 (بند ٣٠): ميزانية جدار ساعة للحزمة كلها — جوب ٢٠ دقيقة، فبنقف عند ١٣ ونكمّل بمسار متدهور.
 # V4.78 (بند ٣٥): مصدر واحد لزوج (مهلة الخطوة، ميزانية الحزمة) — عشان الوركفلو والإعداد ما يتفرّقوش.
-PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
-PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
+# V4.96 (بند ٢٥٦): ميزانية الحزمة ٦ دقايق + هامش ٣ = خطوة ٩ دقايق، والـjob ١٢ — الحزمة
+# تخلص في ٥–٨ دقايق بدل ما تقعد ٢٠ دقيقة وتحبس الطابور.
+PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 9, 5, 60)
+PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 360, 120, 3600)
 # أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.
 PACKAGE_WALL_HEADROOM_MIN = env_int("PACKAGE_WALL_HEADROOM_MIN", 3, 1, 15)
 
@@ -756,6 +761,10 @@ WORD_LEXICON_FILE = BASE_DIR / "assets" / "lexicon" / "ar_words.txt"
 WORD_LEXICON_ALLOW_FILE = BASE_DIR / "assets" / "lexicon" / "ar_allow.txt"
 # V4.73 (بند ٣): أقصى عدد كلمات «غير معروفة» بتتسجل للمراجعة في حزمة واحدة (تنبيه في التقرير).
 WORD_UNKNOWN_REVIEW_MAX = env_int("WORD_UNKNOWN_REVIEW_MAX", 12, 1, 100)
+# V4.96 (بند ٢٥٥): كلمة واحدة مش في المعجم مش سبب حجب نشر. الحجب بنسبة الكلمات المجهولة
+# (٨٪ افتراضيًا)، والكلمات العربية السليمة اللي عدّت النسبة بتتعلّم في الكاش وبتوسّع القاموس.
+WORD_UNKNOWN_MAX_RATIO = env_float("WORD_UNKNOWN_MAX_RATIO", 0.08, 0.01, 0.50)
+WORD_UNKNOWN_AUTOLEARN = env_str("WORD_UNKNOWN_AUTOLEARN", "true").lower() == "true"
 # الكاش المتعلَّم (كلمات اتأكدت وحكم لغوي وتصحيحات) — بيتكوميت مع memory/ زي باقي الحالة.
 WORD_LEXICON_LEARNED_FILE = MEMORY_DIR / "word_lexicon.json"
 

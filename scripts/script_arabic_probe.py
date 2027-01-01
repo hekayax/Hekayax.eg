@@ -56,20 +56,48 @@ def _post(base_url: str, api_key: str, model: str, prompt: str) -> tuple[str, st
         return f"network:{type(exc).__name__}", "", str(exc)[:200]
 
 
-def _scenes_of(raw: str) -> list[str]:
+def _message_text(raw: str) -> str:
+    """نص رسالة الموديل من رد OpenAI-compatible خام."""
     try:
         data = json.loads(raw)
-        msg = data["choices"][0]["message"]["content"]
-        if isinstance(msg, list):
-            msg = "".join(str(p.get("text") or "") for p in msg if isinstance(p, dict))
-        import re
-        m = re.search(r"\{.*\}", str(msg), re.S)
-        if not m:
-            return []
-        obj = json.loads(m.group(0))
-        return [str(s.get("narration") or "") for s in (obj.get("scenes") or [])]
+    except Exception:  # noqa: BLE001
+        return ""
+    choices = data.get("choices") or []
+    if not choices:
+        return ""
+    msg = (choices[0] or {}).get("message") or {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        content = "".join(str(p.get("text") or "") for p in content if isinstance(p, dict))
+    return str(content or "")
+
+
+def _scenes_of(raw: str) -> list[str]:
+    """V4.95 (بند ٢٤٩): نفس تفكيك المسار الحقيقي (`brain.extract_json` + اشتقاق narration).
+
+    قبل كده الـprobe كان بيعمل regex بسيط، فجرّوب رد ٢٠٠ وطلع `scenes=0` — والـpipeline
+    الحقيقي بيطلّع ٧ مشاهد من نفس الرد. القياس كان بيحكم على الموديل من غير ما يشوف رده.
+    """
+    text = _message_text(raw)
+    if not text.strip():
+        return []
+    try:
+        from core import brain as _b
+        obj = _b.extract_json(text)
     except Exception:  # noqa: BLE001
         return []
+    if not isinstance(obj, dict):
+        return []
+    out: list[str] = []
+    for sc in obj.get("scenes") or []:
+        nar = str((sc.get("narration") if isinstance(sc, dict) else sc) or "").strip()
+        if nar:
+            out.append(nar)
+    return out
+
+
+def _head(raw: str, n: int = 500) -> str:
+    return str(raw or "")[:n].replace("\r", " ").replace("\n", " ⏎ ")
 
 
 def main() -> int:
@@ -105,10 +133,37 @@ def main() -> int:
             rows.append((name, model, status, elapsed, len(scenes)))
             print(f"SCRIPT_PROBE: provider={name} model={model} status={status} elapsed={elapsed}s "
                   f"scenes={len(scenes)} quality_ok={rep.get('ok')}", flush=True)
+            if raw:
+                # V4.95: الرد الخام لازم يبان — الحكم على الموديل من غير رده مش قياس.
+                print(f"SCRIPT_PROBE_RAW: provider={name} model={model} chars={len(raw)} "
+                      f"head={_head(raw)}", flush=True)
             if detail:
                 print(f"SCRIPT_PROBE_DETAIL: provider={name} {detail}", flush=True)
             for i, s in enumerate(scenes[:3], 1):
                 print(f"SCRIPT_PROBE_SCENE: provider={name} n={i} text={s}", flush=True)
+
+    # V4.95 (بند ٢٥٠): جيميني مش OpenAI-compatible — بيتنادى بدالة المسار الحقيقي نفسها.
+    if not wanted or "gemini" in wanted:
+        try:
+            from core import brain as _b
+            t0 = time.monotonic()
+            obj, kind = _b._call_gemini(BRIEF, temperature=0.7)
+            elapsed = round(time.monotonic() - t0, 1)
+            g_scenes = [str((sc.get("narration") if isinstance(sc, dict) else sc) or "").strip()
+                        for sc in ((obj or {}).get("scenes") or [])]
+            g_scenes = [x for x in g_scenes if x]
+            g_rep = q.script_quality([{"narration": x} for x in g_scenes]) if g_scenes else {"ok": False}
+            rows.append(("gemini", "auto", str(kind), elapsed, len(g_scenes)))
+            print(f"SCRIPT_PROBE: provider=gemini model=auto status={kind} elapsed={elapsed}s "
+                  f"scenes={len(g_scenes)} quality_ok={g_rep.get('ok')}", flush=True)
+            if obj:
+                print(f"SCRIPT_PROBE_RAW: provider=gemini chars={len(json.dumps(obj, ensure_ascii=False))} "
+                      f"head={_head(json.dumps(obj, ensure_ascii=False))}", flush=True)
+            for i, txt in enumerate(g_scenes[:3], 1):
+                print(f"SCRIPT_PROBE_SCENE: provider=gemini n={i} text={txt}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"SCRIPT_PROBE: provider=gemini model=auto status=error:{type(exc).__name__} "
+                  f"scenes=0 quality_ok=False detail={str(exc)[:200]}", flush=True)
 
     ok = [r for r in rows if r[2] == "ok"]
     print(f"SCRIPT_PROBE_SUMMARY: tried={len(rows)} ok={len(ok)} "

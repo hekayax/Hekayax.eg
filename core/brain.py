@@ -34,6 +34,7 @@ from core.config import (
     MAX_HASHTAGS,
     MAX_IDEA_RETRIES,
     LLM_PER_CALL_TIMEOUT_SEC,
+    LLM_SCRIPT_ATTEMPT_BUDGET_SEC,
     LLM_PROVIDER_SLICE_MAX_SEC,
     LLM_PROVIDER_SLICE_MIN_SEC,
     LLM_PROVIDER_RETRY_BACKOFF_SEC,
@@ -6017,6 +6018,11 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
     والكابشن بيتبني من angle / source_note / الهاشتاجات (بند ١٣٨).
     """
     item = dict(item or {})
+    # V4.95 (بند ٢٤٧): المسار ده (main → المكتبة عند LLM_PROVIDERS_EXHAUSTED) ما كانش بيحط علامة
+    # العنصر، فكل مسارات الترجيع كانت بتطبع no_library_item والعنصر يتحرق من غير أي أثر.
+    _LIB_FALLBACK_MARK["id"] = str(item.get("id") or "")
+    _LIB_FALLBACK_MARK["accepted"] = True
+    _LIB_FALLBACK_MARK["path"] = "main_library_fallback"
     title, _f1 = clean_monetization_safe_arabic(str(item.get("title") or ""))
     pillar = str(pillar or item.get("pillar") or "")
     fields, _flags = caption_fields_from_raw(item, title)
@@ -6042,7 +6048,20 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         scenes[-1]["narration"] = f"{scenes[-1]['narration'].rstrip('. ')} — {_q}"
         scenes[-1]["narration_tts"] = f"{scenes[-1]['narration_tts'].rstrip('. ')} — {_q}"
 
-    evidence = fields["evidence"] or fields["source_reference"]
+    # V4.97 (بند ٢٦٠) — سياسة المصدر لعناصر المكتبة (قرار المالك): المحاور غير الواقعية
+    # (حكمة/قصة وعبرة/مجتمع) محتوى تحريري داخلي: تتنشر بلا مصدر وبلا أي ادّعاء توثيق.
+    # المحاور الواقعية (facts/history/geography) لازم مصدر حقيقي متحقق، وإلا مفيش ادّعاء ومفيش نشر موثّق.
+    _FACTUAL_PILLARS = ("facts", "history", "geography")
+    _src_url = str(item.get("source_url") or "").strip()
+    _src_label = str(item.get("source_label") or "").strip()
+    _editorial_internal = str(pillar) not in _FACTUAL_PILLARS
+    if _editorial_internal:
+        evidence = ""
+    elif _src_url:
+        evidence = _src_label or evidence
+    print(f"LIBRARY_SOURCE_POLICY: item={item.get('id')} pillar={pillar} "
+          f"editorial_internal={_editorial_internal} source_url={_src_url or '-'}", flush=True)
+    evidence = fields["evidence"] or fields["source_reference"] if not _editorial_internal else ""
     hashtags, has_fyp = build_clean_hashtags(item.get("hashtags"), pillar, evidence=evidence)
     badge = effective_badge_ar(pillar, "", evidence)
     hook_raw = str(item.get("hook") or "").strip() or scenes[0]["narration_tts"]
@@ -6053,10 +6072,16 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         raise RuntimeError(f"عنصر المكتبة {item.get('id')} مالوش عنوان صالح — لازم يتخطى.")
     # V4.78 (بند ١٤٦): الليبل تصنيف بس — مفيش موسم ولا حلقة.
     ep_label = pillar_label_ar(str(pillar))
+    # V4.97: محور واقعي بلا مصدر متحقق — الليبل نفسه مايدّعيش توثيق («حقائق ومعلومات موثّقة»).
+    if (not _editorial_internal) and not _src_url and ep_label:
+        _safe_label = unverified_badge_ar(str(pillar), ep_label)
+        if _safe_label and _safe_label != ep_label:
+            print(f"LIBRARY_LABEL_DOWNGRADED: {ep_label!r} → {_safe_label!r} (بلا مصدر متحقق)", flush=True)
+            ep_label = _safe_label
     header_line = f"🎬 {title} ({ep_label})" if ep_label else f"🎬 {title}"
-    caption = build_structured_caption(header_line, fields["idea"], fields["evidence"],
+    caption = build_structured_caption(header_line, fields["idea"], evidence,
                                       fields["application"], closing_q, hashtags, pillar,
-                                      evidence_trusted=True)
+                                      evidence_trusted=bool(evidence))
     try:
         append_audit_log({"action": "library_fallback_used", "item": str(item.get("id") or ""),
                           "reason": "providers_exhausted", "format": fmt})
@@ -6066,7 +6091,19 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
         "format": fmt,
         "duration_variant": pick_reel_duration_variant(),
         "core_concept": fields["core_concept"],
-        "source_reference": fields["source_reference"],
+        "source_reference": ("" if _editorial_internal else (fields["source_reference"] or _src_label)),
+        "source_url": ("" if _editorial_internal else _src_url),
+        "source_verified": bool((not _editorial_internal) and _src_url),
+        "source_verification": {
+            "status": ("editorial_internal" if _editorial_internal
+                       else ("verified" if _src_url else "unsupported")),
+            "source_exists": bool(_src_url), "claim_supported": bool(_src_url),
+            "evidence_url": ("" if _editorial_internal else _src_url),
+            "evidence_excerpt": ("" if _editorial_internal else str(item.get("source_excerpt") or "")[:400]),
+            "verified": bool((not _editorial_internal) and _src_url),
+            "label_ar": ("مقبول — محتوى تحريري داخلي" if _editorial_internal
+                         else ("موثّق ومتحقق منه" if _src_url else "غير متحقق منها")),
+        },
         "visual_family": "cinematic dark portrait",
         "has_fyp": has_fyp,
         "pillar": pillar,
@@ -6184,8 +6221,30 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 """
     # V4.78 (بند ٨٩): سقوط مرحلة النصوص لوحدها — لو كل المزوّدين وقعوا، المكتبة بتشيل النصوص
     # والحزمة بتكمّل للصوت والرندر عادي. مفيش عنصر معتمد ⇒ معاينة pending (مايتنشرش) أو نفاد.
+    # V4.95 (بند ٢٤٤): سقف زمني لنداء السكريبت نفسه — المكتبة خط الإنتاج، والـLLM محاولة
+    # إضافية رخيصة فوقها. من غير السقف ده سلسلة المزوّدين كانت بتاكل ٢٠ دقيقة وتحطّم التشغيل.
+    _gate_reason = ""
     try:
-        raw = generate_json_from_llm(prompt, "scenes")
+        with llm_budget_scope(LLM_SCRIPT_ATTEMPT_BUDGET_SEC):
+            raw = generate_json_from_llm(prompt, "scenes")
+        # V4.95 (بند ٢٤٥): بوابة العربي على مخرج الـLLM — أول نص مكسور ⇒ المكتبة بسبب
+        # arabic_quality (قرار ٨:٣٤م)، مش إعادة تانية على جرّوب.
+        _llm_scenes_txt = [
+            {"narration": str((_sc.get("narration") if isinstance(_sc, dict) else _sc) or "")}
+            for _sc in (raw.get("scenes") or [])
+        ]
+        _llm_scenes_txt = [_s for _s in _llm_scenes_txt if _s["narration"].strip()]
+        if _llm_scenes_txt:
+            from core import arabic_quality as _aq
+            _aqr = _aq.script_quality(_llm_scenes_txt)
+            print(f"ARABIC_GATE: source=llm scenes={len(_llm_scenes_txt)} ok={_aqr.get('ok')} "
+                  f"bad={len(_aqr.get('bad_scenes') or [])}", flush=True)
+            if not _aqr.get("ok"):
+                _bad0 = (_aqr.get("bad_scenes") or [{}])[0]
+                _gate_reason = "arabic_quality"
+                raise QualityGateError(
+                    f"نص الـLLM ما عدّاش بوابة العربي (مشهد {_bad0.get('scene')}): "
+                    + " | ".join(str(x) for x in (_bad0.get("reasons") or []))[:240])
     except (ProviderOutageError, RuntimeError, LLMBudgetExhausted, LLMCallCapExceeded) as _llm_exc:
         try:
             from core import library as _lib
@@ -6215,7 +6274,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             print(f"LIBRARY_SCRIPT_USED: item={_pick['item'].get('id')} "
                   f"remaining={_pick.get('remaining')}", flush=True)
             append_audit_log({"action": "library_script_used", "item": _pick["item"].get("id"),
-                              "stage": "scripts", "reason": f"{type(_llm_exc).__name__}"})
+                              "stage": "scripts", "reason": _gate_reason or f"{type(_llm_exc).__name__}"})
             raw = {k: v for k, v in _pick["item"].items()
                    if k not in ("id", "status", "batch_id", "used_at")}
             # V4.78 (بند ١٤١): محور المحتوى النهائي هو محور العنصر — الليبل والهاشتاجات بيتولّدوا منه.
@@ -6668,8 +6727,36 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         log_warning("brain", "ensure_terminal_punctuation_failed", _end_exc)
 
     # V4.84 (بند ٢١٣): مصدر السكريبت صريح في اللوج — llm لما التوليد اشتغل فعلاً.
-    print(f"SCRIPT_SOURCE: llm scenes={len(cleaned_scenes)} chars="
-          f"{sum(len(str(sc.get('narration') or '')) for sc in cleaned_scenes)}", flush=True)
+    # V4.97 (بند ٢٥٩): حقل واحد بيتحكم — `source_verification` المحسوب في الآخر. كان ممكن
+    # `source_verified=true` يفضل من مسار قديم مع `source_exists=false`، وده تناقض بيوصل للكابشن.
+    try:
+        _sv_final = res.get("source_verification") or {}
+        _sv_status = str(_sv_final.get("status") or "")
+        _sv_ok = bool(_sv_final.get("verified")) and (
+            _sv_status in ("editorial_internal", "advice_only_no_claim")
+            or (bool(_sv_final.get("source_exists")) and bool(_sv_final.get("claim_supported"))
+                and bool(str(_sv_final.get("evidence_url") or "").strip()))
+        )
+        if bool(res.get("source_verified")) != _sv_ok:
+            print(f"SOURCE_VERIFIED_RECONCILED: was={bool(res.get('source_verified'))} now={_sv_ok} "
+                  f"status={_sv_status or '-'} exists={bool(_sv_final.get('source_exists'))} "
+                  f"supported={bool(_sv_final.get('claim_supported'))} "
+                  f"url={bool(str(_sv_final.get('evidence_url') or '').strip())}", flush=True)
+        res["source_verified"] = _sv_ok
+        if not _sv_ok:
+            _lbl = str(res.get("source_verification_label") or "")
+            if _lbl in ("موثّق ومتحقق منه", "موثّق ومتحقَّق منه"):
+                res["source_verification_label"] = "غير متحقق منها"
+    except Exception as _sv_exc:  # noqa: BLE001 - المصالحة مش حرجة للبناء
+        log_warning("brain", "source_verified_reconcile", _sv_exc)
+
+    # V4.95 (بند ٢٤٦): السطر ده كان بيكتب llm والنص من المكتبة — اللوج كده بيكذب.
+    _src_chars = sum(len(str(sc.get("narration") or "")) for sc in cleaned_scenes)
+    if _LIB_FALLBACK_MARK.get("id"):
+        print(f"SCRIPT_SOURCE: library id={_LIB_FALLBACK_MARK.get('id')} "
+              f"scenes={len(cleaned_scenes)} chars={_src_chars}", flush=True)
+    else:
+        print(f"SCRIPT_SOURCE: llm scenes={len(cleaned_scenes)} chars={_src_chars}", flush=True)
     return {
         "format": "reel",
         "duration_variant": duration_variant,

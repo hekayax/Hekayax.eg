@@ -15,6 +15,9 @@ from functools import lru_cache
 AR_LETTERS = re.compile(r"[\u0621-\u064A]")
 _TOKEN = re.compile(r"[\u0621-\u064A]{2,}")
 _DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+# V4.95 (بند ٢٤٨): كلمة لاتينية جوه نص عربي = تسريب من الموديل («ي beggedه الهروب»،
+# «انتهاك laws»). أرخص وأدق مؤشر من نسبة OOV.
+LATIN_RUN = re.compile(r"[A-Za-z]{2,}")
 
 # كلمات وظيفية شائعة — لو النص ما فيهاش أغلبها يبقى مش عربي طبيعي
 FUNCTION_WORDS = {
@@ -27,6 +30,10 @@ FUNCTION_WORDS = {
 OOV_MAX_RATIO = 0.35        # أكتر من كده = نص مش عربي سليم
 REPEAT_MAX = 4              # نفس الكلمة (غير الوظيفية) أكتر من كده في مشهد = حشو/توليد مكسور
 MIN_ARABIC_RATIO = 0.75
+# V4.95 (بند ٢٥١): نسبة OOV لسه **مش معايَرة** على مخرج مزوّد حقيقي (كل عيّنات المعايرة كانت
+# نصًا مقتبسًا يدويًا). فبنت قيسها ونطبعها، ومش بنرفض بيها لحد ما تتعاير على probe حقيقي —
+# الرفض دلوقتي بالحروف اللاتينية ونسبة الحروف العربية والتكرار، ودي مؤشرات قاطعة.
+OOV_REJECTS = False
 
 
 def _norm(word: str) -> str:
@@ -76,14 +83,18 @@ def scene_quality(text: str) -> dict:
     worst_word, worst_n = ("", 0)
     if counts:
         worst_word, worst_n = max(counts.items(), key=lambda kv: kv[1])
+    latin = LATIN_RUN.findall(plain)
     reasons: list[str] = []
+    if latin:
+        reasons.append("حروف لاتينية داخل نص عربي: " + "، ".join(sorted(set(latin))[:4]))
     if arabic_ratio < MIN_ARABIC_RATIO:
         reasons.append(f"نسبة الحروف العربية {arabic_ratio:.2f} < {MIN_ARABIC_RATIO}")
-    if len(toks) >= 6 and oov_ratio > OOV_MAX_RATIO:
+    if OOV_REJECTS and len(toks) >= 6 and oov_ratio > OOV_MAX_RATIO:
         reasons.append(f"كلمات خارج المعجم {oov_ratio:.2f} > {OOV_MAX_RATIO}")
     if worst_n > REPEAT_MAX:
         reasons.append(f"تكرار «{worst_word}» {worst_n} مرات")
-    return {"ok": not reasons, "reasons": reasons, "oov_ratio": round(oov_ratio, 3),
+    return {"ok": not reasons, "reasons": reasons, "latin": latin[:6],
+            "oov_ratio": round(oov_ratio, 3),
             "arabic_ratio": round(arabic_ratio, 3), "tokens": len(toks),
             "worst_word": worst_word, "worst_count": worst_n,
             "sample_oov": oov[:6]}

@@ -49,6 +49,8 @@ _TASHKEEL_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
 _TATWEEL = "\u0640"
 # كلمات عربية (حروف + تشكيل + تطويل). التشكيل جزء من الكلمة عشان مايتقطّعش («مشوّهة» مش «مشو» + «ّهة»).
 # الأرقام واللاتيني مش كلمات عربية فمش بتتفحص هنا.
+_NON_ARABIC_IN_WORD_RE = re.compile(r"[A-Za-z0-9]|[\u0660-\u0669\u06F0-\u06F9]")
+_LATIN_RUN_RE = re.compile(r"[A-Za-z]{2,}")
 _WORD_RE = re.compile(r"[\u0621-\u064A\u064B-\u065F\u0670\u0640]+")
 
 # بادئات/سوابق صرفية شائعة — كلمة بتبدأ بواحدة منهم مش بتتصحح حتمياً
@@ -372,14 +374,37 @@ def strict_known_word(word: str) -> bool:
 
 
 def unknown_word_review(content: dict, *, limit: int | None = None) -> list[dict]:
-    """كلمات عربية في الحزمة مش في المعجم ومش مشتقة اشتقاقاً منتِجاً — «مراجعة مطلوبة» بلا إيقاف نشر."""
+    """كلمات عربية في الحزمة مش في المعجم ومش مشتقة اشتقاقاً منتِجاً.
+
+    V4.96 (بند ٢٥٥): القاعدة القديمة كانت «أي كلمة مش في القائمة ⇒ حجب نشر» — فحجبت عربيًا
+    سليمًا زي «مزية، أضباب، الكثيب، المستدام، تقسيط» وقفلت ٩ من ١٠ حزم. القاعدة الجديدة:
+      • الكلمة العربية السليمة اللي عدّت النسبة **بتتعلّم** في الكاش وبتوسّع القاموس؛
+      • الحجب بنسبة الكلمات المجهولة (config.WORD_UNKNOWN_MAX_RATIO)، مش بكلمة واحدة؛
+      • أي كلمة فيها حروف لاتينية/أرقام/رموز = عطل حقيقي وبتتحجب فورًا بغض النظر عن النسبة.
+    """
     out: list[dict] = []
     if not isinstance(content, dict) or not config.WORD_INTEGRITY_ENABLED:
         return out
     if not _load_lexicon()["available"]:
         return out
     cap = int(limit if limit is not None else config.WORD_UNKNOWN_REVIEW_MAX)
+    # V4.96: حروف لاتينية جوه نص عربي = عطل قاطع (هاشتاج/رابط مستثنى).
+    _latin_rows: list[dict] = []
+    for container, key, field in _iter_text_fields(content):
+        text = str(container[key])
+        for m in _LATIN_RUN_RE.finditer(text):
+            _prev = text[m.start() - 1] if m.start() else ""
+            if _prev in "#@" or text[max(0, m.start() - 4):m.start()].lower().endswith("http"):
+                continue
+            _latin_rows.append({"field": field, "word": m.group(0), "start": m.start(),
+                                "context": _sentence_around(text, m.start(), m.end()),
+                                "reason": "حروف لاتينية في نص عربي"})
+    if _latin_rows:
+        print(f"WORD_UNKNOWN_HARD: latin={len(_latin_rows)} words=" +
+              "، ".join(str(r["word"]) for r in _latin_rows[:5]), flush=True)
+        return _latin_rows[:cap]
     seen: set[str] = set()
+    total = 0
     for container, key, field in _iter_text_fields(content):
         text = str(container[key])
         for m in _WORD_RE.finditer(text):
@@ -388,17 +413,46 @@ def unknown_word_review(content: dict, *, limit: int | None = None) -> list[dict
                 continue
             if word in seen:
                 continue
+            seen.add(word)
+            total += 1
             if strict_known_word(word):
                 continue
-            seen.add(word)
             out.append({
                 "field": field, "word": word, "start": m.start(),
                 "context": _sentence_around(text, m.start(), m.end()),
                 "reason": "كلمة غير معروفة",
             })
-            if len(out) >= cap:
-                return out
-    return out
+    if not out:
+        return []
+    # عطل حقيقي: الكلمة نفسها فيها لاتيني/أرقام ⇒ مفيش نسبة تنفعها.
+    hard = [row for row in out if _NON_ARABIC_IN_WORD_RE.search(str(row.get("word") or ""))]
+    if hard:
+        print(f"WORD_UNKNOWN_HARD: count={len(hard)} words=" +
+              "، ".join(str(r["word"]) for r in hard[:5]), flush=True)
+        return hard[:cap]
+    ratio = len(out) / float(max(1, total))
+    limit_ratio = float(config.WORD_UNKNOWN_MAX_RATIO)
+    if ratio <= limit_ratio:
+        print(f"WORD_UNKNOWN_RATIO_OK: unknown={len(out)} total={total} ratio={ratio:.3f} "
+              f"<={limit_ratio:.2f} words=" + "، ".join(str(r["word"]) for r in out[:5]), flush=True)
+        if config.WORD_UNKNOWN_AUTOLEARN:
+            try:
+                state = _learned()
+                known = state.setdefault("known", {})
+                now = int(time.time())
+                for row in out:
+                    nw = normalize_word(str(row.get("word") or ""))
+                    if nw and nw not in known:
+                        known[nw] = {"at": now, "source": "usage"}
+                _save_learned()
+                print(f"WORD_UNKNOWN_LEARNED: count={len(out)}", flush=True)
+            except Exception as exc:  # noqa: BLE001 - الكاش مش حرج
+                try:
+                    log_warning("word_integrity", "unknown_autolearn", exc)
+                except Exception:  # noqa: BLE001
+                    pass
+        return []
+    return out[:cap]
 
 
 _REPHRASE_RULES = """أنت محرر عربي. النص ده فيه كلمة عربية **غير معروفة** (مش من مفردات العربية المعاصرة).
