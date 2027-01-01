@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798797610,
+ "updated_at": 1798804145,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -913,6 +913,18 @@
   "استدامه": {
    "at": 1798797610,
    "source": "usage"
+  },
+  "سابح": {
+   "at": 1798803212,
+   "source": "usage"
+  },
+  "يذاب": {
+   "at": 1798804145,
+   "source": "usage"
+  },
+  "ذوابه": {
+   "at": 1798804145,
+   "source": "usage"
   }
  },
  "corrections": {
@@ -1062,10 +1074,10 @@
   }
  },
  "stats": {
-  "checks": 119,
+  "checks": 122,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 100
+  "unverified": 102
  }
 }

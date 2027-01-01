@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 67,
+  "reserved_episode_number": 68,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -65,7 +65,8 @@
     "4cb2b6c6": 64,
     "48122203": 65,
     "d0b50b20": 66,
-    "6b80c7a8": 67
+    "6b80c7a8": 67,
+    "24871186": 68
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -163,10 +164,10 @@
           "published_at": 0
         },
         "3": {
-          "pkg_id": "f5689c27",
-          "title": "كيف أخطأت الخريطة فغيرت وجه التاريخ للأبد؟",
+          "pkg_id": "24871186",
+          "title": "القارة القطبية الجنوبية صحراء رغم جليدها",
           "status": "reserved",
-          "reserved_at": 1798404059,
+          "reserved_at": 1798804151,
           "published_at": 0
         },
         "4": {
