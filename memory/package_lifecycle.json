@@ -1,37 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798814041,
+ "updated_at": 1798816736,
  "entries": [
-  {
-   "pkg_id": "a6a25c0f",
-   "started_at": 1798455574,
-   "started_at_cairo": "2026-12-28 12:59",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_12_reel",
-   "finished_at": 1798455630,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 13:00"
-  },
-  {
-   "pkg_id": "ca0f1440",
-   "started_at": 1798455630,
-   "started_at_cairo": "2026-12-28 13:00",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_12_reel",
-   "finished_at": 1798455805,
-   "reason": "LLMBudgetExhausted: انتهت الميزانية الزمنية الإجمالية لنداءات الذكاء الاصطناعي (حماية زمن الـ Job).",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 13:03"
-  },
   {
    "pkg_id": "7a08b147",
    "started_at": 1798455805,
@@ -3146,6 +3116,37 @@
    "alerted_at": 1798813406,
    "alerted_day": "2027-01-01",
    "alert_sent": true
+  },
+  {
+   "pkg_id": "a32c9f0b",
+   "started_at": 1798814985,
+   "started_at_cairo": "2027-01-01 16:49",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "الهمالايا سقف العالم وأعلى قممه",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798815959,
+   "reason": "QualityGateError: فشل الريل بعد 2 محاولات: محاولة 1: 43.17ث، محاولة 2: 37.57ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+   "alerted_at": 1798815960,
+   "finished_at_cairo": "2027-01-01 17:05",
+   "alert_sent": true
+  },
+  {
+   "pkg_id": "a27e8e54",
+   "started_at": 1798815960,
+   "started_at_cairo": "2027-01-01 17:06",
+   "status": "preview_sent",
+   "fmt": "reel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798816736,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 17:18"
   }
  ]
 }

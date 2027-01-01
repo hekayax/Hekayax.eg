@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 69,
+  "reserved_episode_number": 70,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -67,7 +67,8 @@
     "d0b50b20": 66,
     "6b80c7a8": 67,
     "24871186": 68,
-    "37e5ca66": 69
+    "37e5ca66": 69,
+    "a27e8e54": 70
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -179,10 +180,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "3f749878",
-          "title": "لماذا يضيع الوقت حين نحسبه بدقة بالغة؟",
+          "pkg_id": "a27e8e54",
+          "title": "الأنديز أطول سلسلة جبلية في العالم",
           "status": "reserved",
-          "reserved_at": 1798467408,
+          "reserved_at": 1798815977,
           "published_at": 0
         }
       },

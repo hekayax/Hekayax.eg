@@ -47,7 +47,8 @@
     "2027-01-01": [
       "slot_13_text",
       "slot_14_card",
-      "slot_15_carousel"
+      "slot_15_carousel",
+      "slot_16_reel"
     ]
   },
   "last_paused_alert_date": "2026-12-29",
@@ -290,5 +291,5 @@
       "at": "2027-01-01 15:31"
     }
   ],
-  "last_slot_run_ts": 1798810266
+  "last_slot_run_ts": 1798816736
 }
