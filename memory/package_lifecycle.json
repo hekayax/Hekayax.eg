@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798818546,
+ "updated_at": 1798819283,
  "entries": [
   {
    "pkg_id": "a4c3c325",
@@ -2080,14 +2080,14 @@
    "pkg_id": "29f6f0e2",
    "started_at": 1798731961,
    "started_at_cairo": "2026-12-31 17:46",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "هل تساءلت يومًا لماذا يظلّ الناس يراقبونك في الصمت، كأنهم يحملون أسرارًا لا يعرفونها؟",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798732489,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• العنوان مكرر جوّه الوصف («الغش الصغير يكشف ما بعده») — ممنوع يتكتب مرتين في نفس الكابشن.\n• مدة الفيديو (39.07ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798732490,
    "finished_at_cairo": "2026-12-31 17:54",
    "alert_sent": true
@@ -2096,16 +2096,17 @@
    "pkg_id": "e8fdf8ca",
    "started_at": 1798732490,
    "started_at_cairo": "2026-12-31 17:54",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "reel",
    "topic": "لماذا تبقى المدينة التي تحرس ماءها أطول من التي تحرس أسوارها؟",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798732783,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2026-12-31 17:59"
+   "finished_at_cairo": "2026-12-31 17:59",
+   "abandoned_at": 1798819283
   },
   {
    "pkg_id": "bc152b10",
