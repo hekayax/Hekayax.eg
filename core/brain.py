@@ -6042,6 +6042,10 @@ def build_content_from_library_item(item: dict, pillar: str = "", fmt: str = "re
             f"عنصر المكتبة {item.get('id')} فيه {len(scenes)} مشهد صالح — أقل من ٣، مش صالح للرندر.")
     scenes = scenes[:MAX_REEL_SCENES]
 
+    # V4.98 (بند ٢٦٢): نفس السطر لمسار المكتبة — الاستعلام لكل مشهد لازم يبان.
+    for _qi, _qsc in enumerate(scenes, 1):
+        print(f"SCENE_STOCK_QUERY: n={_qi} q={str(_qsc.get('stock_query') or '')} source=library", flush=True)
+
     closing_q = fields["closing_question"]
     if "؟" not in scenes[-1]["narration"] and "?" not in scenes[-1]["narration"]:
         _q = closing_q if ("؟" in closing_q or "?" in closing_q) else f"{closing_q}؟"
@@ -6253,7 +6257,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
             _next = None
             try:
                 if _lib.library_health().get("ok"):
-                    _next = _lib.take_next(pillar)
+                    _next = _lib.take_next_with_source(pillar, reason=_gate_reason or "providers_exhausted")
             except Exception:  # noqa: BLE001
                 _next = None
             if _next:
@@ -6727,6 +6731,13 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         log_warning("brain", "ensure_terminal_punctuation_failed", _end_exc)
 
     # V4.84 (بند ٢١٣): مصدر السكريبت صريح في اللوج — llm لما التوليد اشتغل فعلاً.
+    # V4.98 (بند ٢٦٢): الاستعلام النهائي لكل مشهد في اللوج — كان بيتحسب وبيضيع.
+    try:
+        for _qi, _qsc in enumerate(cleaned_scenes, 1):
+            print(f"SCENE_STOCK_QUERY: n={_qi} q={str((_qsc or {}).get('stock_query') or '')}", flush=True)
+    except Exception as _q_exc:  # noqa: BLE001
+        log_warning("brain", "scene_stock_query_log", _q_exc)
+
     # V4.97 (بند ٢٥٩): حقل واحد بيتحكم — `source_verification` المحسوب في الآخر. كان ممكن
     # `source_verified=true` يفضل من مسار قديم مع `source_exists=false`، وده تناقض بيوصل للكابشن.
     try:

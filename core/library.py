@@ -467,6 +467,144 @@ def take_next(pillar: str = "", reason: str = "providers_exhausted") -> dict | N
     return {"item": pick, "remaining": remaining, "used_count": st["used_count"]}
 
 
+# ==================== V4.98 (بند ٢٦١): مصدر حقيقي لعناصر المكتبة الواقعية ====================
+# قرار المالك: المحاور الواقعية (facts/history/geography) لازم مصدر حقيقي قابل للتحقق؛
+# لو البحث فشل منمنعش الحزمة — بنختار عنصر تاني بدل ما نقفل الشغل.
+FACTUAL_PILLARS = ("facts", "history", "geography")
+SOURCE_CACHE_NAME = "source_cache.json"
+SOURCE_TRY_MAX = 3
+
+
+def _source_cache_path() -> Path:
+    return _root() / SOURCE_CACHE_NAME
+
+
+def _load_source_cache() -> dict:
+    try:
+        path = _source_cache_path()
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+    except Exception as exc:  # noqa: BLE001 - الكاش مش حرج
+        print(f"LIBRARY_SOURCE_CACHE_READ_FAILED: {type(exc).__name__}", flush=True)
+    return {}
+
+
+def _save_source_cache(cache: dict) -> None:
+    try:
+        _atomic_write(_source_cache_path(), cache)
+    except Exception as exc:  # noqa: BLE001
+        print(f"LIBRARY_SOURCE_CACHE_WRITE_FAILED: {type(exc).__name__}", flush=True)
+
+
+def fetch_item_source(item: dict) -> dict | None:
+    """مصدر حقيقي للعنصر (ويكيبيديا/OpenLibrary/Crossref) — من الكاش أو بحث جديد.
+
+    بيرجع `{url, label, excerpt, at}` أو None. النتيجة بتتحفظ في `memory/library/source_cache.json`
+    عشان البحث ما يتكررش للعنصر نفسه (قرار المالك: المكتبة تتبني موثّقة بالتدريج).
+    """
+    key = str(item.get("id") or "")
+    if not key:
+        return None
+    cache = _load_source_cache()
+    hit = cache.get(key)
+    if isinstance(hit, dict) and str(hit.get("url") or "").startswith("http"):
+        print(f"LIBRARY_SOURCE_CACHED: id={key} url={hit['url']}", flush=True)
+        return hit
+    claim = " ".join(str(item.get(k) or "") for k in ("title", "angle", "hook")).strip()
+    docs: list = []
+    try:
+        from core import source_grounding as _sg
+        docs, _errs = _sg.fetch_sources_for_claim(claim, max_docs=SOURCE_TRY_MAX)
+    except Exception as exc:  # noqa: BLE001 - الشبكة مش حرجة، بنرجّع None
+        print(f"LIBRARY_SOURCE_FETCH_FAILED: id={key} err={type(exc).__name__}", flush=True)
+        return None
+    try:
+        from core import source_grounding as _sg2
+    except Exception:  # noqa: BLE001
+        _sg2 = None
+    for doc in docs or []:
+        url = str((doc or {}).get("url") or "").strip()
+        if not url.startswith("http"):
+            continue
+        if _sg2 is not None and _sg2.is_placeholder_source(url):
+            continue
+        label = _sg2._source_label(doc) if _sg2 is not None else url
+        rec = {"url": url, "label": label,
+               "excerpt": str((doc or {}).get("text") or "")[:400], "at": int(time.time())}
+        cache[key] = rec
+        _save_source_cache(cache)
+        print(f"LIBRARY_SOURCE_FOUND: id={key} url={url}", flush=True)
+        return rec
+    print(f"LIBRARY_SOURCE_MISSING: id={key} claim_chars={len(claim)}", flush=True)
+    return None
+
+
+def _candidates(pillar: str, limit: int) -> list:
+    """عناصر مرشّحة بالدور من غير أي استهلاك (peek) — للاختيار بسياسة المصدر."""
+    full = items(PRIMARY_STAGE)
+    if not full:
+        return []
+    st = _load_state()
+    last_id = str(st.get("last_id") or "")
+    ids = [str(it.get("id")) for it in full]
+    start = (ids.index(last_id) + 1) if last_id in ids else 0
+    ordered = full[start:] + full[:start]
+    titled = [it for it in ordered if str(it.get("title") or "").strip()]
+    pool = [it for it in titled if not pillar or str(it.get("pillar")) == str(pillar)] or titled
+    return pool[:max(1, limit)]
+
+
+def _commit_pick(pick: dict, reason: str) -> dict:
+    """تثبيت الاستهلاك لعنصر اتختار — نفس منطق `take_next` بالحرف."""
+    full = items(PRIMARY_STAGE)
+    st = _load_state()
+    st["last_id"] = str(pick.get("id"))
+    st["used_count"] = int(st.get("used_count") or 0) + 1
+    st["used_at"] = int(time.time())
+    _atomic_write(_state_path(), st)
+    remaining = max(0, len(full) - int(st["used_count"]))
+    print(f"SCRIPT_SOURCE: library id={pick.get('id')} reason={reason}", flush=True)
+    print(f"LIBRARY_FALLBACK_USED: id={pick.get('id')} reason={reason} "
+          f"pillar={pick.get('pillar')} remaining={remaining}", flush=True)
+    try:
+        _atomic_write(_root() / "summary.json", summary())
+    except Exception:  # noqa: BLE001
+        pass
+    return {"item": pick, "remaining": remaining, "used_count": st["used_count"]}
+
+
+def take_next_with_source(pillar: str = "", reason: str = "providers_exhausted") -> dict | None:
+    """اختيار عنصر بسياسة المصدر (V4.98).
+
+    المحور غير الواقعي: عنصر عادي، `source_kind=editorial_internal`.
+    المحور الواقعي: بندور على عنصر بمصدر حقيقي (كاش أو بحث). لو مفيش بعد ٣ محاولات،
+    بنختار عنصر من محور غير واقعي بدل ما نقفل الحزمة (قرار المالك)، وبنسجل السبب.
+    """
+    want = str(pillar or "")
+    if want not in FACTUAL_PILLARS:
+        out = take_next(want, reason)
+        if out:
+            out["item"]["source_kind"] = "editorial_internal"
+        return out
+    for cand in _candidates(want, SOURCE_TRY_MAX):
+        rec = fetch_item_source(cand)
+        if rec:
+            cand = dict(cand)
+            cand.update({"source_url": rec["url"], "source_label": rec.get("label") or "",
+                         "source_excerpt": rec.get("excerpt") or "", "source_kind": "external"})
+            return _commit_pick(cand, reason)
+        print(f"LIBRARY_SOURCE_SKIP_ITEM: id={cand.get('id')} reason=no_source", flush=True)
+    for alt in ("wisdom", "story_moral", "society"):
+        out = take_next(alt, reason)
+        if out:
+            out["item"]["source_kind"] = "editorial_internal"
+            print(f"LIBRARY_SOURCE_REROUTE: from={want} to={alt} "
+                  f"item={out['item'].get('id')} reason=no_source", flush=True)
+            return out
+    return None
+
+
 def summary() -> dict:
     """`/library`: عدد العناصر، التوزيع على المحاور، وآخر عنصر اتستخدم."""
     full = items(PRIMARY_STAGE)

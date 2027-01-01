@@ -1189,7 +1189,7 @@ async def _run_generate_one_impl(
                 _lib_content = None
                 try:
                     from core import library as _libmod
-                    _lib_pick = (_libmod.take_next(reason="providers_exhausted")
+                    _lib_pick = (_libmod.take_next_with_source(pillar=str(pillar or ""), reason="providers_exhausted")
                                   if _libmod.library_health().get("ok") else None)
                     if _lib_pick and isinstance(_lib_pick.get("item"), dict):
                         _lib_content = brain_mod.build_content_from_library_item(
