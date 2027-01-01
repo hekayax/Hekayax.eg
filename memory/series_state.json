@@ -2,7 +2,7 @@
   "season_number": 3,
   "season_name": "ميزان الفكر",
   "episode_number": 1,
-  "reserved_episode_number": 64,
+  "reserved_episode_number": 65,
   "recycled_episodes": [],
   "reserved_packages": {
     "5ffec5c2": 1,
@@ -62,7 +62,8 @@
     "c17f2878": 61,
     "fa6374f7": 62,
     "f309c69f": 63,
-    "4cb2b6c6": 64
+    "4cb2b6c6": 64,
+    "48122203": 65
   },
   "total_published_ever": 14,
   "last_archive_at_count": 0,
@@ -130,10 +131,10 @@
           "published_at": 0
         },
         "5": {
-          "pkg_id": "786f0a52",
-          "title": "كيف ترد على من يستفزك بهدوء يفقده صوابه؟",
+          "pkg_id": "48122203",
+          "title": "لماذا ينام القط معظم يومه",
           "status": "reserved",
-          "reserved_at": 1798393058,
+          "reserved_at": 1798797194,
           "published_at": 0
         }
       },

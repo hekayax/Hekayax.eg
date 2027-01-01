@@ -1,0 +1,13 @@
+{
+  "pkg_id": "c3e5eae7",
+  "app_version": "5.03",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "بخار النَفَس يظهر في البرد",
+  "source_reference": "",
+  "error_type": "PackageLevelError",
+  "error": "ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي 151.3ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل.",
+  "generated_at": 1798797070
+}

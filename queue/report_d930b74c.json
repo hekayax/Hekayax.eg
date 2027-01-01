@@ -1,0 +1,13 @@
+{
+  "pkg_id": "d930b74c",
+  "app_version": "5.03",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "ماذا لو كانت خريطة البحر التي لا يلمسها أحد، حاملة أسرار تُغيّر مسار الأمم؟",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.30ث) خارج النطاق المعتمد (44.5–60.5ث)",
+  "generated_at": 1798796441
+}

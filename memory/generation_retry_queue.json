@@ -12,14 +12,14 @@
   },
   "a7786f4f": {
     "pkg_id": "a7786f4f",
-    "attempts": 2,
+    "attempts": 3,
     "created_at": 1798709244,
     "format": "",
     "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
     "reason": "unconfirmed_publish",
-    "next_at": 1798738044,
-    "updated_at": 1798736244,
-    "last_reason": "إعادة المحاولة ماأنتجتش حزمة"
+    "next_at": 1798798871,
+    "updated_at": 1798797071,
+    "last_reason": "PackageLevelError: ميزانية الحزمة الزمنية خلصت قبل محاولة الرندر 3 (المتبقي 151.3ث) — الحزمة اتحفظت للإعادة بدل ما الجوب يتقتل."
   },
   "5efd298a": {
     "pkg_id": "5efd298a",
