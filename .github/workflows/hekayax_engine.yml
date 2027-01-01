@@ -562,15 +562,36 @@ jobs:
 
       # V4.90 (بند ٢٣٤): أرشيف للميديا — الدرايف ميت والتوكن محتاج إعادة ربط، فمفيش طريقة
       # نشوف الريل غير تليجرام. الـartifact بيحل ده: mp4 + تقرير الحزمة، وبيتاح برابط مباشر.
+      # V5.00 (بند ٢٦٦): إصلاح الـENOENT في الأرتيفاكت (رجوع لوحده بعد إرجاع الوركفلو).
+      # المجلد بيتجهّز من **الملفات الموجودة بس** (`cp -L` بيجسّد اللينكات ويتخطى المكسور)،
+      # والرفع من المجلد ده — فمستحيل يتزِپ ملف مش موجود. مفيش أي تعديل تاني على الوركفلو هنا.
+      - name: Stage reel media for artifact (existing files only)
+        if: always()
+        run: |
+          rm -rf artifact_stage && mkdir -p artifact_stage
+          staged=0
+          skipped=0
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            if [ -f "$f" ] && [ -s "$f" ]; then
+              mkdir -p "artifact_stage/$(dirname "$f")"
+              if cp -L "$f" "artifact_stage/$f" 2>/dev/null; then staged=$((staged+1)); else skipped=$((skipped+1)); fi
+            else
+              skipped=$((skipped+1))
+              echo "ARTIFACT_SKIP_MISSING: $f"
+            fi
+          done < <(find . -maxdepth 4 \( -path './build_gen_*' -o -path './build_resume_*' \) \( -name '*.mp4' -o -name '*.json' \) 2>/dev/null | sort)
+          echo "ARTIFACT_STAGE: staged=$staged skipped=$skipped"
+          du -sh artifact_stage 2>/dev/null || true
+          find artifact_stage -type f -ls | head -40 || true
+          if [ "$staged" -eq 0 ]; then echo "::warning::ARTIFACT_STAGE_EMPTY — مفيش ملفات ميديا موجودة في التشغيلة دي"; fi
+
       - name: Upload reel media artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reel-media-${{ github.run_id }}
-          path: |
-            build_gen_*/**/*.mp4
-            build_gen_*/**/*.json
-            build_resume_*/**/*.mp4
+          path: artifact_stage/
           if-no-files-found: warn
           retention-days: 7
 

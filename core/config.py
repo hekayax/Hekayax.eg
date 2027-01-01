@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.99"
+APP_VERSION = "5.00"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -463,8 +463,9 @@ LLM_PROVIDER_TPM_TOKENS = {
 LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
 # V4.78 (بند ٣٠): ميزانية جدار ساعة للحزمة كلها — جوب ٢٠ دقيقة، فبنقف عند ١٣ ونكمّل بمسار متدهور.
 # V4.78 (بند ٣٥): مصدر واحد لزوج (مهلة الخطوة، ميزانية الحزمة) — عشان الوركفلو والإعداد ما يتفرّقوش.
-# V4.96 (بند ٢٥٦): ميزانية الحزمة ٦ دقايق + هامش ٣ = خطوة ٩ دقايق، والـjob ١٢ — الحزمة
-# تخلص في ٥–٨ دقايق بدل ما تقعد ٢٠ دقيقة وتحبس الطابور.
+# V4.99: الأرقام رجعت للحالة المعروفة-سليمة (خطوة ٢٠ دقيقة، ميزانية حزمة ٧٨٠ ثانية = ١٣ دقيقة،
+# هامش ٣ دقايق) بعد ما الوركفلو اتقتل من GitHub بسبب تعديل الـconcurrency. تقليل الميزانية
+# (خطوة ٩ / حزمة ٣٦٠) هيرجع في نسخة لوحده مع تعديل الوركفلو، مش هنا.
 PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
 PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
 # أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.
