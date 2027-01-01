@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798832684,
+ "updated_at": 1798835964,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -1061,6 +1061,14 @@
   "حضارتين": {
    "at": 1798832684,
    "source": "usage"
+  },
+  "انتاجيتنا": {
+   "at": 1798835949,
+   "source": "usage"
+  },
+  "ابنالهيثم": {
+   "at": 1798835964,
+   "source": "usage"
   }
  },
  "corrections": {
@@ -1210,10 +1218,10 @@
   }
  },
  "stats": {
-  "checks": 134,
+  "checks": 135,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 111
+  "unverified": 112
  }
 }
