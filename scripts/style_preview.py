@@ -35,7 +35,7 @@ SAMPLES = (
 
 
 def render_previews(out_dir: Path, *, motion_mode: str | None = None, label: str | None = None,
-                    illustrations: bool = False) -> list[Path]:
+                    illustrations: bool = False, active_index: int | None = None) -> list[Path]:
     # V4.80 (بند ١٨٢): الرسومات مطفية افتراضياً — الخلفية السادة والنص عليها.
     st = _ss.load_style(quiet=True)
     if motion_mode:
@@ -62,7 +62,9 @@ def render_previews(out_dir: Path, *, motion_mode: str | None = None, label: str
             base.alpha_composite(Image.open(bg_png).convert("RGBA"))
         txt_png = out_dir / f"_txt_{name}"
         _td.render_designed_overlay(sentence, txt_png, style=st, bg_luma=luma,
-                                    label=label if label is not None else default_label)
+                                    label=label if label is not None else default_label,
+                                    spoken_count=len(sentence.split()),
+                                    active_index=active_index)
         base.alpha_composite(Image.open(txt_png).convert("RGBA"))
         dest = out_dir / name
         base.convert("RGB").save(dest, "PNG")
@@ -85,8 +87,11 @@ def main() -> int:
     ap.add_argument("--motion", default="")
     ap.add_argument("--label", default=None)
     ap.add_argument("--no-illustrations", action="store_true")
+    # V4.99: معاينة الكاريوكي — فهرس الكلمة اللي بتتنطق دلوقتي.
+    ap.add_argument("--active-index", type=int, default=None)
     args = ap.parse_args()
     render_previews(Path(args.out_dir), motion_mode=(args.motion or None), label=args.label,
+                    active_index=args.active_index,
                     illustrations=not args.no_illustrations)
     return 0
 

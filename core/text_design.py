@@ -144,6 +144,7 @@ def render_designed_overlay(
     label: str = "",
     keyword: str | None = None,
     motion_mode: str | None = None,
+    active_index: int | None = None,
 ) -> Path:
     """PNG شفاف: الجملة كتصميم + الليبل الصغير فوق.
 
@@ -213,7 +214,14 @@ def render_designed_overlay(
         max(int(text_cfg.get("stroke_width", 5)), int(contrast["stroke_width"]) - 1),
         max(int(text_cfg.get("shadow_alpha", 120)), int(contrast["shadow_alpha"]) - 40),
     )
-    _gold_flags = gold_flags(words, kw_word)
+    # V4.99 (بند ٢٦٤): كاريوكي حقيقي — الكلمة اللي بتتنطق دلوقتي هي الدهبي، والخط تحتها بيتحرك
+    # معاها. قبل كده كانت كلمة مفتاحية واحدة ثابتة الجملة كلها، فالمشاهد شافها «كلمة واحدة مظللة».
+    _karaoke = (mode != "block" and active_index is not None
+                and 0 <= int(active_index) < len(words))
+    if _karaoke:
+        _gold_flags = [bool(i == int(active_index)) for i in range(len(words))]
+    else:
+        _gold_flags = gold_flags(words, kw_word)
     space_w = gap
     side = int(safe.get("side_margin", 56))
     right_edge = REEL_W - side
@@ -229,7 +237,7 @@ def render_designed_overlay(
         for wi in line:
             w = words[wi]
             _isnum = is_number_token(w)
-            f = num_font if _isnum else (kw_font if _clean_token(w) == kw_norm else base_font)
+            f = num_font if _isnum else (kw_font if _gold_flags[wi] else base_font)
             widths.append(text_size(draw, display_digits(w) if _isnum else w, f, rtl=not _isnum)[0])
         row_w = sum(widths) + space_w * max(0, len(line) - 1)
         # السطر بيتوسّط في العرض الآمن، والرسم من اليمين للشمال.
@@ -237,7 +245,7 @@ def render_designed_overlay(
         for wi, ww in zip(line, widths):
             w = words[wi]
             is_num = is_number_token(w)
-            is_kw = _clean_token(w) == kw_norm
+            is_kw = _gold_flags[wi]
             f = num_font if is_num else (kw_font if is_kw else base_font)
             # V4.78 (بند ١٧٠): كلمة دهبي واحدة بس في الجملة — الرقم بيكبر ١.٨×
             # لكنه أبيض إلا لو هو نفسه الكلمة المفتاحية.

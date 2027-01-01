@@ -1,5 +1,5 @@
 // V4.78 (بند ١٨): نسخة الوركر من مكان واحد — كل نص بيوصل للمستخدم بيتحسب منها.
-const WORKER_VERSION = "4.98";
+const WORKER_VERSION = "4.99";
 
 const RATE_LIMIT_BUCKETS = {
   publish: [],  // النشر والرفض والـ Kill Switch — عداد مستقل لا يتأثر أبداً بفحص /status

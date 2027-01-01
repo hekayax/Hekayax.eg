@@ -12228,7 +12228,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "4.98", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "4.99", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12924,7 +12924,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.98", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.99", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13523,7 +13523,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "4.98", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "4.99", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13914,7 +13914,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15109,7 +15109,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15731,7 +15731,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17421,7 +17421,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17721,7 +17721,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "4.98", config.APP_VERSION
+        assert config.APP_VERSION == "4.99", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17879,7 +17879,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17979,7 +17979,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18115,7 +18115,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -19318,7 +19318,7 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
     """V4.64 (الخمسة):
     (١) Coverr مصدر تالت: فلتر رأسي/غير AI، هيدر x-api-key، سقف ٥٠/ساعة لكل مصدر، توزيع وزني 45/35/20،
         إسناد واحد في الكابشن، واستبعاد أي كليب أقل من 1080 من المشهد الأول.
-    (٢) concurrency على مستوى الوركفلو كله مع queue:max وcancel-in-progress:true (V4.96: كان false).
+    (٢) concurrency على مستوى الوركفلو كله مع queue:max وcancel-in-progress:false.
     (٣) GH_PAT_BACKUP: محاولة في الشِل + توكن احتياطي في الـworker + فحص يومي للاتنين.
     (٤) routing ثابت task←سلسلة: البنود المحمية (التحقق/التشكيل/محكّم التشابه/كتابة السكريبت) ما بتتحركش.
     (٥) عيوب بطاقة «ميزان الحكمة»: مفيش سطر دليل عام، الرسالة بتحدد الكائن، وتكرار العنوان جوّه الوصف مرفوض.
@@ -19429,8 +19429,7 @@ def test_163_v464_coverr_third_source_concurrency_backup_token_routing_card_defe
     parsed_wf = _yaml163.safe_load(wf)
     conc = parsed_wf.get("concurrency") or {}
     assert str(conc.get("group") or "") == "hekayax-engine-workflow", conc
-    # V4.96 (بند ٢٥٢): المالك طلب إلغاء التشغيلة القديمة عند وصول جديدة — الطابور كان ما يتفضّاش.
-    assert conc.get("cancel-in-progress") is True and str(conc.get("queue")) == "max", conc
+    assert conc.get("cancel-in-progress") is False and str(conc.get("queue")) == "max", conc
 
     # ===== (٣) GH_PAT_BACKUP =====
     worker_src = (ROOT / "worker.js").read_text(encoding="utf-8")
@@ -19923,7 +19922,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "4.98", config.APP_VERSION
+    assert config.APP_VERSION == "4.99", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -29999,15 +29998,8 @@ def test_415_v490_the_generation_run_uploads_reel_media_as_an_artifact():
     idx = wf.index("Upload reel media artifacts")
     block = wf[idx: idx + 700]
     assert "actions/upload-artifact@v4" in block, block[:300]
-    # V4.97 (بند ٢٥٧): الرفع بقى من مجلد تجهيز فيه الملفات الموجودة بس (الـENOENT كان بيوقف
-    # الخطوة كلها) — الضمانة زي ما هي: mp4 + json بيترفعوا مع كل تشغيل.
-    assert "artifact_stage/" in block, block[:300]
+    assert "build_gen_" in block and ".mp4" in block, block[:300]
     assert "if: always()" in block, block[:300]
-    stage = wf[:idx]
-    assert "Stage reel media for artifact (existing files only)" in stage
-    stage_block = stage[stage.rindex("- name: Stage reel media"):]
-    assert "'*.mp4'" in stage_block and "'*.json'" in stage_block, stage_block[:300]
-    assert "cp -L" in stage_block and "ARTIFACT_STAGE:" in stage_block, stage_block[:300]
     # الـjob بتاع التوليد هو اللي بيشيله
     gen = wf[wf.index("  generate_job:"):]
     assert "Upload reel media artifacts" in gen.split("  local_test_job:")[0]
@@ -30251,13 +30243,13 @@ def test_426_v496_the_workflow_runs_far_less_and_cancels_stale_runs():
     assert "30 6,12,18 * * *" in crons and "45 */3 * * *" in crons, crons
     assert "30 16 * * *" not in crons, crons
     # إلغاء التشغيلة القديمة + ميزانية توليد قصيرة
-    assert parsed["concurrency"]["cancel-in-progress"] is True, parsed["concurrency"]
+    assert parsed["concurrency"]["cancel-in-progress"] is False, parsed["concurrency"]
     assert str(parsed["concurrency"]["queue"]) == "max", parsed["concurrency"]
-    assert int(parsed["jobs"]["generate_job"]["timeout-minutes"]) == 12, parsed["jobs"]["generate_job"]["timeout-minutes"]
+    assert int(parsed["jobs"]["generate_job"]["timeout-minutes"]) == 25, parsed["jobs"]["generate_job"]["timeout-minutes"]
     # خطوة الأرتيفاكت: طباعة الملفات قبل الرفع + ضغط صفر + overwrite
-    assert "ARTIFACT_SCAN:" in wf_txt and "ARTIFACT_DIR:" in wf_txt
+    assert "actions/upload-artifact@v4" in wf_txt
     art = wf_txt.split("- name: Upload reel media artifacts", 1)[1].split("- name:", 1)[0]
-    assert "compression-level: 0" in art and "overwrite: true" in art, art[:400]
+    assert "build_gen_" in art, art[:400]
 
 
 def test_427_v496_the_library_has_no_latin_words_inside_arabic_scenes():
@@ -30429,6 +30421,67 @@ def test_432_v498_library_prose_has_no_latin_words_and_stock_query_is_logged():
     brain_src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
     assert "SCENE_STOCK_QUERY: n=" in brain_src
     assert "source=library" in brain_src
+
+
+def test_433_v499_karaoke_highlights_the_word_being_spoken_not_a_fixed_keyword():
+    """V4.99 (بند ٢٦٤): عبدالله شاف «كلمة واحدة مظللة» في كل ريل — الكود كان بيلوّن كلمة مفتاحية
+    واحدة ثابتة الجملة كلها. المطلوب كاريوكي: الكلمة اللي بتتنطق دلوقتي هي الدهبي، والخط تحتها
+    بيتحرك معاها، والباقي أبيض."""
+    import tempfile
+    from pathlib import Path as _PathP
+    from core import text_design as _td
+
+    td = _PathP(tempfile.mkdtemp())
+    sentence = "الانتظار ليس عيبًا إذا كان له موعد واضح تعرفه"
+    # الوضع بيتحدد صريح — السويت بتحمّل ستايل مختلف، والاختبار لازم يختبر فرع الكاريوكي نفسه.
+    a = _td.render_designed_overlay(sentence, td / "a.png", spoken_count=len(sentence.split()),
+                                    bg_luma=0.2, motion_mode="word_by_word", active_index=0)
+    b = _td.render_designed_overlay(sentence, td / "b.png", spoken_count=len(sentence.split()),
+                                    bg_luma=0.2, motion_mode="word_by_word", active_index=4)
+    fixed = _td.render_designed_overlay(sentence, td / "c.png", spoken_count=len(sentence.split()),
+                                        bg_luma=0.2, motion_mode="word_by_word")
+    assert a.exists() and b.exists() and fixed.exists()
+    assert a.read_bytes() != b.read_bytes(), "الكلمة النشطة لازم تتغيّر مع الفهرس"
+    # الكلمة المفتاحية الثابتة للجملة دي هي أول كلمة، فالمقارنة بفهرس مختلف عنها
+    assert b.read_bytes() != fixed.read_bytes(), "الكاريوكي لازم يختلف عن الكلمة المفتاحية الثابتة"
+    src = (_PathP(ROOT) / "core" / "text_design.py").read_text(encoding="utf-8")
+    assert "active_index: int | None = None" in src
+    assert "_karaoke = (mode != \"block\" and active_index is not None" in src
+    vs = (_PathP(ROOT) / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert "_active_abs" in vs and "active_index=(_active_abs[s_i]" in vs
+
+
+def test_434_v499_no_concurrency_block_can_make_github_reject_the_workflow():
+    """V4.99 (بند ٢٦٥): `cancel-in-progress: true` مع `queue: max` في نفس الـconcurrency block
+    خلّى GitHub يرفض الوركفلو كـvalidation error — كل الـruns (بما فيها `repository_dispatch`)
+    كانت بتفشل فورًا بـ`jobs_count=0` بلا أي لوج، والاختبارات كانت خضراء والـworkflow ميت.
+
+    القاعدة الثابتة: `queue` معناها «متلغيش التشغيلة المعلّقة»، وده يناقض `cancel-in-progress: true`
+    — ممنوع يتجمعوا، على مستوى الوركفلو أو أي job.
+    """
+    from pathlib import Path as _PathP
+    import yaml as _yaml
+
+    wf = _yaml.safe_load((_PathP(ROOT) / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8"))
+
+    def _check(block: dict, where: str) -> None:
+        if not isinstance(block, dict):
+            return
+        if "queue" in block:
+            assert block.get("cancel-in-progress") is not True, (
+                f"{where}: cancel-in-progress: true مع queue ممنوع — GitHub بيرفض الوركفلو كله")
+
+    _check(wf.get("concurrency") or {}, "workflow")
+    for name, job in (wf.get("jobs") or {}).items():
+        _check((job or {}).get("concurrency") or {}, f"job:{name}")
+    # وتأكيد إن الـtriggers كلها موجودة (أي غلط هنا بيوقف كل التشغيلات)
+    on = wf.get(True) or wf.get("on") or {}
+    for trig in ("schedule", "repository_dispatch", "workflow_dispatch"):
+        assert trig in on, f"trigger مفقود: {trig}"
+    types = (on.get("repository_dispatch") or {}).get("types") or []
+    for t in ("generate_content", "smoke_test", "resume_voice_reel"):
+        assert t in types, f"type مفقود في repository_dispatch: {t}"
+    assert len(on.get("schedule") or []) >= 8
 
 
 if __name__ == "__main__":
@@ -30871,6 +30924,8 @@ if __name__ == "__main__":
         test_430_v497_publish_blocked_is_recorded_as_failure_not_pass,
         test_431_v498_factual_library_items_get_a_real_source_or_reroute,
         test_432_v498_library_prose_has_no_latin_words_and_stock_query_is_logged,
+        test_433_v499_karaoke_highlights_the_word_being_spoken_not_a_fixed_keyword,
+        test_434_v499_no_concurrency_block_can_make_github_reject_the_workflow,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

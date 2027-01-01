@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "4.98"
+APP_VERSION = "4.99"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -465,8 +465,8 @@ LLM_OUTPUT_TOKENS_MIN = env_int("LLM_OUTPUT_TOKENS_MIN", 1024, 256, 8192)
 # V4.78 (بند ٣٥): مصدر واحد لزوج (مهلة الخطوة، ميزانية الحزمة) — عشان الوركفلو والإعداد ما يتفرّقوش.
 # V4.96 (بند ٢٥٦): ميزانية الحزمة ٦ دقايق + هامش ٣ = خطوة ٩ دقايق، والـjob ١٢ — الحزمة
 # تخلص في ٥–٨ دقايق بدل ما تقعد ٢٠ دقيقة وتحبس الطابور.
-PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 9, 5, 60)
-PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 360, 120, 3600)
+PACKAGE_STEP_TIMEOUT_MIN = env_int("PACKAGE_STEP_TIMEOUT_MIN", 20, 10, 60)
+PACKAGE_WALL_BUDGET_SEC = env_int("PACKAGE_WALL_BUDGET_SEC", 780, 120, 3600)
 # أقل هامش مسموح بعد ما الميزانية تضرب (رندر/QA/نشر) — ٣ دقايق.
 PACKAGE_WALL_HEADROOM_MIN = env_int("PACKAGE_WALL_HEADROOM_MIN", 3, 1, 15)
 

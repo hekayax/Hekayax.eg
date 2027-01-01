@@ -1169,6 +1169,14 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         # الحل: عدّاد تراكمي لعدد الكلمات المنطوقة لحد اللحظة دي في الجملة كلها.
         _visible_counts = karaoke_visible_counts(
             k_steps, len(str(display_narrations[idx]).split()), first_scene_full=(idx == 0))
+        # V4.99: الفهرس المطلق للكلمة اللي بتتنطق دلوقتي (كاريوكي) — تراكمي على الجملة.
+        _active_abs: list[int] = []
+        _seen_words = 0
+        for _st in k_steps:
+            _gw, _ai = _st[0], int(_st[1])
+            _active_abs.append(_seen_words + min(_ai, max(0, len(_gw) - 1)))
+            if _ai >= len(_gw) - 1:
+                _seen_words += len(_gw)
         for s_i, (g_words, active_idx, st, en) in enumerate(k_steps):
             st_clamped = max(sub_start_s, min(st, sub_end_s - 0.02))
             en_clamped = max(st_clamped + 0.02, min(en, sub_end_s))
@@ -1193,6 +1201,7 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
                     spoken_count=_visible_counts[s_i],
                     style=_style, bg_luma=_bg_luma,
                     label=ep_label or badge_ar,
+                    active_index=(_active_abs[s_i] if s_i < len(_active_abs) else None),
                 )
             except Exception as _des_exc:  # noqa: BLE001
                 print(f"STYLE_TEXT_FALLBACK: {type(_des_exc).__name__}: {str(_des_exc)[:120]}", flush=True)

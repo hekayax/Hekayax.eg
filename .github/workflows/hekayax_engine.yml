@@ -5,8 +5,8 @@ on:
     # 1. V4.63 (بند ٦): كرون واحد كل ساعة عند :07 — وresolve_active_daily_slot هي اللي تقرر
     #    أي موعد من الـ13 موعد بتوقيت القاهرة (10:00 → 22:00). الدقيقة :07 عشان زحام بداية الساعة.
     - cron: "7 * * * *"
-    # 1b. V4.96: فحص خفيف لالتقاط أي ريل مستحق لصوت مؤهّل — ٣ مرات/يوم بدل كل ساعة (٢٤ تشغيلة/يوم على نفس
-    # مجموعة الـconcurrency كانت بتخلّي الطابور ما يتفضّاش أبدًا (يتخطى فوراً لو مفيش ريل مستحق).
+    # 1b. V4.96: فحص خفيف لالتقاط أي ريل مستحق لصوت مؤهّل — ٣ مرات/يوم بدل كل ساعة (٢٤ تشغيلة/يوم
+    # على نفس مجموعة الـconcurrency كانت بتخلّي الطابور ما يتفضّاش أبدًا؛ يتخطى فوراً لو مفيش ريل مستحق).
     - cron: "30 6,12,18 * * *"
     # 1c. V4.96: حسم أقفال النشر وإعادة المحاولات كل ٣ ساعات بدل كل ساعة (٨ تشغيلات/يوم بدل ٢٤).
     - cron: "45 */3 * * *"
@@ -23,7 +23,7 @@ on:
     # 6. فحص الاعتماديات الأسبوعي — كل يوم اثنين 06:00 UTC (V4.63: الوظيفة بقت بتشتغل فعلاً بشرط الكرون).
     - cron: "0 6 * * 1"
     # 8. V4.65: فحص المناسبات — نص الليل (00:00 القاهرة). V4.96: اتدمج مع فحص ما بعد المغرب
-    # (كان `30 16 * * *`) عشان نقلل التشغيلات؛ الفحص لسه بيغطي المناسبتين من نفس التشغيل.
+    # (كان `30 16 * * *`) عشان نقلل التشغيلات.
     - cron: "0 22 * * *"
     # 7. V4.63 (بند ١٠): فحص موديلات المزوّدين كل يومين — إيه اللي لسه مجاني وشغّال، وممنوع انتقال
     #    لموديل بفلوس أو انتقال قبل نداء عربي سليم.
@@ -120,9 +120,7 @@ permissions:
 # إلغاء التشغيلة المعلّقة (pending) لما تشغيلة جديدة تدخل نفس المجموعة — `queue: max` بيحميها.
 concurrency:
   group: hekayax-engine-workflow
-  # V4.96 (بند ٢٥٢): تشغيلة جديدة بتلغي القديمة المتعلّقة. ١٢ كرون على مجموعة واحدة مع تشغيلات
-  # بتوصل ٢٠ دقيقة = الطابور ما بيتفضّاش أبدًا، وكل تشغيلة بتستهلك حصة مزوّدين وعنصر مكتبة.
-  cancel-in-progress: true
+  cancel-in-progress: false
   queue: max
 
 jobs:
@@ -296,7 +294,7 @@ jobs:
       - name: Run Isolated Local Test (Zero Telegram / Zero Drive / Zero Meta / Zero Git Push)
         # V4.78 (بند ٣٥): نفس مهلة الخطوة الإنتاجية (PACKAGE_STEP_TIMEOUT_MIN) — الأونلاين الجاف
         # بيعمل نفس الشغل تقريباً، فميزانية الحزمة لازم تلاقي نفس الهامش.
-        timeout-minutes: 9
+        timeout-minutes: 20
         env:
           CONTENT_FORMAT: ${{ steps.route.outputs.format }}
           TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}
@@ -348,7 +346,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && ((github.event.inputs.mode == 'generate' && github.event.inputs.dry_run != 'true') || github.event.inputs.mode == 'plan' || github.event.inputs.mode == 'process_voice_queue')) ||
       (github.event_name == 'schedule' && (github.event.schedule == '7 * * * *' || github.event.schedule == '30 6,12,18 * * *'))
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     concurrency:
       group: hekayax-state-writer
       cancel-in-progress: false
@@ -475,7 +473,7 @@ jobs:
         # V4.67 (بند ٦): continue-on-error اتشال — كان بيخلّي الـjob أخضر والتوليد فاشل فالحزم تعلق بصمت.
         # V4.78 (بند ٣٥): 20 دقيقة = PACKAGE_STEP_TIMEOUT_MIN في core/config.py، وميزانية الحزمة 780ث
         # فبيفضل 420ث (7 دقايق) للرندر/QA/النشر بعد ما الميزانية تضرب. ممنوع تنزيل الرقم ده لوحده.
-        timeout-minutes: 9
+        timeout-minutes: 20
         continue-on-error: false
         env:
           TOPIC: ${{ github.event.client_payload.topic || github.event.inputs.topic || '' }}
@@ -564,53 +562,16 @@ jobs:
 
       # V4.90 (بند ٢٣٤): أرشيف للميديا — الدرايف ميت والتوكن محتاج إعادة ربط، فمفيش طريقة
       # نشوف الريل غير تليجرام. الـartifact بيحل ده: mp4 + تقرير الحزمة، وبيتاح برابط مباشر.
-      # V4.96 (بند ٢٥٣): الرفع كان بيفشل في إنشاء الـzip من غير أي تشخيص في اللوج. بنطبع
-      # الملفات وأحجامها قبل الرفع، وبنرفع بضغط صفر (mp4 مضغوط أصلاً — الضغط كان بياخد وقت
-      # ويفشل)، و`overwrite: true` عشان اسم الأرتيفاكت ما يتعارضش.
-      - name: List reel media files before artifact upload
-        if: always()
-        run: |
-          echo "ARTIFACT_SCAN: pwd=$(pwd)"
-          ls -d build_gen_* build_resume_* 2>/dev/null || echo "ARTIFACT_SCAN: no build dirs"
-          for d in build_gen_* build_resume_*; do
-            [ -d "$d" ] || continue
-            echo "ARTIFACT_DIR: $d size=$(du -sh "$d" 2>/dev/null | cut -f1)"
-            ls -la "$d" 2>/dev/null | head -40
-          done
-          echo "ARTIFACT_SCAN_MP4_COUNT: $(find . -maxdepth 3 -name '*.mp4' -newermt '-6 hours' 2>/dev/null | wc -l)"
-          find . -maxdepth 3 -name '*.mp4' -newermt '-6 hours' -exec ls -la {} + 2>/dev/null | head -20 || true
-
-      # V4.97 (بند ٢٥٧): الـENOENT كان بيجي من glob بيشاور على ملف مش موجود (أو لينك مكسور)،
-      # وupload-artifact بيفشل الخطوة كلها. بنجهّز مجلد فيه **الملفات الموجودة بس** (cp -L
-      # بيجسّد اللينكات وبيتخطى المكسور)، والرفع من المجلد ده — فمستحيل يتزِپ ملف مش موجود.
-      - name: Stage reel media for artifact (existing files only)
-        if: always()
-        run: |
-          rm -rf artifact_stage && mkdir -p artifact_stage
-          staged=0; skipped=0
-          while IFS= read -r f; do
-            [ -n "$f" ] || continue
-            if [ -f "$f" ] && [ -s "$f" ]; then
-              mkdir -p "artifact_stage/$(dirname "$f")"
-              if cp -L "$f" "artifact_stage/$f" 2>/dev/null; then staged=$((staged+1)); else skipped=$((skipped+1)); fi
-            else
-              skipped=$((skipped+1)); echo "ARTIFACT_SKIP_MISSING: $f"
-            fi
-          done < <(find . -maxdepth 4 \( -path './build_gen_*' -o -path './build_resume_*' \) \( -name '*.mp4' -o -name '*.json' \) 2>/dev/null | sort)
-          echo "ARTIFACT_STAGE: staged=$staged skipped=$skipped"
-          du -sh artifact_stage 2>/dev/null || true
-          find artifact_stage -type f -ls | head -40 || true
-          if [ "$staged" -eq 0 ]; then echo "::warning::ARTIFACT_STAGE_EMPTY — مفيش ملفات ميديا موجودة في التشغيلة دي"; fi
-
       - name: Upload reel media artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reel-media-${{ github.run_id }}
-          path: artifact_stage/
+          path: |
+            build_gen_*/**/*.mp4
+            build_gen_*/**/*.json
+            build_resume_*/**/*.mp4
           if-no-files-found: warn
-          compression-level: 0
-          overwrite: true
           retention-days: 7
 
       - name: Commit & Push Queue, Reports & Memory (Safe Rebase-Abort Retry)
