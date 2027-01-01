@@ -854,19 +854,24 @@ def _normalize_wide_payload(raw):
         if not isinstance(scenes, list) or not scenes:
             return raw
         title = str(raw.get("title") or "").strip()
-        _fam = str(raw.get("visual_family") or "cinematic calm arabic interior").strip()
+        _fam = str(raw.get("visual_family") or "documentary detail still").strip()
         _filled = 0
         if all(isinstance(sc, str) for sc in scenes):
             _lines = [sc.strip() for sc in scenes if str(sc).strip()]
             if not _lines:
                 return raw
             # V4.78 (بند ١٥٧): الاستعلام من معنى الجملة — ممنوع قالب فيه رقم المشهد.
-            _scenes_out = [{"narration": ln, "narration_tts": ln,
-                            "stock_query": scene_query_from_narration(ln, _fam),
-                            "mood": "deep", "sfx": "none"} for _i, ln in enumerate(_lines)]
+            _scenes_out = []
+            _prev_q = ""
+            for _i, ln in enumerate(_lines):
+                _q = scene_query_from_narration(ln, _fam, previous_query=_prev_q)
+                _prev_q = _q or _prev_q
+                _scenes_out.append({"narration": ln, "narration_tts": ln,
+                                    "stock_query": _q, "mood": "deep", "sfx": "none"})
         elif all(isinstance(sc, dict) for sc in scenes):
             # V4.78 (بند ٨٣): الطلب بقى صغير (narration + narration_tts بس) — الباقي بيتكمّل هنا.
             _scenes_out = []
+            _prev_q = ""
             for _i, sc in enumerate(scenes):
                 _sc = dict(sc)
                 _nar = str(_sc.get("narration") or "").strip()
@@ -875,7 +880,8 @@ def _normalize_wide_payload(raw):
                     _filled += 1
                 if (not str(_sc.get("stock_query") or "").strip()
                         or re.search(r"\bscene\b|\d", str(_sc.get("stock_query") or ""), re.IGNORECASE)):
-                    _sc["stock_query"] = scene_query_from_narration(_nar, _fam)
+                    _sc["stock_query"] = scene_query_from_narration(_nar, _fam, previous_query=_prev_q)
+                _prev_q = str(_sc.get("stock_query") or "") or _prev_q
                 _sc.setdefault("mood", "deep")
                 _sc.setdefault("sfx", "none")
                 _scenes_out.append(_sc)
@@ -889,7 +895,7 @@ def _normalize_wide_payload(raw):
         out.setdefault("hook_candidates", [title] if title else [])
         out.setdefault("core_concept", title)
         out.setdefault("source_reference", "")
-        out.setdefault("visual_family", "cinematic calm")
+        out.setdefault("visual_family", "documentary detail still")
         out.setdefault("cover_subtitle", "")
         out.setdefault("caption_idea", title)
         out.setdefault("caption_evidence", "")

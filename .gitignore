@@ -21,3 +21,6 @@ memory/.clock_anchor.json
 queue/.*.lock
 # V4.57: كاش توكن الصفحة (سر) — عمره ما يتعمله commit
 memory/.fb_page_token.json
+
+# V5.09: مجلد حفظ الميديا قبل مسح مجلد البناء (بيترفع كأرتيفاكت، مش للريبو)
+artifact_out/

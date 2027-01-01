@@ -42,7 +42,8 @@ import time
 from pathlib import Path
 
 from core import config
-from core.text_integrity import CONTENT_TEXT_FIELDS, NESTED_TEXT_FIELDS
+from core.text_integrity import (CONTENT_TEXT_FIELDS, NESTED_TEXT_FIELDS,
+                                LATIN_CHECK_EXEMPT_FIELDS, USER_FACING_TEXT_FIELDS)
 
 # ==================== تطبيع وتقطيع ====================
 _TASHKEEL_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
@@ -592,10 +593,18 @@ def deterministic_correction(word: str) -> dict | None:
 
 
 def _iter_text_fields(content: dict):
-    """كل الحقول النصية اللي بتتفحص (نفس حقول حارس الحروف)."""
+    """كل الحقول النصية اللي بتتفحص (نفس حقول حارس الحروف).
+
+    V5.09 (بند ٢٧٩): الحقول الإنجليزية بالتصميم (`visual_family`، `stock_query`…) مستثناة زي ما هي
+    مستثناة في حارس الحروف. قبل كده `visual_family="cinematic calm arabic interior"` كان بيدخل فحص
+    الحروف اللاتينية فـ«calm» تطلع «حروف لاتينية في نص عربي» ⇒ PACKAGE_QA_FAILED: publish_blocked
+    على حزمة كابشنها سليم ١٠٠٪.
+    """
     if not isinstance(content, dict):
         return
-    for key in CONTENT_TEXT_FIELDS:
+    for key in USER_FACING_TEXT_FIELDS:
+        if key in LATIN_CHECK_EXEMPT_FIELDS:
+            continue
         val = content.get(key)
         if isinstance(val, str) and val.strip():
             yield content, key, key

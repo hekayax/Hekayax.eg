@@ -49,8 +49,28 @@ def cmd_verify_fonts():
     print("VERIFIED COMMITTED FONTS (cmap Format 4+12+6):", verify_all_editorial_fonts())
 
 
+def _post_telegram_stdlib(token: str, chat_id: str, text: str) -> tuple[bool, str]:
+    """V5.08 (بند ٢٧٦): إرسال التنبيه بلا أي حزمة خارجية.
+
+    العيب الحقيقي: smoke #1430 فشل في خطوة تثبيت الحزم، فالتنبيه نفسه وقع لأن `requests`
+    مكانش متثبت — يعني إحنا عميان وقت الحاجة بالظبط. `urllib` من المكتبة القياسية دايمًا موجود.
+    """
+    import json as _json
+    import urllib.error as _urlerr
+    import urllib.request as _urlreq
+    body = _json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8")
+    req = _urlreq.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body,
+                          headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with _urlreq.urlopen(req, timeout=20) as resp:
+            return True, f"http_{resp.status}"
+    except _urlerr.HTTPError as exc:
+        return False, f"http_{exc.code}"
+    except Exception as exc:  # noqa: BLE001
+        return False, f"{type(exc).__name__}"
+
+
 def cmd_alert_failure(job_name: str, reason: str = ""):
-    import requests
     from core.memory import alerts_test_mode, log_alert_locally
 
     cid = os.environ.get("CHAT_ID", "").strip()
@@ -65,11 +85,8 @@ def cmd_alert_failure(job_name: str, reason: str = ""):
         print(json.dumps(res, ensure_ascii=False))
         return
     if cid and tok:
-        requests.post(
-            f"https://api.telegram.org/bot{tok}/sendMessage",
-            json={"chat_id": cid, "text": text},
-            timeout=20,
-        )
+        _ok, _why = _post_telegram_stdlib(tok, cid, text)
+        print(f"ALERT_SENT_STDLIB: ok={_ok} detail={_why}")
 
 def cmd_alert_success(job_name: str, detail: str = ""):
     """
@@ -79,7 +96,6 @@ def cmd_alert_success(job_name: str, detail: str = ""):
     فيه `alert_failure` بس — فالمستخدم بيفضل معلق مش عارف عدّى ولا لأ.
     تحترم HEKAYAX_ALERT_TEST_MODE: في وضع الاختبار تروح لسجل محلي مش تليجرام.
     """
-    import requests
     from core.memory import alerts_test_mode, log_alert_locally
 
     cid = os.environ.get("CHAT_ID", "").strip()
@@ -100,11 +116,8 @@ def cmd_alert_success(job_name: str, detail: str = ""):
         print(json.dumps(res, ensure_ascii=False))
         return
     if cid and tok:
-        requests.post(
-            f"https://api.telegram.org/bot{tok}/sendMessage",
-            json={"chat_id": cid, "text": text},
-            timeout=20,
-        )
+        _ok, _why = _post_telegram_stdlib(tok, cid, text)
+        print(f"ALERT_SENT_STDLIB: ok={_ok} detail={_why}")
 
 
 

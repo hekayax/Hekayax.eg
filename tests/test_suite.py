@@ -6609,8 +6609,9 @@ def test_67_v4_21_workflow_yaml_structural_publish_job_reject_rc_and_partial_unc
     spec_ci.loader.exec_module(cih)
     alert_posts = []
     # V4.50 (بند 3): الاختبار ده بيتحقق من مسار الإرسال الحقيقي، فبيعطّل وضع الاختبار صراحةً.
+    # V5.09: التنبيه بقى `urllib` (V5.08) — بنلتقط من نفس المسار الجديد، والتحقق نفسه بنفس القوة.
     with patch.dict(os.environ, {"CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK", "RUN_URL": "https://gh/run/1", "HEKAYAX_ALERT_TEST_MODE": "0"}), \
-         patch("requests.post", side_effect=lambda u, **kw: alert_posts.append(kw.get("json")) or _FakeResp(200, {"ok": True})):
+         patch("urllib.request.urlopen", side_effect=_capture_urlopen(alert_posts)):
         cih.cmd_alert_failure("publish_job", "partial")
     assert len(alert_posts) == 1 and "partial" in alert_posts[0]["text"]
 
@@ -12228,7 +12229,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.07", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.09", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12924,7 +12925,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.07", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.09", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13523,7 +13524,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.07", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.09", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13914,7 +13915,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15109,7 +15110,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15712,9 +15713,10 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
 
     # المسار الإنتاجي (وضع الاختبار مقفول) بيبعت فعلاً
     prod_posts: list = []
+    # V5.09: التنبيه بقى `urllib` (V5.08) — الالتقاط من المسار الجديد بدل `requests.post`.
     with patch.dict(os.environ, {"HEKAYAX_ALERT_TEST_MODE": "0", "CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "TOK",
                                  "RUN_URL": "https://gh/run/52"}), \
-         patch("requests.post", side_effect=lambda u, **kw: prod_posts.append(kw.get("json"))):
+         patch("urllib.request.urlopen", side_effect=_capture_urlopen(prod_posts)):
         cih_v451.cmd_alert_success("smoke_test_job", "smoke_test")
     assert len(prod_posts) == 1, prod_posts
     assert prod_posts[0]["chat_id"] == "1" and "عدّى" in prod_posts[0]["text"] and "smoke_test" in prod_posts[0]["text"], prod_posts
@@ -15731,7 +15733,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17421,7 +17423,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17721,7 +17723,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.07", config.APP_VERSION
+        assert config.APP_VERSION == "5.09", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17879,7 +17881,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17979,7 +17981,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18115,7 +18117,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18871,6 +18873,30 @@ def _clear_last_failure_report() -> None:
     except Exception:
         pass
 
+
+
+class _UrlopenFakeResp:
+    """استجابة وهمية بشكل urllib (status + context manager) لالتقاط تنبيهات ci_helpers."""
+
+    def __init__(self, status: int = 200):
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _capture_urlopen(sink: list):
+    """V5.09: ترقيع `urllib.request.urlopen` والتقاط جسم الطلب المفكوك في `sink`."""
+    def _fake(req, timeout=None):
+        try:
+            sink.append(json.loads(req.data.decode("utf-8")))
+        except Exception:  # noqa: BLE001
+            sink.append({})
+        return _UrlopenFakeResp(200)
+    return _fake
 
 def _isolate_test_env() -> None:
     """V4.63: تصفير عدّادات التشغيل العالمية بين الاختبارات (attempted/succeeded/failed/skipped
@@ -19922,7 +19948,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.07", config.APP_VERSION
+    assert config.APP_VERSION == "5.09", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -26093,8 +26119,11 @@ def test_288_v479_the_reel_request_is_compact_and_the_code_fills_the_scene_field
         assert sc.get("mood") == "deep" and sc.get("sfx") == "none", sc
         # V4.78 (بند ١٥٧): الاستعلام من معنى الجملة مش قالب العائلة + رقم المشهد.
     # الجملة فيها «التمهل/الغضب» ⇒ الاستعلام لازم يوصفها، وممنوع رقم أو كلمة scene.
-    assert sc["stock_query"] in ("moment anger", "anger moment", "moment patience anger",
-                                 "moment anger patience"), sc
+    # V5.09 (بند ٢٧٨): «moment» بقى في قائمة الكلمات العامة الممنوعة ككويري، فالمتوقع بقى
+    # الكويري الملموس اللي بيطلع من نفس الجملة (anger) — والقيد القديم لسه مقبول لو رجع.
+    assert sc["stock_query"] in ("anger close up", "anger face", "moment anger", "anger moment",
+                                 "moment patience anger", "moment anger patience"), sc
+    assert "anger" in sc["stock_query"].lower(), sc
     assert "scene" not in sc["stock_query"].lower() and not any(ch.isdigit() for ch in sc["stock_query"]), sc
 
 
@@ -26127,7 +26156,9 @@ def test_289_v479_short_payloads_are_upgraded_to_the_full_scene_structure():
         up3 = _b._normalize_wide_payload({"visual_family": "rain city night",
                                           "scenes": ["البحر في الليل والقمر", "المحكمة والحق والظلم"]})
     assert up3["scenes"][0]["stock_query"] != up3["scenes"][1]["stock_query"], up3
-    assert "sea" in up3["scenes"][0]["stock_query"] and "court" in up3["scenes"][1]["stock_query"], up3
+    # V5.09 (بند ٢٧٨): «sea» ممنوع يبقى كويري لوحده؛ المشهد بيرجّع اسم ملموس من نفس الجملة.
+    _q0 = up3["scenes"][0]["stock_query"].lower()
+    assert ("moon" in _q0 or "sea" in _q0) and "court" in up3["scenes"][1]["stock_query"].lower(), up3
     assert "GROQ_WIDE_SCHEMA_UPGRADED: scenes=2" in _buf.getvalue(), _buf.getvalue()
 
 
@@ -27046,7 +27077,9 @@ def test_316_v479_the_workflow_checks_dependencies_before_installing():
     wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     assert "DEPS_PRESENT_SKIPPED" in wf, "لازم سطر التخطي لما كل الحاجات موجودة"
     assert "DEPS_MISSING:" in wf, "لازم سطر باللي ناقص"
-    assert "timeout 300 apt-get install" in wf, "التسطيب بمهلة صريحة"
+    # V5.08: التسطيب جوه حلقة إعادة محاولة بمهلة ٤٢٠ث لكل محاولة — المهلة الصريحة لسه موجودة.
+    assert "timeout 420 apt-get install" in wf, "التسطيب بمهلة صريحة"
+    assert "APT_INSTALL_FAILED" in wf, "فشل التسطيب لازم يطلع خطأ صريح مش يعدّي"
     assert "ffmpeg -version | head -1" in wf
     _step = wf.split("Install FFmpeg & Arabic Shaping (Local Test)")[1].split("- name:")[0]
     assert "command -v ffmpeg" in _step and "ldconfig -p" in _step, _step[:200]
@@ -27054,7 +27087,7 @@ def test_316_v479_the_workflow_checks_dependencies_before_installing():
     _reels = wf.split("Install FFmpeg + Arabic fonts (Reels)")[1].split("- name:")[0]
     assert "FONTS_PRESENT_SKIPPED" in _reels and "FONTS_INSTALLED" in _reels, _reels[:200]
     assert "DEPS_PRESENT_SKIPPED" in _reels and "dpkg -s" in _reels, _reels[:200]
-    assert "timeout 300 apt-get install" in _reels
+    assert "timeout 420 apt-get install" in _reels
     assert _reels.index("DEPS_PRESENT_SKIPPED") < _reels.index("FONTS_PRESENT_SKIPPED"), \
         "فحص المكتبات لازم يسبق فحص الخطوط — الخطوط مش على الرنر"
 
@@ -30673,6 +30706,122 @@ def test_438_v507_the_stock_query_comes_from_the_scene_nouns_not_a_template():
     assert plain.strip(), "الكويري ممنوع يبقى فاضي"
 
 
+def test_439_v508_the_ci_failure_alert_works_without_any_third_party_package():
+    """V5.08 (بند ٢٧٦): smoke #1430 فشل في خطوة تثبيت الحزم، فالتنبيه نفسه وقع لأن `requests`
+    مكانش متثبت — يعني إحنا عميان وقت الحاجة بالظبط. التنبيه بقى `urllib` من المكتبة القياسية."""
+    from pathlib import Path as _PathP
+    import json as _json
+    from unittest.mock import patch as _patch
+    import importlib.util as _iu
+
+    src = (_PathP(ROOT) / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
+    assert "import requests" not in src, "التنبيه ممنوع يعتمد على حزمة خارجية"
+    assert "_post_telegram_stdlib" in src
+
+    spec = _iu.spec_from_file_location("_ci95", str(_PathP(ROOT) / "scripts" / "ci_helpers.py"))
+    mod = _iu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    captured = {}
+
+    class _Resp:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def _fake_urlopen(req, timeout=None):
+        captured["url"] = req.full_url
+        captured["body"] = _json.loads(req.data.decode("utf-8"))
+        return _Resp()
+
+    with _patch("urllib.request.urlopen", _fake_urlopen):
+        ok, why = mod._post_telegram_stdlib("TOK", "123", "نص التنبيه")
+    assert ok is True and why == "http_200", (ok, why)
+    assert captured["url"].endswith("/botTOK/sendMessage"), captured["url"]
+    assert captured["body"] == {"chat_id": "123", "text": "نص التنبيه"}, captured["body"]
+
+    # والفشل بيتحول لنتيجة مش استثناء
+    def _boom(req, timeout=None):
+        raise OSError("network down")
+
+    with _patch("urllib.request.urlopen", _boom):
+        ok2, why2 = mod._post_telegram_stdlib("TOK", "123", "x")
+    assert ok2 is False and why2 == "OSError", (ok2, why2)
+
+
+def test_440_v509_the_word_gate_only_reads_user_facing_text():
+    """V5.09 (بند ٢٧٩): حزمة d0b50b20 اتقفل نشرها (`publish_blocked`) بسبب كلمة `calm` وهي
+    مش في الكابشن ولا العنوان ولا السرد — كانت جوه `visual_family`، وده حقل إنجليزي بالتصميم.
+    بوابة الكلمات بقت تفحص الحقول اللي بتوصل للمستخدم بس."""
+    from core import word_integrity as _wi
+    from core.text_integrity import USER_FACING_TEXT_FIELDS, INTERNAL_ONLY_FIELDS
+
+    internal = {
+        "visual_family": "cinematic calm arabic interior",
+        "stock_query": "cat sleeping",
+        "search_phrase": "cinematic calm arabic interior",
+        "visual_query": "calm sea light",
+        "source_reference": "reference calm",
+    }
+    content = dict(internal)
+    content["caption"] = "الصبر مفتاح الفرج، ومن تأنى نال ما تمنى.\n\n#fyp #HekayaX"
+    content["title"] = "الصبر"
+    content["closing_question"] = "هل تصبر على ما تريد؟"
+    assert _wi.unknown_word_review(content) == [], _wi.unknown_word_review(content)
+
+    _fields = [f for _c, _k, f in _wi._iter_text_fields(internal)]
+    assert _fields == [], _fields
+    for _f in INTERNAL_ONLY_FIELDS:
+        assert _f not in USER_FACING_TEXT_FIELDS, f"{_f} ممنوع يبقى حقل مستخدم"
+
+    _latin = _wi.unknown_word_review({"caption": "ي beggedه الهروب من الباب الكبير اليوم"})
+    assert [r["word"] for r in _latin] == ["begged"], _latin
+
+
+def test_441_v509_no_generic_single_word_query_and_no_template_default():
+    """V5.09 (بند ٢٧٨): كويري بكلمة عامة واحدة (`sea`، `air`، `body`، `hand`، `people`) مش كويري.
+    ولازم يبقى فيه كلمة ملموسة واحدة على الأقل + كلمة تانية، والقالب القديم ممنوع يرجع كافتراضي."""
+    from pathlib import Path as _PathP
+    from core import stock_keywords as _sk
+
+    for _sent in ("القط ينام في العادة أكثر من نصف يومه.",
+                  "لا يطارد فريسته مسافات طويلة بل ينتظر ثم ينقض.",
+                  "هو الذي كان في هذا الأمر كما قلت.",
+                  "وقف الرجل عند باب المحكمة يسأل عن حقه."):
+        _q = _sk.scene_query_from_narration(_sent, "cinematic calm arabic interior")
+        _words = _q.split()
+        assert len(_words) >= 2, f"كويري بكلمة واحدة: {_q!r} ({_sent})"
+        assert _words[0].lower() not in ("sea", "air", "body", "hand", "people", "waiting"), _q
+    assert _sk.scene_query_from_narration("القط ينام في العادة أكثر من نصف يومه.",
+                                          "cinematic calm arabic interior") == "cat sleeping"
+
+    # V5.09: ريل العطسة الحقيقي (d0b50b20) — كل مشهد لازم كويري ملموس، ومفيش «body»/«air»/«hand».
+    _prev = ""
+    _sneeze = ("العطسة رد فعل دفاعي يطرد المهيّج من الأنف.",
+               "الجسم يدفع الهواء بسرعة كبيرة مع رذاذ دقيق.",
+               "تغطية الفم بالمنديل تقلل انتشار الرذاذ.",
+               "هل تغطي فمك دائمًا لما تعطس؟",
+               "الأنف يحس بالغبار فيبعت إشارة للمخ.")
+    for _sent in _sneeze:
+        _prev = _sk.scene_query_from_narration(_sent, "documentary detail still", previous_query=_prev)
+        _ws = _prev.split()
+        assert len(_ws) >= 2, f"كويري بكلمة واحدة: {_prev!r} ({_sent})"
+        assert not set(w.lower() for w in _ws) <= {"body", "air", "hand", "people", "waiting", "detail", "close", "up"}, _prev
+    assert "sneez" in _sk.scene_query_from_narration(_sneeze[0], "documentary detail still"), \
+        _sk.scene_query_from_narration(_sneeze[0], "documentary detail still")
+    # علامة الاستفهام العربية كانت بتلزق بالكلمة فتضيّع المفهوم
+    assert "sneez" in _sk.scene_query_from_narration("هل تغطي فمك دائمًا لما تعطس؟", ""), \
+        _sk.scene_query_from_narration("هل تغطي فمك دائمًا لما تعطس؟", "")
+
+    _brain_src = (_PathP(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "cinematic calm arabic interior" not in _brain_src, "القالب رجع كافتراضي لـvisual_family"
+    assert '"cinematic calm"' not in _brain_src, "القالب رجع كافتراضي لـvisual_family"
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -31119,6 +31268,9 @@ if __name__ == "__main__":
         test_436_v503_plain_background_is_replaced_or_the_scene_is_dropped_behaviourally,
         test_437_v504_the_arabic_gate_checks_every_sentence_and_catches_runon_kana,
         test_438_v507_the_stock_query_comes_from_the_scene_nouns_not_a_template,
+        test_439_v508_the_ci_failure_alert_works_without_any_third_party_package,
+        test_440_v509_the_word_gate_only_reads_user_facing_text,
+        test_441_v509_no_generic_single_word_query_and_no_template_default,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

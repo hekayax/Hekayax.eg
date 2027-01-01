@@ -150,6 +150,20 @@ CONTENT_TEXT_FIELDS = (
 # وإلا كل ريل بيتولد ويترفض وبيتعاد توليده ويستهلك سقف النداءات ويموت.
 # `visual_family` البرومبت نفسه بيطلبها إنجليزية (brain) والكود بيحطها "cinematic dark portrait" افتراضياً.
 LATIN_CHECK_EXEMPT_FIELDS = ("visual_family", "stock_query", "visual_query", "search_query_en")
+# V5.09 (بند ٢٧٩): بوابة الكلمات بتفحص **الحقول اللي بتوصل للمستخدم** بس. قبل كده كانت بتفحص
+# `visual_family` وغيره من الحقول الإنجليزية بالتصميم، فـ«calm» في عبارة بحث ميديا قديمة قفلت
+# حزمة كابشنها عربي سليم ١٠٠٪ (PACKAGE_QA_FAILED: publish_blocked على d0b50b20).
+USER_FACING_TEXT_FIELDS = (
+    "title", "caption", "preview_caption", "post_body", "closing_question",
+    "closing_takeaway", "cover_hook", "cover_subtitle", "quote", "reflection",
+    "core_concept", "story_caption", "badge_ar",
+    "caption_idea", "caption_evidence", "caption_application",
+)
+# حقول داخلية/تشخيصية — ممنوع تدخل بوابة الكلمات.
+INTERNAL_ONLY_FIELDS = (
+    "source_reference", "source_attribution", "body_excerpt", "search_phrase",
+    "visual_family", "stock_query", "visual_query", "search_query_en",
+)
 # الحقول داخل العناصر المتداخلة (شرائح / مشاهد)
 NESTED_TEXT_FIELDS = ("heading", "body", "text", "content", "narration", "narration_tts",
                       "cover_hook", "subtitle", "quote")

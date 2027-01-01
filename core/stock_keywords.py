@@ -106,6 +106,9 @@ def _normalize_ar(word: str) -> str:
     w = re.sub(r"[إأآا]", "ا", w)
     w = re.sub(r"[ىي]", "ي", w)
     w = re.sub(r"ة$", "ه", w)
+    # V5.09: علامات الترقيم العربية (؟ ، ؛ ۔ ٪) جوه نطاق 0600-06FF فكانت بتلزق بالكلمة،
+    # و«تعطس؟» ماكانتش بتطابق «تعطس» — أسئلة الكابشن كلها كانت بتفقد كلماتها الملموسة.
+    w = re.sub(r"[؟،؛۔٪ـ«»\u061F\u060C\u061B]", "", w)
     w = re.sub(r"[^\w\u0600-\u06FF]", "", w)
     return w
 
@@ -179,10 +182,35 @@ _CONCRETE_EN = {
     "يقرا": "reading", "يكتب": "writing", "يبني": "building", "يزرع": "planting",
     "يطير": "flying", "يسبح": "swimming", "يقفز": "jumping", "ينتظر": "waiting",
     "يعمل": "working", "يصلي": "praying", "يضحك": "laughing", "يبكي": "crying",
+    # V5.09 (بند ٢٧٨): صحة/جسم — ريل العطسة طلع بـ`body`/`air`/`hand` لأن القاموس مكانش يعرف
+    # «عطسة» ولا «أنف» ولا «رذاذ»، فالكويري رجع لكلمات عامة.
+    "عطس": "sneezing", "عطسه": "sneezing", "يعطس": "sneezing", "تعطس": "sneezing",
+    "انف": "nose", "فم": "mouth", "شفايف": "lips", "حلق": "throat", "رئه": "lung",
+    "منديل": "tissue", "رذاذ": "droplets", "كحه": "cough", "يكح": "coughing",
+    "غبار": "dust", "تنفس": "breathing", "نفس": "breath", "طبيب": "doctor",
+    "مهيج": "irritant", "جراثيم": "germs", "فيروس": "virus", "بكتيريا": "bacteria",
+    "مناعه": "immunity", "حراره": "fever", "مرض": "illness", "دوا": "medicine",
+    "كمامه": "mask", "صابون": "soap", "نظافه": "hygiene",
     # مفاهيم بصرية
     "صبر": "patience desert", "عدل": "justice scales", "حكمة": "wisdom old books",
     "خوف": "fear shadow", "امل": "hope sunrise", "وحدة": "loneliness", "صمت": "silence",
 }
+
+
+# V5.09 (بند ٢٧٨): كلمات عامة ممنوعة ككويري — «sea»، «air»، «body»، «light» بترجّع أي حاجة،
+# و«cinematic calm arabic interior» قالب مش وصف. أي كويري لازم فيه كلمة ملموسة على الأقل.
+_GENERIC_WORDS = {
+    "sea", "light", "air", "body", "hand", "people", "water", "waiting", "moment", "calm",
+    "life", "world", "close up", "detail", "cinematic", "interior", "arabic", "man", "woman",
+    "person", "day", "night", "time", "thing", "place", "scene", "shot", "wide shot", "view",
+    "sound", "silence", "hope", "fear", "shadow", "sunrise", "loneliness", "wisdom old books",
+    "patience desert", "justice scales",
+}
+
+
+def _is_concrete(word: str) -> bool:
+    w = str(word or "").strip().lower()
+    return bool(w) and w not in _GENERIC_WORDS and w not in _FORBIDDEN_TOKENS
 
 
 def concrete_keywords(narration: str, limit: int = 4) -> list[str]:
@@ -266,7 +294,7 @@ def visual_hints_for(narration: str, limit: int = 2) -> list[str]:
 
 
 def scene_query_from_narration(narration: str, visual_family: str = "",
-                               limit: int = 4) -> str:
+                               limit: int = 4, previous_query: str = "") -> str:
     """استعلام المشهد: مفاهيم الجملة أولاً، وبعدها كلمات العائلة البصرية للتكميل.
 
     ممنوع أي رقم أو كلمة scene في الناتج، وممنوع يرجع فاضي (أقل حاجة كلمة واحدة).
@@ -299,7 +327,32 @@ def scene_query_from_narration(narration: str, visual_family: str = "",
                 break
             if hint not in kws:
                 kws.append(hint)
-    return " ".join(kws[:limit]).strip()
+    # V5.09 (بند ٢٧٨): كلمة عامة واحدة مش كويري. لازم كلمة ملموسة واحدة على الأقل،
+    # وبنكمّل بكلمة ملموسة تانية من نفس الجملة أو من كلمات الوصف البصري.
+    _concrete = [w for w in kws if _is_concrete(w)]
+    if not _concrete:
+        for hint in visual_hints_for(narration, limit=3):
+            if _is_concrete(hint):
+                _concrete.append(hint)
+    if not _concrete and previous_query:
+        # V5.09: جملة مجرّدة ملهاش اسم ملموس ⇒ نكرّر كادر المشهد اللي قبله (استمرارية بصرية)
+        # بدل كويري عام زي «documentary still».
+        _prev = [w for w in str(previous_query).split() if _is_concrete(w)]
+        if _prev:
+            return " ".join(_prev[:limit])
+    if not _concrete:
+        _concrete = ["detail", "close up"]
+    elif len(_concrete) == 1:
+        for hint in visual_hints_for(narration, limit=3):
+            if hint != _concrete[0]:
+                _concrete.append(hint)
+                break
+    _out = _concrete[:limit]
+    if len(_out) == 1:
+        _out = _out + ["close up"]
+    print(f"STOCK_QUERY_BUILT: query={' '.join(_out)!r} concrete={_concrete[:limit]} "
+          f"generic_dropped={[w for w in kws if w not in _concrete][:3]}", flush=True)
+    return " ".join(_out).strip()
 
 
 _build_index()

@@ -956,6 +956,46 @@ def _compute_files_sha256(paths: list[Path]) -> str:
     return h.hexdigest()[:24] if any_file else ""
 
 
+# ==================== V5.09 (بند ٢٨٠): زمن كل مرحلة ====================
+def _stage_time(name: str, t0: float, **extra) -> None:
+    """كل مرحلة بتطبع زمنها. قبل كده كان في التشغيلة ١٧ دقيقة و٥ دقايق بس متسجّلين
+    (media/tts/render)، والـ١٢ دقيقة بتاعة التوليد والبوابات والرفع كانت مجهولة تمامًا."""
+    _extra = " ".join(f"{k}={v}" for k, v in extra.items())
+    print(f"STAGE_TIME: name={name} elapsed={round(time.monotonic() - t0, 1)}s"
+          + (f" {_extra}" if _extra else ""), flush=True)
+
+
+_ARTIFACT_OUT = "artifact_out"
+
+
+def _preserve_build_artifacts(work_dir, pkg_id: str) -> str:
+    """V5.09 (بند ٢٨١): مجلد البناء `build_gen_<pkg>` بيتمسح في `finally` **قبل** خطوة
+    «Stage reel media for artifact» في الـworkflow — فالـstaging كان بيلاقي `staged=0`
+    والماستر بيضيع مع إنه اترندر بنجاح. بننسخ الميديا والتقارير لمجلد ثابت قبل المسح."""
+    src = Path(str(work_dir))
+    dst = Path(_ARTIFACT_OUT) / str(pkg_id or "unknown")
+    copied = 0
+    try:
+        if not src.exists():
+            return ""
+        for pat in ("*.mp4", "*.mp3", "*.json", "*.srt", "*.png"):
+            for f in sorted(src.rglob(pat)):
+                try:
+                    if not f.is_file() or f.stat().st_size <= 0:
+                        continue
+                    target = dst / f.relative_to(src)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(f, target)
+                    copied += 1
+                except Exception:  # noqa: BLE001
+                    continue
+        print(f"ARTIFACT_PRESERVED: pkg={pkg_id} dir={dst} files={copied}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        log_warning("main", "artifact_preserve_failed", exc)
+        return ""
+    return str(dst) if copied else ""
+
+
 async def run_generate_one(
     content_format: str,
     topic: str,
@@ -1048,6 +1088,7 @@ async def _run_generate_one_impl(
                 print(f"SCHEDULED_SLOT_OUTSIDE_CAIRO_WINDOW: {slot_detail}")
                 return ""
         stage = "preflight"
+        _t_stage = time.monotonic()
         work_dir.mkdir(parents=True, exist_ok=True)
         reserved_ep_num = 0
         saved_successfully = False
@@ -1276,6 +1317,8 @@ async def _run_generate_one_impl(
                     finish_package_lifecycle(pkg_id, "skipped", reason=f"مولد الأفكار فشل: {str(gf_err)[:300]}", fmt=fmt)
                 return ""
 
+            _stage_time("generate_content", _t_stage)
+            _t_stage = time.monotonic()
             # V4.52: بوابات الحروف الغريبة والاقتباس الحرفي قبل أي رندر/نشر
             stage = "generation_guards"
             generation_guards = _enforce_generation_guards(content)
@@ -1313,6 +1356,8 @@ async def _run_generate_one_impl(
                     f"(source_verified={source_verified}, ambiguous_arabic={ambiguous_review_needed})"
                 )
 
+            _stage_time("generation_guards", _t_stage)
+            _t_stage = time.monotonic()
             stage = "caption_qa"
             # V4.78 (بند ٢٦): حارس الخصوصية — قبل أي رندر أو نشر، مش بعدهم.
             anonymity_guard.assert_anonymous(content, pillar=str(content.get("pillar") or ""))
@@ -1399,6 +1444,7 @@ async def _run_generate_one_impl(
             }
             print(f"PACKAGE_WALL_BUDGET: elapsed={_wall['elapsed_s']}s budget={int(_wall['budget_s'])}s "
                   f"left={_wall['left_s']}s stage={stage}", flush=True)
+            _stage_time("caption_qa", _t_stage)
             if effective_fmt == "reel":
                 t0_reel = time.monotonic()
                 try:
@@ -1464,6 +1510,7 @@ async def _run_generate_one_impl(
                         record_reel_attempt(content.get("title", "ريلز"), "failed", time.monotonic() - t0_reel, error=str(reel_err))
                     raise
                 # V4.63 (بند ٢): مفيش تنبيه صوت بديل — مفيش صوت بديل أصلاً.
+                _stage_time("reel_render", t0_reel, clips=len(meta.get("clip_ids") or []))
                 local_master_mp4 = master_mp4
                 rendered_media_paths = [master_mp4, preview_mp4, mp3_path]
                 clip_ids = meta.get("clip_ids") or []
@@ -1835,6 +1882,8 @@ async def _run_generate_one_impl(
                     log_warning("main", "package_lifecycle_failure_notify", life_exc)
             raise
         finally:
+            if not isolated_local:
+                _preserve_build_artifacts(work_dir, pkg_id)
             shutil.rmtree(work_dir, ignore_errors=True)
 
 

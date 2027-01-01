@@ -280,7 +280,13 @@ jobs:
           else
             echo "DEPS_MISSING: ${need[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
+            # V5.08: إعادة محاولة (٣ لفّات) — فشل شبكة لحظة واحدة ممنوع يوقف التشغيل كله.
+            _apt_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"; then _apt_ok=1; break; fi
+              echo "APT_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_apt_ok" = "1" ] || { echo "::error::APT_INSTALL_FAILED deps=${need[*]}"; exit 1; }
           fi
           ffmpeg -version | head -1
 
@@ -400,6 +406,8 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Install Arabic fonts & shaping libs (Lightweight)
+        # V5.08 (بند ٢٧٧): نفس المهلة الأطول — التثبيت مش سريع على runners باردة.
+        timeout-minutes: 15
         if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.is_plan != 'true' && steps.plan.outputs.format != 'text_post' && steps.plan.outputs.needs_ffmpeg != 'true'
         # V4.78 (بند ١٠٣): نفس منطق الفحص — مفيش apt-get غير محدود في أي خطوة.
         run: |
@@ -417,13 +425,24 @@ jobs:
           else
             echo "DEPS_MISSING: ${need[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
+            # V5.08: إعادة محاولة (٣ لفّات) — فشل شبكة لحظة واحدة ممنوع يوقف التشغيل كله.
+            _apt_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"; then _apt_ok=1; break; fi
+              echo "APT_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_apt_ok" = "1" ] || { echo "::error::APT_INSTALL_FAILED deps=${need[*]}"; exit 1; }
           fi
           if [ ${#missing_fonts[@]} -eq 0 ]; then echo "FONTS_PRESENT_SKIPPED"
           else
             echo "FONTS_MISSING: ${missing_fonts[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"
+            _fonts_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"; then _fonts_ok=1; break; fi
+              echo "APT_FONTS_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_fonts_ok" = "1" ] || { echo "::error::APT_FONTS_FAILED fonts=${missing_fonts[*]}"; exit 1; }
             echo "FONTS_INSTALLED: ${missing_fonts[*]}"
           fi
           ffmpeg -version | head -1
@@ -448,13 +467,24 @@ jobs:
           else
             echo "DEPS_MISSING: ${need[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
+            # V5.08: إعادة محاولة (٣ لفّات) — فشل شبكة لحظة واحدة ممنوع يوقف التشغيل كله.
+            _apt_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"; then _apt_ok=1; break; fi
+              echo "APT_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_apt_ok" = "1" ] || { echo "::error::APT_INSTALL_FAILED deps=${need[*]}"; exit 1; }
           fi
           if [ ${#missing_fonts[@]} -eq 0 ]; then echo "FONTS_PRESENT_SKIPPED"
           else
             echo "FONTS_MISSING: ${missing_fonts[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"
+            _fonts_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"; then _fonts_ok=1; break; fi
+              echo "APT_FONTS_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_fonts_ok" = "1" ] || { echo "::error::APT_FONTS_FAILED fonts=${missing_fonts[*]}"; exit 1; }
             echo "FONTS_INSTALLED: ${missing_fonts[*]}"
           fi
           ffmpeg -version | head -1
@@ -580,7 +610,16 @@ jobs:
               skipped=$((skipped+1))
               echo "ARTIFACT_SKIP_MISSING: $f"
             fi
-          done < <(find . -maxdepth 4 \( -path './build_gen_*' -o -path './build_resume_*' \) \( -name '*.mp4' -o -name '*.json' \) 2>/dev/null | sort)
+          # V5.09 (بند ٢٨١): `build_gen_<pkg>` بيتمسح في `finally` جوه main.py قبل الخطوة دي،
+          # فكان الـstaging بيلاقي صفر والماستر بيضيع. main.py بقى ينسخ الميديا لمجلد ثابت
+          # `artifact_out/<pkg>/` قبل المسح — والبحث هنا بيشمل المجلد ده + أي ماستر في الشجرة.
+          done < <(find . -maxdepth 5 \( -path './.git' -prune -o -true \) \
+                     \( -path './build_gen_*' -o -path './build_resume_*' -o -path './artifact_out/*' \
+                        -o -name 'hekayax_master_*.mp4' -o -name 'hekayax_preview_*.mp4' \
+                        -o -name 'master_*_local.mp4' \) \
+                     \( -name '*.mp4' -o -name '*.mp3' -o -name '*.json' -o -name '*.srt' \) 2>/dev/null | sort)
+          echo "ARTIFACT_PRESERVE_DIRS: $(ls -d artifact_out/* 2>/dev/null | wc -l)"
+          find . -maxdepth 3 -name 'hekayax_master_*.mp4' -printf 'ARTIFACT_MASTER_SEEN: %p (%s bytes)\n' 2>/dev/null | head -5 || true
           echo "ARTIFACT_STAGE: staged=$staged skipped=$skipped"
           du -sh artifact_stage 2>/dev/null || true
           find artifact_stage -type f -ls | head -40 || true
@@ -969,6 +1008,9 @@ jobs:
           cache: "pip"
 
       - name: Install Arabic fonts, shaping libs & Python packages
+        # V5.08 (بند ٢٧٧): مهلة ٥ دقايق كانت بتفشل في منتصف تثبيت حزم النظام (exit 124 في smoke
+        # #1430) والـsuite ما كانتش بتشتغل أصلًا. المهلة بقت ١٥ دقيقة.
+        timeout-minutes: 15
         env:
           IBMPLEX_FONT_SHA256: ${{ vars.IBMPLEX_FONT_SHA256 || '' }}
           AMIRI_FONT_SHA256: ${{ vars.AMIRI_FONT_SHA256 || '' }}
@@ -987,13 +1029,24 @@ jobs:
           else
             echo "DEPS_MISSING: ${need[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"
+            # V5.08: إعادة محاولة (٣ لفّات) — فشل شبكة لحظة واحدة ممنوع يوقف التشغيل كله.
+            _apt_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${need[@]}"; then _apt_ok=1; break; fi
+              echo "APT_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_apt_ok" = "1" ] || { echo "::error::APT_INSTALL_FAILED deps=${need[*]}"; exit 1; }
           fi
           if [ ${#missing_fonts[@]} -eq 0 ]; then echo "FONTS_PRESENT_SKIPPED"
           else
             echo "FONTS_MISSING: ${missing_fonts[*]}"
             sudo timeout 300 apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 || true
-            sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"
+            _fonts_ok=0
+            for _try in 1 2 3; do
+              if sudo timeout 420 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=30 "${missing_fonts[@]}"; then _fonts_ok=1; break; fi
+              echo "APT_FONTS_RETRY: attempt=${_try} failed"; sleep $((_try * 10))
+            done
+            [ "$_fonts_ok" = "1" ] || { echo "::error::APT_FONTS_FAILED fonts=${missing_fonts[*]}"; exit 1; }
             echo "FONTS_INSTALLED: ${missing_fonts[*]}"
           fi
           ffmpeg -version | head -1
