@@ -12242,7 +12242,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.20", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.21", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40
         finally:
@@ -12938,7 +12938,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.20", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.21", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -12997,6 +12997,27 @@ def _v443_patch_memory(tmp: Path, stack):
             stack.enter_context(patch.object(mod, "MEMORY_DIR", tmp))
     for attr, val in (("QUEUE_DIR", tmp / "queue"),):
         stack.enter_context(patch.object(memory, attr, val))
+
+
+def _isolated_llm_state(fn):
+    """V5.21 (بند ٣١٧): تست كامل معزول عن حالة المزوّدين ومعدل النطق المحفوظين."""
+    @functools.wraps(fn)
+    def _wrapped(*a, **kw):
+        with _clean_llm_state():
+            return fn(*a, **kw)
+    return _wrapped
+
+
+@contextlib.contextmanager
+def _clean_llm_state():
+    """V5.21 (بند ٣١٧): عزل التست عن حالة المزوّدين المحفوظة (حصة اليوم في strategy.json) وعن
+    معدل النطق المقاس — التستات كانت بتعدّي محليًا وتفشل في Actions لأن الـstate هناك مختلف."""
+    from core import duration_guard as _dg
+
+    with patch.object(brain, "provider_quota_remaining_pct", return_value=100.0), \
+         patch.object(brain, "provider_quota_used", return_value=0), \
+         patch.object(_dg, "effective_chars_per_sec", return_value=float(_dg.ARABIC_CHARS_PER_SEC)):
+        yield
 
 
 def _v443_card_pkg(pid: str, fmt: str = "card", file_ids: list | None = None) -> dict:
@@ -13537,7 +13558,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.20", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.21", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js
     assert "V4.78" in js
@@ -13928,7 +13949,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15123,7 +15144,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15746,7 +15767,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17436,7 +17457,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17736,7 +17757,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.20", config.APP_VERSION
+        assert config.APP_VERSION == "5.21", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17831,6 +17852,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     t_budget0 = time.monotonic()
     # V4.76: ترتيب الصحة بيتصفر هنا — الاختبار بيقيس ترتيب الإعداد (Groq الأول) مش حالة صحة المزوّدين
     with patch.object(br, "order_chain_by_health", side_effect=lambda c: list(c)), \
+         patch.object(br, "_read_provider_health", return_value={}), \
          patch.object(br, "_call_groq", side_effect=_fake_fail("_call_groq")), \
          patch.object(br, "_call_gemini", side_effect=_fake_fail("_call_gemini")), \
          patch.object(br, "_call_openrouter", side_effect=_fake_ok), \
@@ -17857,7 +17879,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     # سقوف السلسلة معرّفة في مكان واحد والترتيب مطابق للقرار.
     # V4.67: الترتيب بيتحرك بحسب صحة المزوّدين — بنقيس الترتيب الأساسي على حالة صحية نظيفة.
     # V4.76 (بند ١+٣): الترتيب الأساسي بقى الأسرع أول (Groq قبل Gemini) وسقف Gemini 12ث من الإعداد.
-    with patch.object(br, "_read_provider_health", return_value={}):
+    with patch.object(br, "_read_provider_health", return_value={}), _clean_llm_state():
         assert [n for n, _fn, _c in br._provider_chain()] == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"]
         _caps146 = {n: c for n, _fn, c in br._provider_chain()}
         assert _caps146["groq"] == config.LLM_GROQ_CALL_TIMEOUT_SEC
@@ -17894,7 +17916,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -17903,6 +17925,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
           "(3) activate_batch في اختيارات الـworkflow + أزرار النشر بترجع تلقائياً بعد الاستئناف")
 
 
+@_isolated_llm_state
 def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_green():
     """V4.59: (1) حراسة مدة قبل الرندر، (2) تطويل النص بالذكاء الاصطناعي بدل تسريع الصوت،
     (3) محاولات متعددة محدودة برسالة واضحة بعد استهلاكها، (4) فشل بوابة جودة حزمة واحدة مايفشّلش الـjob."""
@@ -17994,7 +18017,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18130,7 +18153,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js
 
@@ -18145,14 +18168,17 @@ def test_149_v462_health_preflight_live_providers_keys_and_audit_counters():
     from core import health_check as hc
 
     # (1) المفاتيح: الناقص بيتسمى بالاسم
-    with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=False):
+    # V5.21 (بند ٣١٧): المفاتيح الأربعة تتظبط صراحةً — مفاتيح البيئة الحقيقية كانت بتغيّر الـmissing.
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": "",
+                                 "CLOUDFLARE_API_TOKEN": "", "CLOUDFLARE_ACCOUNT_ID": ""}, clear=False):
         keys = hc.provider_keys_report()
     # V4.63 (بند ١): Cloudflare بقى رابع مزوّد في السلسلة، فمفاتيحه ضمن المطلوب.
     assert keys["missing"] == ["GROQ_API_KEY", "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"], keys
     assert keys["required"]["gemini"] is True and keys["required"]["groq"] is False
 
     # (2) النداء الحي: مزوّد بمفتاح فاضي = skipped من غير أي نداء
-    with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=False), \
+    with patch.dict(os.environ, {"GEMINI_API_KEY": "x", "GROQ_API_KEY": "", "OPENROUTER_API_KEY": "",
+                                 "CLOUDFLARE_API_TOKEN": "", "CLOUDFLARE_ACCOUNT_ID": ""}, clear=False), \
          patch.object(brain, "_call_gemini", return_value=({"ok": True}, "none")) as gem, \
          patch.object(brain, "_call_groq", side_effect=AssertionError("ممنوع نداء لمزوّد بلا مفتاح")) as groq:
         probes = hc.probe_providers_live()
@@ -18320,7 +18346,7 @@ def test_152_v462_generation_retry_queue_backoff_and_failed_topic_memory():
 def test_153_v462_provider_chain_caps_runtime_models_and_output_cap():
     """V4.62(7,10) + V4.76: Groq → Gemini (سقف 12ث) → OpenRouter، أسماء الموديلات من /models وقت التشغيل،
     وسقف مخرجات صريح في كل نداء (مافيش max_tokens كان سبب «سكريبت أقصر من المطلوب»)."""
-    with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
+    with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)), _clean_llm_state():
         chain = brain._provider_chain()
     assert [c[0] for c in chain] == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"], chain
     _caps = {n: cap for n, _f, cap in chain}
@@ -18711,9 +18737,10 @@ def test_158_v463_cloudflare_workers_ai_fourth_provider():
     assert seen[0]["timeout"] <= config.CF_CALL_TIMEOUT_SEC + 0.01, seen[0]["timeout"]
 
     # (4) فشل Cloudflare بيرجع للمزوّد اللي قبله (OpenRouter) — الترتيب محفوظ
-    chain_names = [n for n, _f, _c in brain._provider_chain()]
-    assert "cloudflare" in chain_names, chain_names
-    assert brain._provider_chain()[-1][0] == "pollinations"
+    with _clean_llm_state():
+        chain_names = [n for n, _f, _c in brain._provider_chain()]
+        assert "cloudflare" in chain_names, chain_names
+        assert brain._provider_chain()[-1][0] == "pollinations"
 
     class _Err:
         status_code = 500
@@ -19874,6 +19901,8 @@ def test_167_v465_provider_chain_health_ordering_github_token_alert_and_telegram
         tmp = Path(td)
         stack.enter_context(patch.object(memory, "MEMORY_DIR", tmp))
         stack.enter_context(patch.object(config, "MEMORY_DIR", tmp))
+        stack.enter_context(patch.object(_brain, "provider_quota_remaining_pct", return_value=100.0))
+        stack.enter_context(patch.object(_brain, "provider_quota_used", return_value=0))
 
         # (١) الترتيب الأساسي (V4.76): الأسرع الأول — groq قبل gemini
         order0 = [p[0] for p in _brain._provider_chain()]
@@ -19961,7 +19990,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.20", config.APP_VERSION
+    assert config.APP_VERSION == "5.21", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -21065,7 +21094,8 @@ def test_178_v470_diacritics_never_cancel_duration_rate_and_soft_floor_tokens_tr
     vs_src = (ROOT / "core" / "video_studio.py").read_text(encoding="utf-8")
     assert "reel_duration_soft_accepted" in vs_src and "DURATION_SOFT_TOLERANCE_SEC" in vs_src
     # تقدير 20 حرف/ث: 900 حرف ≈ 45 ثانية (مش 60)
-    assert abs(_dg.estimate_narration_seconds("ا" * 900) - 45.0) < 0.5, _dg.estimate_narration_seconds("ا" * 900)
+    with _clean_llm_state():
+        assert abs(_dg.estimate_narration_seconds("ا" * 900) - 45.0) < 0.5, _dg.estimate_narration_seconds("ا" * 900)
 
     # ================= (ج) سقف المخرجات والقطع =================
     assert config.LLM_MAX_OUTPUT_TOKENS >= 8192, config.LLM_MAX_OUTPUT_TOKENS
@@ -22766,7 +22796,7 @@ def test_197_v476_provider_chain_starts_with_groq_and_gemini_has_a_short_cap():
     assert _cfg.FIXED_PROVIDER_CHAIN[0] == "groq", _cfg.FIXED_PROVIDER_CHAIN
     assert _cfg.FIXED_PROVIDER_CHAIN.index("groq") < _cfg.FIXED_PROVIDER_CHAIN.index("gemini")
     assert brain.provider_chain_for_task("script_writing")[0] == "groq"
-    with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
+    with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)), _clean_llm_state():
         chain = brain._provider_chain("")
         assert [c[0] for c in chain][:2] == ["groq", "zai"], [c[0] for c in chain]
         caps = {name: cap for name, _fn, cap in chain}
@@ -22821,7 +22851,7 @@ def test_198_v476_chain_order_and_time_budgets_come_from_env():
             assert config.LLM_PROVIDER_SLICE_FIRST_SEC == 55.0, config.LLM_PROVIDER_SLICE_FIRST_SEC
             assert config.LLM_PROVIDER_SLICE_LATER_SEC == 33.0, config.LLM_PROVIDER_SLICE_LATER_SEC
             # brain بيقرا السلسلة والسقوف من الإعداد وقت النداء — فالتغيير بيسري فوراً
-            with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)):
+            with patch.object(brain, "order_chain_by_health", side_effect=lambda c: list(c)), _clean_llm_state():
                 chain = brain._provider_chain("")
             assert [c[0] for c in chain][:2] == ["groq", "zai"], [c[0] for c in chain]
             assert {n: cap for n, _f, cap in chain}["gemini"] == 7.0
@@ -26883,7 +26913,8 @@ def test_309_v479_the_seven_provider_chain_is_wired_in_the_approved_order():
 
     assert _cfg.LLM_PROVIDER_ORDER == ["groq", "zai", "cloudflare", "nvidia", "gemini", "openrouter", "pollinations"], \
         _cfg.LLM_PROVIDER_ORDER
-    names = [p[0] for p in _b._provider_chain()]
+    with _clean_llm_state():
+        names = [p[0] for p in _b._provider_chain()]
     assert names == _cfg.LLM_PROVIDER_ORDER, names
     for entry in _cfg.LLM_OPENAI_COMPATIBLE_PROVIDERS:
         assert entry["enabled"] is True, entry
@@ -27156,7 +27187,8 @@ def test_317_v479_a_short_script_is_corrected_with_exact_numbers_and_reaches_the
         return {"scenes": [dict(x) for x in short]}
 
     buf = io.StringIO()
-    with patch.object(_b, "generate_json_from_llm", side_effect=_llm), \
+    with _clean_llm_state(), \
+         patch.object(_b, "generate_json_from_llm", side_effect=_llm), \
          patch.object(_b, "append_audit_log", side_effect=lambda d: None), \
          patch.object(_b, "_llm_rediacritize_text", side_effect=lambda t: t), \
          patch.object(_b, "_diacritize_hook_once", side_effect=lambda t: t), \
@@ -27184,8 +27216,9 @@ def test_317_v479_a_short_script_is_corrected_with_exact_numbers_and_reaches_the
     final_chars = sum(len(str(sc.get("narration") or "")) for sc in content["scenes"])
     assert final_chars >= 1120, (final_chars, len(content["scenes"]))
     assert len(content["scenes"]) == 7, len(content["scenes"])
-    rep = _dg.duration_report([{"narration": sc.get("narration") or "",
-                               "narration_tts": sc.get("narration_tts") or ""} for sc in content["scenes"]])
+    with _clean_llm_state():
+        rep = _dg.duration_report([{"narration": sc.get("narration") or "",
+                                   "narration_tts": sc.get("narration_tts") or ""} for sc in content["scenes"]])
     assert rep["status"] == "in_range", rep
     assert "reel_script_off_target" in log, log[-500:]
 
@@ -27318,8 +27351,9 @@ def test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so()
         # (فنص المكتبة يبقى بادئة). اللي ممنوع إن النص يبقى **مولّد** مش من المكتبة.
         assert any(_g.startswith(_src) or _src.startswith(_g) for _src in _sources), \
             f"مشهد {_i} مش نص المكتبة: {_g[:60]!r}"
-    rep = _dg.duration_report([{"narration": s["narration"], "narration_tts": s["narration_tts"]}
-                               for s in content["scenes"]])
+    with _clean_llm_state():
+        rep = _dg.duration_report([{"narration": s["narration"], "narration_tts": s["narration_tts"]}
+                                   for s in content["scenes"]])
     assert rep["estimated_s"] >= _b.LIBRARY_FALLBACK_MIN_SEC, rep
     assert rep["status"] == "short", "المفروض يبقى أقصر من نطاق التوليد العادي فعلاً"
 
