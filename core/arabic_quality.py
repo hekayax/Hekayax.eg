@@ -85,6 +85,9 @@ def scene_quality(text: str) -> dict:
         worst_word, worst_n = max(counts.items(), key=lambda kv: kv[1])
     latin = LATIN_RUN.findall(plain)
     reasons: list[str] = []
+    _runon = runon_kana_break(plain)
+    if _runon:
+        reasons.append(f"تركيب مكسور (فعلين بلا رابط): «{_runon}»")
     if latin:
         reasons.append("حروف لاتينية داخل نص عربي: " + "، ".join(sorted(set(latin))[:4]))
     if arabic_ratio < MIN_ARABIC_RATIO:
@@ -100,11 +103,50 @@ def scene_quality(text: str) -> dict:
             "sample_oov": oov[:6]}
 
 
+# V5.04 (بند ٢٧١): قاعدة تركيبية ضيقة لمكسور شائع: «[فعل] [اسم معرّف] أصبح/صار …»
+# («الحرارة القائمة تحول الحجر أصبح إحساسا») — فعلين بلا رابط. عيّنة حقيقية من ريل منشور.
+_KANA_VERBS = {"اصبح", "اصبحت", "صار", "صارت", "امسي", "امست", "اضحي", "اضحت"}
+_VERB_LIKE_PREFIX = ("ي", "ت", "ا", "ن")
+
+
+def runon_kana_break(text: str) -> str:
+    """بيرجّع الجملة الجزئية المكسورة أو "" — فعل + اسم معرّف + فعل كان بلا رابط."""
+    toks = [_norm(t) for t in _TOKEN.findall(_DIACRITICS.sub("", str(text or "")))]
+    raw = [t for t in _TOKEN.findall(_DIACRITICS.sub("", str(text or "")))]
+    for i in range(len(toks) - 2):
+        first = toks[i]
+        if len(first) < 3 or not first.startswith(_VERB_LIKE_PREFIX):
+            continue
+        if not toks[i + 1].startswith("ال"):
+            continue
+        if toks[i + 2] in _KANA_VERBS:
+            return f"{raw[i]} {raw[i + 1]} {raw[i + 2]}"
+    return ""
+
+
+_SENT_SPLIT = re.compile(r"(?<=[.!؟?؛;])\s+")
+
+
+def sentences_of(text: str) -> list[str]:
+    """تقسيم النص لجُمل — الفحص على مستوى الجملة مش النص كله."""
+    parts = [p.strip() for p in _SENT_SPLIT.split(str(text or "")) if p.strip()]
+    return parts or ([str(text).strip()] if str(text or "").strip() else [])
+
+
 def script_quality(scenes: list[dict]) -> dict:
-    """فحص كل مشاهد السكريبت — أي مشهد مكسور = السكريبت مكسور."""
+    """فحص كل مشاهد السكريبت **جملة جملة** — جملة واحدة مكسورة = المشهد مكسور.
+
+    V5.04 (بند ٢٧٠): كان الفحص على النص كله بنسبة واحدة، فجملة مكسورة وسط مشهد طويل بتعدّي
+    (عيّنة حقيقية: «الحرارة القائمة تحول الحجر أصبح إحساسا لأن التبريد يحصل» جوه مشهد سليم).
+    دلوقتي كل جملة بتتقاس لوحدها، وأي جملة تفشل بتترجع بنصها في التقرير.
+    """
     bad: list[dict] = []
+    checked = 0
     for i, sc in enumerate(scenes or [], 1):
-        rep = scene_quality(str((sc or {}).get("narration") or ""))
-        if not rep["ok"]:
-            bad.append({"scene": i, **rep})
-    return {"ok": not bad, "bad_scenes": bad, "count": len(bad)}
+        text = str((sc or {}).get("narration") or "")
+        for sent in sentences_of(text):
+            checked += 1
+            rep = scene_quality(sent)
+            if not rep["ok"]:
+                bad.append({"scene": i, "sentence": sent[:160], **rep})
+    return {"ok": not bad, "bad_scenes": bad, "count": len(bad), "sentences_checked": checked}
