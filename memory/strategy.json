@@ -1,12 +1,12 @@
 {
   "version": 4,
-  "updated_at": 1798828230,
+  "updated_at": 1798829431,
   "definition_70_20_10": {
     "70_value": "70% محتوى قيمة عميقة متنوعة (حكم، معلومات، جغرافيا، تاريخ، اجتماعيات، قصص)",
     "20_engagement": "20% محتوى تفاعل وحوار (أسئلة ذكية، حكاية في صورة، ومفارقات اجتماعية)",
     "10_experiment": "10% تجارب وتطوير (زوايا تجريبية جديدة تُطبق فعلياً على الريلز والكاروسيل)"
   },
-  "last_theme": "ivory",
+  "last_theme": "navy",
   "last_reel_duration_variant": "standard",
   "last_fyp_variant": false,
   "recommended_prime_hour_cairo": null,
@@ -55,15 +55,20 @@
   },
   "llm_daily_calls": {
     "date": "2027-01-01",
-    "count": 303,
+    "count": 339,
     "by_provider": {
-      "groq": 130,
-      "zai": 38,
-      "nvidia": 38,
-      "gemini": 42,
-      "openrouter": 42,
+      "groq": 142,
+      "zai": 44,
+      "nvidia": 44,
+      "gemini": 48,
+      "openrouter": 48,
       "pollinations": 13
     }
   },
-  "measured_chars_per_sec": 8.48
+  "measured_chars_per_sec": 11.17,
+  "measured_rate_samples": [
+    8.48,
+    12.43,
+    12.61
+  ]
 }
