@@ -1239,6 +1239,11 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         content["tashkeel_gaps"] = list(_cov["gaps"])[:20]
         print(f"TASHKEEL_COVERAGE: words={_cov['words']} covered={_cov['covered']} "
               f"ratio={_cov['coverage']} min={TASHKEEL_MIN_COVERAGE}", flush=True)
+        print(f"TASHKEEL_PIPELINE: source={content.get('tashkeel_source') or 'llm'} "
+              f"self_flagged={int(content.get('tashkeel_self_flagged') or 0)} "
+              f"local_fixed={int(content.get('tashkeel_local_fixed') or 0)} "
+              f"coverage_before={round(float(content.get('tashkeel_coverage_before') or _cov['coverage']), 3)} "
+              f"coverage_after={round(float(_cov['coverage']), 3)}", flush=True)
     except Exception as _tash_exc:  # noqa: BLE001
         log_warning("video_studio", "tashkeel_coverage_failed", _tash_exc)
 

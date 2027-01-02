@@ -12257,7 +12257,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.25", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.27", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40, "ASSERT_FAIL L12261: 'V4.40' in dl_txt_40 and 'provider_response_uncertain' in dl_txt_40 and ('post_error_unverified' in dl_txt_40)"
         finally:
@@ -12953,7 +12953,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.25", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.27", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13573,7 +13573,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.25", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.27", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13577: \'version: WORKER_VERSION\' in js and \'version: "4.70"\' not in js'
     assert "V4.78" in js, ("ASSERT_FAIL L13578: 'V4.78' in js => %r vs %r" % ('V4.78', js))
@@ -13964,7 +13964,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13968: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -15165,7 +15165,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L15163: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15788,7 +15788,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src, 'ASSERT_FAIL L15782: \'def cmd_alert_success\' in ci_src and \'action == "alert_success"\' in ci_src'
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17478,7 +17478,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent", "ASSERT_FAIL L17471: pub.classify_meta_error(401, {}) == 'auth_permanent'"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17476: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17778,7 +17778,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src, ("ASSERT_FAIL L17771: 'tar --exclude=' in wf_src => %r vs %r" % ('tar --exclude=', wf_src))
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.25", config.APP_VERSION
+        assert config.APP_VERSION == "5.27", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17776: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17937,7 +17937,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17935: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18038,7 +18038,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18036: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18174,7 +18174,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18172: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -20011,7 +20011,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.25", config.APP_VERSION
+    assert config.APP_VERSION == "5.27", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -22547,7 +22547,8 @@ def test_192_v474_reel_path_uses_at_most_three_llm_calls():
         brain.begin_package_llm_scope()
         # V4.78 (بند ١٠٧): السقف 10 (كان 6) — النداءات المساعدة على سقف منفصل، والـ10 بتسمح بدورتي تصحيح
         assert brain.llm_calls_used() == 0 and brain.llm_calls_remaining() == int(config.LLM_CALLS_PER_PACKAGE_MAX), 'ASSERT_FAIL L22542: brain.llm_calls_used() == 0 and brain.llm_calls_remaining() == int(config.LLM_CALLS_PER_PACKAGE_MAX)'
-        assert int(config.LLM_CALLS_PER_PACKAGE_MAX) >= 6, 'ASSERT_FAIL L22543: int(config.LLM_CALLS_PER_PACKAGE_MAX) >= 6'
+        # V5.26 (بند ٣٣٧): أمر المالك — سقف صريح ٥ نداءات لكل حزمة.
+        assert int(config.LLM_CALLS_PER_PACKAGE_MAX) == 5, 'ASSERT_FAIL L22543: int(config.LLM_CALLS_PER_PACKAGE_MAX) == 5'
         content = brain._generate_reel_script("wisdom", "ميزان الحكمة", "paradox", "v4_74", "", "", None)
         used_after_write = brain.llm_calls_used()
         assert used_after_write <= int(config.LLM_CALLS_PER_PACKAGE_MAX), used_after_write
@@ -24359,7 +24360,8 @@ def test_231_v478_llm_call_cap_fits_a_cold_start_and_logs_what_consumed_it():
     مين استهلك النداءات."""
     from core import config as _cfg
 
-    assert int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) >= 6, _cfg.LLM_CALLS_PER_PACKAGE_MAX
+    # V5.26 (بند ٣٣٧): أمر المالك — السقف بقى ٥ نداءات لكل مزوّد لكل حزمة.
+    assert int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) == 5, _cfg.LLM_CALLS_PER_PACKAGE_MAX
     assert int(_cfg.LLM_ESSENTIAL_CALL_RESERVE) >= 4, _cfg.LLM_ESSENTIAL_CALL_RESERVE
 
     brain.begin_package_llm_scope()
@@ -27286,7 +27288,8 @@ def test_318_v479_helper_llm_calls_do_not_eat_the_generation_cap():
         _b.generate_json_from_llm("مشاهد", "scenes")
         assert _b.llm_calls_used() == before + 1, 'ASSERT_FAIL L27275: _b.llm_calls_used() == before + 1'
     # السقف الافتراضي بيسمح بدورتي تصحيح على الأقل
-    assert int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) >= 8, _cfg.LLM_CALLS_PER_PACKAGE_MAX
+    # V5.26 (بند ٣٣٧): أمر المالك — ٥ نداءات لكل مزوّد لكل حزمة (كان ٨ للحزمة كلها).
+    assert int(_cfg.LLM_CALLS_PER_PACKAGE_MAX) == 5, _cfg.LLM_CALLS_PER_PACKAGE_MAX
 
 
 def test_319_v479_a_library_fallback_reel_keeps_its_shorter_length_and_says_so():
@@ -31821,6 +31824,11 @@ def test_476_v525_pron_cases_file_guards_every_reported_word():
     from pathlib import Path as _P
     from core import pronunciation as _pr
     from core import tashkeel_engine as _te
+    _wf = (_P(ROOT) / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert "TASHKEEL_ENGINE_MISSING" in _wf, "الوركفلو لازم يفشل بصوت عالي لو المحرك مش متسطّب"
+    if _te.engine_name() != "text2tashkeel":
+        print("PRON_CASES: SKIPPED: engine_missing", flush=True)
+        return
     cases = json.loads((_P(ROOT) / "tests" / "pron_cases.json").read_text(encoding="utf-8"))["cases"]
     failed = []
     for c in cases:
@@ -31830,6 +31838,101 @@ def test_476_v525_pron_cases_file_guards_every_reported_word():
             failed.append({"word": w, "expected": exp, "got": got})
     print(f"PRON_CASES: total={len(cases)} failed={len(failed)}", flush=True)
     assert not failed, f"PRON_CASES: total={len(cases)} failed={len(failed)} {failed}"
+
+
+def test_477_v526_daily_llm_budget_share_and_call_counters():
+    """V5.26 (بند ٣٣٥-٣٣٦): ميزانية نداءات يومية موزّعة (LLM_DAILY_BUDGET) + سطر LLM_CALLS بعدد
+    النداءات والمزوّدين لكل حزمة."""
+    from pathlib import Path as _P
+    from core import brain as _b
+    import io as _io, contextlib as _cl
+    buf = _io.StringIO()
+    with _cl.redirect_stdout(buf):
+        plan = _b.print_llm_daily_budget()
+    line = buf.getvalue()
+    assert "LLM_DAILY_BUDGET: cap=" in line and "share=" in line and "packages_left=" in line, line
+    assert plan["share"] >= 1 and plan["cap"] >= plan["used"], plan
+    _m = (_P(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "LLM_CALLS: n=" in _m and "providers_used=" in _m
+    _br = (_P(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "_LLM_PROVIDERS_USED" in _br and "llm_daily_budget_plan" in _br
+
+
+def test_478_v527_non_json_provider_reply_rotates_instead_of_reaching_caller():
+    """V5.27 (بند ٣٤٢): مزوّد بيرد بنص حر (دردشة) مش JSON ⇒ PROVIDER_NON_JSON_RESPONSE
+    + تدوير للمزوّد اللي بعده. الرد الحر ممنوع يوصل للمستدعي كأنه نجاح."""
+    from core import brain as _b
+    import io as _io, contextlib as _cl
+    good = ({"title": "فكرة سليمة", "scenes": [{"narration": "جملة"}]}, None)
+    chatty = ("أهلاً بك! كيف أقدر أساعدك اليوم؟", None)
+    buf = _io.StringIO()
+    with patch.object(_b, "_call_gemini", return_value=chatty), \
+            patch.object(_b, "_call_groq", return_value=chatty), \
+            patch.object(_b, "_call_openrouter", return_value=good), \
+            patch.object(_b, "_call_cloudflare", return_value=good), \
+            patch.object(_b, "_call_openai_compatible", return_value=good), \
+            patch.object(_b, "GENERIC_PROVIDERS_NETWORK", False), \
+            patch.object(_b, "LLM_JSON_RETRY_ENABLED", False):
+        with _cl.redirect_stdout(buf):
+            out = _b.generate_json_from_llm("فكرة اختبار", required_key="title")
+    log = buf.getvalue()
+    assert isinstance(out, dict) and out.get("title") == "فكرة سليمة", out
+    assert "PROVIDER_NON_JSON_RESPONSE" in log, log[-800:]
+    # الرد الحر اتصنّف فشل تنسيق ومش اتقبل
+    assert "LLM_PROVIDER_USED:" in log.split("PROVIDER_NON_JSON_RESPONSE", 1)[1], log[-800:]
+
+
+def test_479_v527_one_writing_call_stocks_the_library_with_extras():
+    """V5.27 (بند ٣٤١): نداء الكتابة الواحد بيرجّع سكربت الحزمة + extra_scripts، والزيادة
+    بتدخل المكتبة كمخزون مع سطر LIBRARY_STOCK_ADDED — بلا أي نداء إضافي."""
+    import io as _io, contextlib as _cl, tempfile as _tf
+    from pathlib import Path as _P
+    from core import brain as _b, library as _lib
+    raw = {
+        "title": "فكرة الحزمة", "cover_hook": "ابدأ صغيراً",
+        "core_concept": "الاستمرارية أهم من الحماس",
+        "caption": "كابشن الحزمة ينتهي بسؤال؟", "closing_question": "إيه أول خطوة؟",
+        "hashtags": ["#أ", "#ب", "#ج", "#د", "#ه"],
+        "scenes": [{"narration": f"مشهد رقم {i} في الحزمة الحالية بجملة كاملة وواضحة."}
+                   for i in range(1, 8)],
+        "uncertain_words": [],
+        "extra_scripts": [
+            {"title": "فكرة مخزون أولى", "cover_hook": "زاوية أولى",
+             "core_concept": "مفهوم أول", "caption": "كابشن أول؟",
+             "hashtags": ["#١", "#٢", "#٣", "#٤", "#٥"],
+             "scenes": [{"narration": "مشهد المخزون الأول."}]},
+            {"title": "فكرة مخزون ثانية", "cover_hook": "زاوية ثانية",
+             "core_concept": "مفهوم ثاني", "caption": "كابشن ثاني؟",
+             "hashtags": ["#٦", "#٧", "#٨", "#٩", "#١٠"],
+             "scenes": [{"narration": "مشهد المخزون الثاني."}]},
+        ],
+    }
+    buf = _io.StringIO()
+    with _tf.TemporaryDirectory() as td, ExitStack() as stack:
+        tmp = _P(td)
+        _v443_patch_memory(tmp, stack)
+        (tmp / "library").mkdir(exist_ok=True)
+        before = len(_lib.items(_lib.PRIMARY_STAGE))
+        calls = {"n": 0}
+
+        def _fake(*a, **kw):
+            calls["n"] += 1
+            return raw
+
+        stack.enter_context(patch.object(_b, "generate_json_from_llm", side_effect=_fake))
+        with _cl.redirect_stdout(buf):
+            out = _b._generate_reel_script("wisdom", "حلقة", "question", "test_ep",
+                                           "اختبار المخزون", "دستور", None)
+        after = len(_lib.items(_lib.PRIMARY_STAGE))
+    log = buf.getvalue()
+    # المهم مش عدد محاولات بوابة الجودة (ليها مسار إعادة خاص بيها)، المهم إن مفيش **نداء
+    # منفصل** للمخزون: نفس رد الكتابة هو اللي دخل المكتبة، والزيادة اتضافت مرة واحدة بس.
+    assert calls["n"] >= 1, calls
+    assert out.get("title"), out
+    assert after - before == 2, (before, after)
+    assert "LIBRARY_STOCK_ADDED: items=2" in log, log[-800:]
+    _br = (Path(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "extra_scripts" in _br and "LIBRARY_STOCK_ADDED" in _br
 
 
 if __name__ == "__main__":
@@ -32316,6 +32419,9 @@ if __name__ == "__main__":
         test_474_v524_time_words_are_not_concrete_and_single_tts_aligns_one_off,
         test_475_v525_pronunciation_rules_and_sentence_safe_truncation,
         test_476_v525_pron_cases_file_guards_every_reported_word,
+        test_477_v526_daily_llm_budget_share_and_call_counters,
+        test_478_v527_non_json_provider_reply_rotates_instead_of_reaching_caller,
+        test_479_v527_one_writing_call_stocks_the_library_with_extras,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []

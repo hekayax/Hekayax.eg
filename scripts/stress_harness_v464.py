@@ -191,10 +191,15 @@ def v464_fault_cycles(cycles: int) -> dict:
 
                     elif kind == "corrupt_response":
                         bad_res = ({"ok": True, "title": ""}, "format_error")
+                        # V5.27: السلسلة ٧ مزوّدين — لو سيبنا `_call_openai_compatible` حيّ
+                        # (pollinations بلا مفتاح) الدورة بتقيس الشبكة مش السلوك: بيرد برد
+                        # حقيقي فيه title فيتعدّى كنجاح. نفس درس V4.78 في دورة الانقطاع.
                         with patch.object(brain, "_call_gemini", return_value=bad_res), \
                                 patch.object(brain, "_call_groq", return_value=bad_res), \
                                 patch.object(brain, "_call_openrouter", return_value=bad_res), \
-                                patch.object(brain, "_call_cloudflare", return_value=bad_res):
+                                patch.object(brain, "_call_cloudflare", return_value=bad_res), \
+                                patch.object(brain, "_call_openai_compatible", return_value=bad_res), \
+                                patch.object(brain, "GENERIC_PROVIDERS_NETWORK", False):
                             try:
                                 got = brain.generate_json_from_llm(f"فكرة {cyc}", required_key="title")
                                 raise AssertionError(f"رد فاسد مايتقبلش: {got}")
@@ -452,3 +457,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# V5.27: نهاية الملف (تحقق سلامة البلوب)

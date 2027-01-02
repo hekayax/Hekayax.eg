@@ -798,6 +798,10 @@ def _enforce_generation_guards_impl(content: dict) -> dict:
             print(f"LLM_CALLS_SUMMARY: generation={_csum['generation']} helper={_csum['helper']} "
                   f"diacritics={_csum['diacritics']} total={_csum.get('total')} "
                   f"target={_csum.get('target')} limit={_csum['limit']}", flush=True)
+            # V5.26 (بند ٣٣٦): عدد النداءات والمزوّدين اللي استُخدموا في الحزمة.
+            print(f"LLM_CALLS: n={_csum.get('total')} "
+                  f"providers_used={','.join(getattr(brain_mod, '_LLM_PROVIDERS_USED', []) or [])}",
+                  flush=True)
         except Exception:  # noqa: BLE001
             pass
         _mg = _meaning_guard.guard_content(content, allow_llm=False)
@@ -1087,6 +1091,10 @@ async def _run_generate_one_impl(
     # V5.20 (بند ٣١٦): أرقام الميزانية أول الحزمة — عشان أي فشل ميزانية يتقرأ من السطر ده.
     try:
         _pb_plan = _cfg_mod.package_timeout_plan()
+        try:
+            brain_mod.print_llm_daily_budget()
+        except Exception:  # noqa: BLE001
+            pass
         print(f"PACKAGE_BUDGET: wall={int(_pb_plan['wall_budget_sec'])}s "
               f"attempt_min={int(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC)}s "
               f"job_timeout={int(_pb_plan['step_timeout_sec'])}s", flush=True)

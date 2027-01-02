@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.25"
+APP_VERSION = "5.27"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -481,7 +481,8 @@ SPRINT_REELS_PER_DAY = env_int("SPRINT_REELS_PER_DAY", 5, 1, 12)
 SPRINT_DAYS = env_int("SPRINT_DAYS", 7, 1, 60)
 
 
-LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 10, 1, 16)
+# V5.26 (بند ٣٣٧): أمر المالك — سقف صريح ٥ نداءات لكل حزمة (بما فيها إعادات المحاولة).
+LLM_CALLS_PER_PACKAGE_MAX = env_int("LLM_CALLS_PER_PACKAGE_MAX", 5, 1, 16)
 # النداءات المحجوزة للخطوات الأساسية — الاختيارية ما تاكلش منها أبداً.
 LLM_ESSENTIAL_CALL_RESERVE = env_int("LLM_ESSENTIAL_CALL_RESERVE", 4, 0, 10)
 # ميزانية التوكِنز في الدقيقة للمزوّدين المجانيين (بتحدد max_tokens مع حجم البرومبت، مش 8192 دايماً).
@@ -1006,3 +1007,14 @@ TASK_PROVIDER_ROUTING = {
     "analytics_analysis": ["gemini", "openrouter", "groq", "cloudflare"],
     "pillar_classification": ["groq", "gemini", "openrouter", "cloudflare"],
 }
+
+
+def packages_left_today() -> int:
+    """V5.26 (بند ٣٣٥): تقدير الحزم المتبقية النهاردة من جدول الفتحات (بحد أدنى ١)."""
+    try:
+        import time as _t
+        h = _t.localtime().tm_hour
+        left = sum(1 for s in DAILY_SLOTS_SCHEDULE if int(str(s).split(":")[0]) > h) if DAILY_SLOTS_SCHEDULE else 1
+        return max(1, int(left))
+    except Exception:  # noqa: BLE001
+        return 1

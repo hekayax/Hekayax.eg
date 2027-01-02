@@ -404,6 +404,10 @@ jobs:
       - name: Install Python dependencies
         if: steps.plan.outputs.skip != 'true'
         run: pip install -r requirements.txt
+      - name: Verify local tashkeel engine (text2tashkeel)
+        if: steps.plan.outputs.skip != 'true'
+        run: |
+          python -c "import text2tashkeel, onnxruntime; print('TASHKEEL_OK')" || { echo "::error::TASHKEEL_ENGINE_MISSING"; exit 1; }
 
       - name: Install Arabic fonts & shaping libs (Lightweight)
         # V5.08 (بند ٢٧٧): نفس المهلة الأطول — التثبيت مش سريع على runners باردة.

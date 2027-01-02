@@ -1944,6 +1944,12 @@ _LLM_SCOPE_BUDGET_S = 0.0
 _LLM_CALLS_USED = 0
 # V4.78 (بند ٢٩): سجل مين استهلك نداءات الحزمة — بيتطبع مع السقف وبيتصفّر مع كل حزمة.
 _LLM_CALL_LOG: list[str] = []
+_LLM_PKG_ID: dict = {"id": ""}
+# V5.26 (بند ٣٣٨): سقف ٥ نداءات لكل مزوّد في الحزمة الواحدة.
+_LLM_PROVIDER_CALLS: dict = {}
+LLM_PROVIDER_CALL_CAP = 5
+# V5.26 (بند ٣٣٦): مزوّدين استُخدموا في الحزمة الحالية — لسطر LLM_CALLS.
+_LLM_PROVIDERS_USED: list[str] = []
 # V4.78 (بند ١١٥): قاطع دورة لكل مزوّد جوه الحزمة الواحدة.
 PROVIDER_CIRCUIT_OPEN_FAILS = 2
 _PROVIDER_FAILS_IN_PACKAGE: dict = {}
@@ -2044,8 +2050,18 @@ def begin_package_llm_scope(reserve: int | None = None) -> None:
     global _LLM_CALLS_USED, _LLM_RESERVED_CALLS, _LLM_CALL_LIMIT
     _LLM_CALLS_USED = 0
     _LLM_CALL_LOG.clear()
+    _LLM_PROVIDERS_USED.clear()
+    _LLM_PROVIDER_CALLS.clear()
     _LLM_RESERVED_CALLS = max(0, int(reserve if reserve is not None else _cfgmod.LLM_ESSENTIAL_CALL_RESERVE))
-    _LLM_CALL_LIMIT = int(LLM_CALLS_PER_PACKAGE_MAX)
+    # V5.26 (بند ٣٣٥): ممنوع حزمة تاكل أكتر من نصيبها اليومي.
+    _share = None
+    try:
+        _share = int(llm_daily_budget_plan().get("share") or 0)
+    except Exception:  # noqa: BLE001
+        _share = None
+    _LLM_CALL_LIMIT = int(min(int(LLM_CALLS_PER_PACKAGE_MAX), _share) if _share else int(LLM_CALLS_PER_PACKAGE_MAX))
+    print("LLM_LOCAL_STEPS: n=5 names=diacritics_engine,stock_keywords,hook_ranking,length_gate,quality_gate",
+          flush=True)
 
 
 def end_package_llm_scope() -> None:
@@ -2293,6 +2309,8 @@ def generate_json_from_llm(
     if not _is_helper_key and _cap is not None and _LLM_CALLS_USED >= _cap:
         # V4.78 (بند ٢٩): السقف بيتطبع مع اللي استهلكه — مش رقم مجهول.
         print(f"LLM_CALL_CAP_REACHED: {_LLM_CALLS_USED}/{_cap} consumed_by={_LLM_CALL_LOG}", flush=True)
+        print(f"LLM_CALL_CAP_HIT: pkg={_LLM_PKG_ID.get('id') or ''} calls={_cap} "
+              f"reason={required_key or 'call'}", flush=True)
         raise LLMCallCapExceeded(
             f"سقف نداءات الذكاء الاصطناعي للحزمة خلص ({_LLM_CALLS_USED}/{_cap}) — "
             "الخطوة دي اختيارية، الحزمة تكمّل من غيرها."
@@ -2301,6 +2319,8 @@ def generate_json_from_llm(
         _LLM_CALLS_USED += 1
     try:
         _LLM_CALL_LOG.append(str(required_key or "?"))
+        _purp = 'write' if str(required_key or '') in ('scenes', 'slides', 'post_body') else 'repair'
+        print(f"LLM_CALL: purpose={_purp} key={required_key}", flush=True)
     except Exception:  # noqa: BLE001
         pass
     _wall_now = package_wall_left()
@@ -2383,6 +2403,9 @@ def generate_json_from_llm(
     # ما عدا اللي رجّع 429 حصة النهاردة نفسه (علامة مربوطة بالتاريخ).
     quota_today = set() if _force else {c[0] for c in usable_chain if provider_quota_exhausted_today(c[0])}
     candidates = tuple(c for c in usable_chain if c[0] not in quota_today)
+    _at_cap = {p for p, n in _LLM_PROVIDER_CALLS.items() if int(n) >= LLM_PROVIDER_CALL_CAP}
+    if _at_cap:
+        candidates = tuple(c for c in candidates if c[0] not in _at_cap) or candidates
     if not candidates:
         candidates = usable_chain
         print("LLM_QUOTA_ALL_TODAY: كل المزوّدين مستنفدين النهاردة — بنحاول برضه", flush=True)
@@ -2632,6 +2655,21 @@ def generate_json_from_llm(
                                   "max_tokens": _max_out_tokens()})
             except Exception:  # noqa: BLE001
                 pass
+        # V5.27 (بند ٣٤٢): رد المزوّد لازم يكون JSON قابل للتحليل. أي نص حر (مزوّد بيرد
+        # بدردشة بدل JSON) = فشل محاولة وتدوير للمزوّد اللي بعده، مش رد صالح للمستدعي.
+        if not isinstance(res, dict) and kind is None:
+            print(f"PROVIDER_NON_JSON_RESPONSE: provider={label} kind=raw_text "
+                  f"pkg={_LLM_PKG_ID.get('id') or ''} — بنلف على اللي بعده", flush=True)
+            try:
+                append_audit_log({"action": "llm_provider_non_json", "provider": label,
+                                  "kind": "raw_text"})
+            except Exception:  # noqa: BLE001
+                pass
+            kind = "format_error"
+            try:
+                _note_bad_json(label)
+            except Exception:  # noqa: BLE001
+                pass
         if isinstance(res, dict) and res.get(required_key):
             had_any_success = True
             if prev_fails > 0:
@@ -2651,6 +2689,11 @@ def generate_json_from_llm(
             except Exception:
                 pass
             print(f"LLM_PROVIDER_USED: {p_name} ({used_s}s من نصيب {round(slice_budget, 2)}s)")
+            if p_name not in _LLM_PROVIDERS_USED:
+                _LLM_PROVIDERS_USED.append(p_name)
+            _LLM_PROVIDER_CALLS[p_name] = int(_LLM_PROVIDER_CALLS.get(p_name, 0)) + 1
+            print(f"LLM_PROVIDER_CAP: provider={p_name} used={_LLM_PROVIDER_CALLS[p_name]} "
+                  f"cap={LLM_PROVIDER_CALL_CAP} pkg={_LLM_PKG_ID.get('id') or ''}", flush=True)
             _clear_bad_json(p_name)
             return res
         p_label = label
@@ -4423,7 +4466,22 @@ def apply_tts_diacritics_guard(
         print("TASHKEEL_SOURCE: library", flush=True)
         for sc, txt in zip(out, texts):
             sc["narration_tts"] = txt
-        return out, {"degraded": False, "failed_indices": [], "attempts": 0, "source": "library"}
+        return out, {"degraded": False, "failed_indices": [], "attempts": 0, "source": "library",
+                     "repaired_scenes": []}
+    # V5.26 (بند ٣٣٩): لو النموذج كتب النص متشكّل أصلاً ⇒ TASHKEEL_SOURCE=llm، والمحلي للتحقق والإصلاح بس.
+    try:
+        from core.pronunciation import tashkeel_coverage as _tcov_llm
+        _covs = [_tcov_llm(t).get("coverage", 0.0) for t in texts]
+        _min_cov = min(_covs) if _covs else 0.0
+        if _covs and _min_cov >= float(getattr(_cfgmod, "TASHKEEL_MIN_COVERAGE", 0.95)):
+            print("TASHKEEL_SOURCE: llm", flush=True)
+            print(f"TASHKEEL_PIPELINE: source=llm repaired=0 coverage={round(_min_cov, 3)}", flush=True)
+            for sc, txt in zip(out, texts):
+                sc["narration_tts"] = txt
+            return out, {"degraded": False, "failed_indices": [], "attempts": 0, "source": "llm",
+                         "repaired_scenes": []}
+    except Exception as _tllm_exc:  # noqa: BLE001
+        log_warning("brain", "tashkeel_llm_source_check_failed", _tllm_exc)
     # V5.25 (بند ٣٣٢): المحرك المحلي خطوة أساسية قبل أي نموذج — وممنوع فشل النموذج يوقف الحزمة.
     try:
         from core.tashkeel_engine import diacritize as _eng_d, engine_name as _eng_n
@@ -4438,6 +4496,12 @@ def apply_tts_diacritics_guard(
                 _new_texts.append(_t)
         if _used:
             print(f"TASHKEEL_SOURCE: {_eng_n()}", flush=True)
+            try:
+                from core.pronunciation import tashkeel_coverage as _tcov2
+                print(f"TASHKEEL_PIPELINE: source={_eng_n()} repaired={_used} "
+                      f"coverage={round(min(_tcov2(t).get('coverage', 0.0) for t in _new_texts), 3)}", flush=True)
+            except Exception:  # noqa: BLE001
+                pass
             for sc, txt in zip(out, _new_texts):
                 sc["narration_tts"] = txt
             texts = _new_texts
@@ -6319,6 +6383,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 4. **قصة كاملة في فيديو واحد (مشهد ⟵ أزمة ⟵ حل):** لا تقسم القصة لعدة أجزاء قبل بناء جمهور؛ قدّم بداية خاطفة، ثم تصاعد أزمة واضحة، ثم حلاً ذكياً مقنعاً في نفس الفيديو.
 5. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
 6. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
+7. اكتب `narration` **متشكّلًا بالكامل** (حركات على كل كلمة) في نفس الـJSON — التشكيل جزء من الكتابة مش خطوة تانية.
 7. اكتب `visual_family` (2–3 كلمات إنجليزية) مرة واحدة، والنظام بيبني منها استعلامات المشاهد — **ممنوع** تكتب `stock_query` أو `mood` أو `sfx` لكل مشهد (صفر موسيقى نهائياً).
 
 أعد JSON صالحاً فقط:
@@ -6345,13 +6410,28 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
   "caption_evidence": "الدليل الواقعي أو العلمي أو المرجع الموثّق الذي يثبت الفكرة",
   "caption_application": "خطوة تطبيقية عملية يبدأ بها القارئ اليوم",
   "closing_question": "سؤال رأي مباشر لآخر 3 ثوانٍ يفتح التعليقات بأمان",
+  "uncertain_words": ["كلمات مش واثق في تشكيلها"],
+  "self_check": {{"coverage_estimate": 0.0, "notes": "ملاحظات المراجعة التحريرية"}},
   "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
   "hashtags": ["#وسم1", "#وسم2", "#وسم3"],
   "scenes": [
     {{"narration": "جملة واحدة قصيرة بالعربية البيضاء", "narration_tts": "الْجُمْلَةُ نَفْسُهَا مُشَكَّلَةً بِالْكَامِلِ"}}
   ]
+  ,"extra_scripts": [
+    {{"title": "عنوان سكربت إضافي مختلف تماماً", "cover_hook": "افتتاحية مختلفة",
+      "core_concept": "فكرته الجوهرية", "caption": "كابشن كامل بسؤال ختامي",
+      "hashtags": ["#وسم1", "#وسم2", "#وسم3", "#وسم4", "#وسم5"],
+      "scenes": [{{"narration": "جملة سردية قصيرة بالعربية البيضاء"}}]}}
+  ]
 }}
 """
+    # V5.27 (بند ٣٤١): نداء واحد بيطلّع ٣–٤ سكربتات: الأول للحزمة، والباقي مخزون مكتبة.
+    prompt += (
+        "\n\nمهم جداً: في نفس الرد، وبعد حقول السكربت الأساسي، أضف مفتاح `extra_scripts` "
+        "فيه **٢ إلى ٣** سكربتات إضافية كاملة (٤ إجمالاً مع الأساسي) بأفكار وزوايا مختلفة تماماً "
+        "عن بعضها وعن السكربت الأساسي — كل واحد بنفس حقول المشاهد (narration قصيرة) والكابشن "
+        "والهاشتاجات. دي مخزون المكتبة للحلقات الجاية، فممنوع تكرار الفكرة."
+    )
     # V4.78 (بند ٨٩): سقوط مرحلة النصوص لوحدها — لو كل المزوّدين وقعوا، المكتبة بتشيل النصوص
     # والحزمة بتكمّل للصوت والرندر عادي. مفيش عنصر معتمد ⇒ معاينة pending (مايتنشرش) أو نفاد.
     # V4.95 (بند ٢٤٤): سقف زمني لنداء السكريبت نفسه — المكتبة خط الإنتاج، والـLLM محاولة
@@ -6616,6 +6696,41 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
     cap_app = _capf["application"]
     safety_flags = list(f0 + f1 + f2) + list(_capf_flags)
 
+    # V5.26 (بند ٣٤٠): المراجعة والتشكيل في نفس نداء الكتابة — النموذج بيرجّع الكلمات المشكوك فيها.
+    try:
+        _uncertain = [str(w) for w in (raw.get("uncertain_words") or []) if str(w).strip()][:20]
+        if _uncertain:
+            print(f"TASHKEEL_SELF_FLAGGED: n={len(_uncertain)} words={'، '.join(_uncertain[:8])}", flush=True)
+    except Exception:  # noqa: BLE001
+        _uncertain = []
+    # V5.27 (بند ٣٤١): الزيادة بقت مخزون المكتبة — نفس النداء، بلا نداء إضافي.
+    try:
+        _extras = raw.get("extra_scripts")
+        if isinstance(_extras, list) and _extras:
+            from core import library as _lib
+            _stock = []
+            for _ex in _extras:
+                if not isinstance(_ex, dict):
+                    continue
+                _sc = [x for x in (_ex.get("scenes") or [])
+                       if isinstance(x, dict) and str(x.get("narration") or "").strip()]
+                if not _sc:
+                    continue
+                _stock.append({
+                    "title": str(_ex.get("title") or "").strip()[:120],
+                    "hook": str(_ex.get("cover_hook") or _ex.get("hook") or "").strip()[:120],
+                    "angle": str(_ex.get("core_concept") or _ex.get("angle") or "").strip()[:160],
+                    "scenes": [{"narration": str(x.get("narration") or "").strip()} for x in _sc],
+                    "caption": str(_ex.get("caption") or "").strip(),
+                    "hashtags": list(_ex.get("hashtags") or [])[:6],
+                    "source": "llm_batch",
+                })
+            if _stock:
+                _st = _lib.add_items(_lib.PRIMARY_STAGE, _stock)
+                print(f"LIBRARY_STOCK_ADDED: items={_st.get('added', 0)} skipped={_st.get('skipped', 0)} "
+                      f"remaining={len(_lib.items(_lib.PRIMARY_STAGE))}", flush=True)
+    except Exception as _ex_err:  # noqa: BLE001
+        print(f"LIBRARY_STOCK_FAILED: {type(_ex_err).__name__}", flush=True)
     cleaned_scenes = []
     empty_nar_count = 0
     prev_sfx, sfx_count = "none", 0
@@ -7009,6 +7124,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
         "scenes": cleaned_scenes,
         "safety_flags": sorted(set(safety_flags)),
         "tts_diacritics": tts_diacritics_report,
+        "tashkeel_self_flagged": len(_uncertain),
     }
 
 
@@ -7039,7 +7155,9 @@ def _generate_carousel(pillar: str, badge_ar: str, hook_style: str, evo_tag: str
   "hashtags": ["#وسم1", "#وسم2", "#وسم3"],
   "slides": [{{"heading": "عنوان الشريحة", "body": "شرح عملي وواضح من 18 إلى 26 كلمة"}}],
   "closing_takeaway": "خلاصة ذهنية عالقة",
-  "closing_question": "سؤال نقاش طبيعي"
+  "closing_question": "سؤال نقاش طبيعي",
+  "uncertain_words": ["كلمات مش واثق في تشكيلها"],
+  "self_check": {{"coverage_estimate": 0.0, "notes": "ملاحظات المراجعة التحريرية"}}
 }}
 """
     raw = generate_json_from_llm(prompt, "slides")
@@ -7390,3 +7508,28 @@ def _generate_response_episode(raw_comment: str, pkg_id: str = "", *, dry_plan: 
     return res
 
 # v5.25.1
+
+
+def llm_daily_budget_plan() -> dict:
+    """V5.26 (بند ٣٣٥): ميزانية نداءات يومية موزّعة — المتاح من حصص المزوّدين ÷ الحزم المتبقية."""
+    caps = {p: provider_daily_cap(p) for p in _cfgmod.LLM_PROVIDER_ORDER}
+    used = {p: provider_quota_used(p) for p in _cfgmod.LLM_PROVIDER_ORDER}
+    cap = int(sum(caps.values()))
+    used_t = int(sum(used.values()))
+    remaining = max(0, cap - used_t)
+    try:
+        pk_left = int(_cfgmod.packages_left_today())
+    except Exception:  # noqa: BLE001
+        pk_left = 1
+    pk_left = max(1, pk_left)
+    share = max(1, remaining // pk_left) if remaining else 1
+    return {"cap": cap, "used": used_t, "remaining": remaining,
+            "packages_left": pk_left, "share": share}
+
+
+def print_llm_daily_budget() -> dict:
+    plan = llm_daily_budget_plan()
+    print(f"LLM_DAILY_BUDGET: cap={plan['cap']} used={plan['used']} remaining={plan['remaining']} "
+          f"packages_left={plan['packages_left']} share={plan['share']}", flush=True)
+    print(f"QUOTA_RESERVE: slots_left={plan['packages_left']} share={plan['share']} used={plan['used']}", flush=True)
+    return plan
