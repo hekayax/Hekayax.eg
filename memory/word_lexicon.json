@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798879673,
+ "updated_at": 1798882749,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -1077,6 +1077,14 @@
   "انصفت": {
    "at": 1798879673,
    "source": "usage"
+  },
+  "استناره": {
+   "at": 1798882746,
+   "source": "usage"
+  },
+  "ينسج": {
+   "at": 1798882749,
+   "source": "usage"
   }
  },
  "corrections": {
@@ -1226,10 +1234,10 @@
   }
  },
  "stats": {
-  "checks": 140,
+  "checks": 142,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,
-  "unverified": 112
+  "unverified": 114
  }
 }
