@@ -8,37 +8,23 @@
     "key_fp": "e745e665c1b60b93"
   },
   "zai": {
-    "until": 1798897330.9466429,
+    "until": 1798900885.696824,
     "reason": "skipped: ",
-    "at": 1798882930,
+    "at": 1798886485,
     "kind": "degraded",
     "date": "2027-01-02"
   },
   "nvidia": {
-    "until": 1798897331.1328225,
+    "until": 1798900886.1096969,
     "reason": "provider_error: ",
-    "at": 1798882931,
+    "at": 1798886486,
     "kind": "degraded",
     "date": "2027-01-02"
   },
   "gemini": {
-    "until": 1798897601.7381616,
-    "reason": "timeout: ",
-    "at": 1798883201,
-    "kind": "degraded",
-    "date": "2027-01-02"
-  },
-  "groq": {
-    "until": 1798934400.9253669,
-    "reason": "http 429 {\"error\":{\"message\":\"rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798882784,
-    "kind": "quota",
-    "date": "2027-01-02"
-  },
-  "openrouter": {
-    "until": 1798897511.1595173,
-    "reason": "timeout: ",
-    "at": 1798883111,
+    "until": 1798900976.120255,
+    "reason": "timeout: HTTP 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in dem",
+    "at": 1798886576,
     "kind": "degraded",
     "date": "2027-01-02"
   },
@@ -47,6 +33,13 @@
     "reason": "http 429 {\"error\":{\"message\":\"provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
     "at": 1798882882,
     "kind": "quota",
+    "date": "2027-01-02"
+  },
+  "openrouter": {
+    "until": 1798900885.685266,
+    "reason": "timeout: ",
+    "at": 1798886485,
+    "kind": "degraded",
     "date": "2027-01-02"
   }
 }

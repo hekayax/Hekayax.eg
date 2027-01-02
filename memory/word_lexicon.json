@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798882749,
+ "updated_at": 1798886395,
  "known": {
   "استوقفتك": {
    "word": "استوقفتك",
@@ -1085,6 +1085,18 @@
   "ينسج": {
    "at": 1798882749,
    "source": "usage"
+  },
+  "اليرموك": {
+   "at": 1798886395,
+   "source": "usage"
+  },
+  "العاص": {
+   "at": 1798886395,
+   "source": "usage"
+  },
+  "للبيزنطيين": {
+   "at": 1798886395,
+   "source": "usage"
   }
  },
  "corrections": {
@@ -1234,7 +1246,7 @@
   }
  },
  "stats": {
-  "checks": 142,
+  "checks": 147,
   "corrections": 0,
   "rejected": 0,
   "llm_calls": 6,

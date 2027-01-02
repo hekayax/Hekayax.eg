@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updated_at": 1798883111,
+  "updated_at": 1798886486,
   "definition_70_20_10": {
     "70_value": "70% محتوى قيمة عميقة متنوعة (حكم، معلومات، جغرافيا، تاريخ، اجتماعيات، قصص)",
     "20_engagement": "20% محتوى تفاعل وحوار (أسئلة ذكية، حكاية في صورة، ومفارقات اجتماعية)",
@@ -55,22 +55,22 @@
   },
   "llm_daily_calls": {
     "date": "2027-01-02",
-    "count": 33,
+    "count": 45,
     "by_provider": {
-      "groq": 17,
-      "zai": 3,
-      "nvidia": 3,
-      "gemini": 5,
-      "openrouter": 4,
+      "groq": 25,
+      "zai": 4,
+      "nvidia": 4,
+      "gemini": 6,
+      "openrouter": 5,
       "pollinations": 1
     }
   },
-  "measured_chars_per_sec": 10.26,
+  "measured_chars_per_sec": 11.52,
   "measured_rate_samples": [
-    10.45,
     10.37,
     9.88,
     9.97,
-    10.65
+    10.65,
+    16.73
   ]
 }
