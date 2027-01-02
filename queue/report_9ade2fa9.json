@@ -1,0 +1,13 @@
+{
+  "pkg_id": "9ade2fa9",
+  "app_version": "5.29",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "سقوط القسطنطينية غيّر خريطة أوروبا",
+  "source_reference": "",
+  "error_type": "QualityGateError",
+  "error": "DURATION_SHORT_AFTER_ATTEMPTS: فشل الريل بعد 2 محاولات: محاولة 1: 39.07ث، محاولة 2: 39.57ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+  "generated_at": 1798901408
+}
