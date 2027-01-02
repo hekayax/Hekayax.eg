@@ -84,3 +84,77 @@ def monthly_harvest(entries: list) -> dict:
     lib = sum(1 for e in entries if isinstance(e, dict) and e.get("from_library"))
     return {"packages": len(vals), "avg_ratio": round(sum(vals) / len(vals), 3),
             "library_packages": lib}
+
+
+# ==================== V5.29: حاجز «التعديل الأدنى» ====================
+# قرار المالك: شرط **ثنائي** — كل ريل لازم فيه عنصر أصلي واحد على الأقل من أربعة.
+# النسبة الرقمية (0.35) تتطبع كمقترح بس لحد ما تتراجع على ١٠ ريلز حقيقية.
+
+PROPOSED_MIN_RATIO = 0.35
+
+_COMPARISON_MARKERS = ("مقابل", "بينما", "أكثر من", "أقل من", "في حين", " vs ", "بالمقارنة")
+
+
+def _sentences(text: str) -> list:
+    import re as _re
+    return [x.strip() for x in _re.split(r"[.!؟?\n]+", str(text or "")) if x.strip()]
+
+
+def _all_narration(content: dict) -> str:
+    parts = []
+    for sc in (content.get("scenes") or []):
+        if isinstance(sc, dict):
+            parts.append(str(sc.get("narration") or ""))
+    return " ".join(parts)
+
+
+def original_elements(content: dict) -> dict:
+    """العناصر الأصلية الموجودة في الحزمة (واحد على الأقل مطلوب للنشر).
+
+    العناصر الأربعة (قرار المالك):
+      1. `closing_question`: سؤال تفاعل واضح في آخر الكابشن.
+      2. `analysis`: تحليل/رأي مكتوب (٢-٣ جمل) مش تكرار للسرد.
+      3. `comparison`: مقارنة صريحة بين حاجتين.
+      4. `sourced_fact`: رقم/معلومة موثّقة بمصدر، ومش موجودة في التعليق الصوتي.
+    """
+    content = content if isinstance(content, dict) else {}
+    found = []
+    narration = _all_narration(content)
+
+    cq = str(content.get("closing_question") or "").strip()
+    if cq and ("?" in cq or "؟" in cq):
+        found.append("closing_question")
+
+    analysis = " ".join(str(content.get(k) or "") for k in ("caption_analysis", "caption_evidence",
+                                                            "caption_application"))
+    analysis = analysis.strip()
+    if analysis:
+        sents = _sentences(analysis)
+        if len(sents) >= 2 and narration and analysis[:40] not in narration:
+            found.append("analysis")
+        elif len(sents) >= 2 and not narration:
+            found.append("analysis")
+
+    caption_all = " ".join(str(content.get(k) or "") for k in
+                           ("caption", "caption_idea", "caption_evidence", "caption_application"))
+    low = caption_all.lower()
+    if any(m in low for m in _COMPARISON_MARKERS):
+        found.append("comparison")
+
+    src = str(content.get("source_reference") or content.get("source_url") or "").strip()
+    import re as _re
+    digits = _re.findall(r"\d+", caption_all)
+    if src and digits:
+        # الرقم لازم يكون في الكابشن ومش موجود في السرد (وإلا فهو مجرد تكرار للصوت)
+        if not any(d in narration for d in digits):
+            found.append("sourced_fact")
+
+    return {"found": found, "ok": bool(found), "count": len(found)}
+
+
+def gate_line(rep: dict, elements: dict) -> str:
+    measured = float((rep or {}).get("ratio") or 0)
+    return (f"ORIGINALITY_GATE: proposed_min={PROPOSED_MIN_RATIO} measured={measured} "
+            f"would_block={str(measured < PROPOSED_MIN_RATIO).lower()} "
+            f"elements={','.join(elements.get('found') or []) or '-'} "
+            f"hard_element_gate={'pass' if elements.get('ok') else 'block'}")

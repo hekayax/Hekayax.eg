@@ -467,8 +467,25 @@ def safe_edit_reply_markup(
     return status == "ok"
 
 
-def notify(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False) -> dict:
-    """V5.16 (بند ٣٠٨): التنبيهات بقت متوقّتة — كانت بتاكل وقت بلا أي سطر في اللوج."""
+def notify(text: str, chat_id: str | None = None, reply_markup: dict | None = None, silent: bool = False,
+           kind: str = "", pkg_id: str = "") -> dict:
+    """V5.16 (بند ٣٠٨): التنبيهات بقت متوقّتة — كانت بتاكل وقت بلا أي سطر في 
+
+    V5.29 (طلب المالك): `kind` + `pkg_id` بيشغّلوا كاتم التكرار — نفس النوع لنفس الحزمة
+    مايتكررش، والتكرار بيتجمّع ويتحسب، ورسالة واحدة مجمّعة بعد ساعة لو الحالة مستمرة.
+    الفشل النهائي ورسائل القرار ممنوع كتمها (`message_gate.FINAL_KINDS`).
+    """
+    if kind:
+        try:
+            from core import message_gate as _gate
+            _send, _info = _gate.allow(kind, pkg_id)
+            if not _send:
+                return {"ok": False, "throttled": True, "repeat_count": _info.get("repeat_count", 0)}
+            if _info.get("digest") and int(_info.get("repeat_count") or 0) > 0:
+                text = (f"🔁 تذكير مجمّع: نفس التنبيه اتكرر {_info['repeat_count']} مرة في آخر ساعة "
+                        f"ومااتبعتش (كتم تكرار). آخر حالة:\n\n{text}")
+        except Exception as _g_exc:  # noqa: BLE001
+            print(f"MESSAGE_GATE_FAILED: {type(_g_exc).__name__}", flush=True)
     import time as _t_notify
     _t0_notify = _t_notify.monotonic()
     try:
@@ -665,11 +682,14 @@ def _pending_keyboard() -> dict:
     return {"inline_keyboard": [[{"text": "⏳ جاري حفظ الحزمة في GitHub وتفعيل أزرار النشر...", "callback_data": "noop"}]]}
 
 
-def _make_tg_media_preview_caption(full_caption: str) -> tuple[str, bool]:
-    """يقتطع معاينة تليجرام فقط عند 990 حرفاً مع إشارة واضحة، بينما يُحفظ النص الكامل 100% للنشر الفعلي."""
-    if len(full_caption) <= 1000:
+def _make_tg_media_preview_caption(full_caption: str, budget: int = 1024) -> tuple[str, bool]:
+    """يقتطع معاينة تليجرام فقط عند حد الكابشن مع إشارة واضحة، بينما يُحفظ النص الكامل 100% للنشر الفعلي."""
+    # V5.29 (طلب المالك): المعاينة رسالة واحدة، فالمعاينة بتاخد أقصى اللي بيسمح بيه حد
+    # الكابشن (1024) — مفيش رسالة «النص الكامل» منفصلة بعدها. `budget` بيحجز مكان الفوتر.
+    _lim = max(80, int(budget or 1024))
+    if len(full_caption) <= _lim:
         return full_caption, False
-    return full_caption[:960].rstrip() + "\n... (النص الكامل محفوظ للنشر ↓)", True
+    return full_caption[:max(40, _lim - 44)].rstrip() + "\n... (النص الكامل محفوظ للنشر ↓)", True
 
 
 def build_subtitle_timing_note(meta: dict) -> str:
@@ -710,7 +730,7 @@ def send_reel_preview(
 ) -> dict:
     if _is_local_dry_run(dry_run):
         _save_local_dry_run_artifact([p for p in (preview_video_path, audio_mp3_path, standalone_cover_path) if p], caption, pkg_id)
-        return {"control_message_id": None, "file_ids": [], "audio_file_id": "", "cover_file_id": "", "preview_caption": caption}
+        return {"control_message_id": None, "file_ids": [], "audio_file_id": "", "cover_file_id": "", "cover_release_url": "", "preview_caption": caption}
 
     _require_chat_id()
     sfx_str = "، ".join(meta.get("sfx_used") or []) or "تقليب الصفحة + صوت الراوي الصافي فقط"
@@ -729,16 +749,19 @@ def send_reel_preview(
     # V4.47 (بند 1): سطر مصدر توقيت الترجمة (مقاس/تقديري) — بيختفي لو كله word_boundary.
     timing_note = build_subtitle_timing_note(meta)
     timing_line = f"\n{timing_note}" if timing_note else ""
-    notify(
-        f"🎬 ريلز جديد اجتاز بوابة الجودة بنجاح{dry_tag}\n"
+    # V5.29 (طلب المالك): المعاينة رسالة واحدة — معلومات التشخيص (الحجم/الـfps/المؤثرات/سطر
+    # التوقيت) بقت فوتر في نفس كابشن المعاينة بدل رسالة حالة منفصلة، و`caption_guard`
+    # بيشيل سطور الواجهة دي وقت النشر فالكابشن المنشور مايتلوّثش.
+    meta_footer = (
+        f"🎬 {title[:80]}{dry_tag}\n"
         f"🎞️ 1080×1920 @{FPS}fps | ⏱️ {meta.get('duration_s', 0)}ث{lufs_str} | 🎙️ {', '.join(meta.get('tts_providers') or ['edge-tts'])}\n"
         f"{storage_note}\n"
         f"🎥 لقطات حقيقية: {meta.get('stock_clips_used', 0)}/{meta.get('total_scenes', 0)} (فيديو: {meta.get('stock_videos_used', 0)}، صور بزوم: {meta.get('stock_photos_used', 0)}) | 🔇 بدون موسيقى\n"
-        f"🔊 المؤثرات: {sfx_str}{est_warn}{timing_line}\n"
-        f"✏️ لتعديل الوصف قبل النشر: اعمل (رد / Reply) على الفيديو نفسه.",
-        silent=True,
+        f"🔊 المؤثرات: {sfx_str}{est_warn}{timing_line}"
     )
-    prev_cap, was_truncated = _make_tg_media_preview_caption(caption)
+    _budget = 1024 - len(meta_footer) - 2
+    _body_cap, _was_truncated = _make_tg_media_preview_caption(caption, budget=_budget)
+    prev_cap = (_body_cap + "\n\n" + meta_footer).strip()
     markup = _pending_keyboard() if (defer_buttons and not dry_run) else build_publish_keyboard("reel", pkg_id, dry_run=dry_run)
     with open(preview_video_path, "rb") as vf:
         res = tg_call(
@@ -755,40 +778,31 @@ def send_reel_preview(
     if not msg_id or not video_file_id:
         raise RuntimeError(f"استجابة غير مكتملة من تليجرام عند إرسال الفيديو: {redact_secrets(str(res))[:200]}")
 
-    if was_truncated:
-        notify(f"📝 النص الكامل المحفوظ للنشر (سيُنشر كاملاً دون اقتطاع):\n\n{caption[:3900]}", silent=True)
+    # V5.29 (طلب المالك): مفيش رسالة «النص الكامل» منفصلة — اتدمجت في كابشن المعاينة.
 
+    # V5.29 (طلب المالك): المعاينة الصوتية اتشالت من معاينة الريل — بتزوّد رسالة مفيش حد
+    # بيستخدمها. الصوت لقناة تليجرام بيترفع وقت النشر نفسه (`publisher` سطر ~2149)، مش هنا.
     audio_file_id = ""
-    if audio_mp3_path and audio_mp3_path.exists():
-        with open(audio_mp3_path, "rb") as af:
-            ares = tg_call(
-                "sendAudio",
-                payload={"chat_id": CHAT_ID, "title": title[:60], "performer": "HekayaX | حكاية X", "caption": "🎧 حكاية تُسمع (بدون موسيقى) — جاهزة لقناة تليجرام أو واتساب.", "disable_notification": "true"},
-                files={"audio": (audio_mp3_path.name, af, "audio/mpeg")},
-                timeout=90,
-            )
-        if ares.get("ok"):
-            audio_file_id = ares["result"].get("audio", {}).get("file_id", "")
 
+    # V5.29 (طلب المالك): الغلاف مابقاش رسالة في المعاينة — بيترفع Release asset ولينكه
+    # العام بيتحفظ في `cover_release_url` ويتبعت لإنستجرام وقت النشر كـ`cover_url`.
     cover_file_id = ""
+    cover_release_url = ""
     if standalone_cover_path and standalone_cover_path.exists():
-        with open(standalone_cover_path, "rb") as cf:
-            # V4.67 (بند ٣): sendDocument مش sendPhoto — تليجرام بيعيد ضغط الصور في sendPhoto.
-            cres = tg_call(
-                "sendDocument",
-                payload={"chat_id": CHAT_ID, "caption": "🖼️ غلاف الريلز المنفصل (يُرفع وقت النشر عبر cover_url — غير محروق في الفيديو).", "disable_notification": "true"},
-                files={"document": (standalone_cover_path.name, cf, "image/png")},
-                timeout=60,
-            )
-        if cres.get("ok"):
-            c_doc = (cres.get("result") or {}).get("document") or {}
-            cover_file_id = c_doc.get("file_id", "")
+        try:
+            from core.storage import upload_cover_to_github_release as _up_cov_rel
+            _rel = _up_cov_rel(standalone_cover_path, name=f"cover_{pkg_id}.png")
+            if _rel.get("ok") and _rel.get("url"):
+                cover_release_url = str(_rel["url"])
+        except Exception as _cov_exc:  # noqa: BLE001
+            print(f"REEL_COVER_RELEASE_UPLOAD_FAILED: pkg={pkg_id} err={type(_cov_exc).__name__}", flush=True)
 
     return {
         "control_message_id": msg_id,
         "file_ids": [video_file_id],
         "audio_file_id": audio_file_id,
         "cover_file_id": cover_file_id,
+        "cover_release_url": cover_release_url,
         "preview_caption": prev_cap,
     }
 

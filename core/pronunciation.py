@@ -185,7 +185,9 @@ def tashkeel_coverage(text: str) -> dict:
     words = [m.group(0) for m in _ARABIC_WORD_RE.finditer(str(text or ""))]
     words = [w for w in words if len(_strip_diacritics(w)) >= 2]
     if not words:
-        return {"words": 0, "covered": 0, "coverage": 1.0, "gaps": []}
+        # V5.29 (بند ٥٠٥): نص مفيهوش كلمات عربية = **مفيش قياس**، مش تغطية 100%.
+        # (1.0 هنا كانت بتخلي بوابة التشكيل تفتح على نص فاضي/إنجليزي بالغلط.)
+        return {"words": 0, "covered": 0, "coverage": None, "gaps": []}
     gaps = tashkeel_gaps(text)
     covered = len(words) - len(gaps)
     return {"words": len(words), "covered": covered,

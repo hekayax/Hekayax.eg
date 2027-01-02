@@ -1,6 +1,9 @@
 // V4.78 (بند ١٨): نسخة الوركر من مكان واحد — كل نص بيوصل للمستخدم بيتحسب منها.
-const WORKER_VERSION = "5.28";
+const WORKER_VERSION = "5.29";
 
+// V5.28 (بند ٥١٣): كل مفاتيح الحالة في الـDO كانت بلا `expirationTtl` ⇒ نمو بلا حد.
+// ساعة للعدادات الساعية، ويوم للتكرار، وأسبوع للحدود العامة.
+const STATE_TTL_SEC = { hourly: 60 * 60, dedupe: 24 * 60 * 60, counter: 7 * 24 * 60 * 60 };
 const RATE_LIMIT_BUCKETS = {
   publish: [],  // النشر والرفض والـ Kill Switch — عداد مستقل لا يتأثر أبداً بفحص /status
   general: [],  // التوليد وفحص الحالة والربط
@@ -223,7 +226,7 @@ export class RateLimiterDO {
           headers: { "Content-Type": "application/json" },
         });
       }
-      await this.state.storage.put(storageKey, Date.now());
+      await this.state.storage.put(storageKey, Date.now(), { expirationTtl: STATE_TTL_SEC.hourly });
       return new Response(JSON.stringify({ allowed: true, hour_key: hourKey }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -250,7 +253,7 @@ export class RateLimiterDO {
           headers: { "Content-Type": "application/json" },
         });
       }
-      await this.state.storage.put(storageKey, nowMs);
+      await this.state.storage.put(storageKey, nowMs, { expirationTtl: STATE_TTL_SEC.dedupe });
       return new Response(JSON.stringify({ allowed: true, age_ms: lastMs ? nowMs - lastMs : -1, window_ms: winMs }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -278,7 +281,7 @@ export class RateLimiterDO {
     }
     const next = cur + 1;
     this.windows.set(key, next);
-    await this.state.storage.put(key, next);
+    await this.state.storage.put(key, next, { expirationTtl: STATE_TTL_SEC.counter });
     return new Response(JSON.stringify({ allowed: true, count: next }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -422,7 +425,7 @@ export class IdemDO {
           Object.assign(nextRec, nextSlot);
         }
 
-        await this.state.storage.put(key, nextRec);
+        await this.state.storage.put(key, nextRec, { expirationTtl: STATE_TTL_SEC.counter });
         return jsonResp({
           claimed: true,
           stale_reclaimed: staleReclaimed,
@@ -454,7 +457,7 @@ export class IdemDO {
         nextRec.media_id = mediaId;
         nextRec.platform = pubSlot.platform;
         nextRec.ts = nowSec;
-        await this.state.storage.put(key, nextRec);
+        await this.state.storage.put(key, nextRec, { expirationTtl: STATE_TTL_SEC.counter });
         return jsonResp({ ok: true, committed: true, ...pubSlot });
       }
 
@@ -505,7 +508,7 @@ export class IdemDO {
               nextRec.platform = firstK;
               nextRec.ts = plats[firstK].ts || 0;
             }
-            await this.state.storage.put(key, nextRec);
+            await this.state.storage.put(key, nextRec, { expirationTtl: STATE_TTL_SEC.counter });
           }
           return jsonResp({ ok: true, cleared: existed, pkg_id: pkgId, platform: plat });
         }
@@ -556,7 +559,7 @@ export class IdemDO {
           }
         }
         if (changed) {
-          await this.state.storage.put(key, nextRec);
+          await this.state.storage.put(key, nextRec, { expirationTtl: STATE_TTL_SEC.counter });
         }
         return jsonResp({ ok: true, migrated: changed, pkg_id: pkgId, migrated_entries: migratedPlatforms });
       }
@@ -564,7 +567,7 @@ export class IdemDO {
       if (url.pathname === "/index_add") {
         const idxMap = (await this.state.storage.get("all_pkg_ids")) || {};
         idxMap[pkgId] = nowSec;
-        await this.state.storage.put("all_pkg_ids", idxMap);
+        await this.state.storage.put("all_pkg_ids", idxMap, { expirationTtl: STATE_TTL_SEC.counter });
         return jsonResp({ ok: true, count: Object.keys(idxMap).length });
       }
 
@@ -639,7 +642,7 @@ export class IdemDO {
           });
         }
         const trimmed = list.length > 1000 ? list.slice(list.length - 1000) : list;
-        await this.state.storage.put("tg_channel_posts", trimmed);
+        await this.state.storage.put("tg_channel_posts", trimmed, { expirationTtl: STATE_TTL_SEC.counter });
         return jsonResp({ ok: true, logged: true, message_id: msgId, count: trimmed.length });
       }
 
@@ -1438,7 +1441,7 @@ async function triggerGenerate(chatId, fmt, topic, dryRun, env, opts = {}) {
     if (manual) {
       await tgApi(env, "sendMessage", {
         chat_id: chatId,
-        text: `⏳ جاري تجهيز ${formatLabel(fmt)}${dryNote}${topicLine}\n👀 سيصلك هنا للمعاينة خلال ${eta} (بدون موسيقى).`,
+        text: `⏳ جاري تجهيز ${formatLabel(fmt)}${dryNote}${topicLine} — المعاينة هنا خلال ${eta}.`,
       });
     }
     return;
@@ -1872,3 +1875,4 @@ async function sendStatus(chatId, env) {
   }
   await dispatchGithub(env, "status_report", { chat_id: String(chatId) });
 }
+

@@ -751,10 +751,57 @@ def _publish_block_reason(content: dict) -> str:
     if content_has_literal_quote(content):
         if not qv.get("ok"):
             return f"الاقتباس مش متحقق من مصدره: {qv.get('reason') or describe_quote_verification(qv)}"
+    # V5.29 (منع «التعديل الأدنى» — قرار المالك): كل ريل لازم فيه عنصر أصلي واحد على الأقل
+    # (سؤال تفاعل / تحليل مكتوب / مقارنة / رقم موثّق مش في الصوت). ده حاجز صلب.
+    try:
+        from core import originality as _orig_mod
+        if content.get("scenes"):
+            _els = content.get("_originality_elements") or _orig_mod.original_elements(content)
+            if not _els.get("ok"):
+                print("ORIGINALITY_ELEMENT_MISSING: مفيش عنصر أصلي في الريل — النشر متوقف", flush=True)
+                try:
+                    append_audit_log({"action": "originality_element_missing",
+                                      "pkg_id": str(content.get("pkg_id") or "")})
+                except Exception:  # noqa: BLE001
+                    pass
+                return ("مفيش عنصر أصلي في الريل (سؤال تفاعل / تحليل مكتوب / مقارنة / رقم موثّق "
+                        "بمصدر) — سياسة التعديل الأدنى بتمنع النشر")
+    except Exception as _og_exc:  # noqa: BLE001
+        log_warning("main", "originality_element_gate", _og_exc)
     # V5.17 (بند ٣١٠): تغطية التشكيل كلمة بكلمة — كلمة بلا حركة = نطق غلط محتمل، والحزمة ما تنشرش.
     try:
         _gaps = list(content.get("tashkeel_gaps") or [])
-        _cov = float(content.get("tashkeel_coverage") if content.get("tashkeel_coverage") is not None else 1.0)
+        # V5.29 (بند ٥٠٥): غياب القياس كان بيتحوّل 1.0 ⇒ البوابة **بتفتح** لما القياس نفسه
+        # ما اتعملش. دلوقتي الغياب = مجهول ⇒ منع النشر بسبب صريح.
+        _cov_raw = content.get("tashkeel_coverage")
+        # البوابة دي للريلز بس (هي اللي بتقيس التشكيل على نص الصوت). الكاروسيل/الكارت/
+        # البوست النصي مفيهومش صوت، فغياب القياس عندهم طبيعي مش عيب.
+        _has_voice = bool(content.get("scenes"))
+        if _cov_raw is None and _has_voice:
+            # حزمة قديمة محفوظة قبل V5.23 مفيهاش القياس — بنحسبه دلوقتي من نص الصوت بدل ما
+            # نمنع النشر بلا داعي. لو مفيش نص عربي أصلاً، القياس بيفضل None ⇒ منع صريح.
+            try:
+                from core.pronunciation import tashkeel_coverage as _cov_fn
+                _spoken = " ".join(str((sc or {}).get("narration_tts") or (sc or {}).get("narration") or "")
+                                   for sc in (content.get("scenes") or []) if isinstance(sc, dict))
+                _calc = _cov_fn(_spoken)
+                if _calc.get("coverage") is not None:
+                    content["tashkeel_coverage"] = _calc["coverage"]
+                    content.setdefault("tashkeel_gaps", list(_calc.get("gaps") or [])[:20])
+                    _gaps = list(content.get("tashkeel_gaps") or [])
+                    _cov_raw = _calc["coverage"]
+                    print(f"TASHKEEL_COVERAGE_RECOMPUTED: coverage={_cov_raw} gaps={len(_gaps)}", flush=True)
+            except Exception as _tc_exc:  # noqa: BLE001
+                log_warning("main", "tashkeel_coverage_recompute", _tc_exc)
+        if _cov_raw is None and _has_voice:
+            print("TASHKEEL_GATE: missing — مفيش قياس تغطية تشكيل، النشر متوقف", flush=True)
+            try:
+                append_audit_log({"action": "tashkeel_gate_missing",
+                                  "pkg_id": str(content.get("pkg_id") or "")})
+            except Exception:  # noqa: BLE001
+                pass
+            return "تغطية التشكيل مش مقاسة (tashkeel_coverage ناقص) — ممنوع النشر قبل القياس"
+        _cov = float(_cov_raw) if _cov_raw is not None else 1.0
         if _gaps and _cov < float(_cfg_mod.TASHKEEL_MIN_COVERAGE):
             return (f"تغطية التشكيل ناقصة في نص الصوت ({_cov:.2f} < {float(_cfg_mod.TASHKEEL_MIN_COVERAGE):.2f}) — "
                     f"كلمات بلا حركة: {'، '.join(str(w) for w in _gaps[:6])}")
@@ -1022,8 +1069,15 @@ def _stage_time(name: str, t0: float, **extra) -> None:
     """كل مرحلة بتطبع زمنها. قبل كده كان في التشغيلة ١٧ دقيقة و٥ دقايق بس متسجّلين
     (media/tts/render)، والـ١٢ دقيقة بتاعة التوليد والبوابات والرفع كانت مجهولة تمامًا."""
     _extra = " ".join(f"{k}={v}" for k, v in extra.items())
-    print(f"STAGE_TIME: name={name} elapsed={round(time.monotonic() - t0, 1)}s"
+    _elapsed = round(time.monotonic() - t0, 1)
+    print(f"STAGE_TIME: name={name} elapsed={_elapsed}s"
           + (f" {_extra}" if _extra else ""), flush=True)
+    # V5.28 (بند ٣٧٢): الزمن بيتجمّع كأرقام قابلة للمقارنة، مش سطر في اللوج بس.
+    try:
+        from core import stage_timer as _st
+        _st.record(name, _elapsed)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 _ARTIFACT_OUT = "artifact_out"
@@ -1152,7 +1206,8 @@ async def _run_generate_one_impl(
             if not isolated_local:
                 try:
                     notify(
-                        f"⏳ لم تبدأ حزمة في سلوت «{_slot_for_comp or 'غير محدد'}»: الوقت المتبقي "
+                        kind="slot_budget_stop", pkg_id="",
+                        text=f"⏳ لم تبدأ حزمة في سلوت «{_slot_for_comp or 'غير محدد'}»: الوقت المتبقي "
                         f"{round(float(_wall_left_start), 0):.0f}ث أقل من الحد المطلوب "
                         f"{float(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC):.0f}ث.\n"
                         "السلوت اتسجل كمتخطّي ومحتاج تعويض في التشغيل الجاي.",
@@ -1199,7 +1254,8 @@ async def _run_generate_one_impl(
                 print(f"SCHEDULED_SLOT_OUTSIDE_CAIRO_WINDOW: {slot_detail}")
                 # V5.28 (بند ٣٤٤): التخطي الصامت ممنوع — سطر واحد للمالك بالسبب.
                 try:
-                    notify(f"⏳ سلوت «{scheduled_slot_name}» اتخطى: التشغيل برّه نافذة القاهرة "
+                    notify(kind="slot_outside_window", pkg_id="",
+                           text=f"⏳ سلوت «{scheduled_slot_name}» اتخطى: التشغيل برّه نافذة القاهرة "
                            f"({slot_detail}).", chat_id=CHAT_ID, silent=True)
                 except Exception as _nf2_exc:  # noqa: BLE001
                     log_warning("main", "notify(slot_outside_window)", _nf2_exc)
@@ -1349,7 +1405,8 @@ async def _run_generate_one_impl(
                     # عبر التشغيلات)، عشان البوت مايفضلش يبعت نفس الرسالة كل محاولة.
                     if alert_once_lifecycle(pkg_id, "retry_saved_budget"):
                         notify(
-                            "⏳ الحزمة اتحفظت لإعادة محاولة (ميزانية نداءات الذكاء الاصطناعي خلصت في النص) — "
+                            kind="retry_saved", pkg_id=pkg_id,
+                            text="⏳ الحزمة اتحفظت لإعادة محاولة (ميزانية نداءات الذكاء الاصطناعي خلصت في النص) — "
                             "مفيش نشر ومفيش ضياع للسلوت:\n" + _reason,
                             chat_id=CHAT_ID,
                         )
@@ -1394,7 +1451,8 @@ async def _run_generate_one_impl(
                         finish_package_lifecycle(pkg_id, "retry", reason=_down_reason, fmt=fmt)
                         if alert_once_lifecycle(pkg_id, "retry_saved_all_down"):
                             notify(
-                                "⏳ كل مزوّدي الذكاء الاصطناعي واقعين دلوقتي (حدود الخطة المجانية) — "
+                                kind="all_providers_down", pkg_id=pkg_id,
+                                text="⏳ كل مزوّدي الذكاء الاصطناعي واقعين دلوقتي (حدود الخطة المجانية) — "
                                 f"الحزمة رجعت للطابور وهتتعاد بعد {_delay_min} دقيقة، مفيش محتوى ضايع:",
                                 chat_id=CHAT_ID,
                             )
@@ -1408,7 +1466,8 @@ async def _run_generate_one_impl(
                     # V4.78 (بند ١٥٤): ممنوع وعد بنشر قبل ما النشر يحصل فعلاً — الرسالة كانت
                     # بتقول «كمّل رندر ونشر» والحزمة تفشل في نفس الثانية بـKeyError.
                     notify(
-                        "📚 اشتغلت من المكتبة لأن مزوّدي الذكاء الاصطناعي وقعوا — "
+                        kind="library_fallback", pkg_id=pkg_id,
+                        text="📚 اشتغلت من المكتبة لأن مزوّدي الذكاء الاصطناعي وقعوا — "
                         f"العنصر {content.get('library_item_id')} جاري رندره، وهبعتلك نتيجة النشر "
                         "لما تخلص.",
                         chat_id=CHAT_ID,
@@ -1888,6 +1947,7 @@ async def _run_generate_one_impl(
                 "file_ids": delivery["file_ids"],
                 "audio_file_id": delivery.get("audio_file_id", ""),
                 "cover_file_id": delivery.get("cover_file_id", ""),
+                "cover_release_url": delivery.get("cover_release_url", ""),
                 "published_state": "",
                 "ig_media_id": "",
                 "fb_post_id": "",
@@ -1899,8 +1959,21 @@ async def _run_generate_one_impl(
                                                                      or content.get("library_item_id")))
                 print(_orig.format_line(_orig_rep), flush=True)
                 build_report["originality"] = _orig_rep
+                # V5.29 (منع «التعديل الأدنى»): النسبة تتطبع كمقترح بس (قرار المالك)،
+                # والحاجز الصلب هو وجود عنصر أصلي واحد على الأقل.
+                _els = _orig.original_elements(content)
+                print(_orig.gate_line(_orig_rep, _els), flush=True)
+                build_report["originality_elements"] = _els
+                content["_originality_elements"] = _els
             except Exception as _orig_exc:  # noqa: BLE001
                 log_warning("main", "originality_measure", _orig_exc)
+            # V5.28 (بند ٣٧٢): أزمنة المراحل في التقرير نفسه.
+            try:
+                from core import stage_timer as _stg
+                build_report["stage_times"] = _stg.snapshot()
+                build_report["stage_time_total_s"] = _stg.total()
+            except Exception as _stg_exc:  # noqa: BLE001
+                log_warning("main", "stage_times_snapshot", _stg_exc)
             content_hash = compute_content_version_hash(pkg)
             pkg["generated_content_hash"] = content_hash
             pkg["reviewed_content_hash"] = content_hash
@@ -2226,6 +2299,7 @@ async def resume_pending_voice_reel(
             "file_ids": delivery["file_ids"],
             "audio_file_id": delivery.get("audio_file_id", ""),
             "cover_file_id": delivery.get("cover_file_id", ""),
+            "cover_release_url": delivery.get("cover_release_url", ""),
             "published_state": "",
             "ig_media_id": "",
             "fb_post_id": "",
@@ -3138,7 +3212,17 @@ async def main():
                     _ann = json.loads(_ann_raw)
                 except Exception:
                     _ann = {}
-            _rep = _occ.apply_check(announcements=_ann)
+            # V5.29 (بند ٥٠٤): الكرون كل ساعة ⇒ نفس (اليوم القاهري + النافذة) مايتفحصش مرتين.
+            from core import daily_once as _once
+            _win_now = _occ.check_window()
+            _go, _why = (False, "outside_window") if not _win_now else _once.once_per_day(
+                "occasion_check", window=_win_now)
+            if not _go:
+                print(f"OCCASION_CHECK_SKIPPED: {_why} window={_win_now or '-'} "
+                      f"day={_once.cairo_today()}", flush=True)
+                _rep = {"window": _win_now, "action": _why, "confirmed": False}
+            else:
+                _rep = _occ.apply_check(announcements=_ann)
             print("OCCASION_CHECK:", json.dumps(_rep, ensure_ascii=False))
             append_audit_log({"action": "occasion_check", **_rep})
             # V4.65: المصدر واحد (أم القرى). المغرب = رسالة واحدة فيها يوم بكرة وزرار إلغاء.
@@ -3485,6 +3569,12 @@ async def main():
         elif args.mode == "daily_summary":
             if dry_run:
                 print("DAILY_SUMMARY: dry_run")
+                return
+            # V5.29 (بند ٥٠٤): الكرون بقى كل ساعة والقرار هنا — مرة واحدة في اليوم القاهري.
+            from core import daily_once as _once
+            _go, _why = _once.once_per_day("daily_summary")
+            if not _go:
+                print(f"DAILY_SUMMARY_SKIPPED: {_why} day={_once.cairo_today()}", flush=True)
                 return
             summ = send_daily_publish_summary(chat_id=CHAT_ID)
             maybe_send_monthly_harvest(CHAT_ID)

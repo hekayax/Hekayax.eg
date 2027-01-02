@@ -588,6 +588,58 @@ def upload_master_to_github_release(local_path: Path, *, name: str = "", tag: st
     return out
 
 
+def upload_cover_to_github_release(local_path: Path, *, name: str = "",
+                                   tag: str = GITHUB_MASTERS_TAG) -> dict:
+    """V5.29 (طلب المالك): الغلاف بيترفع كـasset زي الماستر، ولينكه العام هو اللي يتبعت
+    لإنستجرام في `cover_url` وقت النشر — بدل ما يتبعت رسالة غلاف في المعاينة.
+
+    إنستجرام مش بيقرا غلاف مدمج في mp4، فلازم لينك عام من الـAPI. بيرجّع نفس شكل
+    `upload_master_to_github_release` ({ok, url, asset_id, error}).
+    """
+    out = {"ok": False, "url": "", "asset_id": "", "storage": "github_release", "error": ""}
+    token, repo = github_master_config()
+    if not token or "/" not in repo:
+        out["error"] = "GitHub Releases غير متظبط (GITHUB_TOKEN/GITHUB_REPOSITORY)"
+        return out
+    p = Path(local_path)
+    if not p.exists():
+        out["error"] = f"ملف الغلاف مش موجود: {p}"
+        return out
+    rid, err = _ensure_github_release(token, repo, tag)
+    if not rid:
+        out["error"] = err
+        return out
+    asset_name = (name or p.name or "cover.png").strip()
+    try:
+        data = p.read_bytes()
+        r = HTTP_POST.post(
+            f"https://uploads.github.com/repos/{repo}/releases/{rid}/assets",
+            headers=_gh_headers(token, accept="application/vnd.github+json"),
+            params={"name": asset_name},
+            data=data,
+            files=None,
+            timeout=120,
+        )
+        sc = int(getattr(r, "status_code", 0) or 0)
+        try:
+            payload = r.json() if getattr(r, "text", "") else {}
+        except Exception:  # noqa: BLE001
+            payload = {}
+        if sc in (200, 201) and isinstance(payload, dict):
+            url = str(payload.get("browser_download_url") or "")
+            if url:
+                out.update({"ok": True, "url": url, "asset_id": str(payload.get("id") or "")})
+                print(f"COVER_RELEASE_UPLOADED: asset={asset_name} url={url}", flush=True)
+                append_audit_log({"action": "cover_uploaded_github_release", "asset": asset_name,
+                                  "kb": round(len(data) / 1024, 1)})
+                return out
+        out["error"] = f"رفع الغلاف فشل (HTTP {sc}): {redact_secrets(str(payload)[:160])}"
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = f"{type(exc).__name__}: {redact_secrets(str(exc))[:160]}"
+    print(f"COVER_RELEASE_UPLOAD_FAILED: {out['error'][:160]}", flush=True)
+    return out
+
+
 def download_master_from_github_release(url: str, out_path: Path) -> Path:
     """V4.72: ينزّل asset الماستر من GitHub Releases (توكن لو متاح؛ الريبو العام بيفتح من غيره)."""
     token, _repo = github_master_config()

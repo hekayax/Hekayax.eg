@@ -1630,16 +1630,23 @@ def _llm_soft_fail_mode() -> bool:
 
 
 def _health_day() -> str:
-    """V4.78 (بند ٨٧): يوم العلامة — العلامة من إمبارح ممنوع تأثر على النهاردة."""
-    return time.strftime("%Y-%m-%d")
+    """V4.78 (بند ٨٧): يوم العلامة — العلامة من إمبارح ممنوع تأثر على النهاردة.
+    V5.29 (بند ٥١٨): اليوم بقى **القاهري** مش يوم الـrunner (UTC) — علامة 429 كانت
+    بتتصفّر ٢/٣ الفجر بتوقيت القاهرة فحصة «اليوم» تتحسب غلط على حدود اليوم.
+    """
+    try:
+        return _cfgmod.now_cairo().date().isoformat()
+    except Exception:  # noqa: BLE001
+        return time.strftime("%Y-%m-%d")
 
 
 def hours_until_midnight() -> float:
     """V4.78 (بند ٨٧): كام ساعة فاضلة لآخر اليوم (لعلامة حصة 429 اللي بتتصفّر ٠٠:٠٠)."""
     try:
-        _now = time.localtime()
-        _left = (23 - _now.tm_hour) * 3600 + (59 - _now.tm_min) * 60 + (60 - _now.tm_sec)
-        return max(0.05, _left / 3600.0)
+        # V5.29 (بند ٥١٨): الوقت المتبقي لآخر اليوم **القاهري** — مش ساعة الـrunner.
+        _cairo = _cfgmod.now_cairo()
+        _end = _cairo.replace(hour=23, minute=59, second=59, microsecond=0)
+        return max(0.05, (_end - _cairo).total_seconds() / 3600.0)
     except Exception:  # noqa: BLE001
         return 1.0
 
@@ -7544,3 +7551,5 @@ def print_llm_daily_budget() -> dict:
           f"packages_left={plan['packages_left']} share={plan['share']}", flush=True)
     print(f"QUOTA_RESERVE: slots_left={plan['packages_left']} share={plan['share']} used={plan['used']}", flush=True)
     return plan
+
+# V5.29: تحقق سلامة البلوب بعد شفاء التخزين

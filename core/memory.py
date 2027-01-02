@@ -5413,6 +5413,7 @@ def compute_content_version_hash(obj: dict, *, override_caption: str = "") -> st
         "audio_file_id": str(obj.get("audio_file_id") or ""),
         "voice_name": str(obj.get("voice_name") or ""),
         "cover_file_id": str(obj.get("cover_file_id") or ""),
+        "cover_release_url": str(obj.get("cover_release_url") or ""),
         "master_gdrive_id": str(obj.get("master_gdrive_id") or ""),
         "media_sha256": str(obj.get("media_sha256") or ""),
         "clip_ids": [str(x) for x in (obj.get("clip_ids") or [])],

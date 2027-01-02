@@ -3887,8 +3887,10 @@ def check_publish_watchdog(
     attempt_ts, attempt_source = get_last_publish_attempt_info()
     idle = (now_val - last_ts) if last_ts > 0 else -1
     base = {
-        "last_attempt_ts": last_ts,
-        "last_attempt_source": source,
+        # V5.28 (بند ٣٧١): `last_attempt_ts` كان بياخد وقت **آخر نجاح** (نفس last_ts)، فالرسالة
+        # ماكانتش تفرّق بين «جرّبنا وفشل» و«مفيش محاولة من الأصل». دلوقتي كل واحد بياخد مصدره.
+        "last_attempt_ts": attempt_ts,
+        "last_attempt_source": attempt_source,
         "last_success_ts": last_ts,
         "last_success_source": source,
         "last_any_attempt_ts": attempt_ts,
@@ -3925,7 +3927,8 @@ def check_publish_watchdog(
         )
     append_audit_log({
         "action": "watchdog_stale_alert",
-        "last_attempt_ts": last_ts,
+        "last_attempt_ts": attempt_ts,
+        "last_success_ts": last_ts,
         "idle_sec": idle,
         "threshold_sec": threshold,
         "source": source,
@@ -5168,7 +5171,11 @@ def execute_publish_package(
                 do_fb = False
 
             cover_cdn_url = ""
-            if do_ig and REEL_COVER_MODE == "cover_url" and pkg.get("cover_file_id"):
+            if do_ig and REEL_COVER_MODE == "cover_url" and pkg.get("cover_release_url"):
+                # V5.29 (طلب المالك): الغلاف اترفع وقت التجهيز كـasset على GitHub Release،
+                # ولينكه العام هو اللي بيتبعت لإنستجرام في `cover_url`.
+                cover_cdn_url = str(pkg.get("cover_release_url") or "")
+            if do_ig and REEL_COVER_MODE == "cover_url" and not cover_cdn_url and pkg.get("cover_file_id"):
                 try:
                     cov_local = download_telegram_file_local(pkg["cover_file_id"], work_dir / "reel_cover.png")
                     # V4.67 (بند ٣): الغلاف لازم يكون 1080×1920 قبل أي رفع.
@@ -5177,21 +5184,30 @@ def execute_publish_package(
                         raise RuntimeError("غلاف غير صالح: " + " | ".join(_cov_issues))
                     # V4.43 (بند 1): غلاف الريل بيتقرأ من `cover_url` كصورة، فبنرفعه JPEG (أصل إنستجرام فقط)
                     cov_jpg, _cov_jerr = prepare_ig_jpeg(cov_local, work_dir)
-                    up_cov = (
-                        _upload_fb_unpublished_photo(cov_jpg, mime_type="image/jpeg")
-                        if cov_jpg
-                        else _upload_fb_unpublished_photo(cov_local)
-                    )
-                    cover_cdn_url = (up_cov[1] if len(up_cov) >= 2 else "") or ""
-                    cover_cdn_url = cover_cdn_url or ""
+                    cov_to_upload = cov_jpg if cov_jpg else cov_local
+                    # V5.29 (طلب المالك): الغلاف يترفع كـRelease asset ولينكه العام هو `cover_url`.
+                    try:
+                        from core.storage import upload_cover_to_github_release as _up_cov_rel
+                        _rel = _up_cov_rel(cov_to_upload, name=f"cover_{pkg_id}.jpg")
+                        if _rel.get("ok") and _rel.get("url"):
+                            cover_cdn_url = str(_rel["url"])
+                            try:
+                                pkg["cover_release_url"] = cover_cdn_url
+                            except Exception:  # noqa: BLE001
+                                pass
+                    except Exception as _rel_exc:  # noqa: BLE001
+                        log_warning("publisher", "reel_cover_release_upload_failed", _rel_exc)
+                    if not cover_cdn_url:
+                        up_cov = (
+                            _upload_fb_unpublished_photo(cov_to_upload, mime_type="image/jpeg")
+                            if cov_jpg
+                            else _upload_fb_unpublished_photo(cov_local)
+                        )
+                        cover_cdn_url = (up_cov[1] if len(up_cov) >= 2 else "") or ""
+                        cover_cdn_url = cover_cdn_url or ""
                 except Exception as cov_exc:
-                    # V4.67 (بند ٣): فشل الغلاف تنبيه للمالك مش سطر لوج صامت.
+                    # V5.29 (طلب المالك): فشل الغلاف = fallback صريح لـthumb_offset، من غير رسالة للمالك.
                     log_warning("publisher", "reel_cover_upload_failed", cov_exc)
-                    notify(
-                        f"⚠️ غلاف الريل للحزمة #{pkg_id} فشل رفعه: {str(cov_exc)[:200]}\n"
-                        "الريل هيتنشر بغلاف إنستجرام الافتراضي — راجع الغلاف.",
-                        chat_id=chat_id or pkg.get("chat_id", ""), silent=False,
-                    )
                     append_audit_log({"action": "reel_cover_upload_failed", "pkg_id": pkg_id,
                                       "reason": str(cov_exc)[:300]})
                     cover_cdn_url = ""
@@ -6245,13 +6261,15 @@ def send_rich_status_report(chat_id: str = ""):
         log_warning("publisher", "send_rich_status_report telegram delivery", f"Telegram sendMessage returned: {res}")
 
 
-def has_recent_platform_post_within_hours(hours: int = 4) -> tuple[bool, str]:
+def has_recent_platform_post_within_hours(hours: float = 4) -> tuple[bool, str]:
     """
     حارس إضافي على منصة ميتا نفسها عند AUTO_PUBLISH المجدول:
     لو فشل git push في تشغيل سابق، يتحقق من آخر منشور على فيسبوك/إنستجرام خلال آخر 4 ساعات لمنع النشر المكرر.
     """
     import datetime as _dt
-    cutoff = now_utc() - _dt.timedelta(hours=int(hours))
+    # V5.29 (بند ٥٠٢): الحارس كان **ميت**: المتصل بيبعت 25/60 = 0.4167 ساعة، وint(0.4167)=0
+    # ⇒ cutoff = الآن ⇒ الشرط مستحيل يتحقق. دلوقتي بالثواني وبـfloat.
+    cutoff = now_utc() - _dt.timedelta(seconds=float(hours) * 3600.0)
     try:
         if FB_PAGE_ID and FB_PAGE_TOKEN:
             r = HTTP_GET.get(
@@ -6349,3 +6367,4 @@ def process_due_publish_retries(chat_id: str = "") -> list[dict]:
             log_warning("publisher", f"retry_pending({pid}:{plat})", exc)
             results.append({"pkg_id": pid, "platform": plat, "status": "error", "error": redact_secrets(str(exc))[:160]})
     return results
+

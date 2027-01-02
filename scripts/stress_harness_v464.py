@@ -362,7 +362,11 @@ def v465_occasion_cycles(cycles: int) -> dict:
                         out["national_two_posts"] += 1
                     if str(found[0].get("name") or "") == "عيد الإسكندرية":
                         out["user_added"] += 1
-                assert occ.seasonal_tone(_dt.date(day.year, 1, 1)) == "normal"
+                # V5.29 (بند ٥١٩): ١ يناير بقى عيد استقلال السودان في كتالوج المناسبات الوطني،
+                # فالمقصود الأصلي «رأس السنة مش مناسبة» — نفحص ده مباشرة بدل نبرة اليوم.
+                _p1 = occ.day_plan(_dt.date(day.year, 1, 1)).get("occasion") or {}
+                assert "رأس السنة" not in str(_p1.get("name") or ""), _p1
+                assert not any("رأس السنة" in str(o.get("name") or "") for o in occ._catalog())
                 out["new_year_absent"] += 1
                 out["cycles"] += 1
     return out

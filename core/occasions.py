@@ -55,13 +55,45 @@ RELIGIOUS_CATALOG = (
 )
 
 # المناسبات الوطنية والعربية (تواريخ ميلادية ثابتة) — أول بوست وتاني بوست بس.
+# V5.29 (بند ٥١٩، أمر المالك): أيام الدول العربية الوطنية — ٢٢ دولة بدل ٣.
+# كل التواريخ **ميلادية ثابتة** (مفيش ولا واحدة هجرية، ومتحسبهاش بالهجري).
+# الدول اللي عندها يوم وطني ويوم استقلال مختلفين بتنشر الاتنين، كل واحد بمسماه:
+# الكويت (٢٥ فبراير / ١٩ يونيو)، المغرب (٣٠ يوليو / ١٨ نوفمبر)، الصومال (١ يوليو / ٢٦ يونيو)،
+# سوريا (٨ ديسمبر / ١٧ أبريل).
+# عُمان: بمرسوم سلطاني ١٥/٢٠٢٥ اليوم الوطني بقى ٢٠–٢١ نوفمبر (مش ١٨–١٩).
+# عُمان والبحرين يومين متتاليين ⇒ `days: 2` و`day_index` بيمنع تكرار نفس المحتوى.
 NATIONAL_CATALOG = (
-    {"key": "egypt_jan25", "name": "٢٥ يناير", "month": 1, "day": 25},
-    {"key": "egypt_jun30", "name": "٣٠ يونيو", "month": 6, "day": 30},
-    {"key": "egypt_oct6", "name": "٦ أكتوبر", "month": 10, "day": 6},
-    {"key": "ksa_founding", "name": "يوم التأسيس السعودي", "month": 2, "day": 22},
+    {"key": "sudan_independence", "name": "عيد استقلال السودان", "month": 1, "day": 1},
+    {"key": "kuwait_national", "name": "العيد الوطني الكويتي", "month": 2, "day": 25},
+    {"key": "kuwait_independence", "name": "عيد استقلال الكويت", "month": 6, "day": 19},
+    {"key": "tunisia_independence", "name": "عيد استقلال تونس", "month": 3, "day": 20},
+    {"key": "syria_evacuation", "name": "عيد الجلاء السوري", "month": 4, "day": 17},
+    {"key": "yemen_national", "name": "اليوم الوطني اليمني (الوحدة)", "month": 5, "day": 22},
+    {"key": "jordan_independence", "name": "عيد استقلال الأردن", "month": 5, "day": 25},
+    {"key": "somalia_north_independence", "name": "استقلال شمال الصومال", "month": 6, "day": 26},
+    {"key": "djibouti_independence", "name": "عيد استقلال جيبوتي", "month": 6, "day": 27},
+    {"key": "somalia_national", "name": "اليوم الوطني الصومالي", "month": 7, "day": 1},
+    {"key": "algeria_independence", "name": "عيد استقلال الجزائر", "month": 7, "day": 5},
+    {"key": "comoros_independence", "name": "عيد استقلال جزر القمر", "month": 7, "day": 6},
+    # أمر المالك: ٢٥ يناير ترجع كمناسبة مصرية **منفصلة** باسمها الصح، جنب اليوم الوطني
+    # (٢٣ يوليو) — مش مربوطة بيه. توزيعها زي باقي الوطنية: أول بوستين مش اليوم كله.
+    {"key": "egypt_jan25", "name": "ذكرى ثورة ٢٥ يناير", "month": 1, "day": 25},
+    {"key": "egypt_jul23", "name": "ثورة ٢٣ يوليو المصرية", "month": 7, "day": 23},
+    {"key": "morocco_throne", "name": "عيد العرش المغربي", "month": 7, "day": 30},
     {"key": "ksa_national", "name": "اليوم الوطني السعودي", "month": 9, "day": 23},
+    {"key": "iraq_national", "name": "اليوم الوطني العراقي (يوم السيادة)", "month": 10, "day": 3},
+    {"key": "palestine_independence", "name": "إعلان استقلال فلسطين", "month": 11, "day": 15},
+    {"key": "morocco_independence", "name": "عيد استقلال المغرب", "month": 11, "day": 18},
+    {"key": "oman_national", "name": "اليوم الوطني العُماني", "month": 11, "day": 20, "days": 2},
+    {"key": "lebanon_independence", "name": "عيد استقلال لبنان", "month": 11, "day": 22},
+    {"key": "mauritania_independence", "name": "عيد استقلال موريتانيا", "month": 11, "day": 28},
     {"key": "uae_national", "name": "اليوم الوطني الإماراتي", "month": 12, "day": 2},
+    {"key": "syria_liberation", "name": "يوم التحرير السوري", "month": 12, "day": 8},
+    {"key": "bahrain_national", "name": "العيد الوطني البحريني", "month": 12, "day": 16, "days": 2},
+    {"key": "qatar_national", "name": "اليوم الوطني القطري", "month": 12, "day": 18},
+    {"key": "libya_independence", "name": "عيد استقلال ليبيا", "month": 12, "day": 24},
+    # يوم التأسيس السعودي مناسبة وطنية منفصلة عن اليوم الوطني (٢٢ فبراير).
+    {"key": "ksa_founding", "name": "يوم التأسيس السعودي", "month": 2, "day": 22},
 )
 
 # رأس السنة ممنوع نهائياً — أي مناسبة فيها الكلمات دي بتتشال من الكتالوج.
@@ -195,6 +227,15 @@ def _dates_for_occasion(occ: dict, year: int) -> list[datetime.date]:
             if hmm == hm and hdd == hd:
                 dates.append(cur)
             cur += datetime.timedelta(days=1)
+        # V5.29 (بند ٥٠١): الحساب الخوارزمي بيزيح يوم (أم القرى ١٦ مايو ٢٠٢٧ = ١٠ ذو الحجة
+        # والخوارزمية ١٧ مايو). فبنرجّع **الجيران ±يوم** كمرشحين والقرار النهائي لأم القرى —
+        # من غير كده اليوم الصح ماكانش موجود في القايمة أصلاً، فالتأكيد الآلي كان بيلغي المناسبة
+        # الصح ويقول «calendar_says_other_day».
+        _with_neighbours = set()
+        for d in dates:
+            for delta in (-1, 0, 1):
+                _with_neighbours.add(d + datetime.timedelta(days=delta))
+        dates = sorted(_with_neighbours)
     return dates
 
 
@@ -532,6 +573,20 @@ def auto_confirmation(now: datetime.datetime | None = None) -> dict:
         return {**base, "action": "confirmed", "confirmed": True, "reason": "umm_al_qura_matches"}
     confirm_occasion(key, tomorrow.isoformat(), confirmed=False, source="umm_al_qura",
                      note=f"أم القرى: {base['hijri']} — مش يوم المناسبة ({base['target']})")
+    # V5.29 (بند ٥٠١): بكرة ممكن يكون «جار» ليوم المناسبة (المرشحين بقوا ±يوم). الجار مش
+    # مناسبة ولا يوم غلط — بنقوله بهدوء `nothing_due` بدل تنبيه «التقويم قال يوم تاني».
+    try:
+        # target ممكن يكون ليست [شهر, يوم] — بنقرا من النص اللي اتبني في base["target"]
+        _tgt = str(base.get("target") or "")
+        _tm, _td = int(_tgt.split("-")[0]), int(_tgt.split("-")[1])
+        _day_gap = abs(int(hd) - _td)
+        # جار = نفس الشهر الهجري وفارق يوم واحد (بما في ذلك حد الشهر ٣٠/١)
+        _is_neighbour = (int(hm) == _tm) and (_day_gap <= 1 or _day_gap >= 29)
+    except Exception:  # noqa: BLE001
+        _is_neighbour = False
+    if _is_neighbour:
+        return {**base, "action": "nothing_due", "confirmed": False,
+                "reason": "neighbour_day_not_the_occasion"}
     return {**base, "action": "cancelled", "confirmed": False, "reason": "calendar_says_other_day"}
 
 

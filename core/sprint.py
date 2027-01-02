@@ -36,7 +36,11 @@ def _date_of(rec: dict) -> datetime.date | None:
             continue
         try:
             if isinstance(val, (int, float)) or str(val).isdigit():
-                return datetime.datetime.fromtimestamp(float(val)).date()
+                # V5.29 (بند ٥١٦): التواريخ بتتحسب بتوقيت القاهرة مش توقيت الـrunner.
+                try:
+                    return datetime.datetime.fromtimestamp(float(val), tz=_cfg.CAIRO_TZ).date()
+                except Exception:  # noqa: BLE001
+                    return datetime.datetime.fromtimestamp(float(val)).date()
             return datetime.datetime.fromisoformat(str(val)[:19]).date()
         except Exception:  # noqa: BLE001
             continue
@@ -68,7 +72,8 @@ def reels_on(day: datetime.date) -> int:
 
 
 def status(today: datetime.date | None = None) -> dict:
-    today = today or datetime.date.today()
+    # V5.29 (بند ٥١٦): «النهاردة» بيوم القاهرة، مش يوم الـrunner (UTC).
+    today = today or _cfg.now_cairo().date()
     first = first_success_date()
     per_day = int(_cfg.SPRINT_REELS_PER_DAY)
     days = int(_cfg.SPRINT_DAYS)
@@ -123,3 +128,5 @@ def allow_publish(content_format: str, today: datetime.date | None = None) -> tu
               flush=True)
         return False, "daily_quota"
     return True, "ok"
+
+# V5.29: تحقق سلامة البلوب

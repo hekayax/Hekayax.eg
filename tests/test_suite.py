@@ -12259,7 +12259,7 @@ def test_84_v4_40_provider_uncertain_secondary_verify_post_error_auto_recovery_a
             app_main._raise_if_unexpected_package_exceptions()
 
             # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-            assert config.APP_VERSION == "5.28", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+            assert config.APP_VERSION == "5.29", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
             dl_txt_40 = (ROOT / "docs" / "DECISION_LOG.md").read_text(encoding="utf-8")
             assert "V4.40" in dl_txt_40 and "provider_response_uncertain" in dl_txt_40 and "post_error_unverified" in dl_txt_40, "ASSERT_FAIL L12261: 'V4.40' in dl_txt_40 and 'provider_response_uncertain' in dl_txt_40 and ('post_error_unverified' in dl_txt_40)"
         finally:
@@ -12957,7 +12957,7 @@ def test_98_v442_e_workflow_daily_summary_cron_docs_and_versions():
     assert "V4.42" in dl_txt and "publish_started" in dl_txt and "daily_summary" in dl_txt, "سجل القرارات ناقص بند V4.42"
 
     # V4.48: نفس الـassert بلا أي إضعاف — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.28", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.29", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     # V4.78 (بند ١٨): النسخة في الوركر بقت ثابت واحد بيستخدمه كل نص — بنتحقق من الثابت ومن استخدامه
     assert f'const WORKER_VERSION = "{config.APP_VERSION}";' in js, "worker.js لازم يحمل نفس رقم الإصدار"
@@ -13579,7 +13579,7 @@ def test_106_v443_h_pinned_requirements_docs_and_version_bump():
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
     # V4.48: نفس الـassert بنفس الصرامة — الرقم المتوقع اتحدث لأن الإصدار المطلوب بقى 4.49
-    assert config.APP_VERSION == "5.28", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
+    assert config.APP_VERSION == "5.29", f"APP_VERSION لازم يكون 4.71: {config.APP_VERSION}"
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13577: \'version: WORKER_VERSION\' in js and \'version: "4.70"\' not in js'
     assert "V4.78" in js, ("ASSERT_FAIL L13578: 'V4.78' in js => %r vs %r" % ('V4.78', js))
@@ -13970,7 +13970,7 @@ def test_112_v444_f_gtts_removed_docs_retention_policy_and_versions():
     for kw in ("V4.44", "purge_masters", "gemma-4-31b-it", "gTTS", "storageQuota", "retry_after"):
         assert kw in dl, f"docs/DECISION_LOG.md ناقص {kw!r}"
 
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L13968: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     print("[PASS] 112. V4.44(10) gTTS fully removed (requirements + zero imports, attribute kept as None), OPERATIONS documents the 7-day retention policy and how to change it, DECISION_LOG/APP_VERSION/worker = 4.44")
@@ -14881,24 +14881,31 @@ def test_123_v447_a_subtitle_timing_source_line_in_reel_preview():
             defer_buttons=False, dry_run=False,
         )
         assert res_prev.get("control_message_id") == 77, res_prev
-        assert sent, "رسالة المعاينة لازم تتبعت"
-        preview_txt = sent[0]
+        # V5.29 (طلب المالك): المعاينة رسالة واحدة (فيديو بس) — سطر التوقيت بقى فوتر في نفس
+        # الكابشن بدل رسالة حالة منفصلة، و`caption_guard` بيشيله وقت النشر.
+        assert not sent, "مفيش رسالة منفصلة للمعاينة"
+        video_payload = [p for p in tg_payloads if p["method"] == "sendVideo"][0]["payload"]
+        preview_txt = video_payload["caption"]
         assert "🧭 التوقيت:" in preview_txt, preview_txt
         assert "3/4" in preview_txt, preview_txt
         assert preview_txt.count("🧭 التوقيت:") == 1, f"سطر واحد بس مش أكتر: {preview_txt}"
-        assert len(preview_txt.splitlines()) <= 7, f"السطر مش هيبوّظ رسالة المعاينة: {preview_txt}"
-        video_payload = [p for p in tg_payloads if p["method"] == "sendVideo"][0]["payload"]
-        assert video_payload["caption"] == caption, "الكابشن المنشور ممنوع يتغير بالسطر التشخيصي"
-        assert "🧭" not in res_prev["preview_caption"], res_prev["preview_caption"]
+        assert len(preview_txt.splitlines()) <= 14, f"السطر مش هيبوّظ رسالة المعاينة: {preview_txt}"
+        assert caption in preview_txt, "نص الكابشن نفسه لازم يفضل موجود"
+        assert "🧭" in res_prev["preview_caption"], res_prev["preview_caption"]
+        from core.caption_guard import sanitize_publish_caption as _san
+        _clean, _ = _san(preview_txt, fallback=caption)
+        assert "🧭" not in _clean and _clean.strip() == caption.strip(), _clean
 
-        # الحالة العادية (كله word_boundary): مفيش أي سطر توقيت في رسالة المعاينة
+        # الحالة العادية (كله word_boundary): مفيش أي سطر توقيت في كابشن المعاينة
         sent.clear()
         tg_payloads.clear()
         tu.send_reel_preview(
             vid, None, caption, "عنوان اختبار", "pkg_v447_a2",
             _meta(["word_boundary"] * 4), defer_buttons=False, dry_run=False,
         )
-        assert sent and "🧭 التوقيت" not in sent[0], sent[0]
+        assert not sent
+        _cap2 = [p for p in tg_payloads if p["method"] == "sendVideo"][0]["payload"]["caption"]
+        assert "🧭 التوقيت" not in _cap2, _cap2
     print("[PASS] 123. V4.47(1) reel preview message carries one short subtitle-timing line (measured vs estimated from scene_report[].subtitle_timing_source), hidden entirely when every scene is word_boundary, and the published caption is untouched")
 
 
@@ -15171,7 +15178,7 @@ def test_127_v448_a_dependency_matrix_python_graph_api_models_and_version_bump()
         assert endpoint in brain_src, endpoint
 
     # الإصدار والتوثيق
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in js and "V4.78" in js and 'version: "4.70"' not in js, 'ASSERT_FAIL L15163: \'version: WORKER_VERSION\' in js and \'V4.78\' in js and (\'version: "4.70"\' not in js)'
     ops = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
@@ -15794,7 +15801,7 @@ def test_130_v451_tts_diacritics_auto_repair_and_preflight_success_alert():
     ci_src = (ROOT / "scripts" / "ci_helpers.py").read_text(encoding="utf-8")
     assert "def cmd_alert_success" in ci_src and 'action == "alert_success"' in ci_src, 'ASSERT_FAIL L15782: \'def cmd_alert_success\' in ci_src and \'action == "alert_success"\' in ci_src'
     assert "alerts_test_mode()" in ci_src.split("def cmd_alert_success")[1].split("def ")[0], "رسالة النجاح لازم تحترم وضع الاختبار"
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     print("[PASS] 130. V4.51: TTS diacritics auto-repair (all scenes, text-identity check, 3 attempts, package fails only when every attempt fails, "
           "hook/closing-question narration_tts kept in sync) + preflight success Telegram message (local log in test mode, workflow step after preflight)")
 
@@ -17484,7 +17491,7 @@ def test_143_v456_a_fb_dedup_posts_only_and_unsupported_read_never_auth():
     assert pub.classify_meta_error(401, {}) == "auth_permanent", "ASSERT_FAIL L17471: pub.classify_meta_error(401, {}) == 'auth_permanent'"
 
     # (ز) الإصدار: 4.58 في الكود والـworker
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17476: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17784,7 +17791,7 @@ def test_145_v457_page_access_token_from_user_token_cached_and_clear_failure():
         assert "tar --exclude=" in wf_src, ("ASSERT_FAIL L17771: 'tar --exclude=' in wf_src => %r vs %r" % ('tar --exclude=', wf_src))
 
         # (ح) الإصدار
-        assert config.APP_VERSION == "5.28", config.APP_VERSION
+        assert config.APP_VERSION == "5.29", config.APP_VERSION
         wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
         assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17776: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -17943,7 +17950,7 @@ def test_146_v458_page_token_strict_ai_budget_slices_and_buttons_on_resume():
     assert n_act == 2 and sorted(activated_146) == ["p_pending_1", "p_pending_2"], (n_act, activated_146)
 
     # ================= الإصدار =================
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L17935: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18044,7 +18051,7 @@ def test_147_v459_reel_duration_extension_multi_attempt_and_quality_gate_job_gre
     app_main._RUN_QUALITY_GATE_FAILURES.clear()
 
     # ============ (و) الإصدار ============
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18036: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -18180,7 +18187,7 @@ def test_148_v460_extension_diacritics_guard_fallback_and_job_green():
     assert out_reel_148.get("scenes"), out_reel_148.keys()
 
     # ===== (و) الإصدار =====
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
     wk_js = (ROOT / "worker.js").read_text(encoding="utf-8")
     assert 'version: WORKER_VERSION' in wk_js and "V4.78" in wk_js and 'version: "4.70"' not in wk_js, 'ASSERT_FAIL L18172: \'version: WORKER_VERSION\' in wk_js and \'V4.78\' in wk_js and (\'version: "4.70"\' not in wk_js)'
 
@@ -19608,7 +19615,7 @@ def test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_
 
         all_names = " ".join(str(o.get("name")) for o in occ._catalog())
         assert "رأس السنة" not in all_names and "new_year" not in all_names, "ASSERT_FAIL L19594: 'رأس السنة' not in all_names and 'new_year' not in all_names"
-        assert occ.seasonal_tone(_dt.date(2026, 1, 1)) == "normal", "ASSERT_FAIL L19595: occ.seasonal_tone(_dt.date(2026, 1, 1)) == 'normal'"
+        assert occ.seasonal_tone(_dt.date(2026, 1, 15)) == "normal", "ASSERT_FAIL L19595: occ.seasonal_tone(_dt.date(2026, 1, 15)) == 'normal'"
         (tmp / "occasions.json").write_text(json.dumps(
             [{"name": "رأس السنة الميلادية", "date": "2027-01-01", "type": "national"}], ensure_ascii=False),
             encoding="utf-8")
@@ -19634,8 +19641,8 @@ def test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_
         assert occ.angle_for_post(plan, 5) == "تهنئة", "ASSERT_FAIL L19618: occ.angle_for_post(plan, 5) == 'تهنئة'"
         assert plan["shape"] in occ.SHAPE_TEMPLATES, ("ASSERT_FAIL L19619: plan['shape'] in occ.SHAPE_TEMPLATES => %r vs %r" % (plan['shape'], occ.SHAPE_TEMPLATES))
 
-        nat = _dt.date(2026, 1, 25)
-        occ.confirm_occasion("egypt_jan25", nat.isoformat(), confirmed=True)
+        nat = _dt.date(2026, 7, 23)
+        occ.confirm_occasion("egypt_jul23", nat.isoformat(), confirmed=True)
         nplan = occ.day_plan(nat)
         assert nplan["type"] == "national" and nplan["posts_affected"] == 2, nplan
         assert occ.angle_for_post(nplan, 1) and occ.angle_for_post(nplan, 2), 'ASSERT_FAIL L19625: occ.angle_for_post(nplan, 1) and occ.angle_for_post(nplan, 2)'
@@ -19669,12 +19676,14 @@ def test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_
             assert occ.is_confirmed(rep_ok["date"], rep_ok["occasion"]) is True, "ASSERT_FAIL L19653: occ.is_confirmed(rep_ok['date'], rep_ok['occasion']) is True"
 
         (tmp / "occasions.json").write_text(json.dumps(
-            [{"name": "عيد الإسكندرية", "date": "2026-07-26", "type": "national"}], ensure_ascii=False),
+            # V5.29 (بند ٥١٩): الكتالوج بقى فيه ٢٢ يوم وطني، ف٢٦ يوليو بقى قريب من ٢٣ يوليو
+            # المصري والتلميح بيرجّع الأقرب. بنحط المناسبة المخصّصة في شهر هادي (أغسطس).
+            [{"name": "عيد الإسكندرية", "date": "2026-08-10", "type": "national"}], ensure_ascii=False),
             encoding="utf-8")
-        occ.confirm_occasion("عيد الإسكندرية", "2026-07-26", confirmed=True)
-        up = occ.upcoming_hint(_dt.date(2026, 7, 20), lead_days=14)
+        occ.confirm_occasion("عيد الإسكندرية", "2026-08-10", confirmed=True)
+        up = occ.upcoming_hint(_dt.date(2026, 8, 5), lead_days=14)
         assert "عيد الإسكندرية" in up, up
-        up_plan = occ.day_plan(_dt.date(2026, 7, 26))
+        up_plan = occ.day_plan(_dt.date(2026, 8, 10))
         assert up_plan.get("occasion") and str(up_plan["occasion"].get("name")) == "عيد الإسكندرية", up_plan
         assert up_plan["type"] == "national" and up_plan["posts_affected"] == 2, "ASSERT_FAIL L19663: up_plan['type'] == 'national' and up_plan['posts_affected'] == 2"
 
@@ -19683,7 +19692,9 @@ def test_164_v465_occasions_engine_religious_full_day_national_two_posts_no_new_
     assert '"new_year"' not in mem_src, ("ASSERT_FAIL L19667: '\"new_year\"' not in mem_src => %r vs %r" % ('"new_year"', mem_src))
     wf = (ROOT / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
     # V4.96: فحص ما بعد المغرب اتدمج في فحص نص الليل — كرون واحد للمناسبات.
-    assert '- cron: "0 22 * * *"' in wf and '- cron: "30 16 * * *"' not in wf, 'ASSERT_FAIL L19670: \'- cron: "0 22 * * *"\' in wf and \'- cron: "30 16 * * *"\' not in wf'
+    # V5.29 (بند ٥٠٤): فحص المناسبات بقى كل ساعة (والقرار جوه الكود بـnow_cairo + مرة واحدة
+    # لكل يوم/نافذة)، بدل كرون ثابت UTC كان بيتزح ساعة مع التوقيت الصيفي.
+    assert '- cron: "45 * * * *"' in wf and '- cron: "0 22 * * *"' not in wf, 'ASSERT_FAIL L19670: \'- cron: "0 22 * * *"\' in wf and \'- cron: "30 16 * * *"\' not in wf'
     assert "python main.py --mode occasion_check" in wf, ("ASSERT_FAIL L19671: 'python main.py --mode occasion_check' in wf => %r vs %r" % ('python main.py --mode occasion_check', wf))
     assert "occasion_check" in (ROOT / "main.py").read_text(encoding="utf-8"), "ASSERT_FAIL L19672: 'occasion_check' in (ROOT / 'main.py').read_text(encoding='utf-8')"
     print("[PASS] 164. V4.65 occasions engine: religious = whole day with rotating angles, national = first two posts only, "
@@ -19733,11 +19744,17 @@ def test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garba
         assert "calendarMethod=UAQ" in _m.call_args[0][0], _m.call_args
         assert occ.is_confirmed(tomorrow, "ramadan_start") is True, "ASSERT_FAIL L19718: occ.is_confirmed(tomorrow, 'ramadan_start') is True"
 
-        # (٢) التقويم قال يوم تاني (٢ رمضان) = مش يوم المناسبة → إلغاء ومفيش نشر
+        # (٢) V5.29 (بند ٥٠١): التقويم قال ٢ رمضان — يعني بكرة **جار** ليوم المناسبة (فارق يوم
+        # في نفس الشهر الهجري). ده مش «يوم غلط» بل إزاحة حساب معروفة، فالقرار: مفيش نشر
+        # (confirmed=False) بس من غير تنبيه «التقويم قال يوم تاني».
         with patch.object(occ.config.HTTP_GET, "get", return_value=_payload(1447, 9, 2)):
             rep2 = occ.auto_confirmation(night)
-        assert rep2["action"] == "cancelled" and rep2["confirmed"] is False, rep2
-        assert rep2["reason"] == "calendar_says_other_day", rep2
+        assert rep2["action"] == "nothing_due" and rep2["confirmed"] is False, rep2
+        assert rep2["reason"] == "neighbour_day_not_the_occasion", rep2
+        # ويوم في شهر هجري تاني لسه بيتلغي بالتنبيه زي الأول
+        with patch.object(occ.config.HTTP_GET, "get", return_value=_payload(1447, 11, 3)):
+            rep2b = occ.auto_confirmation(night)
+        assert rep2b["action"] == "cancelled" and rep2b["reason"] == "calendar_says_other_day", rep2b
         assert occ.is_confirmed(tomorrow, "ramadan_start") is False, "ASSERT_FAIL L19725: occ.is_confirmed(tomorrow, 'ramadan_start') is False"
 
         # (٣) فشل نداء
@@ -19785,7 +19802,9 @@ def test_165_v465_auto_occasion_confirmation_aladhan_single_source_failure_garba
         assert occ.calendar_changed(tomorrow, "02-09-1447") is True, "ASSERT_FAIL L19769: occ.calendar_changed(tomorrow, '02-09-1447') is True"
 
         # (٩) المناسبات الوطنية (تاريخ ميلادي ثابت) بتتأكد من غير ما تعتمد على الهجري
-        nat_night = _dt.datetime(2026, 1, 24, 0, 5, tzinfo=tz)
+        # V5.29 (بند ٥١٩): ٢٥ يناير مش يوم وطني في الكتالوج الجديد (مصر = ٢٣ يوليو)،
+        # فالتست بيستخدم ٢٣ يوليو نفسه.
+        nat_night = _dt.datetime(2026, 7, 22, 0, 5, tzinfo=tz)
         with patch.object(occ.config.HTTP_GET, "get", return_value=_payload(1447, 8, 6)):
             rep9 = occ.auto_confirmation(nat_night)
         assert rep9["action"] == "confirmed" and rep9["reason"] == "fixed_gregorian_date", rep9
@@ -20020,7 +20039,7 @@ def test_168_v466_fps_30_crf_18_and_every_scene_1080p_width_or_drop_scene():
     assert config.VIDEO_GOP_FRAMES == 60, config.VIDEO_GOP_FRAMES
     assert config.MASTER_VIDEO_CRF == 18, config.MASTER_VIDEO_CRF
     assert config.MEDIA_MIN_SOURCE_WIDTH == 1080, config.MEDIA_MIN_SOURCE_WIDTH
-    assert config.APP_VERSION == "5.28", config.APP_VERSION
+    assert config.APP_VERSION == "5.29", config.APP_VERSION
 
     # (٢) فلتر المصدر: كليب 720×1280 بيترفض، و1080×1920 بيعدي
     cands = [
@@ -20092,17 +20111,17 @@ def test_169_v466_national_occasions_on_the_real_date_never_the_observed_holiday
 
     from core import occasions as occ
 
-    jan25 = _dt.date(2026, 1, 25)
-    jan29 = _dt.date(2026, 1, 29)
-    keys_25 = [str(o.get("key") or o.get("name")) for o in occ.occasions_on(jan25)]
-    keys_29 = [str(o.get("key") or o.get("name")) for o in occ.occasions_on(jan29)]
-    assert "egypt_jan25" in keys_25, keys_25
-    assert keys_29 == [], f"٢٩ يناير مش يوم المناسبة — مفيش أي إزاحة للعطلة: {keys_29}"
-    # ونفس الحاجة على ٦ أكتوبر (تاريخ ثابت) — يوم المناسبة نفسه
-    assert "egypt_oct6" in [str(o.get("key") or o.get("name")) for o in occ.occasions_on(_dt.date(2026, 10, 6))], "ASSERT_FAIL L20086: 'egypt_oct6' in [str(o.get('key') or o.get('name')) for o in occ.occasions_on(_dt.date(2026, 10, 6))]"
+    # V5.29 (بند ٥١٩، أمر المالك): الكتالوج بقى ٢٢ دولة، واليوم الوطني المصري ٢٣ يوليو
+    nat_day = _dt.date(2026, 7, 23)
+    day_after = _dt.date(2026, 7, 24)
+    keys_nat = [str(o.get("key") or o.get("name")) for o in occ.occasions_on(nat_day)]
+    keys_next = [str(o.get("key") or o.get("name")) for o in occ.occasions_on(day_after)]
+    assert "egypt_jul23" in keys_nat, keys_nat
+    assert keys_next == [], f"٢٤ يوليو مش يوم المناسبة — مفيش أي إزاحة للعطلة: {keys_next}"
     # الخطة على اليوم الحقيقي: وطني = أول بوستين
-    occ.confirm_occasion("egypt_jan25", jan25.isoformat(), confirmed=True, source="umm_al_qura")
-    plan = occ.day_plan(jan25)
+    occ.confirm_occasion("egypt_jul23", nat_day.isoformat(), confirmed=True, source="umm_al_qura")
+    plan = occ.day_plan(nat_day)
+    assert plan.get("type") == occ.TYPE_NATIONAL and plan.get("posts_affected") == 2, plan
     assert plan.get("type") == occ.TYPE_NATIONAL and plan.get("posts_affected") == 2, plan
 
     # مفيش منطق عطلات/إزاحة أيام في المحرك
@@ -20126,8 +20145,12 @@ def test_170_v467_sixteen_items_cover_flow_last_scene_master_gate_slot_retry_and
     assert "thumb_offset" not in wf, "الغلاف بقى cover_url — ممنوع تمرير thumb_offset"
     assert "REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}" in wf, ("ASSERT_FAIL L20111: \"REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}\" in wf => %r vs %r" % ("REEL_COVER_MODE: ${{ vars.REEL_COVER_MODE || 'cover_url' }}", wf))
     tg_src = (ROOT / "core" / "telegram_ui.py").read_text(encoding="utf-8")
-    assert '"sendDocument"' in tg_src, "الغلاف لازم يتبعت كـdocument"
-    assert '"document": (standalone_cover_path.name' in tg_src, "ملف الغلاف لازم يتبعت في حقل document"
+    # V5.29 (طلب المالك): الغلاف مابقاش رسالة document في المعاينة — بيترفع Release asset
+    # ولينكه العام بيتحفظ في cover_release_url ويتبعت لإنستجرام وقت النشر.
+    assert "upload_cover_to_github_release" in tg_src and "cover_release_url" in tg_src, \
+        "الغلاف لازم يترفع Release asset ولينكه يرجع في cover_release_url"
+    _pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert 'pkg.get("cover_release_url")' in _pub_src, "النشر لازم يستخدم لينك الغلاف من الـRelease"
     pub_src = (ROOT / "core" / "publisher.py").read_text(encoding="utf-8")
     assert "validate_cover_before_publish(" in pub_src, ("ASSERT_FAIL L20116: 'validate_cover_before_publish(' in pub_src => %r vs %r" % ('validate_cover_before_publish(', pub_src))
     with tempfile.TemporaryDirectory() as td:
@@ -23626,7 +23649,7 @@ def test_213_v477_retry_saved_message_is_sent_once_per_package():
         stack.enter_context(patch.object(app_main, "generate_content",
                                          side_effect=brain.LLMBudgetExhausted("ميزانية النداءات خلصت")))
         stack.enter_context(patch.object(app_main, "notify",
-                                         side_effect=lambda msg, **kw: notes.append(str(msg)) or {"ok": True}))
+                                         side_effect=lambda msg="", **kw: notes.append(str(msg or kw.get("text", ""))) or {"ok": True}))
         stack.enter_context(patch.object(app_main, "new_pkg_id", return_value="pkg_retry_same"))
         for _ in range(2):
             asyncio.run(app_main.run_generate_one("card", "موضوع", "auto", auto_publish=False,
@@ -30410,9 +30433,12 @@ def test_426_v496_the_workflow_runs_far_less_and_cancels_stale_runs():
     wf_txt = wf_path.read_text(encoding="utf-8")
     parsed = _yaml.safe_load(wf_txt)
     crons = [c["cron"] for c in parsed[True]["schedule"]]
-    # مفيش كرون كل ساعة غير كرون التوليد الواحد
+    # V5.29 (بند ٥٠٤): قرار المالك — الملخص اليومي وفحص المناسبات بقوا كل ساعة، والقرار
+    # جوه الكود بـnow_cairo + مرة واحدة لكل (يوم, نافذة). التوليد لسه كرونه الوحيد الساعي
+    # الوحيد قبل كده، فالمجموعة بقت تلاتة بدل واحد.
     hourly = [c for c in crons if c.split()[1] == "*"]
-    assert hourly == ["7 * * * *"], hourly
+    assert hourly == ["7 * * * *", "15 * * * *", "45 * * * *"], hourly
+    assert "0 19 * * *" not in crons and "0 22 * * *" not in crons, crons
     assert "30 6,12,18 * * *" in crons and "45 */3 * * *" in crons, crons
     assert "30 16 * * *" not in crons, crons
     # إلغاء التشغيلة القديمة + ميزانية توليد قصيرة
@@ -32429,6 +32455,391 @@ def test_496_v528_vision_check_rejects_offtopic_clips_without_a_key_failure():
     assert "vision_scene_check" in _ms
 
 
+def test_497_v528_stage_times_are_collected_as_numbers_in_the_build_report():
+    """V5.28 (بند ٣٧٢): زمن كل مرحلة بقى أرقام في `build_report` (مش سطر لوج بس) —
+    عشان تقدر تقارن تشغيلة بتشغيلة وتعرف المرحلة اللي أكلت الوقت."""
+    import io as _io, contextlib as _cl
+    from pathlib import Path as _P
+    from core import stage_timer as _st
+    import main as _main
+
+    _st.reset()
+    buf = _io.StringIO()
+    with _cl.redirect_stdout(buf):
+        _main._stage_time("media", 0.0, scenes=3)
+        _main._stage_time("media", 0.0, scenes=3)
+        _main._stage_time("render", 0.0)
+    snap = _st.snapshot()
+    assert "media" in snap and "render" in snap, snap
+    # المرحلة اللي بتتكرر بتتجمع مش بتستبدل
+    assert snap["media"] >= snap["render"], snap
+    assert _st.total() >= snap["media"], _st.total()
+    # ومربوطة بتقرير الحزمة
+    _src = (_P(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert 'build_report["stage_times"] = _stg.snapshot()' in _src
+    assert 'build_report["stage_time_total_s"]' in _src
+    _vs = (_P(ROOT) / "core" / "video_studio.py").read_text(encoding="utf-8")
+    assert '_stgv.record("media"' in _vs and '_stgv2.record("tts"' in _vs
+
+
+def test_498_v528_watchdog_distinguishes_last_attempt_from_last_success():
+    """V5.28 (بند ٣٧١): `last_attempt_ts` كان بياخد وقت آخر نجاح، فالرسالة مش بتفرّق بين
+    «جرّبنا وفشل» و«مفيش محاولة من الأصل»."""
+    from core import publisher as _pub
+    now = int(time.time())
+    with patch.object(_pub, "get_last_successful_publish_info",
+                      return_value=(now - 90 * 3600, "سجل النشر")), \
+            patch.object(_pub, "get_last_publish_attempt_info",
+                         return_value=(now - 2 * 3600, "سجل التدقيق")), \
+            patch.object(_pub, "notify", return_value={"ok": True}), \
+            patch.object(_pub, "append_audit_log", lambda *a, **k: None):
+        rep = _pub.check_publish_watchdog(now_ts=now, threshold_sec=24 * 3600)
+    assert rep["last_attempt_ts"] == now - 2 * 3600, rep
+    assert rep["last_success_ts"] == now - 90 * 3600, rep
+    assert rep["last_attempt_ts"] != rep["last_success_ts"], rep
+    assert rep["last_attempt_source"] == "سجل التدقيق", rep
+    assert rep["alerted"] is True, rep       # ٩٠ ساعة من غير نجاح ⇒ تنبيه
+
+
+def test_499_v528_durable_object_state_keys_expire():
+    """V5.28 (بند ٥١٣): كل مفاتيح حالة الـDO كانت بلا `expirationTtl` ⇒ نمو بلا حد.
+    دلوقتي كل كتابة ليها TTL (ساعة/يوم/أسبوع)."""
+    import re as _re
+    from pathlib import Path as _P
+    src = (_P(ROOT) / "worker.js").read_text(encoding="utf-8")
+    assert "STATE_TTL_SEC" in src and "expirationTtl" in src
+    assert "hourly:" in src and "dedupe:" in src and "counter:" in src
+    puts = _re.findall(r"storage\.put\(([^\n]*)\)", src)
+    bare = [p for p in puts if "expirationTtl" not in p]
+    assert not bare, bare
+    assert len(puts) >= 5, len(puts)
+
+
+def test_500_v529_hourly_crons_are_idempotent_per_cairo_day():
+    """V5.29 (بند ٥٠٤): الكرون بقى كل ساعة والقرار جوه الكود — فحص المناسبات والملخص
+    اليومي بيتنفذوا مرة واحدة بس في اليوم القاهري، وأي تشغيل تاني في نفس اليوم مايعملش حاجة."""
+    import datetime as _dt, tempfile as _tf
+    from pathlib import Path as _P
+    from core import daily_once as _once, config as _cfg
+
+    with _tf.TemporaryDirectory() as td, ExitStack() as stack:
+        _v443_patch_memory(_P(td), stack)
+        stack.enter_context(patch.object(_cfg, "MEMORY_DIR", _P(td)))
+        # أول تشغيل في اليوم ⇒ لازم يشتغل
+        go1, why1 = _once.once_per_day("daily_summary")
+        assert go1 is True and why1 == "first_run_today", (go1, why1)
+        # تاني وتالت في نفس اليوم ⇒ مفيش شغل
+        go2, why2 = _once.once_per_day("daily_summary")
+        go3, why3 = _once.once_per_day("daily_summary")
+        assert go2 is False and go3 is False, (go2, why2, go3, why3)
+        assert why2 == "skipped_already_done", why2
+        # النوافذ منفصلة: نفس المهمة بنافذة تانية مسموحة
+        assert _once.once_per_day("occasion_check", window="maghrib")[0] is True
+        assert _once.once_per_day("occasion_check", window="maghrib")[0] is False
+        assert _once.once_per_day("occasion_check", window="midnight")[0] is True
+        # يوم تاني ⇒ يشتغل تاني
+        assert _once.once_per_day("daily_summary", day="2099-01-01")[0] is True
+
+    # الكرونين بقوا كل ساعة + الكود بيرجّع القرار من now_cairo
+    _wf = (_P(ROOT) / ".github" / "workflows" / "hekayax_engine.yml").read_text(encoding="utf-8")
+    assert 'cron: "15 * * * *"' in _wf and 'cron: "45 * * * *"' in _wf
+    _mn = (_P(ROOT) / "main.py").read_text(encoding="utf-8")
+    assert "DAILY_SUMMARY_SKIPPED" in _mn and "OCCASION_CHECK_SKIPPED" in _mn
+    assert "_once.once_per_day(\"daily_summary\")" in _mn
+    assert "_once.once_per_day(" in _mn and "window=_win_now" in _mn
+
+
+def test_501_v529_cairo_day_is_used_for_quota_and_sprint_not_runner_clock():
+    """V5.29 (بند ٥١٦ + ٥١٨): يوم حصة المزوّد ويوم السباقت بيتحسبوا بتوقيت القاهرة،
+    مش ساعة الـrunner (UTC) — عشان حدود اليوم ما تزحش مع التوقيت الصيفي."""
+    import datetime as _dt
+    from core import brain as _b, sprint as _sp, config as _cfg
+
+    fake = _dt.datetime(2027, 5, 16, 0, 30, tzinfo=_cfg.CAIRO_TZ)
+    with patch.object(_cfg, "now_cairo", return_value=fake):
+        assert _b._health_day() == "2027-05-16", _b._health_day()
+        left = _b.hours_until_midnight()
+        assert 23.0 <= left <= 24.0, left          # ٠٠:٣٠ ⇒ فاضل ~٢٣.٥ ساعة
+        # السباقت بيحسب «النهاردة» بيوم القاهرة: مع يوم أول نشر معروف، day_index لازم
+        # يتحرك مع التاريخ القاهري مش مع تاريخ الـrunner.
+        with patch.object(_sp, "first_success_date", return_value=_dt.date(2027, 5, 10)):
+            st_cairo = _sp.status()
+        assert st_cairo["day_index"] == 6, st_cairo        # ١٦ مايو − (١٠ + ١) + ١
+        with patch.object(_sp, "first_success_date", return_value=_dt.date(2027, 5, 10)):
+            st_explicit = _sp.status(today=_dt.date(2027, 5, 12))
+        assert st_explicit["day_index"] == 2, st_explicit
+    _src = (Path(ROOT) / "core" / "brain.py").read_text(encoding="utf-8")
+    assert "_cfgmod.now_cairo().date().isoformat()" in _src
+    assert "_end = _cairo.replace(hour=23" in _src
+    _spr = (Path(ROOT) / "core" / "sprint.py").read_text(encoding="utf-8")
+    assert "_cfg.now_cairo().date()" in _spr and "tz=_cfg.CAIRO_TZ" in _spr
+
+
+def test_502_v529_hijri_occasions_cover_the_neighbour_day_so_umm_al_qura_decides():
+    """V5.29 (بند ٥٠١): الحساب الخوارزمي بيزيح يوم، فاليوم الصح ماكانش موجود في القايمة أصلاً
+    ⇒ المناسبة تتفوّت. دلوقتي بنرجّع الجيران ±يوم والقرار النهائي لأم القرى، والجار
+    بيتسجّل `nothing_due` بهدوء مش «التقويم قال يوم تاني»."""
+    import datetime as _dt
+    from core import occasions as _o
+
+    # ١٠ ذو الحجة ١٤٤٨: أم القرى ١٦ مايو ٢٠٢٧، الخوارزمية ١٧ مايو — الاتنين لازم يبقوا مرشحين
+    cands = _o._dates_for_occasion({"key": "arafah", "name": "يوم عرفة", "hijri": [12, 10]}, 2027)
+    assert _dt.date(2027, 5, 16) in cands, cands
+    assert _dt.date(2027, 5, 17) in cands, cands
+    assert len(cands) <= 6, cands        # ±يوم بس، مش سلسلة أيام
+
+    # الجار (نفس الشهر الهجري وفارق يوم) ⇒ nothing_due؛ الشهر الغلط ⇒ cancelled زي الأول
+    fake_tomorrow = _dt.datetime(2027, 5, 17, 20, 0, tzinfo=_cfg_tz())
+    with patch.object(_o, "occasions_on", return_value=[{"key": "arafah", "name": "يوم عرفة",
+                                                         "hijri": [12, 10]}]), \
+            patch.object(_o, "fetch_hijri", return_value=(1448, 12, 11)), \
+            patch.object(_o, "confirm_occasion", lambda *a, **k: {}):
+        rep = _o.auto_confirmation(fake_tomorrow)
+    assert rep["action"] == "nothing_due", rep
+    assert rep["reason"] == "neighbour_day_not_the_occasion", rep
+
+    with patch.object(_o, "occasions_on", return_value=[{"key": "arafah", "name": "يوم عرفة",
+                                                         "hijri": [12, 10]}]), \
+            patch.object(_o, "fetch_hijri", return_value=(1448, 11, 3)), \
+            patch.object(_o, "confirm_occasion", lambda *a, **k: {}):
+        rep2 = _o.auto_confirmation(fake_tomorrow)
+    assert rep2["action"] == "cancelled", rep2
+    assert rep2["reason"] == "calendar_says_other_day", rep2
+
+
+def _cfg_tz():
+    import zoneinfo as _zi
+    return _zi.ZoneInfo("Africa/Cairo")
+
+
+def test_503_v529_platform_dedupe_guard_uses_fractional_hours():
+    """V5.29 (بند ٥٠٢): الحارس كان ميت — `int(25/60)=0` ⇒ cutoff = الآن. دلوقتي بالثواني:
+    منشور قبل ١٠ دقايق بيتلقط، وقبل ٤٠ دقيقة لأ."""
+    import datetime as _dt
+    from core import publisher as _pub
+
+    now = _dt.datetime(2027, 1, 2, 12, 0, tzinfo=_dt.timezone.utc)
+
+    class _R:
+        ok = True
+
+        def __init__(self, created):
+            self._c = created
+
+        def json(self):
+            return {"data": [{"id": "p1", "created_time": self._c, "timestamp": self._c}]}
+
+    def _run(created_iso, hours):
+        with patch.object(_pub, "now_utc", return_value=now), \
+                patch.object(_pub, "FB_PAGE_ID", "1"), patch.object(_pub, "FB_PAGE_TOKEN", "t"), \
+                patch.object(_pub, "IG_USER_ID", ""), patch.object(_pub, "IG_ACCESS_TOKEN", ""), \
+                patch.object(_pub.HTTP_GET, "get", return_value=_R(created_iso)):
+            return _pub.has_recent_platform_post_within_hours(hours=hours)
+
+    recent = (now - _dt.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S+0000")
+    old = (now - _dt.timedelta(minutes=40)).strftime("%Y-%m-%dT%H:%M:%S+0000")
+    got_recent, why1 = _run(recent, 25 / 60.0)
+    got_old, why2 = _run(old, 25 / 60.0)
+    assert got_recent is True and why1.startswith("fb_recent:"), (got_recent, why1)
+    assert got_old is False, (got_old, why2)
+    # وبالساعات الكاملة لسه شغال زي الأول
+    assert _run(old, 4)[0] is True
+
+
+def test_504_v529_tashkeel_gate_fails_closed_when_coverage_is_missing():
+    """V5.29 (بند ٥٠٥): غياب قياس تغطية التشكيل كان بيتحوّل 1.0 ⇒ البوابة تفتح.
+    دلوقتي الغياب = مجهول ⇒ منع نشر صريح `TASHKEEL_GATE: missing`."""
+    import io as _io, contextlib as _cl
+    import main as _main
+    from core import pronunciation as _pron
+
+    # نص مفيهوش كلمات عربية = مفيش قياس (None) مش ١٠٠٪
+    assert _pron.tashkeel_coverage("")["coverage"] is None
+    assert _pron.tashkeel_coverage("hello world")["coverage"] is None
+    assert isinstance(_pron.tashkeel_coverage("الْحَمْدُ لِلَّهِ")["coverage"], float)
+
+    buf = _io.StringIO()
+    # ريل بنص صوت فاضي (مفيش عربي) ⇒ القياس مستحيل ⇒ منع صريح
+    with patch.object(_main, "append_audit_log", lambda *a, **k: None), _cl.redirect_stdout(buf):
+        # عنصر أصلي موجود عشان الحاجز اللي بيقيس التشكيل هو اللي يتقاس (مش حاجز التعديل الأدنى)
+        reason = _main._publish_block_reason({"tashkeel_coverage": None, "tashkeel_gaps": ["كلمة"],
+                                              "closing_question": "إيه رأيك في ده؟",
+                                              "scenes": [{"narration": "", "narration_tts": ""}],
+                                              "hashtags": ["#fyp", "#a", "#b", "#c", "#d"],
+                                              "caption": "كابشن #fyp"})
+    assert "tashkeel_coverage" in reason or "التشكيل" in reason, reason
+    assert "TASHKEEL_GATE: missing" in buf.getvalue(), buf.getvalue()[-300:]
+    # وقياس موجود فوق الحد ⇒ مفيش منع بسبب التشكيل
+    with patch.object(_main, "append_audit_log", lambda *a, **k: None):
+        ok_reason = _main._publish_block_reason({"tashkeel_coverage": 0.99, "tashkeel_gaps": [],
+                                                 "closing_question": "إيه رأيك؟",
+                                                 "scenes": [{"narration_tts": "الْحَمْدُ لِلَّهِ"}],
+                                                 "hashtags": ["#fyp", "#a", "#b", "#c", "#d"],
+                                                 "caption": "كابشن #fyp"})
+    assert "التشكيل" not in ok_reason, ok_reason
+
+
+def test_505_v529_national_catalogue_covers_22_arab_countries_with_two_day_occasions():
+    """V5.29 (بند ٥١٩، أمر المالك): أيام الدول العربية الوطنية بقت ٢٢ دولة بتواريخ ميلادية
+    ثابتة، والدول اللي ليها يوم وطني ويوم استقلال بتنشر الاتنين، وعُمان ٢٠–٢١ نوفمبر."""
+    import datetime as _dt
+    from core import occasions as _o
+
+    keys = {str(c["key"]) for c in _o.NATIONAL_CATALOG}
+    # ٢٢ دولة + يوم التأسيس السعودي كمناسبة منفصلة = ٢٧ مدخل (٤ دول بيومين + عُمان والبحرين يومين متتاليين)
+    # ٢٨ = ٢٧ + «ذكرى ثورة ٢٥ يناير» (أمر المالك: مناسبة مصرية منفصلة جنب ٢٣ يوليو)
+    assert len(_o.NATIONAL_CATALOG) == 28, len(_o.NATIONAL_CATALOG)
+    jan25 = [o for o in _o.occasions_on(_dt.date(2027, 1, 25))]
+    assert [o["key"] for o in jan25] == ["egypt_jan25"], jan25
+    assert jan25[0]["name"] == "ذكرى ثورة ٢٥ يناير", jan25
+    assert jan25[0]["type"] == _o.TYPE_NATIONAL, jan25
+    for k in ("sudan_independence", "kuwait_national", "kuwait_independence", "tunisia_independence",
+              "yemen_national", "jordan_independence", "djibouti_independence", "somalia_national",
+              "somalia_north_independence", "algeria_independence", "comoros_independence",
+              "egypt_jul23", "morocco_throne", "morocco_independence", "ksa_national", "iraq_national",
+              "palestine_independence", "oman_national", "lebanon_independence", "mauritania_independence",
+              "uae_national", "syria_liberation", "syria_evacuation", "bahrain_national",
+              "qatar_national", "libya_independence"):
+        assert k in keys, k
+    # كلها ميلادية ثابتة: مفيش hijri في أي مدخل
+    assert not [c for c in _o.NATIONAL_CATALOG if c.get("hijri")], "مفيش تواريخ هجرية"
+    # عُمان ٢٠–٢١ نوفمبر (مرسوم ٢٠٢٥) مش ١٨–١٩، والبحرين ١٦–١٧
+    oman = next(c for c in _o.NATIONAL_CATALOG if c["key"] == "oman_national")
+    assert (oman["month"], oman["day"], oman.get("days")) == (11, 20, 2), oman
+    bahrain = next(c for c in _o.NATIONAL_CATALOG if c["key"] == "bahrain_national")
+    assert (bahrain["month"], bahrain["day"], bahrain.get("days")) == (12, 16, 2), bahrain
+    # المناسبة الممتدة: يومين بـday_index مختلف، ومفيش يوم تالت
+    d1 = [o for o in _o.occasions_on(_dt.date(2027, 11, 20)) if o["key"] == "oman_national"]
+    d2 = [o for o in _o.occasions_on(_dt.date(2027, 11, 21)) if o["key"] == "oman_national"]
+    d3 = [o for o in _o.occasions_on(_dt.date(2027, 11, 22)) if o["key"] == "oman_national"]
+    assert d1 and d1[0]["day_index"] == 1 and d2 and d2[0]["day_index"] == 2 and not d3, (d1, d2, d3)
+    # ١٨ نوفمبر بقى استقلال المغرب مش عُمان
+    nov18 = [o["key"] for o in _o.occasions_on(_dt.date(2027, 11, 18))]
+    assert "morocco_independence" in nov18 and "oman_national" not in nov18, nov18
+
+
+def test_506_v529_reel_without_an_original_element_is_blocked_and_ratio_only_warns():
+    """V5.29 (منع «التعديل الأدنى» — قرار المالك): الحاجز الصلب = عنصر أصلي واحد على الأقل
+    (سؤال تفاعل / تحليل مكتوب / مقارنة / رقم موثّق مش في الصوت). النسبة ٠.٣٥ تتطبع كمقترح بس."""
+    import io as _io, contextlib as _cl
+    from core import originality as _o
+    import main as _main
+
+    base = {"scenes": [{"narration": "كان الرجل يمشي في الشارع الفاضي تحت المطر."}],
+            "caption": "كابشن عادي بلا سؤال وبلا تحليل", "hashtags": ["#fyp", "#a", "#b", "#c", "#d"],
+            "tashkeel_coverage": 0.99, "tashkeel_gaps": []}
+
+    # (١) مفيش عنصر أصلي ⇒ حجب صريح
+    els = _o.original_elements(base)
+    assert els["ok"] is False and els["found"] == [], els
+    buf = _io.StringIO()
+    with patch.object(_main, "append_audit_log", lambda *a, **k: None), _cl.redirect_stdout(buf):
+        reason = _main._publish_block_reason(dict(base))
+    assert "عنصر أصلي" in reason, reason
+    assert "ORIGINALITY_ELEMENT_MISSING" in buf.getvalue(), buf.getvalue()[-200:]
+
+    # (٢) كل عنصر من الأربعة بيمرّ لوحده
+    variants = {
+        "closing_question": {"closing_question": "إيه أول حاجة هتعملها بكرة؟"},
+        "analysis": {"caption_evidence": "التجربة دي اتعملت على ٤٠ شخص. والنتيجة إن التكرار بيفرق.",
+                     "caption_application": "ابدأ بخطوة واحدة صغيرة كل يوم."},
+        "comparison": {"caption": "اللي بيبني ببطء بيفضل، بينما اللي بيجري بسرعة بيقف."},
+        "sourced_fact": {"source_reference": "دراسة ٢٠٢٤", "caption": "الدراسة قالت ٧٣٪ من الناس."},
+    }
+    for name, extra in variants.items():
+        c = dict(base); c.update(extra)
+        got = _o.original_elements(c)
+        assert name in got["found"], (name, got)
+        with patch.object(_main, "append_audit_log", lambda *a, **k: None):
+            r = _main._publish_block_reason(dict(c))
+        assert "عنصر أصلي" not in r, (name, r)
+
+    # (٣) النسبة مقترح بس: ٠.٠٠ مش بتحجب، والسطر بيطبع would_block
+    line = _o.gate_line({"ratio": 0.0}, {"found": ["closing_question"], "ok": True})
+    assert "proposed_min=0.35" in line and "would_block=true" in line, line
+    assert "hard_element_gate=pass" in line, line
+
+
+def test_507_v529_reel_preview_no_longer_sends_the_audio_message():
+    """V5.29 (طلب المالك): معاينة الريل مابعتتش رسالة sendAudio — الفيديو + الغلاف بس.
+    الصوت لقناة تليجرام بيتنشر وقت النشر نفسه (`publisher`)، مش في المعاينة."""
+    import re as _re
+    from pathlib import Path as _P
+    src = (_P(ROOT) / "core" / "telegram_ui.py").read_text(encoding="utf-8")
+    # دالة معاينة الريل نفسها مفيهاش أي sendAudio
+    start = src.index("def send_reel_preview(")
+    end = src.index("def send_card_preview(", start)
+    body = src[start:end]
+    assert "sendAudio" not in body, "لسه بيبعت رسالة صوت في المعاينة"
+    assert '"audio_file_id": audio_file_id' in body, "شكل الإرجاع لازم يفضل زي ما هو"
+    # V5.29 (طلب المالك): المعاينة رسالة واحدة — الفيديو بس، من غير رسالة حالة ولا رسالة غلاف
+    assert body.count("tg_call(") == 1 and '"sendVideo"' in body, "المعاينة لازم تكون رسالة واحدة (sendVideo)"
+    assert "sendDocument" not in body and "sendPhoto" not in body
+    assert "اجتاز بوابة الجودة" not in body, "رسالة الحالة المنفصلة اتشالت"
+    assert "النص الكامل المحفوظ" not in body, "رسالة النص الكامل اتدمجت في كابشن المعاينة"
+    assert "cover_release_url" in body, "الغلاف يترفع Release asset ولينكه يرجع في cover_release_url"
+    # الصوت لقناة تليجرام لسه بيتنشر وقت النشر
+    _pub = (_P(ROOT) / "core" / "publisher.py").read_text(encoding="utf-8")
+    assert 'tg_call("sendAudio"' in _pub and 'pkg["audio_file_id"]' in _pub
+
+
+def test_509_v529_cover_is_a_release_asset_and_preview_is_one_message():
+    """V5.29 (طلب المالك): الغلاف بيترفع Release asset ولينكه العام هو `cover_url` وقت النشر؛
+    لو الرفع فشل، النشر بيرجع لمسار الغلاف القديم من غير رسالة للمالك."""
+    from pathlib import Path as _P
+    pub = (_P(ROOT) / "core" / "publisher.py").read_text(encoding="utf-8")
+    # 1) بيستعمل cover_release_url قبل أي رفع تاني
+    i_rel = pub.index('pkg.get("cover_release_url")')
+    i_fid = pub.index('pkg.get("cover_file_id")', i_rel)
+    assert i_rel < i_fid
+    # 2) وقت النشر بيستخدم upload_cover_to_github_release كـasset
+    assert "upload_cover_to_github_release" in pub
+    # 3) فشل الغلاف مابقاش يبعت رسالة للمالك — log + audit بس
+    blk = pub[i_rel:i_rel + 3500]
+    assert "reel_cover_upload_failed" in blk
+    fail_part = blk[blk.index("except Exception as cov_exc:"):]
+    assert "notify(" not in fail_part, "فشل الغلاف لازم يسكت عن المالك ويرجع لthumb_offset"
+    # 4) الاستيراد الفعلي للدالة بيشتغل
+    from core.storage import upload_cover_to_github_release as _u
+    assert callable(_u)
+
+
+def test_508_v529_repeated_alerts_are_throttled_but_final_failures_never_are():
+    """V5.29 (طلب المالك): نفس التنبيه لنفس الحزمة مايتكررش — أول مرة تتبعت، والتكرار
+    بيتجمّع، ورسالة واحدة مجمّعة بعد ساعة. الفشل النهائي والقرارات ممنوع كتمها."""
+    import tempfile as _tf, time as _t
+    from pathlib import Path as _P
+    from core import message_gate as _g, telegram_ui as _tg
+
+    with _tf.TemporaryDirectory() as td:
+        with patch.object(_g, "_path", lambda: _P(td) / "message_gate.json"):
+            now = 1_800_000_000
+            send1, i1 = _g.allow("all_providers_down", "pkgA", now_ts=now)
+            assert send1 is True and i1["repeat_count"] == 0, (send1, i1)
+            for k in range(1, 4):
+                send_n, i_n = _g.allow("all_providers_down", "pkgA", now_ts=now + k)
+                assert send_n is False, (k, send_n)
+                assert i_n["repeat_count"] == k, (k, i_n)
+            # بعد ساعة ⇒ رسالة واحدة مجمّعة بعدد التكرارات
+            send_d, i_d = _g.allow("all_providers_down", "pkgA", now_ts=now + 3700)
+            assert send_d is True and i_d["digest"] is True and i_d["repeat_count"] == 3, i_d
+            # حزمة تانية مش متأثرة
+            assert _g.allow("all_providers_down", "pkgB", now_ts=now)[0] is True
+            # فشل نهائي/قرار ممنوع يتكتم — دايمًا بيتبعت
+            for kind in ("final_failure", "needs_decision", "publish_failed"):
+                assert _g.allow(kind, "pkgA", now_ts=now)[0] is True
+                assert _g.allow(kind, "pkgA", now_ts=now)[0] is True
+
+            # notify بيمر بالكاتم
+            sent = []
+            with patch.object(_g, "_path", lambda: _P(td) / "message_gate.json"), \
+                    patch.object(_tg, "_notify_impl", side_effect=lambda *a, **k: sent.append(1) or {"ok": True}):
+                r1 = _tg.notify("تنبيه", kind="retry_saved", pkg_id="pkgC")
+                r2 = _tg.notify("تنبيه", kind="retry_saved", pkg_id="pkgC")
+            assert r1.get("ok") is True and r2.get("throttled") is True, (r1, r2)
+            assert len(sent) == 1, sent
+
+
 if __name__ == "__main__":
     had_flag, orig_flag_content = _snapshot_pause_flag()
     _orig_mem_snap = _snapshot_dir_bytes(config.MEMORY_DIR)
@@ -32933,12 +33344,33 @@ if __name__ == "__main__":
         test_494_v528_stock_dictionary_covers_verbs_and_compounds,
         test_495_v528_originality_ratio_is_measured_and_reported,
         test_496_v528_vision_check_rejects_offtopic_clips_without_a_key_failure,
+        test_497_v528_stage_times_are_collected_as_numbers_in_the_build_report,
+        test_498_v528_watchdog_distinguishes_last_attempt_from_last_success,
+        test_499_v528_durable_object_state_keys_expire,
+        test_500_v529_hourly_crons_are_idempotent_per_cairo_day,
+        test_501_v529_cairo_day_is_used_for_quota_and_sprint_not_runner_clock,
+        test_502_v529_hijri_occasions_cover_the_neighbour_day_so_umm_al_qura_decides,
+        test_503_v529_platform_dedupe_guard_uses_fractional_hours,
+        test_504_v529_tashkeel_gate_fails_closed_when_coverage_is_missing,
+        test_505_v529_national_catalogue_covers_22_arab_countries_with_two_day_occasions,
+        test_506_v529_reel_without_an_original_element_is_blocked_and_ratio_only_warns,
+        test_507_v529_reel_preview_no_longer_sends_the_audio_message,
+        test_508_v529_repeated_alerts_are_throttled_but_final_failures_never_are,
+        test_509_v529_cover_is_a_release_asset_and_preview_is_one_message,
     ]
     failures = []
     suite_timings: list[tuple[str, float]] = []
     t_all_start = time.monotonic()
+    # V5.29: أي تست بيدخل مجلد مؤقت ويحذفه بيسيب cwd العملية على مسار مش موجود، فأول
+    # subprocess بعده (node في test_181) بيموت بـ`uv_cwd: ENOENT`، والمسارات النسبية
+    # (build_gen_*) بتفشل — فشل ترتيب مش سلوك. بنرجّع cwd الأصلي قبل كل تست.
+    _ORIG_CWD = os.getcwd()
     try:
         for _idx, fn in enumerate(suites, 1):
+            try:
+                os.chdir(_ORIG_CWD)
+            except OSError:
+                pass
             _isolate_test_env()
             t_s = time.monotonic()
             try:
@@ -33007,3 +33439,4 @@ if __name__ == "__main__":
             config.HTTP_POST.close()
         except Exception:
             pass
+

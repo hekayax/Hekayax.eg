@@ -1097,6 +1097,11 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         _media_reqs = (media_stats or {}).get("requests") if isinstance(media_stats, dict) else None
         print(f"STAGE_TIME: name=media elapsed={_media_elapsed}s scenes={len(scene_media or [])} "
               f"requests={_media_reqs if _media_reqs is not None else '-'}", flush=True)
+        try:  # V5.28 (بند ٣٧٢): زمن المرحلة كرقم في التقرير
+            from core import stage_timer as _stgv
+            _stgv.record("media", _media_elapsed)
+        except Exception:  # noqa: BLE001
+            pass
         if _media_elapsed > float(STAGE_CAP_MEDIA_SEC):
             print(f"STAGE_CAP_EXCEEDED: name=media elapsed={_media_elapsed}s "
                   f"cap={STAGE_CAP_MEDIA_SEC}s", flush=True)
@@ -1139,6 +1144,11 @@ async def _build_editorial_reel_once(content: dict, work_dir: Path, pkg_id: str,
         _tts_elapsed = round(time.monotonic() - _stage_tts_t0, 1)
         print(f"STAGE_TIME: name=tts elapsed={_tts_elapsed}s scenes={len(raw_voice_paths or [])} "
               f"voice={selected_voice or '-'}", flush=True)
+        try:  # V5.28 (بند ٣٧٢)
+            from core import stage_timer as _stgv2
+            _stgv2.record("tts", _tts_elapsed)
+        except Exception:  # noqa: BLE001
+            pass
         if _tts_elapsed > float(STAGE_CAP_TTS_SEC):
             print(f"STAGE_CAP_EXCEEDED: name=tts elapsed={_tts_elapsed}s cap={STAGE_CAP_TTS_SEC}s",
                   flush=True)
