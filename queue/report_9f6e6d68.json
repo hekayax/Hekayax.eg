@@ -1,0 +1,517 @@
+{
+  "app_version": "5.28",
+  "status": "ok",
+  "mode": "production",
+  "format": "carousel",
+  "pillar": "story_moral",
+  "title": "حكاية وعبرة: قصص تنير الطريق",
+  "source_reference": "مكتبة جامعة القاهرة، كتاب التراث العربي في القرن العشرين، ص. 112",
+  "source_exists": true,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "ادعاء واقعي بلا مصدر متحقق — محتاج مراجعة يدوية",
+  "source_verification": {
+    "verified": false,
+    "source_exists": true,
+    "claim_supported": false,
+    "status": "source_exists_claim_unsupported",
+    "label_ar": "المرجع لا يثبت الإسناد — محوّل للمراجعة",
+    "provider": "wikipedia_ar",
+    "matched_title": "طنطا",
+    "evidence_url": "https://ar.wikipedia.org/wiki/طنطا",
+    "evidence_excerpt": "",
+    "claims_checked": 13,
+    "advice_skipped": [],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "حكاية وعبرة: قصص تنير الطريق. إعادة إحياء القيم الإنسانية عبر قصص حقيقية",
+      "قصة الجندي البائس",
+      "في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+      "رحلة الصياد في الصحراء",
+      "صائد من اليمن، رغم الصعوبات، استطاع تحويل قناته الصغيرة إلى مشروع يزود قريته بالمياه، مظهرًا كيف يمكن للابتكار البسيط أن يغير حياة الأفراد",
+      "معلم في مصر، رغم قلة الموارد، استخدم أسلوباً إبداعياً في التدريس، ما أدى إلى رفع معدل النجاح في مدرسته بنسبة 35٪ خلال خمس سنوات",
+      "المصنع الصغير الذي أصبح عالميًا",
+      "شركة صغيرة في الأردن بدأت بتصنيع منتجات يدوية، وأصبحت اليوم مورداً رئيسياً لأسواق دولية، دليل على أن الطموح والعمل الجاد يحققان النجاح",
+      "التحدي الحقيقي هو تحويل القصص إلى دروس نعيشها يومياً، فكلنا نستطيع أن نُحدث فرقاً صغيراً في عالمنا",
+      "قصة عربية ملهمة تُظهر قوة الإرادة والإنسانية",
+      "حكاية وعبرة: قصص تنير الطريق",
+      "نستعرض حكايات عربية حقيقية تُظهر كيف يمكن للإنسانية أن تتغلب على التحديات وتُلهم الآخرين",
+      "الكتاب المذكور يضم قصصاً مستمدة من السيرة الذاتية للأفراد العرب الذين حققوا إنجازات ملهمة"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [
+      {
+        "claim": "حكاية وعبرة: قصص تنير الطريق. إعادة إحياء القيم الإنسانية عبر قصص حقيقية",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "قصة الجندي البائس",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "رحلة الصياد في الصحراء",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "صائد من اليمن، رغم الصعوبات، استطاع تحويل قناته الصغيرة إلى مشروع يزود قريته بالمياه، مظهرًا كيف يمكن للابتكار البسيط أن يغير حياة الأفراد",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "معلم في مصر، رغم قلة الموارد، استخدم أسلوباً إبداعياً في التدريس، ما أدى إلى رفع معدل النجاح في مدرسته بنسبة 35٪ خلال خمس سنوات",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "المصنع الصغير الذي أصبح عالميًا",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "شركة صغيرة في الأردن بدأت بتصنيع منتجات يدوية، وأصبحت اليوم مورداً رئيسياً لأسواق دولية، دليل على أن الطموح والعمل الجاد يحققان النجاح",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "التحدي الحقيقي هو تحويل القصص إلى دروس نعيشها يومياً، فكلنا نستطيع أن نُحدث فرقاً صغيراً في عالمنا",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "قصة عربية ملهمة تُظهر قوة الإرادة والإنسانية",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "حكاية وعبرة: قصص تنير الطريق",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "نستعرض حكايات عربية حقيقية تُظهر كيف يمكن للإنسانية أن تتغلب على التحديات وتُلهم الآخرين",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الكتاب المذكور يضم قصصاً مستمدة من السيرة الذاتية للأفراد العرب الذين حققوا إنجازات ملهمة",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      }
+    ],
+    "confidence": 0.0,
+    "reason": "توقّف الادعاء «حكاية وعبرة: قصص تنير الطريق. إعادة إحياء القيم الإنسانية عبر قصص حقيقية»: المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+    "source_check": {
+      "source_exists": true,
+      "status": "source_found",
+      "matched_title": "نظام معلومات إدارة الموارد البشرية بكلية الآداب جامعة القاهرة نموذج مشروع تطبيقي لأرشيفات الكليات الجامعية",
+      "url": "https://doi.org/10.37183/0193-019-002-005",
+      "provider": "crossref",
+      "score": 0.667,
+      "network_errors": 0,
+      "crossref_hits": 3
+    }
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 23,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "مستمدة",
+      "قناته"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 23,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "مستمدة",
+        "قناته"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 23,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 21,
+          "words_checked": 242,
+          "unknown_words": 2,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "مستمدة",
+            "قناته"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [],
+          "review_required": false
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 22,
+          "chars_checked": 1692,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 22,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "مستمدة",
+        "قناته"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 23,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 21,
+      "words_checked": 242,
+      "unknown_words": 2,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "مستمدة",
+        "قناته"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [],
+      "review_required": false
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 22,
+      "chars_checked": 1692,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 23 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "unsupported",
+    "checked": true,
+    "claims": [
+      {
+        "text": "قصة الجندي البائس في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+        "field": "body_excerpt",
+        "kind": "رقم",
+        "reasons": [
+          "رقم",
+          "تاريخ"
+        ]
+      },
+      {
+        "text": "في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+        "field": "slides.body",
+        "kind": "رقم",
+        "reasons": [
+          "رقم",
+          "تاريخ"
+        ]
+      }
+    ],
+    "supported": [],
+    "unsupported": [
+      {
+        "claim": "قصة الجندي البائس في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+        "kind": "رقم",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      },
+      {
+        "claim": "في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+        "kind": "رقم",
+        "reason": "مفيش مصدر بيسند الادعاء"
+      }
+    ],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 1,
+    "reason": "ادعاء واقعي غير مدعوم بمصدر حقيقي (2 ادعاء): «قصة الجندي البائس في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر»",
+    "at": 1798896288,
+    "accepted": false,
+    "review_required": true,
+    "accepted_reason": ""
+  },
+  "source_grounding_line": "🔎 المصدر: ادعاء غير مدعوم بمصدر — محتاج مراجعة/إعادة صياغة | ادعاءات: 2",
+  "text_integrity": {
+    "fields_checked": 23,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 21,
+    "words_checked": 242,
+    "unknown_words": 2,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "مستمدة",
+      "قناته"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [],
+    "review_required": false
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 242 | تصحيحات: 0 | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 22,
+    "chars_checked": 1692,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 22 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [
+    {
+      "claim": "حكاية وعبرة: قصص تنير الطريق. إعادة إحياء القيم الإنسانية عبر قصص حقيقية",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "قصة الجندي البائس",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "في عام 1999، عُثر على جندي عسكري عربي خاض حرباً طويلة، وقد قرر أن ينقل خبرته عبر كتابة كتاب يقدّم دروساً في الصمود والتفاؤل",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "رحلة الصياد في الصحراء",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "صائد من اليمن، رغم الصعوبات، استطاع تحويل قناته الصغيرة إلى مشروع يزود قريته بالمياه، مظهرًا كيف يمكن للابتكار البسيط أن يغير حياة الأفراد",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "معلم في مصر، رغم قلة الموارد، استخدم أسلوباً إبداعياً في التدريس، ما أدى إلى رفع معدل النجاح في مدرسته بنسبة 35٪ خلال خمس سنوات",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "المصنع الصغير الذي أصبح عالميًا",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "شركة صغيرة في الأردن بدأت بتصنيع منتجات يدوية، وأصبحت اليوم مورداً رئيسياً لأسواق دولية، دليل على أن الطموح والعمل الجاد يحققان النجاح",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "التحدي الحقيقي هو تحويل القصص إلى دروس نعيشها يومياً، فكلنا نستطيع أن نُحدث فرقاً صغيراً في عالمنا",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "قصة عربية ملهمة تُظهر قوة الإرادة والإنسانية",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "حكاية وعبرة: قصص تنير الطريق",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "نستعرض حكايات عربية حقيقية تُظهر كيف يمكن للإنسانية أن تتغلب على التحديات وتُلهم الآخرين",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الكتاب المذكور يضم قصصاً مستمدة من السيرة الذاتية للأفراد العرب الذين حققوا إنجازات ملهمة",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    }
+  ],
+  "advice_skipped": [],
+  "ambiguous_arabic_review_needed": true,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_15_carousel",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 107,
+      "remaining_day": 493,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8301,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "carousel_images_qa": true
+  },
+  "slides_count": 6,
+  "originality": {
+    "ratio": 1.0,
+    "llm_chars": 1487,
+    "total_chars": 1487,
+    "elements": [
+      "hook",
+      "caption",
+      "closing_question",
+      "card_text"
+    ],
+    "from_library": false
+  },
+  "generated_content_hash": "4f6b4de2a9a41e1715620b77",
+  "reviewed_content_hash": "4f6b4de2a9a41e1715620b77",
+  "content_version_hash": "4f6b4de2a9a41e1715620b77",
+  "media_sha256": "9135f9811ac1d2316f09d69d",
+  "pkg_id": "9f6e6d68",
+  "generated_at": 1798896296
+}

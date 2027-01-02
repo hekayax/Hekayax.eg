@@ -34,5 +34,12 @@
     "at": 1798882882,
     "kind": "quota",
     "date": "2027-01-02"
+  },
+  "openrouter": {
+    "until": 1798934400.9558125,
+    "reason": "http 429 {\"error\":{\"message\":\"provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"particle-ai/particle-1:free is temp",
+    "at": 1798896280,
+    "kind": "quota",
+    "date": "2027-01-02"
   }
 }
