@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798901408,
+ "updated_at": 1798902849,
  "entries": [
   {
    "pkg_id": "ba9a3700",
@@ -2529,14 +2529,14 @@
    "pkg_id": "a32c9f0b",
    "started_at": 1798814985,
    "started_at_cairo": "2027-01-01 16:49",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "الهمالايا سقف العالم وأعلى قممه",
    "mode": "scheduled",
    "slot": "slot_16_reel",
    "finished_at": 1798815959,
-   "reason": "QualityGateError: فشل الريل بعد 2 محاولات: محاولة 1: 43.17ث، محاولة 2: 37.57ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798815960,
    "finished_at_cairo": "2027-01-01 17:05",
    "alert_sent": true
