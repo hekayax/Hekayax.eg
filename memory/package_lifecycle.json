@@ -1,38 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798893967,
+ "updated_at": 1798896296,
  "entries": [
-  {
-   "pkg_id": "476313e4",
-   "started_at": 1798400474,
-   "started_at_cairo": "2026-12-27 21:41",
-   "status": "abandoned",
-   "fmt": "story_photo",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_21_story",
-   "finished_at": 1798400501,
-   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-27 21:41",
-   "abandoned_at": 1798487051
-  },
-  {
-   "pkg_id": "9c54b285",
-   "started_at": 1798487565,
-   "started_at_cairo": "2026-12-28 21:52",
-   "status": "retry",
-   "fmt": "story_photo",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_21_story",
-   "finished_at": 1798487581,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 21:53"
-  },
   {
    "pkg_id": "f5380f67",
    "started_at": 1798487581,
@@ -2460,16 +2429,17 @@
    "pkg_id": "8242ab3a",
    "started_at": 1798807938,
    "started_at_cairo": "2027-01-01 14:52",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "card",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_14_card",
    "finished_at": 1798807950,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2027-01-01 14:52"
+   "finished_at_cairo": "2027-01-01 14:52",
+   "abandoned_at": 1798894887
   },
   {
    "pkg_id": "74b62810",
@@ -3190,6 +3160,37 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-02 14:46"
+  },
+  {
+   "pkg_id": "8242ab3a",
+   "started_at": 1798807938,
+   "started_at_cairo": "2027-01-01 14:52",
+   "status": "abandoned",
+   "fmt": "card",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_14_card",
+   "finished_at": 1798807950,
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-01 14:52",
+   "abandoned_at": 1798894890
+  },
+  {
+   "pkg_id": "9f6e6d68",
+   "started_at": 1798896192,
+   "started_at_cairo": "2027-01-02 15:23",
+   "status": "preview_sent",
+   "fmt": "carousel",
+   "topic": "",
+   "title": "",
+   "mode": "scheduled",
+   "slot": "slot_15_carousel",
+   "finished_at": 1798896296,
+   "reason": "معاينة اتبعتت للمالك",
+   "alerted_at": 0,
+   "finished_at_cairo": "2027-01-02 15:24"
   }
  ]
 }
