@@ -118,14 +118,61 @@ permissions:
 
 # V4.64 (بند ٢): مجموعة واحدة على مستوى الوركفلو كله. `cancel-in-progress: false` لوحده مش بيمنع
 # إلغاء التشغيلة المعلّقة (pending) لما تشغيلة جديدة تدخل نفس المجموعة — `queue: max` بيحميها.
+# V5.28 (بند ٣٤٧): المجموعة بقت **لكل مسار** مش للوركفلو كله. قبل كده ضغطة «نشر» كانت
+# بتستنى ورا تشغيلة توليد مجدولة (نفس المجموعة). الحالة نفسها لسه متسلسلة: كل جوب بيكتب
+# state فيه `hekayax-state-writer` (generate/sweep/evolve/control/restore).
 concurrency:
-  group: hekayax-engine-workflow
+  group: hekayax-engine-${{ github.event.action || github.event.inputs.mode || 'schedule' }}
   cancel-in-progress: false
   queue: max
 
 jobs:
   # V4.78 (بند ١١٩+١٢٨): فحص حقيقي لكل مزوّد بمفتاحه — تقرير مش اختبار نجاح/فشل.
   # بيطبع PROVIDER_CHECK لكل مزوّد + PROVIDER_CHECK_SUMMARY، ومابيلمسش state ولا بيبعت تيليجرام.
+  # V5.28: نشر الوركر على Cloudflare أوتوماتيك بعد كل رفع — بس لو التوكن والحساب موجودين.
+  # ممنوع يفشّل الوركفلو: التوكن ممكن يكون مش كفايته أو مش موجود، والخطوة بتقول السبب وتعدّي.
+  worker_deploy_job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: hekayax-worker-deploy
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cloudflare secrets
+        id: cf_guard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ ! -f wrangler.toml ]; then
+            echo "CLOUDFLARE_DEPLOY: SKIPPED: no_wrangler_toml"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "CLOUDFLARE_DEPLOY: SKIPPED: missing_secret"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+      - name: Deploy worker (wrangler)
+        if: steps.cf_guard.outputs.deploy == 'true'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 deploy --config wrangler.toml 2>&1 | tee /tmp/wrangler.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            echo "CLOUDFLARE_DEPLOY: FAILED: rc=$rc — الوركفلو مش هيفشل بسببها (شوف اللوج)"
+          else
+            echo "CLOUDFLARE_DEPLOY: OK"
+          fi
+          exit 0
+
   provider_check_job:
     if: >-
       (github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'provider_check') ||
@@ -232,7 +279,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'local_test' || (github.event.inputs.mode == 'generate' && github.event.inputs.dry_run == 'true'))) ||
       (github.event_name == 'repository_dispatch' && (github.event.action == 'local_test' || (github.event.action == 'generate_content' && github.event.client_payload.dry_run == 'true')))
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     concurrency:
       group: hekayax-readonly-local-test-${{ github.run_id }}
       cancel-in-progress: false
@@ -352,7 +399,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && ((github.event.inputs.mode == 'generate' && github.event.inputs.dry_run != 'true') || github.event.inputs.mode == 'plan' || github.event.inputs.mode == 'process_voice_queue')) ||
       (github.event_name == 'schedule' && (github.event.schedule == '7 * * * *' || github.event.schedule == '30 6,12,18 * * *'))
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     concurrency:
       group: hekayax-state-writer
       cancel-in-progress: false
@@ -518,6 +565,9 @@ jobs:
           LOGO_HEIGHT_CARD: ${{ vars.LOGO_HEIGHT_CARD || '76' }}
           LOGO_HEIGHT_REEL: ${{ vars.LOGO_HEIGHT_REEL || '90' }}
           CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID || '' }}
+          # V5.28 (بند ٣٤١): خطوة التوليد مكانتش بتمرّر توكن GitHub، فمسار ماستر Releases
+          # كان بيفشل وكل ريل بيتحبس في «معاينة تستنى موافقة».
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || vars.TELEGRAM_CHANNEL_ID || '' }}
           AUTO_CROSSPOST_TG: ${{ vars.AUTO_CROSSPOST_TG || 'false' }}
@@ -995,7 +1045,7 @@ jobs:
       (github.event_name == 'repository_dispatch' && (github.event.action == 'smoke_test' || github.event.action == 'preflight_check')) ||
       (github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'smoke_test' || github.event.inputs.mode == 'preflight'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     concurrency:
       group: hekayax-readonly-${{ github.run_id }}
       cancel-in-progress: false
@@ -1310,7 +1360,7 @@ jobs:
   restore_backup_job:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'restore_backup'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     concurrency:
       group: hekayax-state-writer
       cancel-in-progress: false

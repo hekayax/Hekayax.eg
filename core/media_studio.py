@@ -1049,6 +1049,12 @@ def acquire_reel_media_assets(
 
     prev_query = ""
     prev_chosen: tuple[dict, Path] | None = None
+    # V5.28 (بند ٣٥٠): حالة الفحص البصري لكل ريل — سقف نداءات + ملخّص واحد في الآخر.
+    try:
+        from core import vision_check as _vision
+    except Exception:  # noqa: BLE001
+        _vision = None
+    vision_state = {"used": 0, "results": [], "replaced": 0, "skip_note": ""}
     for idx, sc in enumerate(scenes):
         is_first_scene = (idx == 0)
         raw_q = (sc.get("stock_query") or visual_family or "cinematic night city").strip()
@@ -1163,6 +1169,29 @@ def acquire_reel_media_assets(
                     c_out.unlink(missing_ok=True)
                     log_warning("media_studio", f"download failed for clip {c_id} (scene {idx + 1}) — trying fallback clip", cand.get("url", "")[:80])
                     continue
+                # V5.28 (بند ٣٥٠): الفحص البصري — الكليب ده بيوصف جملة المشهد فعلاً؟
+                # mismatch ⇒ بنلف على المرشح اللي بعده (بسقف نداءات لكل ريل).
+                if _vision is not None and vision_state["used"] < int(getattr(_vision, "VISION_MAX_CHECKS_PER_REEL", 6)):
+                    try:
+                        _vres = _vision.check_scene(c_out, str(sc.get("narration") or ""), tmp_dir=work_dir)
+                        if _vres.get("ok"):
+                            vision_state["used"] += 1
+                            vision_state["results"].append(_vres)
+                            print(f"VISION_SCENE: scene={idx + 1} verdict={_vres.get('verdict')} "
+                                  f"clip={c_id} why={str(_vres.get('why') or '')[:60]!r}", flush=True)
+                            if _vres.get("verdict") == "mismatch":
+                                vision_state["replaced"] += 1
+                                c_out.unlink(missing_ok=True)
+                                try:
+                                    append_audit_log({"action": "scene_vision_mismatch", "scene": idx + 1,
+                                                      "clip_id": str(c_id), "why": str(_vres.get("why") or "")[:120]})
+                                except Exception:  # noqa: BLE001
+                                    pass
+                                continue
+                        elif _vres.get("skipped") and not vision_state["skip_note"]:
+                            vision_state["skip_note"] = str(_vres.get("skipped"))
+                    except Exception as _v_exc:  # noqa: BLE001
+                        log_warning("media_studio", "vision_scene_check", _v_exc)
                 # V4.50 (بند 2): استبعاد الكليب المظلم قبل الرندر (مش بعد ما بوابة الجودة ترفض الريل).
                 if c_id not in brightness_cache:
                     brightness_cache[c_id] = probe_media_brightness(c_out, is_video=(cand["media_kind"] == "video"))
@@ -1432,4 +1461,14 @@ def acquire_reel_media_assets(
         ],
         "sources_sequence": [a["source"] for a in acquired],
     }
+    # V5.28 (بند ٣٥٠): سطر واحد بملخّص الفحص البصري للريل كله.
+    try:
+        if _vision is not None:
+            print(_vision.summary_line(vision_state["results"], replaced=vision_state["replaced"],
+                                       skipped=vision_state["skip_note"]), flush=True)
+            stats["vision_check"] = {"results": vision_state["results"],
+                                     "replaced": vision_state["replaced"],
+                                     "skipped": vision_state["skip_note"]}
+    except Exception:  # noqa: BLE001
+        pass
     return acquired, stats

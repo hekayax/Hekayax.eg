@@ -2046,6 +2046,15 @@ def record_published_item(entry: dict, *, require_platform_id: bool = True) -> b
                 _clear_pid(pid, _plat)
     except Exception as _clr_exc:  # noqa: BLE001
         log_warning("memory", "clear_publish_id", _clr_exc)
+    # V5.28 (بند ٣٨١): بعد ما النشر يتأكد، أصل الماستر على GitHub Releases بيتشال —
+    # الريبو عام، فالملف كان بيفضل متاح باللينك بعد النشر. الحذف بيحصل هنا (مش في
+    # التشغيل اللي بعده) عشان ميعتمدش على كرون.
+    if pid:
+        try:
+            from core import storage as _storage_mod
+            _storage_mod.purge_github_master_asset_for(pid, reason="published")
+        except Exception as _pg_exc:  # noqa: BLE001
+            log_warning("memory", "purge_github_master_asset_for(published)", _pg_exc)
     return is_new
 
 
@@ -4082,6 +4091,26 @@ def build_monthly_harvest_summary(now_ts: int | None = None) -> dict:
         lines.append(f"🏆 أكتر فيديو جاب مشاهدات: «{top_title}» ({top_views:,} مشاهدة)")
     else:
         lines.append("🏆 أكتر فيديو جاب مشاهدات: لا توجد بيانات مشاهدات بعد")
+    # V5.28 (بند ٣٦٦): متوسط نسبة المحتوى الأصلي في الشهر — تتبّع سياسة «التعديل الأدنى».
+    orig = {"packages": 0, "avg_ratio": 0.0, "library_packages": 0}
+    try:
+        from core import originality as _orig
+        _entries = []
+        for it in _all_published_items():
+            ts = int(it.get("published_at") or 0)
+            if ts < cutoff or ts > now_ts:
+                continue
+            rep = it.get("originality")
+            if isinstance(rep, dict):
+                _entries.append(rep)
+        orig = _orig.monthly_harvest(_entries)
+        if orig["packages"]:
+            lines.append(f"✍️ المحتوى الأصلي: متوسط {round(orig['avg_ratio'] * 100)}% "
+                         f"({orig['packages']} حزمة، منها {orig['library_packages']} من المكتبة)")
+        else:
+            lines.append("✍️ المحتوى الأصلي: لا توجد قياسات بعد")
+    except Exception as _orig_exc:  # noqa: BLE001
+        log_warning("memory", "monthly_originality", _orig_exc)
     return {
         "ok": True,
         "window_days": MONTHLY_HARVEST_DAYS,
@@ -4089,6 +4118,7 @@ def build_monthly_harvest_summary(now_ts: int | None = None) -> dict:
         "interactions": interactions,
         "top_video_title": top_title,
         "top_video_views": top_views,
+        "originality": orig,
         "text": "\n".join(lines),
     }
 
@@ -5102,9 +5132,42 @@ def resolve_active_daily_slot(cairo_dt: datetime.datetime) -> tuple[dict | None,
     for raw_cfg in DAILY_SLOTS_SCHEDULE:
         if int(raw_cfg["cairo_start"]) == hour:
             if raw_cfg["slot"] in done_today:
-                return None, "already_ran_this_slot"
+                break
             return dict(raw_cfg), "in_window"
+    # V5.28 (بند ٣٤٣): كرون GitHub بيتأخر عادي؛ قبل كده أي تأخير يعدّي الدقيقة ٥٩ معناه
+    # السلوت يضيع خالص. دلوقتي بنقبل السلوت جوه [start, start+60+CAIRO_SLOT_GRACE_MIN)
+    # — الأحدث أولاً، وبس لو مش متعمول، عشان مانرجعش سلوت الساعة اللي فاتت بالغلط.
+    minutes = int(cairo_dt.hour) * 60 + int(cairo_dt.minute)
+    grace = int(CAIRO_SLOT_GRACE_MIN)
+    best = None
+    for raw_cfg in DAILY_SLOTS_SCHEDULE:
+        start = int(raw_cfg["cairo_start"]) * 60
+        if not (start <= minutes < start + 60 + grace):
+            continue
+        if raw_cfg["slot"] in done_today:
+            continue
+        if best is None or int(raw_cfg["cairo_start"]) > int(best["cairo_start"]):
+            best = raw_cfg
+    if best is not None:
+        return dict(best), f"in_window_grace+{grace}m"
     return None, f"outside_13_slot_window_h{hour}"
+
+
+def missed_slots_today(cairo_dt: datetime.datetime) -> list:
+    """V5.28 (بند ٣٤٣): فتحات النهاردة اللي نافذتها عدّت ولسه مااتعملتش — طابور التعويض."""
+    st = load_schedule_state()
+    today_str = cairo_dt.date().isoformat()
+    done_today = set(st.get("daily_slots_done", {}).get(today_str) or [])
+    minutes = int(cairo_dt.hour) * 60 + int(cairo_dt.minute)
+    grace = int(CAIRO_SLOT_GRACE_MIN)
+    out = []
+    for cfg in DAILY_SLOTS_SCHEDULE:
+        if cfg["slot"] in done_today:
+            continue
+        end = int(cfg["cairo_start"]) * 60 + 60 + grace
+        if minutes >= end:
+            out.append(dict(cfg))
+    return out
 
 
 def should_run_scheduled_slot(slot_name: str, cairo_dt: datetime.datetime) -> tuple[bool, str]:

@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ==================== الهوية الدائمة المقفلة (HekayaX | حكاية X) ====================
-APP_VERSION = "5.27"
+APP_VERSION = "5.28"
 BRAND_NAME_EN = "HekayaX"
 BRAND_NAME_AR = "حكاية X"
 BRAND_SIGNATURE = "HekayaX  |  حكاية X"
@@ -641,8 +641,12 @@ LLM_OPENAI_COMPATIBLE_PROVIDERS = [
      # المجاني على z.ai: glm-4.7-flash (أساسي) وglm-4.5-flash (بديل).
      "models": ["glm-4.7-flash", "glm-4.5-flash"], "format": "json_object", "enabled": True,
      "verified_from": "https://docs.z.ai/api-reference/llm/chat-completion"},
+    # V5.28 (بند ٣٨٠): مطفّي افتراضياً — مزوّد بلا مفتاح وبلا أي التزام: أي حد على الشبكة
+    # بيقدر يغيّر مخرجاته، ومفيش عقد خصوصية على نصوصنا. يتشغّل بمفتاح صريح بس.
     {"name": "pollinations", "base_url": "https://text.pollinations.ai/openai", "api_key_env": "",
-     "models": ["openai"], "format": "json_object", "enabled": True,
+     "models": ["openai"], "format": "json_object",
+     "enabled": (str(os.environ.get("LLM_ENABLE_POLLINATIONS", "") or "").strip().lower()
+                 in ("1", "true", "yes", "on")),
      "verified_from": "https://raw.githubusercontent.com/pollinations/pollinations/master/APIDOCS.md"},
     {"name": "cloudflare",
      "base_url": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
@@ -957,23 +961,47 @@ HTTP_DELETE.mount("https://", HTTPAdapter(pool_connections=4, pool_maxsize=4, ma
 HTTP_DELETE.mount("http://", HTTPAdapter(pool_connections=4, pool_maxsize=4, max_retries=0))
 
 
+# V5.28 (بند ٣٤٥): التنقية بتتبني من البيئة نفسها مش من قايمة ثابتة. القايمة القديمة كانت
+# ناقصة مفاتيح المزوّدين الجديدة (ZAI/NVIDIA/CLOUDFLARE/Pollinations توكنز)، وأي مزوّد
+# يتضاف بعدها كان هيطبع مفتاحه خام في اللوج. أي env اسمه فيه KEY/TOKEN/SECRET/PASSWORD/
+# CREDENTIAL/PASS/JSON بيتنقّى تلقائياً، ومعاه قيم سجل المزوّدين (api_key_env + extra_env).
+_SECRET_NAME_HINTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "PASS", "JSON")
+
+
+def _secret_values() -> list:
+    vals = []
+    try:
+        for name, val in os.environ.items():
+            up = str(name).upper()
+            if not any(h in up for h in _SECRET_NAME_HINTS):
+                continue
+            if val and len(str(val)) >= 8:
+                vals.append(str(val))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        for _e in LLM_OPENAI_COMPATIBLE_PROVIDERS:
+            for _k in [str(_e.get("api_key_env") or "")] + [str(x) for x in (_e.get("extra_env") or [])]:
+                _v = os.environ.get(_k, "") if _k else ""
+                if _v and len(str(_v)) >= 8:
+                    vals.append(str(_v))
+    except Exception:  # noqa: BLE001
+        pass
+    for s in (
+        TELEGRAM_BOT_TOKEN, GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY,
+        PEXELS_API_KEY, PIXABAY_API_KEY, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN,
+        IG_ACCESS_TOKEN, FB_PAGE_TOKEN, META_APP_SECRET, IDEM_TOKEN,
+    ):
+        if s:
+            vals.append(str(s))
+    # الأطول الأول: منع تنقية جزئية تسيب بقية سر أطول
+    return sorted({v for v in vals if v and len(v) >= 8}, key=len, reverse=True)
+
+
 def redact_secrets(text: str) -> str:
     out = str(text or "")
-    for s in (
-        TELEGRAM_BOT_TOKEN,
-        GROQ_API_KEY,
-        GEMINI_API_KEY,
-        OPENROUTER_API_KEY,
-        PEXELS_API_KEY,
-        PIXABAY_API_KEY,
-        GDRIVE_CLIENT_SECRET,
-        GDRIVE_REFRESH_TOKEN,
-        IG_ACCESS_TOKEN,
-        FB_PAGE_TOKEN,
-        META_APP_SECRET,
-        IDEM_TOKEN,
-    ):
-        if s and len(s) >= 8 and s in out:
+    for s in _secret_values():
+        if s in out:
             out = out.replace(s, "[REDACTED]")
     return out
 
@@ -1010,11 +1038,23 @@ TASK_PROVIDER_ROUTING = {
 
 
 def packages_left_today() -> int:
-    """V5.26 (بند ٣٣٥): تقدير الحزم المتبقية النهاردة من جدول الفتحات (بحد أدنى ١)."""
+    """V5.26 (بند ٣٣٥): تقدير الحزم المتبقية النهاردة من جدول الفتحات (بحد أدنى ١).
+
+    V5.28 (بند ٣٤٨): كانت بتقرا `str(slot_dict)` وتقسّمه على «:» — `int()` بيرمي ValueError
+    على «{'slot'…» فالاستثناء كان بيرجّع ١ دايمًا، والحصة اليومية ماكانتش بتتوزع خالص
+    (أول ٣-٤ حزم كانوا بياخدوها كلها). دلوقتي بنقرا `cairo_start` مباشرة.
+    """
     try:
-        import time as _t
-        h = _t.localtime().tm_hour
-        left = sum(1 for s in DAILY_SLOTS_SCHEDULE if int(str(s).split(":")[0]) > h) if DAILY_SLOTS_SCHEDULE else 1
+        h = now_cairo().hour
+        slots = list(DAILY_SLOTS_SCHEDULE or [])
+        if not slots:
+            return 1
+        left = sum(1 for s in slots
+                   if int((s or {}).get("cairo_start", -1)) > int(h))
+        # السلوت الحالي لسه محسوب: لو إحنا جوه نافذة سلوت (بداية + سماحية) فهو حزمة متبقية
+        left += sum(1 for s in slots
+                    if int((s or {}).get("cairo_start", -1)) <= int(h)
+                    <= int((s or {}).get("cairo_end", -1)))
         return max(1, int(left))
     except Exception:  # noqa: BLE001
         return 1

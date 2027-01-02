@@ -118,6 +118,7 @@ from core.memory import (
     reject_and_delete_package,
     release_episode_number,
     resolve_active_daily_slot,
+    missed_slots_today,
     save_build_report,
     save_package,
     probe_tts_available,
@@ -263,6 +264,24 @@ def _safe_auto_publish(pkg_id: str, *, target: str, chat_id: str, message_id: st
         return "publish_exception"
 
 
+def health_preflight_verdict(rep: dict) -> tuple:
+    """V5.28 (بند ٣٥٧): قرار فحص الصحة قبل التوليد.
+
+    بيرجّع ("block", السبب) لو النقص بيمنع التوليد فعلاً (مفيش مزوّد AI شغّال أو مفاتيح ناقصة)،
+    و("warn", السبب) لأي مشكلة تانية (worker/Cloudflare/توكن الصفحة) — دي بتتنبه ومابتوقفش
+    التوليد، وإلا حزمة سليمة تتحرق على مشكلة نشر.
+    """
+    problems = [str(x) for x in (rep.get("problems") or [])]
+    text = " | ".join(problems) or "سبب غير معروف"
+    live = list(rep.get("live_providers") or [])
+    fatal = (not live) or any(("مفاتيح ناقصة" in p or "مفيش ولا مزوّد" in p) for p in problems)
+    return ("block" if fatal else "warn", text)
+
+
+class _HealthWarnOnly(Exception):
+    """V5.28 (بند ٣٥٧): ملاحظات صحة مش موقفة للتوليد — بتتنبه ويكمّل."""
+
+
 def run_health_preflight(*, chat_id: str = "", send_always: bool = False) -> dict:
     """
     V4.62 (بند 1): فحص صحة حقيقي قبل التوليد — مفاتيح المزوّدين بالاسم، نداء حي لكل مزوّد،
@@ -327,6 +346,12 @@ async def _drain_generation_retries(**kwargs) -> list[str]:
         attempts = int(entry.get("attempts") or 0)
         if attempts >= int(GENERATION_RETRY_MAX_ATTEMPTS):
             drop_generation_retry(pid, "استنفد كل محاولات الإعادة")
+            # V5.28 (بند ٣٨١): فشل نهائي = الحزمة قفلت بلا نشر، فماسترها مايتسابش على Releases.
+            try:
+                from core import storage as _st_fin
+                _st_fin.purge_github_master_asset_for(pid, reason="final_failure")
+            except Exception as _fin_exc:  # noqa: BLE001
+                print(f"GITHUB_MASTER_PURGE_FAILED: pkg={pid} {type(_fin_exc).__name__}", flush=True)
             notify(
                 f"❌ الحزمة #{pid} فشلت نهائياً بعد {attempts} محاولات إعادة "
                 f"(الموضوع: «{entry.get('topic') or '؟'}»).\n• آخر سبب: {entry.get('last_reason') or entry.get('reason') or '؟'}\n"
@@ -1115,6 +1140,26 @@ async def _run_generate_one_impl(
                                   "needed_s": float(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC)})
             except Exception:  # noqa: BLE001
                 pass
+            # V5.28 (بند ٣٤٤): كان بيرجع "" بلا أي رسالة — المالك يشوف «المنظومة بطلت تنشر»
+            # ومش عارف ليه. تنبيه واحد قصير بالسبب، والسلوت بيدخل طابور التعويض.
+            _slot_for_comp = str(scheduled_slot_name or "")
+            if _slot_for_comp and not isolated_local:
+                try:
+                    record_skipped_slot(_slot_for_comp, "PACKAGE_BUDGET_STOP: ميزانية الحزمة أقل من الحد",
+                                        now_cairo())
+                except Exception as _sk_exc:  # noqa: BLE001
+                    log_warning("main", "record_skipped_slot(budget_stop)", _sk_exc)
+            if not isolated_local:
+                try:
+                    notify(
+                        f"⏳ لم تبدأ حزمة في سلوت «{_slot_for_comp or 'غير محدد'}»: الوقت المتبقي "
+                        f"{round(float(_wall_left_start), 0):.0f}ث أقل من الحد المطلوب "
+                        f"{float(_cfg_mod.PACKAGE_ATTEMPT_MIN_SEC):.0f}ث.\n"
+                        "السلوت اتسجل كمتخطّي ومحتاج تعويض في التشغيل الجاي.",
+                        chat_id=CHAT_ID, silent=True,
+                    )
+                except Exception as _nf_exc:  # noqa: BLE001
+                    log_warning("main", "notify(package_budget_stop)", _nf_exc)
             return ""
     except Exception as _pb_exc:  # noqa: BLE001 - الفحص مش حرج
         log_warning("main", "package_budget_preflight_check_failed", _pb_exc)
@@ -1152,6 +1197,12 @@ async def _run_generate_one_impl(
             if not slot_ok:
                 record_skipped_slot(scheduled_slot_name, f"خارج نافذة السلوت بتوقيت القاهرة ({slot_detail})", now_cairo().strftime("%Y-%m-%d %H:%M"))
                 print(f"SCHEDULED_SLOT_OUTSIDE_CAIRO_WINDOW: {slot_detail}")
+                # V5.28 (بند ٣٤٤): التخطي الصامت ممنوع — سطر واحد للمالك بالسبب.
+                try:
+                    notify(f"⏳ سلوت «{scheduled_slot_name}» اتخطى: التشغيل برّه نافذة القاهرة "
+                           f"({slot_detail}).", chat_id=CHAT_ID, silent=True)
+                except Exception as _nf2_exc:  # noqa: BLE001
+                    log_warning("main", "notify(slot_outside_window)", _nf2_exc)
                 return ""
         stage = "preflight"
         _t_stage = time.monotonic()
@@ -1841,6 +1892,15 @@ async def _run_generate_one_impl(
                 "ig_media_id": "",
                 "fb_post_id": "",
             }
+            # V5.28 (بند ٣٦٦): نسبة المحتوى الأصلي — تتبّع في تقرير الحزمة (مفيش تغيير محتوى).
+            try:
+                from core import originality as _orig
+                _orig_rep = _orig.measure(content, from_library=bool(content.get("from_library")
+                                                                     or content.get("library_item_id")))
+                print(_orig.format_line(_orig_rep), flush=True)
+                build_report["originality"] = _orig_rep
+            except Exception as _orig_exc:  # noqa: BLE001
+                log_warning("main", "originality_measure", _orig_exc)
             content_hash = compute_content_version_hash(pkg)
             pkg["generated_content_hash"] = content_hash
             pkg["reviewed_content_hash"] = content_hash
@@ -2959,10 +3019,25 @@ async def main():
             active_slot_cfg = None
             resolved_slot_name = args.scheduled_slot
             if args.scheduled_slot == "daily_auto":
+                # V5.28 (بند ٣٤٣): فتحات النهاردة اللي عدّت ولسه مااتعملتش — بتتطبع كطابور تعويض
+                # عشان التشغيل الجاي يعرف يعوّضها بدل ما تضيع في صمت.
+                try:
+                    _missed = missed_slots_today(cairo_now)
+                    if _missed:
+                        _names = ",".join(str(c.get("slot")) for c in _missed)
+                        print(f"SLOT_COMPENSATION_QUEUE: n={len(_missed)} slots={_names}", flush=True)
+                        append_audit_log({"action": "slot_compensation_queue",
+                                          "date": cairo_now.date().isoformat(),
+                                          "slots": [str(c.get("slot")) for c in _missed]})
+                except Exception as _ms_exc:  # noqa: BLE001
+                    log_warning("main", "missed_slots_today", _ms_exc)
                 active_slot_cfg, slot_reason = resolve_active_daily_slot(cairo_now)
                 if active_slot_cfg is None:
                     print(f"Daily 8-slot scheduler skipped cleanly ({slot_reason}, Cairo={cairo_now.strftime('%Y-%m-%d %H:%M')}).")
                     return
+                if "grace" in str(slot_reason):
+                    print(f"SLOT_GRACE_WINDOW: slot={active_slot_cfg['slot']} {slot_reason} "
+                          f"cairo={cairo_now.strftime('%H:%M')}", flush=True)
                 resolved_slot_name = active_slot_cfg["slot"]
             elif args.scheduled_slot:
                 should_run, reason = should_run_scheduled_slot(args.scheduled_slot, cairo_now)
@@ -2984,7 +3059,35 @@ async def main():
                 try:
                     _health = run_health_preflight()
                     if not _health.get("ok"):
-                        print(f"[health] تحذير قبل التوليد: {' | '.join(_health.get('problems') or [])}")
+                        # V5.28 (بند ٣٥٧): كان بيطبع تحذير ويكمّل — فالحزمة تتحرق في المكتبة
+                        # أو تفشل بلا سبب واضح. دلوقتي بنقول للمالك بالاسم وبنوقف التوليد
+                        # في التشغيل ده بدل ما نحرق حصة وحزمة على بيئة ناقصة.
+                        _verdict, _probs = health_preflight_verdict(_health)
+                        if _verdict != "block":
+                            print(f"HEALTH_PREFLIGHT_WARN: {_probs} — التوليد بيكمّل", flush=True)
+                            try:
+                                notify(f"⚠️ فحص الصحة فيه ملاحظات (مش موقفة للتوليد):\n• {_probs}",
+                                       chat_id=CHAT_ID, silent=True)
+                            except Exception:  # noqa: BLE001
+                                pass
+                            raise _HealthWarnOnly()
+                        print(f"HEALTH_PREFLIGHT_BLOCK: {_probs}", flush=True)
+                        try:
+                            append_audit_log({"action": "health_preflight_block",
+                                              "problems": (_health.get('problems') or [])[:8]})
+                        except Exception:  # noqa: BLE001
+                            pass
+                        try:
+                            notify(f"⛔ التوليد اتوقف قبل ما يبدأ: فحص الصحة فشل.\n• {_probs}\n"
+                                   "صلّح المفاتيح/الإعدادات وأعد التشغيل — مفيش حزمة اتحرقت.",
+                                   chat_id=CHAT_ID, silent=False)
+                        except Exception as _nfh_exc:  # noqa: BLE001
+                            log_warning("main", "notify(health_preflight_block)", _nfh_exc)
+                        raise SystemExit(3)
+                except _HealthWarnOnly:
+                    pass
+                except SystemExit:
+                    raise
                 except Exception as health_exc:  # noqa: BLE001
                     log_warning("main", "health_preflight_failed", health_exc)
 
@@ -3169,6 +3272,13 @@ async def main():
 
         elif args.mode == "reject":
             info = reject_and_delete_package(args.pkg_id)
+            # V5.28 (بند ٣٨١): الحزمة المرفوضة مايتسابش ماسترها على Releases (ريبو عام).
+            if not info.get("already_published"):
+                try:
+                    from core import storage as _st_rej
+                    _st_rej.purge_github_master_asset_for(str(args.pkg_id), reason="rejected")
+                except Exception as _rej_exc:  # noqa: BLE001
+                    print(f"GITHUB_MASTER_PURGE_FAILED: pkg={args.pkg_id} {type(_rej_exc).__name__}", flush=True)
             if info.get("already_published"):
                 notify(
                     f"⚠️ لا يمكن رفض أو حذف الحزمة #{args.pkg_id} («{info.get('title', '')}») لأنها نُشرت بالفعل.",

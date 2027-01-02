@@ -60,7 +60,13 @@ python3 scripts/prepare_offline_assets.py --check-only --strict-pins
 | `GITHUB_REPO` | اسم المستودع `owner/repo` |
 | `RATE_LIMITER_DO` | *(مستحسن — Durable Object Binding لـ `RateLimiterDO`)* عدّاد Rate Limit ذرّي عالمياً |
 | `RATE_LIMIT_KV` | *(مستحسن — KV Binding)* لحفظ عدّاد Rate Limit بثبات عبر عزلات Cloudflare |
-| `GITHUB_TOKEN` | **Fine-Grained PAT** محصور على هذا المستودع (`Contents` + `Actions`) |
+| `GITHUB_TOKEN` | **Fine-Grained PAT** محصور على هذا المستودع (`Contents` + `Actions`) — راجع التوصية تحت الجدول |
+
+> **توصية صلاحيات التوكن (V5.28، بند ٣٨٢):** خليه Fine-Grained على المستودع ده بس، بصلاحية
+> `Contents: Read and write` و`Actions: Read and write` فقط. ممنوع `Administration` أو `Secrets`
+> أو `Workflows` — اختراق الوركر بالتوكن ده معناه تعديل كود المستودع، وده اللي بيشغّل كل حاجة.
+> فحص `/health` بيطبع `token_permissions` (تحذير مش فشل): للتوكنات الكلاسيكية بيعرض الـscopes،
+> وللتوكنات الدقيقة بيكتب `fine_grained_or_unknown` لأن GitHub مابيرجّعش الصلاحيات في الهيدر.
 
 
 ### رابعاً: نشر Cloudflare Worker مع `RateLimiterDO` الذرّي (`wrangler.toml`)

@@ -16,6 +16,48 @@ import re
 # قاموس المفاهيم: كلمة عربية (بعد إزالة التشكيل وتوحيد الهمزات) ⟵ كلمة إنجليزية واحدة.
 # الترتيب مهم: الأطول أولاً في المطابقة (بنطابق على الجذع مش الكلمة الكاملة).
 AR_TO_EN: dict[str, str] = {
+    # ===== V5.28 (بند ٣٥١): أفعال وتركيبات — القاموس كان أسماء/أماكن بس (~٤٠٠ مدخل)،
+    # فجملة زي «وقف قدام المرآة» كانت بتطلع كويري عام. الأفعال هنا بتوصف الفعل اللي
+    # بيتشاف في الكادر مش الحالة النفسية.
+    "يقف": "standing", "وقف": "standing", "واقف": "standing", "يقعد": "sitting",
+    "جلس": "sitting", "يجري": "running", "جرى": "running", "يمشي": "walking",
+    "مشى": "walking", "يمسك": "holding", "مسك": "holding", "يفتح": "opening",
+    "فتح": "opening", "يغلق": "closing", "أغلق": "closing", "يكتب": "writing",
+    "كتب": "writing", "يقرأ": "reading", "قرأ": "reading", "يصلي": "praying",
+    "صلى": "praying", "يبكي": "crying", "بكى": "crying", "يضحك": "laughing",
+    "ضحك": "laughing", "ينظر": "looking", "نظر": "looking", "يسمع": "listening",
+    "سمع": "listening", "يعمل": "working", "عمل": "working", "يبني": "building",
+    "بنى": "building", "يحفر": "digging", "حفر": "digging", "يسقي": "watering",
+    "سقى": "watering", "يطبخ": "cooking", "طبخ": "cooking", "يأكل": "eating",
+    "أكل": "eating", "يشرب": "drinking", "شرب": "drinking", "ينام": "sleeping",
+    "نام": "sleeping", "يستيقظ": "waking up", "سافر": "traveling", "يسافر": "traveling",
+    "يركب": "riding", "ركب": "riding", "يقود": "driving", "قاد": "driving",
+    "يطير": "flying", "طار": "flying", "يسبح": "swimming", "سبح": "swimming",
+    "يرسم": "painting", "رسم": "painting", "يعزف": "playing music", "عزف": "playing music",
+    "يبيع": "selling", "باع": "selling", "يشتري": "buying", "اشترى": "buying",
+    "يصلح": "repairing", "أصلح": "repairing", "ينظف": "cleaning", "نظف": "cleaning",
+    "يزرع": "planting", "زرع": "planting", "يحصد": "harvesting", "حصد": "harvesting",
+    # ===== تركيبات مكانية =====
+    "مرآة": "mirror", "شباك مفتوح": "open window", "باب مفتوح": "open door",
+    "شارع فاضي": "empty street", "غرفة فاضية": "empty room", "مكتبة قديمة": "old library",
+    "مقهى شعبي": "local cafe", "سوق قديم": "old market", "بيت طيني": "mud house",
+    "سطح البيت": "rooftop", "درج": "staircase", "سلم": "stairs", "رصيف": "sidewalk",
+    "محطة قطار": "train station", "قطار": "train", "أتوبيس": "bus", "سيارة": "car",
+    "دراجة": "bicycle", "مصنع": "factory", "ورشة": "workshop", "مستشفى": "hospital",
+    "مدرسة": "school", "فصل": "classroom", "ملعب": "playground", "حديقة": "garden",
+    "مزرعة": "farm", "حقل": "field", "نخيل": "palm trees", "شجرة": "tree",
+    # ===== أشياء ملموسة =====
+    "كتاب": "book", "كتب": "books", "قلم": "pen", "ورقة": "paper", "دفتر": "notebook",
+    "ساعة": "clock", "هاتف": "phone", "مفتاح": "key", "باب": "door", "كرسي": "chair",
+    "طاولة": "table", "سرير": "bed", "سجادة": "carpet", "فنجان": "cup", "كوب": "glass",
+    "شاي": "tea", "قهوة": "coffee", "خبز": "bread", "ماء": "water glass", "زجاجة": "bottle",
+    "شمعة": "candle", "مصباح": "lamp", "ضوء": "light beam", "ظل": "shadow",
+    # ===== ناس بأدوار =====
+    "أب": "father", "أم": "mother", "ابن": "son", "ابنة": "daughter", "طفل": "child",
+    "أطفال": "children", "شاب": "young man", "فتاة": "young woman", "رجل عجوز": "old man",
+    "امرأة عجوز": "old woman", "عامل": "worker", "فلاح": "farmer", "صياد": "fisherman",
+    "تاجر": "merchant", "معلم": "teacher", "طالب": "student", "طبيب": "doctor",
+    "جندي": "soldier", "خطاط": "calligrapher", "نجار": "carpenter", "خباز": "baker",
     # ===== أماكن =====
     "بحر": "sea", "بحار": "sea", "محيط": "ocean", "شاطئ": "beach", "ساحل": "coast",
     "مركب": "boat", "قارب": "boat", "سفينة": "ship", "نهر": "river", "مطر": "rain",
@@ -201,8 +243,8 @@ _CONCRETE_EN = {
 # و«cinematic calm arabic interior» قالب مش وصف. أي كويري لازم فيه كلمة ملموسة على الأقل.
 _GENERIC_WORDS = {
     "sea", "light", "air", "body", "hand", "people", "water", "waiting", "moment", "calm",
-    "life", "world", "close up", "detail", "cinematic", "interior", "arabic", "man", "woman",
-    "person", "day", "night", "time", "thing", "place", "scene", "shot", "wide shot", "view",
+    "life", "world", "close up", "detail", "cinematic", "interior", "arabic",
+    "person", "time", "thing", "place", "scene", "shot", "wide shot", "view",
     "sound", "silence", "hope", "fear", "shadow", "sunrise", "loneliness", "wisdom old books",
     "patience desert", "justice scales",
     # V5.23 (بند ٣١٩): قوالب عامة كانت بترجع زهرة صفراء وسمكة ذهبية لريل عن الجبال والمطر.
@@ -211,8 +253,14 @@ _GENERIC_WORDS = {
     "close up", "last close up", "ocean close up", "detail close up",
     # V5.24 (بند ٣٢٦): كلمات الزمن/الأشياء العامة مش أسماء بصرية — «minute indoor» جاب أي كليب.
     "minute", "moment", "hour", "day", "time", "second", "once", "thing", "something",
-    "anything", "everything", "nothing", "indoor", "outdoor", "room", "home", "house",
+    "anything", "everything", "nothing", "indoor", "outdoor",
 }
+
+# V5.28 (بند ٣٥٢): كلمات زي «man/woman/room/house/day/night» كانت ممنوعة تماماً، فكويري
+# «man praying mosque» كان بيبقى «praying mosque» والنتيجة صورة ناس عامة. دي كلمات
+# **مساندة**: بتتحسب ضمن الكويري، بس ممنوع تبقى الكلمة الوحيدة (الكويري لازم فيه كلمة
+# ملموسة غيرها) — عشان مايرجعش «man» لوحده.
+_WEAK_WORDS = {"man", "woman", "people", "room", "home", "house", "day", "night"}
 
 
 def query_has_concrete(query: str) -> bool:
@@ -223,7 +271,7 @@ def query_has_concrete(query: str) -> bool:
 
 def _is_concrete(word: str) -> bool:
     w = str(word or "").strip().lower()
-    return bool(w) and w not in _GENERIC_WORDS and w not in _FORBIDDEN_TOKENS
+    return bool(w) and w not in _GENERIC_WORDS and w not in _WEAK_WORDS and w not in _FORBIDDEN_TOKENS
 
 
 def concrete_keywords(narration: str, limit: int = 4) -> list[str]:
@@ -306,19 +354,47 @@ def visual_hints_for(narration: str, limit: int = 2) -> list[str]:
     return out[:limit]
 
 
+def is_valid_stock_query(query: str) -> bool:
+    """V5.28 (بند ٣٤٢): هل الكويري اللي الموديل كتبه صالح كاستعلام بحث بصري؟
+
+    صالح = إنجليزي/ASCII، ٢–٤ كلمات، بلا أرقام ولا كلمة scene/shot، وفيه كلمة ملموسة
+    واحدة على الأقل. أي حاجة تانية بترجع False والنظام بيبني الكويري من القاموس بدالها.
+    """
+    q = re.sub(r"\s+", " ", str(query or "")).strip().lower()
+    if not q or len(q) > 60:
+        return False
+    if re.search(r"[^a-z ]", q):
+        return False
+    if re.search(r"\bscene\b|\bshot\b|\bphoto\b|\bimage\b|\bvideo\b", q):
+        return False
+    words = [w for w in q.split(" ") if w]
+    if not (2 <= len(words) <= 4):
+        return False
+    return query_has_concrete(q)
+
+
 def scene_query_from_narration(narration: str, visual_family: str = "",
-                               limit: int = 4, previous_query: str = "") -> str:
+                               limit: int = 4, previous_query: str = "", avoid: str = "") -> str:
     """استعلام المشهد: مفاهيم الجملة أولاً، وبعدها كلمات العائلة البصرية للتكميل.
 
     ممنوع أي رقم أو كلمة scene في الناتج، وممنوع يرجع فاضي (أقل حاجة كلمة واحدة).
     """
     # V5.07: الملموس أولاً (قاموس الأسماء/الأفعال)، وبعده معجم المشروع، وبعدهم العائلة البصرية.
-    kws = concrete_keywords(narration, limit=limit)
-    for _kw in english_keywords(narration, limit=limit):
-        if _kw not in kws:
-            kws.append(_kw)
+    # V5.28 (بند ٣٥٣): التنويع كان بيعيد نداء نفس الدالة بنفس المدخلات فبيرجّع نفس الكويري.
+    # دلوقتي بنستبعد كلمات `avoid` (كويري المشهد السابق) الأول، ونرجّعها بس لو مفيش بديل
+    # ملموس — يعني كادر مختلف فعلاً بدل تكرار.
+    _avoid = {w for w in re.split(r"\s+", str(avoid or "").lower()) if w}
+    kws = concrete_keywords(narration, limit=limit * 2)
+    _kept = [k for k in kws if k.lower() not in _avoid]
+    kws = (_kept or kws)[:limit]
+    for _kw in english_keywords(narration, limit=limit * 2):
         if len(kws) >= limit:
             break
+        if _kw in kws:
+            continue
+        if _avoid and _kw.lower() in _avoid:
+            continue
+        kws.append(_kw)
     kws = kws[:limit]
     # V5.07: عائلة بصرية **بس** لما مفيش أي كلمة ملموسة — مش بتتضاف للكويري الملموس.
     if not kws:
@@ -352,6 +428,9 @@ def scene_query_from_narration(narration: str, visual_family: str = "",
         # بدل كويري عام زي «documentary still».
         _prev = [w for w in str(previous_query).split() if _is_concrete(w)]
         if _prev:
+            # V5.28: كلمة واحدة مش كويري — بنكمّلها «close up» زي باقي المسارات
+            if len(_prev) == 1:
+                return " ".join([_prev[0], "close up"][:limit])
             return " ".join(_prev[:limit])
     if not _concrete:
         _concrete = ["detail", "close up"]
@@ -360,7 +439,20 @@ def scene_query_from_narration(narration: str, visual_family: str = "",
             if hint != _concrete[0]:
                 _concrete.append(hint)
                 break
+    # V5.28 (بند ٣٥٢): الكلمات المساندة (_WEAK_WORDS) بتفضل في الكويري لما فيه كلمة ملموسة
+    # معاها — «man praying mosque» أوضح بصرياً من «praying mosque» ونتيجته أدق.
+    _weak = [w for w in kws if w.lower() in _WEAK_WORDS and w.lower() not in _avoid]
     _out = _concrete[:limit]
+    # V5.28: الوصف البصري (nature/close up/silhouette) أهم من الكلمة المساندة — بيتاخد الأول
+    if len(_out) < limit:
+        for _h in visual_hints_for(narration, limit=2):
+            if len(_out) >= limit:
+                break
+            if _h not in _out:
+                _out.append(_h)
+    if _weak and len(_out) < limit:
+        _out = [_weak[0]] + _out
+    _out = _out[:limit]
     if len(_out) == 1:
         _out = _out + ["close up"]
     print(f"STOCK_QUERY_BUILT: query={' '.join(_out)!r} concrete={_concrete[:limit]} "

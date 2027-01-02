@@ -1,11 +1,59 @@
 // V4.78 (بند ١٨): نسخة الوركر من مكان واحد — كل نص بيوصل للمستخدم بيتحسب منها.
-const WORKER_VERSION = "5.27";
+const WORKER_VERSION = "5.28";
 
 const RATE_LIMIT_BUCKETS = {
   publish: [],  // النشر والرفض والـ Kill Switch — عداد مستقل لا يتأثر أبداً بفحص /status
   general: [],  // التوليد وفحص الحالة والربط
 };
 const RECENT_PUB_LOCKS = new Map();
+
+// V5.28 (بند ٣٨٢): فحص صلاحيات توكن الوركر — تحذير مش فشل. GitHub بيرجّع `x-oauth-scopes`
+// للتوكنات الكلاسيكية بس؛ التوكنات الدقيقة (Fine-Grained) مابترجّعش السطر ده، فبنقول
+// "unknown_fine_grained" بدل ما ندّعي إننا عارفين الصلاحيات.
+let _TOKEN_PERMS_CACHE = { key: "", at: 0, value: null };
+async function probeTokenPermissions(env) {
+  const now = Date.now();
+  const token = (env.GITHUB_TOKEN || "").trim();
+  const repo = getRepoSlug(env);
+  const cacheKey = `${token}|${repo}`;
+  if (_TOKEN_PERMS_CACHE.value && _TOKEN_PERMS_CACHE.key === cacheKey
+      && now - _TOKEN_PERMS_CACHE.at < 600000) {
+    return _TOKEN_PERMS_CACHE.value;
+  }
+  let value;
+  if (!token || !repo) {
+    value = { checked: false, reason: "token_or_repo_missing", warning: "GITHUB_TOKEN أو الريبو مش مضبوط" };
+  } else {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4000);
+      const res = await fetch(`https://api.github.com/repos/${repo}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json",
+                   "User-Agent": "hekayax-worker" },
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      const scopes = (res.headers.get("x-oauth-scopes") || "").trim();
+      const accepted = (res.headers.get("x-accepted-github-permissions") || "").trim();
+      if (!res.ok) {
+        value = { checked: false, status: res.status, reason: "probe_failed",
+                  warning: "تعذر قراءة صلاحيات التوكن (الرد مش 200)" };
+      } else if (scopes) {
+        const list = scopes.split(",").map((x) => x.trim()).filter(Boolean);
+        const broad = list.filter((x) => ["admin:org", "delete_repo", "admin:repo_hook"].includes(x));
+        value = { checked: true, kind: "classic", scopes: list,
+                  warning: broad.length ? `صلاحيات واسعة: ${broad.join(", ")}` : "" };
+      } else {
+        value = { checked: true, kind: "fine_grained_or_unknown", accepted_permissions: accepted,
+                  warning: "توكن دقيق أو بلا scopes معلنة — راجع الصلاحيات من GitHub يدوياً" };
+      }
+    } catch (e) {
+      value = { checked: false, reason: "probe_error", warning: String(e && e.name || e) };
+    }
+  }
+  _TOKEN_PERMS_CACHE = { key: cacheKey, at: now, value };
+  return value;
+}
 
 export default {
   async fetch(request, env) {
@@ -34,6 +82,8 @@ export default {
           rate_limit_warning: rateLimitWarning,
           idempotency_do_configured: Boolean(env.IDEMPOTENCY),
           idem_token_configured: Boolean(getExpectedIdemToken(env)),
+          // V5.28 (بند ٣٨٢): صلاحيات توكن الوركر — معلومة تحذيرية، مش شرط لنجاح الفحص.
+          token_permissions: await probeTokenPermissions(env),
           ts: Date.now(),
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }

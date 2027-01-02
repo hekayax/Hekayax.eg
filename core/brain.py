@@ -99,7 +99,7 @@ from core.memory import (
     should_include_fyp_hashtag,
 )
 from core.safety import SFX_CATALOG, clean_monetization_safe_arabic, log_safety_events, validate_scene_sfx
-from core.stock_keywords import scene_query_from_narration
+from core.stock_keywords import scene_query_from_narration, is_valid_stock_query as _is_valid_stock_query
 # V4.52: حراس النص المولّد (حروف غريبة) والاقتباس الحرفي/عنوان المصدر (شبكة حقيقية، fail-closed).
 from core.quote_guard import (
     content_has_literal_quote,
@@ -890,9 +890,18 @@ def _normalize_wide_payload(raw):
                 if not str(_sc.get("narration_tts") or "").strip():
                     _sc["narration_tts"] = _nar
                     _filled += 1
-                if (not str(_sc.get("stock_query") or "").strip()
-                        or re.search(r"\bscene\b|\d", str(_sc.get("stock_query") or ""), re.IGNORECASE)):
-                    _sc["stock_query"] = scene_query_from_narration(_nar, _fam, previous_query=_prev_q)
+                # V5.28 (بند ٣٤٢): كويري الموديل بيتقبل لو صالح (٢–٤ كلمات ملموسة، بلا أرقام/
+                # scene)، وإلا النظام بيبنيه من القاموس. ده بيخلي الفوتيج يتبع معنى الجملة.
+                _model_q = str(_sc.get("stock_query") or "").strip()
+                if _model_q and _is_valid_stock_query(_model_q):
+                    if _model_q != str(_sc.get("stock_query") or ""):
+                        _sc["stock_query"] = _model_q.lower()
+                    print(f"STOCK_QUERY_FROM_MODEL: scene={_i + 1} query={_model_q!r}", flush=True)
+                else:
+                    if _model_q:
+                        print(f"STOCK_QUERY_REJECTED: scene={_i + 1} query={_model_q[:40]!r}", flush=True)
+                    _sc["stock_query"] = scene_query_from_narration(_nar, _fam, previous_query=_prev_q,
+                                                                    avoid=_prev_q)
                 _prev_q = str(_sc.get("stock_query") or "") or _prev_q
                 _sc.setdefault("mood", "deep")
                 _sc.setdefault("sfx", "none")
@@ -1862,7 +1871,11 @@ LLM_LAST_BODY: dict = {}
 
 
 def _log_error_body(provider: str, status, body: str) -> None:
-    _txt = str(body or "")[:800]
+    # V5.28 (بند ٣٤٥): جسم رد المزوّد بيطبع خام وكان ممكن يشيل مفتاح أو توكن. التنقية قبل أي طبع.
+    try:
+        _txt = _cfgmod.redact_secrets(str(body or ""))[:800]
+    except Exception:  # noqa: BLE001
+        _txt = "[REDACTED]"
     try:
         LLM_LAST_BODY[str(provider)] = f"status={status} body={_txt}"
     except Exception:  # noqa: BLE001
@@ -6384,21 +6397,14 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
 5. التزم بقاعدة الإيقاع (3 جمل قصيرة ثم جملة تأملية أطول) بلغة عربية بيضاء واضحة، واكتب لكل مشهد حقل `narration_tts` مشكّلاً تشكيلاً كاملاً وسليماً حسب السياق قبل النطق لجميع الأصوات الأربعة (حامد، علي، معاذ، شاكر)، مع إبقاء حقل `narration` بنفس الكلمات من غير تشكيل للعرض على الشاشة، وأعد صياغة أي كلمة قد تُسمع ملتبسة بنفس المعنى تماماً (مثل: «قَبْلَ أَنْ تُجِيبَ» بدل «قَبْلَ أَوَّلِ رَدٍّ»).
 6. **نهاية تفاعلية في آخر 3 ثوانٍ:** اجعل المشهد الأخير ينتهي بسؤال رأي مباشر وقوي يحفّز التعليقات (مثل: «لو كنت مكانه، هتسامح ولا هتقطع العلاقة؟») — وممنوع تماماً صيغ استجداء التفاعل مثل «اكتب تم» أو «اضغط لايك».
 7. اكتب `narration` **متشكّلًا بالكامل** (حركات على كل كلمة) في نفس الـJSON — التشكيل جزء من الكتابة مش خطوة تانية.
-7. اكتب `visual_family` (2–3 كلمات إنجليزية) مرة واحدة، والنظام بيبني منها استعلامات المشاهد — **ممنوع** تكتب `stock_query` أو `mood` أو `sfx` لكل مشهد (صفر موسيقى نهائياً).
+8. اكتب `visual_family` (2–3 كلمات إنجليزية) مرة واحدة، و**لكل مشهد** اكتب `stock_query`: ٢–٤ كلمات إنجليزية ملموسة توصف **اللي بيتشاف** في الجملة (شخص/مكان/فعل/شيء) — مثال: «man praying mosque» أو «empty street rain». ممنوع كلمات عامة لوحدها (man/night/room) أو «scene» أو أرقام؛ لو مش واثق سيبه فاضي والنظام هيبنيه. ممنوع `mood` أو `sfx` (صفر موسيقى نهائياً).
 
 أعد JSON صالحاً فقط:
 {{
   "hook_candidates": [
     "خطاف 1 يجمع صراع + غموض + شخص محدد",
     "خطاف 2...",
-    "خطاف 3...",
-    "خطاف 4...",
-    "خطاف 5...",
-    "خطاف 6...",
-    "خطاف 7...",
-    "خطاف 8...",
-    "خطاف 9...",
-    "خطاف 10..."
+    "خطاف 3..."
   ],
   "core_concept": "المعنى الجوهري للفكرة في 4-6 كلمات (لفحص التكرار الدلالي)",
   "source_reference": "الأصل الحقيقي: اسم الكتاب أو الدراسة أو الواقعة التاريخية ومصدرها",
@@ -6415,7 +6421,7 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
   "search_phrase": "جملة بحث طبيعية من 6 إلى 12 كلمة فيها كلمات البحث الحقيقية عن الموضوع",
   "hashtags": ["#وسم1", "#وسم2", "#وسم3"],
   "scenes": [
-    {{"narration": "جملة واحدة قصيرة بالعربية البيضاء", "narration_tts": "الْجُمْلَةُ نَفْسُهَا مُشَكَّلَةً بِالْكَامِلِ"}}
+    {{"narration": "جملة واحدة قصيرة بالعربية البيضاء", "narration_tts": "الْجُمْلَةُ نَفْسُهَا مُشَكَّلَةً بِالْكَامِلِ", "stock_query": "man praying mosque"}}
   ]
   ,"extra_scripts": [
     {{"title": "عنوان سكربت إضافي مختلف تماماً", "cover_hook": "افتتاحية مختلفة",
@@ -7013,6 +7019,11 @@ def _generate_reel_script(pillar: str, badge_ar: str, hook_style: str, evo_tag: 
                 _hints = [h for h in _vhf(_nar, limit=2) if _qhc(h)]
                 _used = (_last_concrete + " " + (_hints[0] if _hints else "")).strip()
             if _used:
+                # V5.28 (بند ٣٥٢): كلمة واحدة عامة مش كويري بصري — بنكمّلها بوصف من الجملة
+                # أو «close up» بدل ما الاستعلام يبقى «anger» لوحده.
+                if len(_used.split()) == 1:
+                    _h2 = [h for h in _vhf(_nar, limit=2) if h not in _used.split()]
+                    _used = (_used + " " + (_h2[0] if _h2 else "close up")).strip()
                 print(f"SCENE_QUERY_GENERIC_FALLBACK: scene={_qi} old={_sq!r} used={_used!r}", flush=True)
                 _qsc["stock_query"] = _used
             else:

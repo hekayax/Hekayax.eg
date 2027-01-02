@@ -719,6 +719,70 @@ def _published_proof(rec: dict) -> bool:
     )
 
 
+def purge_github_master_asset_for(pkg_id: str, *, reason: str = "") -> dict:
+    """V5.28 (بند ٣٨١): حذف أصل الماستر من GitHub Releases **لحزمة واحدة** بعد ما قفلت
+    (نُشرت بنجاح، أو اترفضت، أو فشلت نهائياً) — بدل ما الفيديو يفضل متاح باللينك في ريبو عام.
+
+    مفيش حذف لو الحزمة لسه مفتوحة (قفل نشر أو طابور إعادة): القرار للمتصل، والدالة
+    بتحذف الأسماء اللي فيها معرّف الحزمة بس.
+    """
+    pid = str(pkg_id or "").strip()
+    out = {"ok": True, "configured": is_github_master_configured(), "pkg": pid, "reason": reason,
+           "deleted": 0, "failed": 0, "names": [], "errors": []}
+    if not pid:
+        out["ok"] = False
+        out["errors"].append("pkg_id فاضي")
+        return out
+    if not out["configured"]:
+        out["skipped"] = "github_not_configured"
+        return out
+    token, repo = github_master_config()
+    try:
+        rid, err = _ensure_github_release(token, repo)
+        if not rid:
+            out["ok"] = False
+            out["errors"].append(err)
+            return out
+        r = HTTP_GET.get(f"https://api.github.com/repos/{repo}/releases/{rid}/assets?per_page=100",
+                         headers=_gh_headers(token), timeout=30)
+        if int(getattr(r, "status_code", 0) or 0) != 200:
+            out["ok"] = False
+            out["errors"].append(f"تعذر قراءة assets (HTTP {getattr(r, 'status_code', '?')})")
+            return out
+        assets = r.json() if r.text else []
+        for a in assets if isinstance(assets, list) else []:
+            if not isinstance(a, dict):
+                continue
+            name = str(a.get("name") or "")
+            if pid not in name:
+                continue
+            aid = str(a.get("id") or "")
+            try:
+                d = HTTP_DELETE.delete(f"https://api.github.com/repos/{repo}/releases/assets/{aid}",
+                                       headers=_gh_headers(token), timeout=30)
+                if int(getattr(d, "status_code", 0) or 0) in (200, 204):
+                    out["deleted"] += 1
+                    out["names"].append(name)
+                else:
+                    out["failed"] += 1
+                    out["errors"].append(f"{name}: HTTP {getattr(d, 'status_code', '?')}")
+            except Exception as exc:  # noqa: BLE001
+                out["failed"] += 1
+                out["errors"].append(f"{name}: {type(exc).__name__}")
+    except Exception as exc:  # noqa: BLE001
+        out["ok"] = False
+        out["errors"].append(f"{type(exc).__name__}: {redact_secrets(str(exc))[:160]}")
+    if out["deleted"] or out["failed"]:
+        print(f"GITHUB_MASTER_ASSET_PURGED: pkg={pid} deleted={out['deleted']} failed={out['failed']} "
+              f"reason={reason or '-'}", flush=True)
+        try:
+            append_audit_log({"action": "github_master_asset_purged", "pkg": pid,
+                              "reason": reason, "deleted": out["deleted"], "names": out["names"][:5]})
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
 def purge_github_master_assets(older_than_days: int | None = None, *, locks: dict | None = None) -> dict:
     """V4.72 (بند ١-الاحتفاظ): يمسح assets الماستر من GitHub Releases بعد MASTER_ARCHIVE_DAYS.
 
