@@ -1,23 +1,7 @@
 {
   "version": 1,
-  "updated_at": 1798837299,
+  "updated_at": 1798879688,
   "entries": [
-    {
-      "pkg_id": "ac81b777",
-      "started_at": 1798480262,
-      "started_at_cairo": "2026-12-28 19:51",
-      "status": "archived",
-      "fmt": "reel",
-      "topic": "",
-      "title": "",
-      "mode": "scheduled",
-      "slot": "slot_19_carousel",
-      "finished_at": 1798480270,
-      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
-      "alerted_at": 1798480270,
-      "finished_at_cairo": "2026-12-28 19:51",
-      "alert_sent": true
-    },
     {
       "pkg_id": "b4044b10",
       "started_at": 1798480270,
@@ -2053,14 +2037,14 @@
       "pkg_id": "34b996cc",
       "started_at": 1798791633,
       "started_at_cairo": "2027-01-01 10:20",
-      "status": "failed",
+      "status": "archived",
       "fmt": "reel",
       "topic": "",
       "title": "في صباحٍ مُشرق، وجد شابٌ يدعى سامي حافظةٍ قديمةً على شرفة منزله، تُحمل أسرارًا من زمنٍ مضى.",
       "mode": "manual",
       "slot": "",
       "finished_at": 1798792394,
-      "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.20ث) خارج النطاق المعتمد (44.5–60.5ث)",
+      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
       "alerted_at": 1798792394,
       "finished_at_cairo": "2027-01-01 10:33",
       "alert_sent": true
@@ -2069,14 +2053,14 @@
       "pkg_id": "4cb2b6c6",
       "started_at": 1798792394,
       "started_at_cairo": "2027-01-01 10:33",
-      "status": "died_alerted",
+      "status": "archived",
       "fmt": "reel",
       "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
       "title": "",
       "mode": "manual",
       "slot": "",
       "finished_at": 0,
-      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+      "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
       "alerted_at": 1798793972,
       "alerted_day": "2027-01-01",
       "alert_sent": true
@@ -2133,15 +2117,17 @@
       "pkg_id": "48122203",
       "started_at": 1798797071,
       "started_at_cairo": "2027-01-01 11:51",
-      "status": "started",
+      "status": "died_alerted",
       "fmt": "reel",
       "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
       "title": "",
       "mode": "manual",
       "slot": "",
       "finished_at": 0,
-      "reason": "",
-      "alerted_at": 0
+      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+      "alerted_at": 1798840900,
+      "alerted_day": "2027-01-02",
+      "alert_sent": true
     },
     {
       "pkg_id": "ea038cd4",
@@ -2372,22 +2358,6 @@
       "abandoned_at": 1798797702
     },
     {
-      "pkg_id": "48122203",
-      "started_at": 1798797071,
-      "started_at_cairo": "2027-01-01 11:51",
-      "status": "died_alerted",
-      "fmt": "reel",
-      "topic": "لماذا يعد التجاهل أبلغ رد على بعض البشر؟",
-      "title": "",
-      "mode": "manual",
-      "slot": "",
-      "finished_at": 0,
-      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
-      "alerted_at": 1798797703,
-      "alerted_day": "2027-01-01",
-      "alert_sent": true
-    },
-    {
       "pkg_id": "062f611a",
       "started_at": 1798799451,
       "started_at_cairo": "2027-01-01 12:30",
@@ -2470,15 +2440,17 @@
       "pkg_id": "24871186",
       "started_at": 1798804055,
       "started_at_cairo": "2027-01-01 13:47",
-      "status": "started",
+      "status": "died_alerted",
       "fmt": "reel",
       "topic": "",
       "title": "",
       "mode": "manual",
       "slot": "",
       "finished_at": 0,
-      "reason": "",
-      "alerted_at": 0
+      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+      "alerted_at": 1798840900,
+      "alerted_day": "2027-01-02",
+      "alert_sent": true
     },
     {
       "pkg_id": "476313e4",
@@ -2576,22 +2548,6 @@
       "abandoned_at": 1798804884
     },
     {
-      "pkg_id": "24871186",
-      "started_at": 1798804055,
-      "started_at_cairo": "2027-01-01 13:47",
-      "status": "died_alerted",
-      "fmt": "reel",
-      "topic": "",
-      "title": "",
-      "mode": "manual",
-      "slot": "",
-      "finished_at": 0,
-      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
-      "alerted_at": 1798804885,
-      "alerted_day": "2027-01-01",
-      "alert_sent": true
-    },
-    {
       "pkg_id": "8242ab3a",
       "started_at": 1798807938,
       "started_at_cairo": "2027-01-01 14:52",
@@ -2676,15 +2632,17 @@
       "pkg_id": "37e5ca66",
       "started_at": 1798811407,
       "started_at_cairo": "2027-01-01 15:50",
-      "status": "started",
+      "status": "died_alerted",
       "fmt": "reel",
       "topic": "",
       "title": "",
       "mode": "manual",
       "slot": "",
       "finished_at": 0,
-      "reason": "",
-      "alerted_at": 0
+      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+      "alerted_at": 1798840900,
+      "alerted_day": "2027-01-02",
+      "alert_sent": true
     },
     {
       "pkg_id": "0b124d47",
@@ -2701,22 +2659,6 @@
       "alerted_at": 0,
       "finished_at_cairo": "2026-12-31 16:09",
       "abandoned_at": 1798813405
-    },
-    {
-      "pkg_id": "37e5ca66",
-      "started_at": 1798811407,
-      "started_at_cairo": "2027-01-01 15:50",
-      "status": "died_alerted",
-      "fmt": "reel",
-      "topic": "",
-      "title": "",
-      "mode": "manual",
-      "slot": "",
-      "finished_at": 0,
-      "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
-      "alerted_at": 1798813406,
-      "alerted_day": "2027-01-01",
-      "alert_sent": true
     },
     {
       "pkg_id": "a32c9f0b",
@@ -3192,6 +3134,21 @@
       "alerted_at": 0,
       "finished_at_cairo": "2026-12-31 22:49",
       "abandoned_at": 1798837299
+    },
+    {
+      "pkg_id": "2e81b317",
+      "started_at": 1798879437,
+      "started_at_cairo": "2027-01-02 10:43",
+      "status": "preview_sent",
+      "fmt": "card",
+      "topic": "",
+      "title": "",
+      "mode": "scheduled",
+      "slot": "slot_10_card",
+      "finished_at": 1798879688,
+      "reason": "معاينة اتبعتت للمالك",
+      "alerted_at": 0,
+      "finished_at_cairo": "2027-01-02 10:48"
     }
   ]
 }
