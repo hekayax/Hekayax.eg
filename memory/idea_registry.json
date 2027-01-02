@@ -2710,5 +2710,25 @@
     "reason": "",
     "created_at": 1798889571,
     "updated_at": 1798889571
+  },
+  {
+    "pkg_id": "7bb89e74",
+    "title": "السر في البساطة",
+    "core_concept": "معنى الحكمة في البساطة",
+    "full_hash": "83ef3939d4d47be1d69e0e64",
+    "title_hash": "d6a3d4a442c44b225070784a",
+    "concept_hash": "27f1f11c0ca073a638b2078e",
+    "toks": [
+      "البساطه",
+      "الحكمه",
+      "السر",
+      "معني"
+    ],
+    "pillar": "wisdom",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798893967,
+    "updated_at": 1798893967
   }
 ]
