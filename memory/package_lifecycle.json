@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated_at": 1798840900,
+ "updated_at": 1798879401,
  "entries": [
   {
    "pkg_id": "b4044b10",
@@ -2037,14 +2037,14 @@
    "pkg_id": "34b996cc",
    "started_at": 1798791633,
    "started_at_cairo": "2027-01-01 10:20",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "في صباحٍ مُشرق، وجد شابٌ يدعى سامي حافظةٍ قديمةً على شرفة منزله، تُحمل أسرارًا من زمنٍ مضى.",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798792394,
-   "reason": "RuntimeError: فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (43.20ث) خارج النطاق المعتمد (44.5–60.5ث)",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798792394,
    "finished_at_cairo": "2027-01-01 10:33",
    "alert_sent": true
@@ -2053,14 +2053,14 @@
    "pkg_id": "4cb2b6c6",
    "started_at": 1798792394,
    "started_at_cairo": "2027-01-01 10:33",
-   "status": "died_alerted",
+   "status": "archived",
    "fmt": "reel",
    "topic": "لماذا يضعفك التبرير الزائد حين تكون محقاً؟",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 0,
-   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798793972,
    "alerted_day": "2027-01-01",
    "alert_sent": true
