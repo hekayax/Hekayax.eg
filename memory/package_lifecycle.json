@@ -1,22 +1,7 @@
 {
  "version": 1,
- "updated_at": 1798896296,
+ "updated_at": 1798901408,
  "entries": [
-  {
-   "pkg_id": "f5380f67",
-   "started_at": 1798487581,
-   "started_at_cairo": "2026-12-28 21:53",
-   "status": "retry",
-   "fmt": "reel",
-   "topic": "",
-   "title": "",
-   "mode": "scheduled",
-   "slot": "slot_21_story",
-   "finished_at": 1798487609,
-   "reason": "LLMCallCapExceeded: سقف نداءات الذكاء الاصطناعي للحزمة خلص (3/3) — الخطوة دي اختيارية، الحزمة تكمّل من غيرها.",
-   "alerted_at": 0,
-   "finished_at_cairo": "2026-12-28 21:53"
-  },
   {
    "pkg_id": "ba9a3700",
    "started_at": 1798487610,
@@ -2480,29 +2465,30 @@
    "pkg_id": "96f7756d",
    "started_at": 1798810255,
    "started_at_cairo": "2027-01-01 15:30",
-   "status": "preview_sent",
+   "status": "abandoned",
    "fmt": "carousel",
    "topic": "",
    "title": "",
    "mode": "scheduled",
    "slot": "slot_15_carousel",
    "finished_at": 1798810266,
-   "reason": "معاينة اتبعتت للمالك",
+   "reason": "معاينة قديمة أكتر من 24 ساعة ومالهاش سجل نشر — اتقفلت",
    "alerted_at": 0,
-   "finished_at_cairo": "2027-01-01 15:31"
+   "finished_at_cairo": "2027-01-01 15:31",
+   "abandoned_at": 1798897503
   },
   {
    "pkg_id": "309095e5",
    "started_at": 1798810835,
    "started_at_cairo": "2027-01-01 15:40",
-   "status": "failed",
+   "status": "archived",
    "fmt": "reel",
    "topic": "شبكات التواصل وتأثيرها على الهوية الأسرية اليوم\n\n كيف تشكل الشبكات الاجتماعية هوية الأسرة؟\n\n• الفكرة: شبكاتنا الرقمية تعيد صياغة مفاهيمنا الأسرية وتؤثر في سلوكن",
    "title": "هل تساءلت يومًا لماذا يتحول طاولة العشاء إلى ساحة للهواتف والرسائل المتلاحقة؟",
    "mode": "manual",
    "slot": "",
    "finished_at": 1798811406,
-   "reason": "PackageLevelError: ميزانية الحزمة لا تكفي محاولة رندر (المتبقي 208.8ث، المطلوب 260ث) — الحزمة اتحفظت بدل ما تبدأ وتُقطع.",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798811407,
    "finished_at_cairo": "2027-01-01 15:50",
    "alert_sent": true
@@ -2511,14 +2497,14 @@
    "pkg_id": "37e5ca66",
    "started_at": 1798811407,
    "started_at_cairo": "2027-01-01 15:50",
-   "status": "died_alerted",
+   "status": "archived",
    "fmt": "reel",
    "topic": "",
    "title": "",
    "mode": "manual",
    "slot": "",
    "finished_at": 0,
-   "reason": "الحزمة بدأت وماخلصتش (التشغيل اتقطع) — تنبيه تلقائي",
+   "reason": "حالة قديمة أكتر من 24 ساعة — أرشفة صامتة",
    "alerted_at": 1798840900,
    "alerted_day": "2027-01-02",
    "alert_sent": true
@@ -3191,6 +3177,22 @@
    "reason": "معاينة اتبعتت للمالك",
    "alerted_at": 0,
    "finished_at_cairo": "2027-01-02 15:24"
+  },
+  {
+   "pkg_id": "9ade2fa9",
+   "started_at": 1798900559,
+   "started_at_cairo": "2027-01-02 16:35",
+   "status": "failed",
+   "fmt": "reel",
+   "topic": "",
+   "title": "سقوط القسطنطينية غيّر خريطة أوروبا",
+   "mode": "scheduled",
+   "slot": "slot_16_reel",
+   "finished_at": 1798901408,
+   "reason": "QualityGateError: DURATION_SHORT_AFTER_ATTEMPTS: فشل الريل بعد 2 محاولات: محاولة 1: 39.07ث، محاولة 2: 39.57ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
+   "alerted_at": 1798901408,
+   "finished_at_cairo": "2027-01-02 16:50",
+   "alert_sent": true
   }
  ]
 }
