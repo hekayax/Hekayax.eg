@@ -34,12 +34,5 @@
     "at": 1798882882,
     "kind": "quota",
     "date": "2027-01-02"
-  },
-  "openrouter": {
-    "until": 1798900885.685266,
-    "reason": "timeout: ",
-    "at": 1798886485,
-    "kind": "degraded",
-    "date": "2027-01-02"
   }
 }

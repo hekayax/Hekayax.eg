@@ -1,0 +1,428 @@
+{
+  "app_version": "5.27",
+  "status": "ok",
+  "mode": "production",
+  "format": "text_post",
+  "pillar": "facts",
+  "title": "الصمت: مفتاح لا يُعترف به",
+  "source_reference": "مقال في مجلة «الشرق الأوسط» 2024، قسم الثقافة",
+  "source_exists": true,
+  "claim_supported": false,
+  "source_verified": false,
+  "source_verification_label": "المرجع لا يثبت الإسناد — محوّل للمراجعة",
+  "source_verification": {
+    "verified": false,
+    "source_exists": true,
+    "claim_supported": false,
+    "status": "source_exists_claim_unsupported",
+    "label_ar": "المرجع لا يثبت الإسناد — محوّل للمراجعة",
+    "provider": "wikipedia_ar",
+    "matched_title": "الحرب الفلسطينية الإسرائيلية (2023–الآن)",
+    "evidence_url": "https://ar.wikipedia.org/wiki/الحرب_الفلسطينية_الإسرائيلية_(2023–الآن)",
+    "evidence_excerpt": "",
+    "claims_checked": 11,
+    "advice_skipped": [
+      "عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "الصمت: مفتاح لا يُعترف به. كيف يُظهر الصمت قوة غير متوقعة في العلاقات",
+      "كيف يساهم الصمت في تحسين العلاقات الصمت: مفتاح لا يُعترف به • الفكرة: هل تعلم أن أكثر الناس يُحترمون هو صمتهم",
+      "يومياً نغفل قوة الصمت، لكن عندما تُستمع إليه، يفتح القلوب",
+      "الصمت، حسب دراسة نشرها «الشرق الأوسط»، يخلق مساحة للمعنى ويعطي الآخرين حرية التعبير",
+      "هذا لا يعني التوقف عن الكلام، بل الاستماع بعمق",
+      "• التطبيق العملي: عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل",
+      "الخلاصة: عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل",
+      "ما هو أكثر موقف صمت قد غير نظرتك",
+      "كيف يساهم الصمت في تحسين العلاقات",
+      "الصمت: مفتاح لا يُعترف به",
+      "هل تعلم أن أكثر الناس يُحترمون هو صمتهم"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [
+      {
+        "claim": "الصمت: مفتاح لا يُعترف به. كيف يُظهر الصمت قوة غير متوقعة في العلاقات",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "كيف يساهم الصمت في تحسين العلاقات الصمت: مفتاح لا يُعترف به • الفكرة: هل تعلم أن أكثر الناس يُحترمون هو صمتهم",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "يومياً نغفل قوة الصمت، لكن عندما تُستمع إليه، يفتح القلوب",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الصمت، حسب دراسة نشرها «الشرق الأوسط»، يخلق مساحة للمعنى ويعطي الآخرين حرية التعبير",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "هذا لا يعني التوقف عن الكلام، بل الاستماع بعمق",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "• التطبيق العملي: عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الخلاصة: عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "ما هو أكثر موقف صمت قد غير نظرتك",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "كيف يساهم الصمت في تحسين العلاقات",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "الصمت: مفتاح لا يُعترف به",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      },
+      {
+        "claim": "هل تعلم أن أكثر الناس يُحترمون هو صمتهم",
+        "status": "unsupported",
+        "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+        "evidence_excerpt": ""
+      }
+    ],
+    "confidence": 0.0,
+    "reason": "توقّف الادعاء «الصمت: مفتاح لا يُعترف به. كيف يُظهر الصمت قوة غير متوقعة في العلاقات»: المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+    "source_check": {
+      "source_exists": false,
+      "status": "network_error",
+      "matched_title": "",
+      "url": "",
+      "provider": "",
+      "score": 0.0,
+      "network_errors": 1,
+      "crossref_hits": 0
+    }
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 12,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 12,
+      "corrections": [],
+      "issues": [],
+      "unverified": [],
+      "engines": {
+        "chars": {
+          "fields_checked": 12,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 10,
+          "words_checked": 199,
+          "unknown_words": 0,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [],
+          "llm": {
+            "status": "not_needed",
+            "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [],
+          "review_required": false
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 11,
+          "chars_checked": 1397,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 11,
+      "issues": [],
+      "corrections": [],
+      "unverified": [],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 12,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 10,
+      "words_checked": 199,
+      "unknown_words": 0,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [],
+      "llm": {
+        "status": "not_needed",
+        "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [],
+      "review_required": false
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 11,
+      "chars_checked": 1397,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 12 | تصحيحات: 0 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "no_factual_claim",
+    "checked": true,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "مفيش ادعاء واقعي في الحزمة (تأمل/نصيحة/مثل) — مفيش حاجة تحتاج مصدر.",
+    "at": 1798889570,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — مفيش ادعاء واقعي محتاج مصدر."
+  },
+  "source_grounding_line": "🔎 المصدر: مفيش ادعاء واقعي (تأمل/نصيحة) — مش محتاج مصدر",
+  "text_integrity": {
+    "fields_checked": 12,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 10,
+    "words_checked": 199,
+    "unknown_words": 0,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [],
+    "llm": {
+      "status": "not_needed",
+      "reason": "التصحيح الحتمي/المتعلَّم حسم كل الكلمات المجهولة — الموديل مااتسألش"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [],
+    "review_required": false
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 199 | تصحيحات: 0 | الحكم اللغوي: not_needed",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 11,
+    "chars_checked": 1397,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 11 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [
+    {
+      "claim": "الصمت: مفتاح لا يُعترف به. كيف يُظهر الصمت قوة غير متوقعة في العلاقات",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "كيف يساهم الصمت في تحسين العلاقات الصمت: مفتاح لا يُعترف به • الفكرة: هل تعلم أن أكثر الناس يُحترمون هو صمتهم",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "يومياً نغفل قوة الصمت، لكن عندما تُستمع إليه، يفتح القلوب",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الصمت، حسب دراسة نشرها «الشرق الأوسط»، يخلق مساحة للمعنى ويعطي الآخرين حرية التعبير",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "هذا لا يعني التوقف عن الكلام، بل الاستماع بعمق",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "• التطبيق العملي: عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الخلاصة: عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "ما هو أكثر موقف صمت قد غير نظرتك",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "كيف يساهم الصمت في تحسين العلاقات",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "الصمت: مفتاح لا يُعترف به",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    },
+    {
+      "claim": "هل تعلم أن أكثر الناس يُحترمون هو صمتهم",
+      "status": "unsupported",
+      "reason": "المرجع لا يحتوي دليلاً كافياً يُسند هذا الادعاء.",
+      "evidence_excerpt": ""
+    }
+  ],
+  "advice_skipped": [
+    "عندما تشعر بالضغط، خذ لحظة صمت، استمع للجو من حولك، ثم تواصل"
+  ],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": true,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_13_text",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {},
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 122,
+      "remaining_day": 478,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8644,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true
+  },
+  "generated_content_hash": "06cbefa90fc1af13ed6e824c",
+  "reviewed_content_hash": "06cbefa90fc1af13ed6e824c",
+  "content_version_hash": "06cbefa90fc1af13ed6e824c",
+  "media_sha256": "",
+  "pkg_id": "154432e0",
+  "generated_at": 1798889571
+}
