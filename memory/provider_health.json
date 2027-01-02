@@ -7,46 +7,32 @@
     "date": "2027-01-01",
     "key_fp": "e745e665c1b60b93"
   },
+  "groq": {
+    "until": 1798934400.6192143,
+    "reason": "http 429 {\"error\":{\"message\":\"rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
+    "at": 1798879468,
+    "kind": "quota",
+    "date": "2027-01-02"
+  },
   "zai": {
-    "until": 1798851132.6137683,
+    "until": 1798893872.8567078,
     "reason": "skipped: ",
-    "at": 1798836732,
+    "at": 1798879472,
     "kind": "degraded",
-    "date": "2027-01-01"
+    "date": "2027-01-02"
   },
   "nvidia": {
-    "until": 1798851132.7115967,
+    "until": 1798893872.9873655,
     "reason": "provider_error: ",
-    "at": 1798836732,
+    "at": 1798879472,
     "kind": "degraded",
-    "date": "2027-01-01"
-  },
-  "pollinations": {
-    "until": 1798848000.2043545,
-    "reason": "http 429 {\"error\":{\"message\":\"provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"prime-intellect/intellect-4:free is",
-    "at": 1798797128,
-    "kind": "quota",
-    "date": "2027-01-01"
-  },
-  "openrouter": {
-    "until": 1798851145.4603238,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model request",
-    "at": 1798836745,
-    "kind": "degraded",
-    "date": "2027-01-01"
+    "date": "2027-01-02"
   },
   "gemini": {
-    "until": 1798851132.7990403,
-    "reason": "provider_error: HTTP 429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and bil",
-    "at": 1798836732,
+    "until": 1798893995.5777276,
+    "reason": "timeout: ",
+    "at": 1798879595,
     "kind": "degraded",
-    "date": "2027-01-01"
-  },
-  "groq": {
-    "until": 1798851139.1153426,
-    "reason": "provider_error: HTTP 429 {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01mad11k53ew3rh8kq",
-    "at": 1798836739,
-    "kind": "degraded",
-    "date": "2027-01-01"
+    "date": "2027-01-02"
   }
 }

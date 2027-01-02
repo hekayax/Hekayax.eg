@@ -1,13 +1,311 @@
 {
-  "pkg_id": "01cb5ef3",
-  "app_version": "5.24",
+  "app_version": "5.25",
+  "status": "ok",
   "mode": "production",
-  "status": "failed",
-  "stage": "build_reel",
-  "format": "reel",
-  "title": "الطباعة غيّرت سرعة انتشار المعرفة",
+  "format": "card",
+  "pillar": "wisdom",
+  "title": "لماذا تصدّق أقسى جملة تقولها لنفسك؟",
   "source_reference": "",
-  "error_type": "QualityGateError",
-  "error": "DURATION_SHORT_AFTER_ATTEMPTS: فشل الريل بعد 2 محاولات: محاولة 1: 43.37ث، محاولة 2: 40.76ث — لسه خارج 44.5–60.5ث حتى بعد إعادة توليد السكريبت من الأول. محتاج مراجعة يدوية للفكرة أو النص.",
-  "generated_at": 1798836732
+  "source_exists": false,
+  "claim_supported": false,
+  "source_verified": true,
+  "source_verification_label": "محتوى تحريري داخلي — بلا مصدر خارجي",
+  "source_verification": {
+    "verified": true,
+    "source_exists": false,
+    "claim_supported": false,
+    "status": "editorial_internal",
+    "label_ar": "محتوى تحريري داخلي — بلا مصدر خارجي",
+    "provider": "internal_editorial",
+    "matched_title": "",
+    "evidence_url": "",
+    "evidence_excerpt": "",
+    "claims_checked": 13,
+    "advice_skipped": [
+      "راقب نبرة صوتك الداخلي"
+    ],
+    "supported_claims": [],
+    "unsupported_claims": [
+      "لماذا تصدّق أقسى جملة تقولها لنفسك؟. أثر الحديث الداخلي في تشكيل صورة الإنسان عن نفسه",
+      "أحياناً لا يجرحك كلام الناس، بل الجملة التي تكررها لنفسك في العتمة",
+      "فهي التي تحدد كيف تمضي يومك",
+      "كيف توقف الحديث السلبي مع النفس وتستعيد ثقتك",
+      "لماذا تصدّق أقسى جملة تقولها لنفسك",
+      "الجرح الأعمق غالباً لا يأتي من الخارج، بل من تعليق داخلي نردده بلا تفكير",
+      "حين نراجع هذا التعليق ونعيد صياغته بهدوء، تتغير نظرتنا إلى الخطأ نفسه",
+      "الفكرة هنا تأملية، ولا تنسب قولاً إلى شخص ولا تعتمد على رقم أو دراسة",
+      "أصلها تجربة إنسانية مشتركة في مراجعة الإنسان لحديثه الداخلي",
+      "حين تخطئ اليوم، استبدل الجملة القاسية بسؤال هادئ: ما الذي أستطيع إصلاحه الآن",
+      "الخلاصة: حين تخطئ اليوم، استبدل الجملة القاسية بسؤال هادئ: ما الذي أستطيع إصلاحه الآن",
+      "كثيراً ما نلوم الناس على جرح قديم، والحقيقة أن أطول جلسة محاكمة نعقدها هي التي نجريها مع أنفسنا",
+      "لو أنصفت نفسك مرة واحدة، ربما خفّ الحمل"
+    ],
+    "contradicted_claims": [],
+    "stopped_claims": [],
+    "confidence": 0.6,
+    "reason": "مصدر فاضي — محتوى تحريري داخلي (بلا ادعاء خارجي متحقق).",
+    "source_check": {}
+  },
+  "quote_verification": {
+    "ok": true,
+    "status": "no_quote",
+    "checked": false,
+    "quotes": [],
+    "source_check": {},
+    "reason": "مفيش اقتباس حرفي في الحزمة — مفيش حاجة تتحقق."
+  },
+  "quote_verification_line": "🔎 الاقتباس: لا يوجد اقتباس حرفي في هذه الحزمة.",
+  "text_review": {
+    "ok": true,
+    "passes": [
+      "deterministic",
+      "editorial"
+    ],
+    "pass_count": 2,
+    "offline": true,
+    "fields_checked": 14,
+    "corrections": [],
+    "issues": [],
+    "claims_flagged": [],
+    "unverified": [
+      "نردده",
+      "أنصفت"
+    ],
+    "llm": {
+      "status": "local_only",
+      "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+      "applied": 0,
+      "rejected": 0
+    },
+    "deterministic": {
+      "pass": "deterministic",
+      "ok": true,
+      "offline": true,
+      "fields_checked": 14,
+      "corrections": [],
+      "issues": [],
+      "unverified": [
+        "نردده",
+        "أنصفت"
+      ],
+      "engines": {
+        "chars": {
+          "fields_checked": 14,
+          "corrections": [],
+          "errors": [],
+          "ok": true
+        },
+        "words": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 11,
+          "words_checked": 176,
+          "unknown_words": 2,
+          "corrections": [],
+          "unresolved": [],
+          "unverified": [
+            "نردده",
+            "أنصفت"
+          ],
+          "llm": {
+            "status": "skipped",
+            "reason": "allow_llm=False"
+          },
+          "lexicon": {
+            "available": true,
+            "words": 104168,
+            "allowlist": 90
+          },
+          "unknown_review": [],
+          "review_required": false
+        },
+        "grammar": {
+          "ok": true,
+          "enabled": true,
+          "fields_checked": 12,
+          "chars_checked": 1168,
+          "corrections": [],
+          "unverified": [],
+          "llm": {
+            "status": "skipped",
+            "reason": "",
+            "applied": 0,
+            "rejected": 0
+          }
+        }
+      }
+    },
+    "editorial": {
+      "pass": "editorial",
+      "ok": true,
+      "fields_checked": 12,
+      "issues": [],
+      "corrections": [],
+      "unverified": [
+        "نردده",
+        "أنصفت"
+      ],
+      "claims_flagged": [],
+      "llm": {
+        "status": "local_only",
+        "reason": "حكم محلي (بند ١٢٠) — صفر نداء LLM",
+        "applied": 0,
+        "rejected": 0
+      }
+    },
+    "text_integrity": {
+      "fields_checked": 14,
+      "corrections": [],
+      "errors": [],
+      "ok": true
+    },
+    "word_integrity": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 11,
+      "words_checked": 176,
+      "unknown_words": 2,
+      "corrections": [],
+      "unresolved": [],
+      "unverified": [
+        "نردده",
+        "أنصفت"
+      ],
+      "llm": {
+        "status": "skipped",
+        "reason": "allow_llm=False"
+      },
+      "lexicon": {
+        "available": true,
+        "words": 104168,
+        "allowlist": 90
+      },
+      "unknown_review": [],
+      "review_required": false
+    },
+    "grammar_guard": {
+      "ok": true,
+      "enabled": true,
+      "fields_checked": 12,
+      "chars_checked": 1168,
+      "corrections": [],
+      "unverified": [],
+      "llm": {
+        "status": "skipped",
+        "reason": "",
+        "applied": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "text_review_line": "مرورين (حتمي + تحريري) | حقول: 14 | تصحيحات: 0 | غير متحقق منه: 2 | المراجعة التحريرية: local_only",
+  "source_grounding": {
+    "status": "editorial_internal",
+    "checked": false,
+    "claims": [],
+    "supported": [],
+    "unsupported": [],
+    "source_reference": "",
+    "source_url": "",
+    "provider": "",
+    "network_errors": 0,
+    "reason": "تحريري داخلي (بيان التأسيس/صياغة أصلية/أرشيف حكاية) — مفيش مصدر خارجي مطلوب.",
+    "at": 1798879686,
+    "accepted": true,
+    "review_required": false,
+    "accepted_reason": "مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً (البوابتان متسقتان)."
+  },
+  "source_grounding_line": "🔎 المصدر: مقبول — صيغة تحريرية داخلية لا تتطلب مرجعاً خارجياً",
+  "text_integrity": {
+    "fields_checked": 14,
+    "corrections": [],
+    "errors": [],
+    "ok": true
+  },
+  "text_integrity_corrections": 0,
+  "word_integrity": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 11,
+    "words_checked": 176,
+    "unknown_words": 2,
+    "corrections": [],
+    "unresolved": [],
+    "unverified": [
+      "نردده",
+      "أنصفت"
+    ],
+    "llm": {
+      "status": "skipped",
+      "reason": "allow_llm=False"
+    },
+    "lexicon": {
+      "available": true,
+      "words": 104168,
+      "allowlist": 90
+    },
+    "unknown_review": [],
+    "review_required": false
+  },
+  "word_integrity_corrections": 0,
+  "word_integrity_line": "كلمات مفحوصة: 176 | تصحيحات: 0 | غير متحقق منها: 2 | الحكم اللغوي: skipped",
+  "grammar_guard": {
+    "ok": true,
+    "enabled": true,
+    "fields_checked": 12,
+    "chars_checked": 1168,
+    "corrections": [],
+    "unverified": [],
+    "llm": {
+      "status": "skipped",
+      "reason": "",
+      "applied": 0,
+      "rejected": 0
+    }
+  },
+  "grammar_guard_corrections": 0,
+  "grammar_guard_line": "حقول مفحوصة: 12 | تصحيحات: 0 | الحكم اللغوي: skipped",
+  "stopped_claims": [],
+  "advice_skipped": [
+    "راقب نبرة صوتك الداخلي"
+  ],
+  "ambiguous_arabic_review_needed": false,
+  "requires_manual_review": false,
+  "source_unverified_forced_review": false,
+  "scheduled_slot": "slot_10_card",
+  "approval_gate_forced": false,
+  "preflight": {
+    "fonts": {
+      "sans": "IBMPlexSansArabic-Bold.ttf",
+      "amiri": "Amiri-Bold.ttf",
+      "cairo": "IBMPlexSansArabic-Bold.ttf",
+      "latin": "IBMPlexSansArabic-Bold.ttf"
+    },
+    "media_budget": {
+      "has_pexels": false,
+      "has_pixabay": true,
+      "has_coverr": true,
+      "used_hour": 0,
+      "remaining_hour": 120,
+      "used_day": 167,
+      "remaining_day": 433,
+      "blocked_sources_sec": {},
+      "ok": true
+    }
+  },
+  "dedup_meta": {
+    "method": "llm_gray_zone_clear",
+    "max_sim": 0.8496,
+    "calibrated": false
+  },
+  "checks": {
+    "caption_qa": true,
+    "image_qa": true
+  },
+  "generated_content_hash": "e5f49486a438c8342bc7eab5",
+  "reviewed_content_hash": "e5f49486a438c8342bc7eab5",
+  "content_version_hash": "e5f49486a438c8342bc7eab5",
+  "media_sha256": "ae469a082a39356b33e7ff55",
+  "pkg_id": "2e81b317",
+  "generated_at": 1798879688
 }

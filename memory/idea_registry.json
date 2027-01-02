@@ -2656,5 +2656,34 @@
     "reason": "",
     "created_at": 1798822401,
     "updated_at": 1798822401
+  },
+  {
+    "pkg_id": "2e81b317",
+    "title": "لماذا تصدّق أقسى جملة تقولها لنفسك؟",
+    "core_concept": "أثر الحديث الداخلي في تشكيل صورة الإنسان عن نفسه",
+    "full_hash": "af88bf02ce86aaccfd6c6ad7",
+    "title_hash": "5e72eced67c9a62e4e0bb54f",
+    "concept_hash": "77a2a2a04a373ee599eec233",
+    "toks": [
+      "اثر",
+      "اقسي",
+      "الانسان",
+      "الحديث",
+      "الداخلي",
+      "تشكيل",
+      "تصدق",
+      "تقولها",
+      "جمله",
+      "صوره",
+      "لماذا",
+      "لنفسك؟",
+      "نفسه"
+    ],
+    "pillar": "wisdom",
+    "format": "card",
+    "status": "pending_review",
+    "reason": "",
+    "created_at": 1798879688,
+    "updated_at": 1798879688
   }
 ]
