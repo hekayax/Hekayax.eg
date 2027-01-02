@@ -1,0 +1,13 @@
+{
+  "pkg_id": "b32dbd9a",
+  "app_version": "5.27",
+  "mode": "production",
+  "status": "failed",
+  "stage": "build_reel",
+  "format": "reel",
+  "title": "سقوط القسطنطينية غيّر خريطة أوروبا",
+  "source_reference": "",
+  "error_type": "RuntimeError",
+  "error": "فشل فحص بوابة الجودة قبل التسليم:\n• مدة الفيديو (39.07ث) خارج النطاق المعتمد (44.5–60.5ث)\n• تم رصد 1 إطار أسود/داكن من 1172 إطاراً (أولها عند الثانية 24.77، السطوع=12.5 < 14.0)",
+  "generated_at": 1798886376
+}
